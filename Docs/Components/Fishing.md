@@ -15,8 +15,8 @@ also open the menu.
 
 ## Out of the way
 
-The water of a bank lies where the ability bar is, so the bar and the key hints are hidden while the line is out
-and the prompt is raised clear of it.
+The water of a bank lies along the bottom of the view, so the heads-up display is hidden while the line is out
+and the prompt is raised clear of the water.
 
 ## Drawn in code
 

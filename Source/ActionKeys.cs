@@ -15,7 +15,7 @@ internal static class ActionKeys
     /// <summary>Going through a door.</summary>
     internal const string Interact = nameof(Interact);
 
-    /// <summary>Opening the customization screen.</summary>
+    /// <summary>Opening the wardrobe.</summary>
     internal const string Customize = nameof(Customize);
 
     /// <summary>Selecting the line above in a menu.</summary>

@@ -1,6 +1,6 @@
 # Customization
 
-`CustomizeScreen`, `Customizer`, `Appearance`, `Outfitter`, `HeroComposer`, `Palette`, `BodyAnchors` and
+`WardrobePage`, `Customizer`, `Appearance`, `Outfitter`, `HeroComposer`, `Palette`, `BodyAnchors` and
 `HipAnchors`: choosing and drawing the player's look.
 
 ## Two figures
@@ -17,7 +17,7 @@ pixel along the brow as a heavy eyebrow. Hair stays off the front of the face be
 profile and turn the mouth into a snout.
 
 Outfits are not all for both figures: `Outfit.Fits` says who can wear one, and the dress is feminine only, its
-masculine sheet being nothing but the script's source. The screen offers what fits the chosen body. Switching to a
+masculine sheet being nothing but the script's source. The wardrobe offers what fits the chosen body. Switching to a
 body that cannot wear the outfit puts on the tunic and sets the outfit aside, to return on switching back unless
 another was chosen meanwhile. A saved or received appearance that does not fit becomes the tunic too, keeping its
 body.
@@ -42,8 +42,8 @@ Body, hair, hat, weapon, then the weapon hand again so that it wraps the grip (a
 under its own heading). The weapon is instead drawn
 first, behind everything, in the wound-up frames of a swing, throughout the run and throughout the sprint, as the
 far hand holds it and the legs and the free arm pass in front. The bow is a weapon sheet like any other, but belongs to
-the ranger and is not offered on the screen. `Game` composes the sheet with whatever the style carries; the
-screen's preview shows the chosen melee weapon. A hat hides the rows of hair above its brim. Where that would leave
+the ranger and is not offered in the wardrobe. `Game` composes the sheet with whatever the style carries; the
+wardrobe's preview shows the chosen melee weapon. A hat hides the rows of hair above its brim. Where that would leave
 the rest hanging in the air, as with a ponytail cut off from its tie, the hair image holds a second picture beside the
 first, drawn for wearing under such a hat. The crown hides nothing and sits on the first one.
 
@@ -99,8 +99,3 @@ weapon is held as it is standing, one picture all the way through, so it neither
 standing and moving. With empty hands, or the weapon put away, the run swings both arms. A script draws the row from
 the run (`Carrying` in `Scripts/MakeSprites.cs`): it takes the far arm off each frame, wherever the run threw it, and
 puts the forward forearm of one frame in its place.
-
-## Screen input
-
-The screen ignores input in the physics step it opens, and the game resumes the player one step after it
-closes, so that one key press is never read as both a menu action and a game action.

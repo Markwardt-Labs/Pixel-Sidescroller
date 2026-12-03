@@ -1,16 +1,14 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://Source/World/Game.cs" id="1"]
 [ext_resource type="PackedScene" path="res://Scenes/Background.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://Scenes/Level.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://Scenes/Player.tscn" id="4"]
-[ext_resource type="Script" path="res://Source/Customization/CustomizeScreen.cs" id="5"]
 [ext_resource type="Script" path="res://Source/Dialogue/DialogueBox.cs" id="6"]
 [ext_resource type="Script" path="res://Source/Battle/Battlefield.cs" id="7"]
 [ext_resource type="Script" path="res://Source/Battle/CombatHud.cs" id="8"]
 [ext_resource type="Script" path="res://Source/Crafting/Menus/MenuScreen.cs" id="9"]
 [ext_resource type="Script" path="res://Source/Display/FullscreenToggle.cs" id="10"]
-[ext_resource type="Script" path="res://Source/Interface/QuickKeys.cs" id="11"]
 [ext_resource type="Script" path="res://Source/Interface/PromptBanner.cs" id="12"]
 [ext_resource type="Script" path="res://Source/Interface/PauseScreen.cs" id="13"]
 [ext_resource type="Script" path="res://Source/Interface/DefeatScreen.cs" id="14"]
@@ -75,22 +73,11 @@ Kind = 3
 
 [node name="Hud" type="CanvasLayer" parent="."]
 
-[node name="Controls" type="GridContainer" parent="Hud"]
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -8.0
-offset_top = 326.0
-offset_right = -8.0
-offset_bottom = 354.0
-grow_horizontal = 0
-mouse_filter = 2
-script = ExtResource("11")
-
 [node name="Prompt" type="Control" parent="Hud"]
 visible = false
-offset_top = 305.0
+offset_top = 332.0
 offset_right = 640.0
-offset_bottom = 321.0
+offset_bottom = 348.0
 mouse_filter = 2
 script = ExtResource("12")
 
@@ -106,12 +93,6 @@ offset_right = 640.0
 offset_bottom = 360.0
 mouse_filter = 2
 script = ExtResource("6")
-
-[node name="Customize" type="Control" parent="Hud"]
-visible = false
-offset_right = 640.0
-offset_bottom = 360.0
-script = ExtResource("5")
 
 [node name="Menu" type="Control" parent="Hud"]
 visible = false

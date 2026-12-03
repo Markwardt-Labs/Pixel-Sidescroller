@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>What is on offer where the player stands, or a passing remark, centred above the ability bar.</summary>
+/// <summary>What is on offer where the player stands, or a passing remark, centred near the bottom of the view.</summary>
 internal sealed partial class PromptBanner : Control
 {
     private readonly PanelContainer pill = new() { ThemeTypeVariation = "Pill", MouseFilter = MouseFilterEnum.Ignore };

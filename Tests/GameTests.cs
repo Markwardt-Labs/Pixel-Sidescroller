@@ -24,6 +24,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private bool screening;
     private bool reading;
     private bool turning;
+    private bool lowering;
     private bool accepting;
     private Progression progression = null!;
     private readonly List<Campaign> kept = [];
@@ -50,6 +51,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         screening = false;
         reading = false;
         turning = false;
+        lowering = false;
         accepting = false;
         kept.Clear();
         closes = menus = 0;
@@ -161,6 +163,9 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         tabbed.JournalKey = Held(() => reading);
         tabbed.Back = Held(() => leave);
         tabbed.Right = Held(() => turning);
+        tabbed.Down = Held(() => lowering);
+        tabbed.WardrobeKey = Held(() => customize);
+        tabbed.Customizer = new Customizer(new Palette());
         tabbed.Accept = Held(() => accepting);
         Charms charms = new(satchel, progression);
         game.Charms = charms;
@@ -191,8 +196,6 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Mock<IInput> closeMenu = new Mock<IInput>();
         closeMenu.Setup(i => i.IsJustPressed()).Returns(() => leave);
         menuScreen.Back = closeMenu.Object;
-        CustomizeScreen screen = game.GetNode<CustomizeScreen>("Hud/Customize");
-        screen.Customizer = new Customizer(new Palette());
         game.WildsScene = Scene("Wilds");
         game.BarrowScene = Scene("Barrow");
         Mock<IInput> choose = new Mock<IInput>();
@@ -644,29 +647,31 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.GetNode<Sprite2D>("Sprite").Texture.ShouldNotBeNull();
     }
 
-    /// <summary>Customizing holds the player still, wears each change and saves on closing.</summary>
+    /// <summary>The wardrobe key holds the player still in the wardrobe, wears each change and saves on closing.</summary>
     [Test]
     public async Task CustomizesAndSaves()
     {
-        CustomizeScreen screen = game.GetNode<CustomizeScreen>("Hud/Customize");
-        customize = true;
-        await Frames(1);
-        await Frames(1);
-        customize = false;
-        screen.Visible.ShouldBeTrue();
+        TabScreen tabbed = game.GetNode<TabScreen>("Hud/Tabs");
+        await Frames(5);
+        await PressKey(down => customize = down);
+        ShownTab().ShouldBe(ScreenTab.Wardrobe);
+        ((WardrobePage)tabbed.FindChild("WardrobePage", true, false)).Inside.ShouldBeTrue();
         Vector2 before = player.Position;
         move = 1;
         await Frames(10);
         player.Position.ShouldBe(before);
+        int saves = kept.Count;
 
-        screen.FindChild("WeaponForward", true, false).EmitSignal(Button.SignalName.Pressed);
-        screen.FindChild("DoneForward", true, false).EmitSignal(Button.SignalName.Pressed);
+        tabbed.FindChild("WeaponForward", true, false).EmitSignal(Button.SignalName.Pressed);
+        await Frames(2);
+        tabbed.FindChild("Dismiss", true, false).EmitSignal(Button.SignalName.Pressed);
         await Frames(10);
 
         Appearance chosen = new() { Hat = Hat.Straw, Weapon = Weapon.Axe };
         worn[^1].ShouldBe(chosen);
+        kept.Count.ShouldBeGreaterThan(saves);
         kept[^1].Appearance.ShouldBe(chosen);
-        screen.Visible.ShouldBeFalse();
+        ShownTab().ShouldBeNull();
         player.Position.X.ShouldBeGreaterThan(before.X);
     }
 
@@ -696,14 +701,14 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.GetNode<Sprite2D>("Sprite").Texture.ResourceName.ShouldBe("Sword");
         player.GetNode<Sprite2D>("Sprite").FlipH.ShouldBeTrue();
         smith.GetNode<Sprite2D>("Sprite").FlipH.ShouldBeFalse();
-        game.GetNode<CanvasItem>("Hud/Controls").Visible.ShouldBeFalse();
+        game.GetNode<CanvasItem>("Hud/Combat").Visible.ShouldBeFalse();
         game.GetNode<PromptBanner>("Hud/Prompt").Visible.ShouldBeFalse();
         float before = player.Position.X;
         move = 1;
         customize = true;
         await Frames(10);
         player.Position.X.ShouldBe(before, 0.5);
-        game.GetNode<CanvasItem>("Hud/Customize").Visible.ShouldBeFalse();
+        ShownTab().ShouldBeNull();
         customize = false;
 
         leave = true;
@@ -715,7 +720,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(30);
         combat.Sheathed.ShouldBeFalse();
         player.Position.X.ShouldBeGreaterThan(before);
-        game.GetNode<CanvasItem>("Hud/Controls").Visible.ShouldBeTrue();
+        game.GetNode<CanvasItem>("Hud/Combat").Visible.ShouldBeTrue();
     }
 
     /// <summary>A quest is taken on in conversation, tracked, reported and rewarded, with marks and sounds.</summary>
@@ -1047,7 +1052,6 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(5);
 
         player.Style.ShouldBe(PlayStyle.Mage);
-        Moves()[0].ShouldBe("LMB Firebolt");
         worn[^1].Weapon.ShouldBe(Weapon.Staff);
         player.Weapon.ShouldBe(Weapon.Sword);
     }
@@ -1284,7 +1288,6 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.GetNode<Sprite2D>("Sprite").Texture.ResourceName.ShouldBe("Seated");
         player.GetNode<Sprite2D>("Mount").Visible.ShouldBeTrue();
         HudText("Mount").ShouldBe("Horse");
-        Moves()[^1].ShouldBe("R Dismount");
         float start = player.Position.X;
         move = 1;
         await Frames(60);
@@ -1362,8 +1365,14 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(2);
         customize = false;
 
-        game.GetNode<CanvasItem>("Hud/Customize").Visible.ShouldBeFalse();
+        ShownTab().ShouldBeNull();
         Offered().ShouldBe("Dismount to change your look");
+
+        await PressKey(down => screening = down);
+        await PressKey(down => turning = down);
+        ShownTab().ShouldBe(ScreenTab.Wardrobe);
+        TabScreen tabbed = game.GetNode<TabScreen>("Hud/Tabs");
+        ((Label)tabbed.FindChild("WardrobeHeader", true, false)).Text.ShouldBe("Dismount to change your look.");
     }
 
     /// <summary>A bolted mount cannot be called back at once.</summary>
@@ -1402,7 +1411,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         plant.Modulate.ShouldBe(Colors.White);
     }
 
-    /// <summary>A line is cast from a bank with empty hands and the bar out of the way, and a bite pulled in is kept.</summary>
+    /// <summary>A line is cast from a bank with empty hands and the display out of the way, and a bite pulled in is kept.</summary>
     [Test]
     public async Task FishesFromABank()
     {
@@ -1429,7 +1438,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         satchel.Level("catch:minnow").ShouldBe(1);
         line.Out.ShouldBeFalse();
         hud.Visible.ShouldBeTrue();
-        game.GetNode<PromptBanner>("Hud/Prompt").Position.Y.ShouldBe(305);
+        game.GetNode<PromptBanner>("Hud/Prompt").Position.Y.ShouldBe(332);
         await Frames(30);
         combat.Sheathed.ShouldBeFalse();
     }
@@ -1598,7 +1607,6 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(2);
 
         screen.Visible.ShouldBeTrue();
-        game.GetNode<CanvasItem>("Hud/Controls").Visible.ShouldBeFalse();
         game.GetNode<CanvasItem>("Hud/Combat").Visible.ShouldBeFalse();
         float held = player.Position.X;
         await Frames(10);
@@ -1608,7 +1616,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(10);
 
         screen.Visible.ShouldBeFalse();
-        game.GetNode<CanvasItem>("Hud/Controls").Visible.ShouldBeTrue();
+        game.GetNode<CanvasItem>("Hud/Combat").Visible.ShouldBeTrue();
         player.Position.X.ShouldBeGreaterThan(held);
     }
 
@@ -1630,6 +1638,8 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         ((Label)tabbed.FindChild("CharacterHeader", true, false)).Text.ShouldBe("Level 1 warrior");
 
         await PressKey(down => turning = down);
+        ShownTab().ShouldBe(ScreenTab.Wardrobe);
+        await PressKey(down => turning = down);
         ShownTab().ShouldBe(ScreenTab.Inventory);
         await PressKey(down => screening = down);
         ShownTab().ShouldBeNull();
@@ -1645,22 +1655,39 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.GetNode<PauseScreen>("Hud/Pause").Visible.ShouldBeFalse();
     }
 
-    /// <summary>The wardrobe opens from the character tab.</summary>
+    /// <summary>The wardrobe is among the tabs: stepped into, it changes the look, which is saved on closing.</summary>
     [Test]
-    public async Task OpensTheWardrobeFromTheCharacterTab()
+    public async Task ChangesTheLookFromTheTabs()
     {
-        CustomizeScreen wardrobe = game.GetNode<CustomizeScreen>("Hud/Customize");
         await Frames(5);
         await PressKey(down => screening = down);
+        await PressKey(down => turning = down);
+        await PressKey(down => lowering = down);
 
-        await PressKey(down => accepting = down);
+        await PressKey(down => turning = down);
 
+        ShownTab().ShouldBe(ScreenTab.Wardrobe);
+        worn[^1].Body.ShouldBe(BodyType.Feminine);
+        int saves = kept.Count;
+        await PressKey(down => leave = down);
         ShownTab().ShouldBeNull();
-        wardrobe.Visible.ShouldBeTrue();
-        wardrobe.FindChild("DoneForward", true, false).EmitSignal(BaseButton.SignalName.Pressed);
-        await Frames(5);
-        wardrobe.Visible.ShouldBeFalse();
+        kept.Count.ShouldBeGreaterThan(saves);
+        kept[^1].Appearance.Body.ShouldBe(BodyType.Feminine);
         game.GetNode<CanvasItem>("Hud/Combat").Visible.ShouldBeTrue();
+    }
+
+    /// <summary>The wardrobe shows the melee weapon even when another style's weapon is carried.</summary>
+    [Test]
+    public async Task PreviewsTheMeleeWeapon()
+    {
+        TabScreen tabbed = game.GetNode<TabScreen>("Hud/Tabs");
+        await PressKey(down => mage = down);
+        await Frames(5);
+
+        await PressKey(down => customize = down);
+
+        ((Sprite2D)tabbed.FindChild("Preview", true, false)).Texture.ResourceName.ShouldBe("Sword");
+        ((Sprite2D)tabbed.FindChild("Picture", true, false)).Texture.ResourceName.ShouldBe("Staff");
     }
 
     /// <summary>The map knows where the player is, how the places join and which waystones are attuned.</summary>
@@ -1919,8 +1946,6 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     }
 
     private string HudText(string name) => ((Label)game.GetNode("Hud/Combat").FindChild(name, true, false)).Text;
-
-    private List<string> Moves() => [.. game.GetNode<CombatHud>("Hud/Combat").Abilities.Select(slot => $"{slot.Key} {slot.Title}")];
 
     private async Task ToTheBank()
     {

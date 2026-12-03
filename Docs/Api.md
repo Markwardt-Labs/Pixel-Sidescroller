@@ -13,7 +13,7 @@ a body using `IPlayerMotor` and picks its frame with `IPlayerAnimator`, `Npc` wa
 `Game` joins the current `Level` and the `Player`. A `Level` is any location, outdoors or in, and its
 `Door` markers lead to doors of other locations.
 
-The player's look is an `Appearance`. `CustomizeScreen` shows the choices held by `ICustomizer`,
+The player's look is an `Appearance`. `WardrobePage` shows the choices held by `ICustomizer`,
 `IOutfitter` turns an appearance into an animation sheet using `IHeroComposer`.
 
 A `Campaign` is everything saved of one playthrough. `ICampaignStore` keeps them, `MainMenu` puts the chosen
@@ -83,8 +83,8 @@ Sound effects are asked of `ISounds` and the music wanted is set on `ISoundtrack
    the player in the destination door and fades back.
 7. Otherwise a player standing by a character is offered a talk. Both stop and face each other, the
    character's quests are worked into what they say, and play resumes when the conversation ends.
-8. A player standing on their own feet can open the customization screen. The player holds still while it is open, each
-   change is worn at once, and closing it saves. A player on the floor can likewise open the tabbed screens.
+8. A player on the floor can open the tabbed screens, and holds still while they are up. On their own feet they can
+   change their look in the wardrobe there: each change is worn at once, and closing the screens saves.
 9. Pausing holds everything where it is until the menu closes, unless others are in the game. From it the player can leave for the main menu
    or quit, either of which saves first, as closing the window does.
 

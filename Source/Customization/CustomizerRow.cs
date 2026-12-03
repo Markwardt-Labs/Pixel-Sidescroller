@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>What one line of the customization screen shows.</summary>
+/// <summary>What one line of the wardrobe shows.</summary>
 internal sealed record CustomizerRow
 {
     /// <summary>Gets which line this is.</summary>

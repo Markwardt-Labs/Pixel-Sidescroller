@@ -25,7 +25,7 @@ internal sealed class CombatHudTests(Node testScene) : TestClass(testScene)
     {
         vitals.Damage(25);
 
-        hud.Refresh(PlayStyle.Warrior, null);
+        hud.Refresh(PlayStyle.Warrior);
 
         Meter health = hud.Find<Meter>("Health");
         health.Reading.ShouldBe("75 / 100");
@@ -54,26 +54,19 @@ internal sealed class CombatHudTests(Node testScene) : TestClass(testScene)
         (experience.Visible, hud.Find<KeyHint>("Points").Visible).ShouldBe((false, false));
     }
 
-    /// <summary>The ability bar follows the style and the saddle.</summary>
+    /// <summary>The mount's health and wind show while it is ridden.</summary>
     [Test]
-    public void ListsTheMovesAtHand()
+    public void ShowsTheMount()
     {
-        foreach (PlayStyle style in Enum.GetValues<PlayStyle>())
-        {
-            hud.Refresh(style, null);
-            hud.Abilities[0].Key.ShouldBe("LMB", style.ToString());
-        }
-
-        hud.Abilities.Select(slot => slot.Title).ShouldBe(["Stab", "Stone", "Execute", "Smoke", "Sneak", "Dodge", "Sprint"]);
         Mount mount = new();
+        hud.Refresh(PlayStyle.Warrior, mount);
+        hud.Find<Meter>("MountHealth").Visible.ShouldBeFalse();
+
         mount.Ride();
-        foreach (PlayStyle style in Enum.GetValues<PlayStyle>())
-        {
-            hud.Refresh(style, null, mount);
-            hud.Abilities[^1].Title.ShouldBe("Dismount", style.ToString());
-        }
+        hud.Refresh(PlayStyle.Warrior, mount);
 
         hud.Find<Meter>("MountHealth").Visible.ShouldBeTrue();
+        hud.Find<Label>("Mount").Text.ShouldBe("Horse");
     }
 
     /// <summary>The purse shows once there are coins, and the edges redden when health runs low.</summary>
@@ -82,37 +75,19 @@ internal sealed class CombatHudTests(Node testScene) : TestClass(testScene)
     {
         Control purse = hud.Find<Control>("Purse");
         Control warning = hud.Find<Control>("Warning");
-        hud.Refresh(PlayStyle.Warrior, null);
+        hud.Refresh(PlayStyle.Warrior);
         hud.ShowPurse(0);
         purse.Visible.ShouldBeFalse();
         warning.Visible.ShouldBeFalse();
 
         hud.ShowPurse(42);
         vitals.Damage(80);
-        hud.Refresh(PlayStyle.Warrior, null);
+        hud.Refresh(PlayStyle.Warrior);
         hud._Process(0.1);
 
         purse.Visible.ShouldBeTrue();
         hud.Find<Label>("Coins").Text.ShouldBe("42");
         warning.Visible.ShouldBeTrue();
-    }
-
-    /// <summary>A move that is not ready counts down in its slot.</summary>
-    [Test]
-    public void CountsDownCooldowns()
-    {
-        double left = 3;
-        Mock<IPlayerCombat> combat = new Mock<IPlayerCombat>();
-        combat.Setup(c => c.Remaining(Cooldown.Lightning)).Returns(() => left);
-
-        hud.Refresh(PlayStyle.Mage, combat.Object);
-        left = 1.5;
-        hud.Refresh(PlayStyle.Mage, combat.Object);
-
-        hud.Abilities.Single(slot => slot.Title == "Lightning").Waiting.ShouldBe("2");
-        left = 0;
-        hud.Refresh(PlayStyle.Mage, combat.Object);
-        hud.Abilities.Single(slot => slot.Title == "Lightning").Waiting.ShouldBeEmpty();
     }
 
     /// <summary>A boss's health shows only while one is fighting.</summary>
@@ -161,7 +136,7 @@ internal sealed class CombatHudTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TipsFadeAway()
     {
-        hud.Refresh(PlayStyle.Ranger, null);
+        hud.Refresh(PlayStyle.Ranger);
         hud._Process(0);
         Label tip = hud.Find<Label>("Tip");
         tip.Text.ShouldStartWith("Hold left click to draw");

@@ -1,8 +1,8 @@
 namespace Markwardt.PixelSidescroller;
 
 /// <summary>
-/// The screens about the player, one tab each: character, inventory, talents, journal, recipes and map. Apart from
-/// the pause menu, which is about the game.
+/// The screens about the player, one tab each: character, wardrobe, inventory, talents, journal, recipes and map.
+/// Apart from the pause menu, which is about the game.
 /// </summary>
 internal sealed partial class TabScreen : Control
 {
@@ -10,17 +10,20 @@ internal sealed partial class TabScreen : Control
     private TabContent content = new();
     private MenuPane pane = null!;
     private CharacterPage character = null!;
+    private WardrobePage wardrobe = null!;
     private MapPage map = null!;
+    private KeyHint turn = null!;
     private KeyHint choose = null!;
+    private KeyHint change = null!;
+    private KeyHint enter = null!;
     private KeyHint select = null!;
-    private KeyHint dress = null!;
     private bool opening;
 
     /// <summary>Raised when the screen closes, however it closes.</summary>
     public event Action? Closed;
 
-    /// <summary>Raised after closing, when the player asked for the wardrobe.</summary>
-    public event Action? WardrobeChosen;
+    /// <summary>Raised when the wardrobe changes how the player looks.</summary>
+    public event Action<Appearance>? LookChanged;
 
     /// <summary>Gets or sets where sound effects are asked for.</summary>
     [Inject]
@@ -30,9 +33,13 @@ internal sealed partial class TabScreen : Control
     [Inject(ItemKeys.Icons)]
     public IAsset<Texture2D>? IconArt { get; set; }
 
-    /// <summary>Gets or sets the picture's frame picker.</summary>
+    /// <summary>Gets or sets the frame picker of the character's picture and the wardrobe's preview.</summary>
     [Inject]
     public IPlayerAnimator? Animator { get; set; }
+
+    /// <summary>Gets or sets the wardrobe's choices.</summary>
+    [Inject]
+    public ICustomizer? Customizer { get; set; }
 
     /// <summary>Gets or sets the input that highlights the line above.</summary>
     [Inject(ActionKeys.MenuUp)]
@@ -65,6 +72,10 @@ internal sealed partial class TabScreen : Control
     /// <summary>Gets or sets the input that opened the screen, which also closes it.</summary>
     [Inject(ActionKeys.Screens)]
     public IInput? Toggle { get; set; }
+
+    /// <summary>Gets or sets the wardrobe's own key.</summary>
+    [Inject(ActionKeys.Customize)]
+    public IInput? WardrobeKey { get; set; }
 
     /// <summary>Gets or sets the inventory's own key.</summary>
     [Inject(ActionKeys.Satchel)]
@@ -110,6 +121,10 @@ internal sealed partial class TabScreen : Control
         {
             ShowCharacter(delta);
         }
+        else if (Current == ScreenTab.Wardrobe)
+        {
+            wardrobe.Animate(delta);
+        }
 
         // The press that opened the screen is still "just pressed" during the step it opened in.
         if (opening)
@@ -118,26 +133,32 @@ internal sealed partial class TabScreen : Control
             return;
         }
 
-        ScreenTab? own = InventoryKey?.IsJustPressed() == true ? ScreenTab.Inventory
+        ScreenTab? own = WardrobeKey?.IsJustPressed() == true ? ScreenTab.Wardrobe
+            : InventoryKey?.IsJustPressed() == true ? ScreenTab.Inventory
             : TalentsKey?.IsJustPressed() == true ? ScreenTab.Talents
             : JournalKey?.IsJustPressed() == true ? ScreenTab.Journal
             : MapKey?.IsJustPressed() == true ? ScreenTab.Map
             : null;
-        if (Back?.IsJustPressed() == true || Toggle?.IsJustPressed() == true || own == Current)
+        // A tab's own key comes first: the wardrobe's is also one of the keys that close.
+        if (own is ScreenTab tab && tab != Current && Has(tab))
+        {
+            Turn(tab);
+            if (tab == ScreenTab.Wardrobe)
+            {
+                wardrobe.Enter();
+            }
+        }
+        else if (Back?.IsJustPressed() == true || Toggle?.IsJustPressed() == true || own == Current)
         {
             Close();
         }
-        else if (own is ScreenTab tab)
-        {
-            Turn(tab);
-        }
         else if (Left?.IsJustPressed() == true)
         {
-            Step(-1);
+            Sideways(-1);
         }
         else if (Right?.IsJustPressed() == true)
         {
-            Step(1);
+            Sideways(1);
         }
         else if (Up?.IsJustPressed() == true)
         {
@@ -156,10 +177,15 @@ internal sealed partial class TabScreen : Control
     /// <summary>Shows the screen.</summary>
     /// <param name="shown">What there is to show.</param>
     /// <param name="tab">The tab asked for, or null for the one last shown.</param>
-    public void Open(TabContent shown, ScreenTab? tab = null)
+    /// <param name="inside">Whether to open the wardrobe with its choices already stepped into.</param>
+    public void Open(TabContent shown, ScreenTab? tab = null, bool inside = false)
     {
         content = shown;
         character.Picture.Texture = shown.Portrait;
+        wardrobe.Customizer = Customizer;
+        wardrobe.Sounds = Sounds;
+        wardrobe.Animator = Animator;
+        wardrobe.Preview(shown.Portrait);
         for (int i = 0; i < tabs.Count; i++)
         {
             tabs[i].Disabled = !Has((ScreenTab)i);
@@ -169,12 +195,26 @@ internal sealed partial class TabScreen : Control
         Visible = true;
         opening = true;
         Show(Has(wanted) ? wanted : Enum.GetValues<ScreenTab>().FirstOrDefault(Has));
+        if (inside && Current == ScreenTab.Wardrobe)
+        {
+            wardrobe.Enter();
+        }
+    }
+
+    /// <summary>Shows how the player now looks.</summary>
+    /// <param name="portrait">The sheet for the character's picture, with the weapon in use.</param>
+    /// <param name="preview">The sheet for the wardrobe, with the melee weapon chosen.</param>
+    public void Wear(Texture2D? portrait, Texture2D? preview)
+    {
+        character.Picture.Texture = portrait;
+        wardrobe.Preview(preview);
     }
 
     private bool Has(ScreenTab tab)
         => tab switch
         {
             ScreenTab.Character => content.Character is not null,
+            ScreenTab.Wardrobe => content.Look is not null,
             ScreenTab.Map => content.Map is not null,
             _ => Menu(tab) is not null,
         };
@@ -200,10 +240,9 @@ internal sealed partial class TabScreen : Control
         IMenu? menu = Menu(tab);
         pane.Visible = menu is not null;
         character.Visible = tab == ScreenTab.Character && content.Character is not null;
+        wardrobe.Visible = tab == ScreenTab.Wardrobe && content.Look is not null;
         map.Visible = tab == ScreenTab.Map && content.Map is not null;
-        choose.Visible = pane.Visible;
-        select.Visible = pane.Visible;
-        dress.Visible = character.Visible;
+        ShowKeys();
         if (menu is not null)
         {
             pane.Present(menu);
@@ -212,10 +251,26 @@ internal sealed partial class TabScreen : Control
         {
             ShowCharacter(0);
         }
+        else if (wardrobe.Visible)
+        {
+            wardrobe.Present(content.Look!(), content.CanDress);
+            wardrobe.Animate(0);
+        }
         else if (map.Visible)
         {
             map.Present(content.Map!);
         }
+    }
+
+    // The hints say what the keys do now, which in the wardrobe depends on whether its choices are stepped into.
+    private void ShowKeys()
+    {
+        bool inside = wardrobe.Visible && wardrobe.Inside;
+        turn.Visible = !inside;
+        choose.Visible = pane.Visible || inside;
+        change.Visible = inside;
+        enter.Visible = wardrobe.Visible && !inside && content.CanDress;
+        select.Visible = pane.Visible || inside;
     }
 
     private void ShowCharacter(double delta)
@@ -225,7 +280,7 @@ internal sealed partial class TabScreen : Control
             return;
         }
 
-        character.Present(content.Character(), content.CanDress);
+        character.Present(content.Character());
         if (Animator is not null)
         {
             character.Picture.Frame = Animator.Update(Vector2.Zero, true, default, delta);
@@ -239,6 +294,18 @@ internal sealed partial class TabScreen : Control
         {
             Sounds?.Play(Sound.MenuMove);
             Show(tab);
+        }
+    }
+
+    private void Sideways(int step)
+    {
+        if (wardrobe.Visible && wardrobe.Inside)
+        {
+            wardrobe.Change(step);
+        }
+        else
+        {
+            Step(step);
         }
     }
 
@@ -258,7 +325,11 @@ internal sealed partial class TabScreen : Control
 
     private void Move(int step)
     {
-        if (pane.Visible && pane.Move(step))
+        if (wardrobe.Visible)
+        {
+            wardrobe.Move(step);
+        }
+        else if (pane.Visible && pane.Move(step))
         {
             Sounds?.Play(Sound.MenuMove);
         }
@@ -270,23 +341,10 @@ internal sealed partial class TabScreen : Control
         {
             pane.Choose();
         }
-        else if (character.Visible)
+        else if (wardrobe.Visible)
         {
-            Dress();
+            wardrobe.Use();
         }
-    }
-
-    private void Dress()
-    {
-        if (!content.CanDress)
-        {
-            Sounds?.Play(Sound.MenuMove);
-            return;
-        }
-
-        Sounds?.Play(Sound.MenuSelect);
-        Close();
-        WardrobeChosen?.Invoke();
     }
 
     private void Close()
@@ -310,8 +368,8 @@ internal sealed partial class TabScreen : Control
         this.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(40, 20), Size = new Vector2(560, 320) });
         foreach (ScreenTab tab in Enum.GetValues<ScreenTab>())
         {
-            Button button = this.Add(new Button { Name = $"{tab}Tab", Text = tab.ToString(), Position = new Vector2(52 + ((int)tab * 85), 27), FocusMode = FocusModeEnum.None });
-            button.Size = new Vector2(83, 18);
+            Button button = this.Add(new Button { Name = $"{tab}Tab", Text = tab.ToString(), Position = new Vector2(52 + ((int)tab * 73), 27), FocusMode = FocusModeEnum.None });
+            button.Size = new Vector2(71, 18);
             button.Pressed += () => Turn(tab);
             tabs.Add(button);
         }
@@ -319,17 +377,20 @@ internal sealed partial class TabScreen : Control
         pane = this.Add(new MenuPane { Name = "Pane" });
         pane.Chose += OnChose;
         character = this.Add(new CharacterPage { Name = "CharacterPage" });
-        character.WardrobeAsked += Dress;
+        wardrobe = this.Add(new WardrobePage { Name = "WardrobePage" });
+        wardrobe.Changed += appearance => LookChanged?.Invoke(appearance);
+        wardrobe.Stepped += ShowKeys;
         map = this.Add(new MapPage { Name = "MapPage" });
         IconButton close = this.Add(new IconButton { Name = "Dismiss", Mark = ButtonIcon.Close, Position = new Vector2(573, 28) });
         close.Size = new Vector2(16, 16);
         close.Pressed += Close;
         HBoxContainer keys = this.Add(new HBoxContainer { Name = "Keys", Position = new Vector2(52, 321), Size = new Vector2(536, 12), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore });
         keys.AddThemeConstantOverride("separation", 12);
-        keys.AddChild(new KeyHint { Cap = "A/D", Text = "Tab" });
-        choose = keys.Add(new KeyHint { Cap = "W/S", Text = "Choose" });
-        select = keys.Add(new KeyHint { Cap = "E", Text = "Select" });
-        dress = keys.Add(new KeyHint { Cap = "E", Text = "Wardrobe" });
+        turn = keys.Add(new KeyHint { Name = "TurnKey", Cap = "A/D", Text = "Tab" });
+        choose = keys.Add(new KeyHint { Name = "ChooseKey", Cap = "W/S", Text = "Choose" });
+        change = keys.Add(new KeyHint { Name = "ChangeKey", Cap = "A/D", Text = "Change" });
+        enter = keys.Add(new KeyHint { Name = "EnterKey", Cap = "S", Text = "Choose" });
+        select = keys.Add(new KeyHint { Name = "SelectKey", Cap = "E", Text = "Select" });
         keys.AddChild(new KeyHint { Cap = "Tab", Text = "Close" });
     }
 }

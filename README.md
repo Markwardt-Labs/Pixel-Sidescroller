@@ -76,7 +76,7 @@ version of the game.
 | Open or close the character screens | Tab | Back |
 | Open the inventory | B | Right stick down |
 | Open the talents, journal or map | T / J / M | Through the character screens |
-| Customize your character (while standing) | C | Through the character screens |
+| Open the wardrobe (while standing) | C | Through the character screens |
 | Pause | Esc | Start |
 | Switch between fullscreen and a window | F11 | - |
 
@@ -85,15 +85,16 @@ version of the game.
 Health, stamina and mana are at the top left, with your level and the way to the next under them, then the
 mount's health and wind while you ride, and then your coins. The edges of the view pulse red when your health is low.
 The playstyles are at the top right, each followed by a short tip when you switch, with your bounty and quests
-listed beneath. The bottom edge holds the
-item at hand, the moves of your style with their keys and cooldowns, and the keys that work anywhere. What
-you can do where you stand is offered just above.
+listed beneath. The item at hand is
+at the bottom left, and what you can do where you stand is offered at the bottom of the view. The keys are not
+kept on screen: the pause menu lists them all.
 
 Tab opens the character screens, one tab each:
 
 | Tab | Shows |
 |-----|-------|
-| Character | Level, experience, health, stamina and mana, what you carry and wear, your fighting numbers and forged gear, and the way to the wardrobe |
+| Character | Level, experience, health, stamina and mana, what you carry and wear, your fighting numbers and forged gear |
+| Wardrobe | Your look: body, outfit and colors, skin, hair, hat and melee weapon, on foot only |
 | Inventory | Items, materials, charms and gear; choose one to keep at hand, or a charm to wear |
 | Talents | Your talents, and where points are spent |
 | Journal | Every quest |
@@ -101,8 +102,8 @@ Tab opens the character screens, one tab each:
 | Map | How the places join, where you are and which waystones are attuned |
 
 A / D or Left / Right (or a click) change tab, W / S or Up / Down choose a line, E or Enter select, and Tab or Esc
-close. B, T, J and M go straight to the inventory, talents, journal and map. The screens open while you stand or
-run on the ground, and the game remembers the tab you left.
+close. C, B, T, J and M go straight to the wardrobe, inventory, talents, journal and map. The screens open while
+you stand or run on the ground, and the game remembers the tab you left.
 
 Esc pauses, and offers only what concerns the game: a list of every control, fullscreen or window, the sound and
 music volumes (full, 70%, 40% or off, remembered), multiplayer, the main menu and quitting. Every screen works
@@ -147,7 +148,7 @@ standing, running, creeping, jumping or in the saddle, though not while sprintin
 away takes it out first and then strikes, and changing style puts one weapon away before drawing the next. It
 is put away by itself while you talk or fish.
 
-The warrior uses the melee weapon chosen on the customization screen (axes and hammers hit harder and
+The warrior uses the melee weapon chosen in the wardrobe (axes and hammers hit harder and
 slower, spears reach further). The other styles carry their own staff, bow or dagger.
 
 Practise on the dummy by the smithy; it never hits back. Slimes, shellbacks and cave spiders haunt the cave, and the Wilds hold
@@ -158,10 +159,12 @@ In a conversation, E, Enter or Space finish the line and then continue, W / S or
 Esc or C walk away (gamepad: Y or A, D-pad or left stick, B). The mouse can click through lines and pick
 replies. Who you have already met is remembered in your saved game.
 
-On the customization screen, W / S or Up / Down pick a line, A / D or Left / Right change it, Enter or Space
-select, and C or Esc close (gamepad: D-pad or left stick, A, B). The arrows and color swatches can also be
-clicked. Every hairstyle, hat and weapon goes with either body, as does every outfit but the dress, which is for the
-feminine one. Your choices are saved when you close the screen. Body and clothes change looks only.
+In the wardrobe, S or Down (or E) steps into the choices, W / S or Up / Down pick a line, A / D or Left / Right
+change it, and E or Enter select. W or Up past the first line steps back out, where A / D turn tabs again. C opens
+the wardrobe with the choices already stepped into (gamepad: D-pad or left stick, A, and B to close). The arrows
+and color swatches can also be clicked. Every hairstyle, hat and weapon goes with either body, as does every outfit
+but the dress, which is for the feminine one. Your choices are saved when you close the screens. Body and clothes
+change looks only.
 
 ## Slimes and poison
 

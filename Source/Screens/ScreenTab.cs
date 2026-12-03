@@ -6,6 +6,9 @@ internal enum ScreenTab
     /// <summary>Who the player is: level, vitals, what they do in a fight and what they wear.</summary>
     Character,
 
+    /// <summary>How the player looks, and the choices that change it.</summary>
+    Wardrobe,
+
     /// <summary>What is carried.</summary>
     Inventory,
 

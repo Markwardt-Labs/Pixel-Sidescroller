@@ -9,7 +9,7 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
     private Vitals vitals = null!;
     private TabContent content = null!;
     private int closes;
-    private int wardrobes;
+    private readonly List<Appearance> looks = [];
     private List<Sound> heard = null!;
 
     /// <summary>Opens a screen with every tab filled.</summary>
@@ -17,7 +17,8 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
     public async Task Open()
     {
         pressed.Clear();
-        closes = wardrobes = 0;
+        closes = 0;
+        looks.Clear();
         satchel = new Satchel();
         satchel.Add("healing", 2);
         satchel.Add("mana");
@@ -30,6 +31,7 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
         content = new TabContent
         {
             Character = () => sheet.Describe(PlayStyle.Warrior, new Appearance()),
+            Look = () => new Appearance(),
             CanDress = true,
             Inventory = new SatchelMenu(workshop, satchel, charms),
             Talents = new TalentMenu(progression),
@@ -47,13 +49,16 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
             Interact = Input("interact"),
             Back = Input("back"),
             Toggle = Input("toggle"),
+            WardrobeKey = Input("wardrobe"),
+            Customizer = new Customizer(new Palette()),
+            Animator = new PlayerAnimator(),
             InventoryKey = Input("inventory"),
             TalentsKey = Input("talents"),
             JournalKey = Input("journal"),
             MapKey = Input("map"),
         };
         screen.Closed += () => closes++;
-        screen.WardrobeChosen += () => wardrobes++;
+        screen.LookChanged += looks.Add;
         Sounds sounds = new();
         heard = [];
         sounds.Played += heard.Add;
@@ -74,12 +79,16 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
         screen.Current.ShouldBe(ScreenTab.Character);
         Page("CharacterPage").Visible.ShouldBeTrue();
 
+        Press("right");
+        screen.Current.ShouldBe(ScreenTab.Wardrobe);
+        Page("WardrobePage").Visible.ShouldBeTrue();
+        Page("CharacterPage").Visible.ShouldBeFalse();
         foreach (ScreenTab tab in new[] { ScreenTab.Inventory, ScreenTab.Talents, ScreenTab.Journal, ScreenTab.Recipes })
         {
             Press("right");
             screen.Current.ShouldBe(tab);
             Page("Pane").Visible.ShouldBeTrue();
-            Page("CharacterPage").Visible.ShouldBeFalse();
+            Page("WardrobePage").Visible.ShouldBeFalse();
             Find<Button>($"{tab}Tab").ThemeTypeVariation.ToString().ShouldBe("RowSelected");
         }
 
@@ -91,7 +100,7 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
         Press("left");
         screen.Current.ShouldBe(ScreenTab.Map);
         heard.ShouldAllBe(sound => sound == Sound.MenuMove);
-        heard.Count.ShouldBe(7);
+        heard.Count.ShouldBe(8);
     }
 
     /// <summary>Either key that opens it closes it, so does the corner, and it comes back to the tab last shown.</summary>
@@ -168,7 +177,7 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
         screen.Visible.ShouldBeTrue();
     }
 
-    /// <summary>The character tab keeps up with what changes, and leads to the wardrobe.</summary>
+    /// <summary>The character tab keeps up with what changes.</summary>
     [Test]
     public void ShowsTheCharacter()
     {
@@ -184,27 +193,97 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
         said.ShouldContain("None worn");
 
         Press("interact");
-        (screen.Visible, wardrobes, closes).ShouldBe((false, 1, 1));
+        screen.Visible.ShouldBeTrue();
     }
 
-    /// <summary>Where the look cannot be changed, the wardrobe is not offered.</summary>
+    /// <summary>The wardrobe lets the tab keys pass until stepped into, where they change the look instead.</summary>
+    [Test]
+    public void StepsIntoTheWardrobe()
+    {
+        Press("right");
+        Shown("TurnKey", "EnterKey").ShouldBe([true, true]);
+        Shown("ChooseKey", "ChangeKey", "SelectKey").ShouldBe([false, false, false]);
+
+        Press("down");
+        Shown("TurnKey", "EnterKey").ShouldBe([false, false]);
+        Shown("ChooseKey", "ChangeKey", "SelectKey").ShouldBe([true, true, true]);
+        Press("right");
+        screen.Current.ShouldBe(ScreenTab.Wardrobe);
+        looks.ShouldBe([new Appearance { Body = BodyType.Feminine }]);
+
+        Press("up");
+        Press("right");
+        screen.Current.ShouldBe(ScreenTab.Inventory);
+        looks.Count.ShouldBe(1);
+        Shown("TurnKey", "ChooseKey", "SelectKey").ShouldBe([true, true, true]);
+        Shown("ChangeKey", "EnterKey").ShouldBe([false, false]);
+    }
+
+    /// <summary>The using key steps into the wardrobe and then acts on the line, as accept does.</summary>
+    [Test]
+    public void ChoosesInTheWardrobe()
+    {
+        screen.Open(content, ScreenTab.Wardrobe);
+        Step();
+        Press("interact");
+        looks.ShouldBeEmpty();
+
+        Press("accept");
+
+        looks.ShouldBe([new Appearance { Body = BodyType.Feminine }]);
+        screen.Visible.ShouldBeTrue();
+    }
+
+    /// <summary>The wardrobe's key goes straight into its choices, though it is also a key that closes, and then closes.</summary>
+    [Test]
+    public void TurnsToTheWardrobeByItsKey()
+    {
+        pressed.Add("back");
+        Press("wardrobe");
+        screen.Current.ShouldBe(ScreenTab.Wardrobe);
+        Find<WardrobePage>("WardrobePage").Inside.ShouldBeTrue();
+
+        Press("wardrobe");
+
+        (screen.Visible, closes).ShouldBe((false, 1));
+    }
+
+    /// <summary>Opened by the wardrobe's key the choices are stepped into, and reopened on the tab they are not.</summary>
+    [Test]
+    public void OpensInsideTheWardrobeOnlyWhenAskedTo()
+    {
+        screen.Open(content, ScreenTab.Wardrobe, true);
+        Find<WardrobePage>("WardrobePage").Inside.ShouldBeTrue();
+
+        screen.Open(content);
+
+        screen.Current.ShouldBe(ScreenTab.Wardrobe);
+        Find<WardrobePage>("WardrobePage").Inside.ShouldBeFalse();
+    }
+
+    /// <summary>Where the look cannot be changed, the wardrobe says why and offers nothing.</summary>
     [Test]
     public void WithholdsTheWardrobe()
     {
-        screen.Open(content with { CanDress = false });
+        screen.Open(content with { CanDress = false }, ScreenTab.Wardrobe, true);
         Step();
+        Press("down");
         Press("accept");
 
-        Find<Button>("Wardrobe").Disabled.ShouldBeTrue();
-        Find<Label>("DressNote").Text.ShouldContain("Dismount");
-        (screen.Visible, wardrobes).ShouldBe((true, 0));
+        Find<Label>("WardrobeHeader").Text.ShouldContain("Dismount");
+        Find<Control>("Dressing").Visible.ShouldBeFalse();
+        Shown("TurnKey").ShouldBe([true]);
+        Shown("EnterKey", "ChooseKey", "SelectKey").ShouldBe([false, false, false]);
+        looks.ShouldBeEmpty();
+        Press("right");
+        screen.Current.ShouldBe(ScreenTab.Inventory);
     }
 
     /// <summary>A tab with nothing given for it is passed over, and asking for it opens another.</summary>
     [Test]
     public void PassesOverAMissingTab()
     {
-        screen.Open(content with { Character = null, Talents = null }, ScreenTab.Talents);
+        screen.Open(content with { Character = null, Look = null, Talents = null }, ScreenTab.Talents);
         Step();
         screen.Current.ShouldBe(ScreenTab.Inventory);
         Find<Button>("TalentsTab").Disabled.ShouldBeTrue();
@@ -235,6 +314,8 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
         => (T)screen.FindChild(name, true, false);
 
     private Control Page(string name) => Find<Control>(name);
+
+    private bool[] Shown(params string[] hints) => [.. hints.Select(hint => Find<KeyHint>(hint).Visible)];
 
     private void Step() => screen._PhysicsProcess(1.0 / 60);
 

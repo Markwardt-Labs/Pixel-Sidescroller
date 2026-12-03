@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>A line of the customization screen, in the order shown.</summary>
+/// <summary>A line of the wardrobe, in the order shown.</summary>
 internal enum CustomizerField
 {
     /// <summary>The figure.</summary>
@@ -32,7 +32,4 @@ internal enum CustomizerField
 
     /// <summary>Picks everything at random.</summary>
     Randomize,
-
-    /// <summary>Closes the screen.</summary>
-    Done,
 }

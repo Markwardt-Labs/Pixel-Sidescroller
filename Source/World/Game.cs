@@ -21,9 +21,7 @@ internal sealed partial class Game : Node2D
     private bool? wasDark;
     private ColorRect shade = null!;
     private PromptBanner prompt = null!;
-    private CustomizeScreen customize = null!;
     private DialogueBox dialogue = null!;
-    private CanvasItem controls = null!;
     private DialogueScript? script;
     private Npc? listener;
     private Door? entering;
@@ -50,6 +48,7 @@ internal sealed partial class Game : Node2D
     private bool stowedForNow;
     private int dressings;
     private bool resuming;
+    private bool restyled;
     private Vector2 respawnPoint;
     private float previousX;
     private readonly HashSet<string> reportable = [];
@@ -100,7 +99,7 @@ internal sealed partial class Game : Node2D
     [Inject]
     public IFade? Fade { get; set; }
 
-    /// <summary>Gets or sets the input that opens the customization screen.</summary>
+    /// <summary>Gets or sets the input that opens the wardrobe.</summary>
     [Inject(ActionKeys.Customize)]
     public IInput? Customize { get; set; }
 
@@ -337,12 +336,8 @@ internal sealed partial class Game : Node2D
         previousX = respawnPoint.X;
         player.LimitCamera(level.Size);
         player.Respawn(respawnPoint);
-        customize = GetNode<CustomizeScreen>("Hud/Customize");
-        customize.Changed += OnAppearanceChanged;
-        customize.Closed += OnCustomizeClosed;
         dialogue = GetNode<DialogueBox>("Hud/Dialogue");
         dialogue.Closed += OnDialogueClosed;
-        controls = GetNode<CanvasItem>("Hud/Controls");
         battlefield = GetNode<Battlefield>("Battlefield");
         battlefield.PlayerFell += OnPlayerFell;
         hud = GetNode<CombatHud>("Hud/Combat");
@@ -360,8 +355,8 @@ internal sealed partial class Game : Node2D
         menus = GetNode<MenuScreen>("Hud/Menu");
         menus.Closed += OnMenuClosed;
         tabs = GetNode<TabScreen>("Hud/Tabs");
-        tabs.Closed += OnMenuClosed;
-        tabs.WardrobeChosen += OpenCustomization;
+        tabs.Closed += OnTabsClosed;
+        tabs.LookChanged += OnAppearanceChanged;
         battlefield.ItemUsed += OnItemUsed;
         battlefield.EnemyDefeated += OnEnemyDefeated;
         battlefield.Poisoned += OnPoisoned;
@@ -470,7 +465,7 @@ internal sealed partial class Game : Node2D
             return;
         }
 
-        bool screened = customize.Visible || dialogue.Visible || menus.Visible || tabs.Visible || pauseMenu.Visible;
+        bool screened = dialogue.Visible || menus.Visible || tabs.Visible || pauseMenu.Visible;
         bool away = screened || resuming || Fade?.Running == true;
         sync.Step(Situation(away), delta);
         if (leaving)
@@ -480,13 +475,12 @@ internal sealed partial class Game : Node2D
 
         // Others do not wait: a shared game goes on while this player is only out of the fight.
         battlefield.Paused = away && !sync.Shared;
-        // The water lies behind the ability bar, which has nothing to offer someone fishing.
+        // The water lies along the bottom of the view, behind the display, which someone fishing has no use for.
         hud.Visible = !screened && fishing is null;
-        controls.Visible = !screened && fishing is null;
         rain.Strength = level.Outdoors ? Weather?.Rain ?? 0 : 0;
         rain.Blocked = RainStops;
         ShowNight();
-        hud.Refresh(style, player.Combat, Mount);
+        hud.Refresh(style, Mount);
         ShowBoss();
         ShowMounts(delta);
         ShowProgress(screened);
@@ -583,7 +577,7 @@ internal sealed partial class Game : Node2D
             }
             else
             {
-                OpenCustomization();
+                OpenTabs(ScreenTab.Wardrobe, true);
             }
         }
 
@@ -597,7 +591,7 @@ internal sealed partial class Game : Node2D
             Notice(word);
         }
 
-        if (noticeLeft > 0 && Fade is not { Running: true } && !dialogue.Visible && !customize.Visible && !menus.Visible && !tabs.Visible)
+        if (noticeLeft > 0 && Fade is not { Running: true } && !dialogue.Visible && !menus.Visible && !tabs.Visible)
         {
             prompt.Say(string.Empty, notice);
             prompt.Visible = true;
@@ -1153,13 +1147,35 @@ internal sealed partial class Game : Node2D
     private void OnMenuClosed() => resuming = true;
 
     // As with pausing, the player is only held where they are.
-    private void OpenTabs(ScreenTab tab)
+    private async void OpenTabs(ScreenTab tab, bool inside = false)
     {
         player.SetPhysicsProcess(false);
         prompt.Visible = false;
         noticeLeft = 0;
-        tabs.Open(TabContents(), tab);
+        tabs.Open(TabContents(), tab, inside);
         Sounds?.Play(Sound.MenuSelect);
+        if (Outfitter is null)
+        {
+            return;
+        }
+
+        // The wardrobe shows the melee weapon, whatever the style in use carries. A change made meanwhile wins.
+        int asked = dressings;
+        Texture2D preview = await Outfitter.Dress(appearance);
+        if (asked == dressings && IsInstanceValid(this) && IsInsideTree())
+        {
+            tabs.Wear(portrait, preview);
+        }
+    }
+
+    private void OnTabsClosed()
+    {
+        resuming = true;
+        if (restyled)
+        {
+            restyled = false;
+            SaveNow();
+        }
     }
 
     private TabContent TabContents()
@@ -1169,6 +1185,7 @@ internal sealed partial class Game : Node2D
         {
             Character = sheet is null ? null : () => sheet.Describe(style, appearance),
             Portrait = portrait,
+            Look = () => appearance,
             CanDress = !player.Mounted,
             Inventory = SatchelMenu,
             Talents = TalentMenu,
@@ -1403,15 +1420,6 @@ internal sealed partial class Game : Node2D
 
     private void OnPauseClosed() => resuming = true;
 
-    private async void OpenCustomization()
-    {
-        player.Velocity = Vector2.Zero;
-        player.SetPhysicsProcess(false);
-        prompt.Visible = false;
-        customize.Open(appearance);
-        await Dress();
-    }
-
     private void ChooseStyle()
     {
         PlayStyle? chosen = StyleWarrior?.IsJustPressed() == true ? PlayStyle.Warrior
@@ -1448,13 +1456,8 @@ internal sealed partial class Game : Node2D
     private async void OnAppearanceChanged(Appearance chosen)
     {
         appearance = chosen;
+        restyled = true;
         await Dress();
-    }
-
-    private void OnCustomizeClosed()
-    {
-        resuming = true;
-        SaveNow();
     }
 
     // Only a change of style swaps one weapon for another by hand; the wardrobe simply shows what was picked.
@@ -1477,8 +1480,8 @@ internal sealed partial class Game : Node2D
         Texture2D dressed = await standing;
         Texture2D seated = await sitting;
 
-        // The customization screen shows the melee weapon being chosen, whatever the style in use carries.
-        Texture2D shown = customize.Visible && appearance.Holding(style) != appearance ? await Outfitter.Dress(appearance) : dressed;
+        // The wardrobe shows the melee weapon being chosen, whatever the style in use carries.
+        Texture2D shown = tabs.Visible && appearance.Holding(style) != appearance ? await Outfitter.Dress(appearance) : dressed;
         if (dressing == dressings && IsInstanceValid(this) && IsInsideTree())
         {
             if (byHand && holding.Weapon != shownWeapon && holding.Weapon != Weapon.None && shownWeapon != Weapon.None)
@@ -1492,7 +1495,7 @@ internal sealed partial class Game : Node2D
 
             shownWeapon = holding.Weapon;
             portrait = dressed;
-            customize.Preview(shown);
+            tabs.Wear(dressed, shown);
         }
     }
 

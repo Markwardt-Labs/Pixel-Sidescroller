@@ -5,8 +5,6 @@ internal sealed partial class CharacterPage : Control
 {
     private Label header = null!;
     private Sprite2D picture = null!;
-    private Button wardrobe = null!;
-    private Label note = null!;
     private Meter experience = null!;
     private Label points = null!;
     private Meter health = null!;
@@ -16,9 +14,6 @@ internal sealed partial class CharacterPage : Control
     private VBoxContainer arms = null!;
     private string shownSelf = string.Empty;
     private string shownArms = string.Empty;
-
-    /// <summary>Raised when the wardrobe button is clicked.</summary>
-    public event Action? WardrobeAsked;
 
     /// <summary>Gets or sets the item icons.</summary>
     public Texture2D? Icons { get; set; }
@@ -47,8 +42,7 @@ internal sealed partial class CharacterPage : Control
 
     /// <summary>Shows the character as described.</summary>
     /// <param name="summary">The description.</param>
-    /// <param name="canDress">Whether the wardrobe can be opened from here and now.</param>
-    public void Present(CharacterSummary summary, bool canDress)
+    public void Present(CharacterSummary summary)
     {
         header.Text = summary.Title;
         experience.Visible = summary.Needed > 0;
@@ -62,8 +56,6 @@ internal sealed partial class CharacterPage : Control
         health.Measure(summary.Health, summary.Max);
         stamina.Measure(summary.Stamina, summary.Max);
         mana.Measure(summary.Mana, summary.Max);
-        wardrobe.Disabled = !canDress;
-        note.Text = canDress ? string.Empty : "Dismount to change your look";
         Fill(self, summary.Self, ref shownSelf);
         Fill(arms, summary.Arms, ref shownArms);
     }
@@ -138,14 +130,9 @@ internal sealed partial class CharacterPage : Control
         this.Add(new PanelContainer { ThemeTypeVariation = "Card", Position = new Vector2(52, 68), Size = new Vector2(136, 228), MouseFilter = MouseFilterEnum.Ignore });
 
         // Twice the 64 by 80 view, a whole multiple, so the character's pixels stay square.
-        SubViewportContainer frame = this.Add(new SubViewportContainer { Position = new Vector2(56, 74), Size = new Vector2(128, 160), Stretch = true, StretchShrink = 2, TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore });
+        SubViewportContainer frame = this.Add(new SubViewportContainer { Position = new Vector2(56, 102), Size = new Vector2(128, 160), Stretch = true, StretchShrink = 2, TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore });
         SubViewport view = frame.Add(new SubViewport { Size = new Vector2I(64, 80), TransparentBg = true, CanvasItemDefaultTextureFilter = Viewport.DefaultCanvasItemTextureFilter.Nearest, Snap2DTransformsToPixel = true });
         view.Add(new ColorRect { Color = new Color(0, 0, 0, 0.35f), Position = new Vector2(18, 71), Size = new Vector2(17, 2) });
         picture = view.Add(new Sprite2D { Name = "Picture", Position = new Vector2(26, 71), Centered = false, Offset = -PlayerSheet.Feet, Hframes = PlayerSheet.Columns, Vframes = PlayerSheet.Rows });
-        wardrobe = this.Add(new Button { Name = "Wardrobe", Text = "Change look", ThemeTypeVariation = "Primary", Position = new Vector2(60, 256), FocusMode = FocusModeEnum.None });
-        wardrobe.Size = new Vector2(120, 18);
-        wardrobe.Pressed += () => WardrobeAsked?.Invoke();
-        note = this.Add(new Label { Name = "DressNote", ThemeTypeVariation = "Small", Position = new Vector2(52, 278), HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore });
-        note.Size = new Vector2(136, 10);
     }
 }

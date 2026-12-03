@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>The customization screen's choices: which line is selected and what each is set to.</summary>
+/// <summary>The wardrobe's choices: which line is selected and what each is set to.</summary>
 internal interface ICustomizer
 {
     /// <summary>Gets the appearance as currently chosen.</summary>
@@ -34,9 +34,8 @@ internal interface ICustomizer
     /// <returns>Whether the appearance changed.</returns>
     bool Pick(int index);
 
-    /// <summary>Acts on the selected line.</summary>
-    /// <returns>What happened.</returns>
-    CustomizerResult Accept();
+    /// <summary>Acts on the selected line: picks everything at random, or takes its next choice.</summary>
+    void Accept();
 }
 
 /// <inheritdoc cref="ICustomizer" />
@@ -65,7 +64,6 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
         Row(CustomizerField.Hat, "Hat", Appearance.Hat),
         Row(CustomizerField.Weapon, "Melee weapon", Appearance.Weapon, melee),
         new CustomizerRow { Field = CustomizerField.Randomize, Label = "Randomize" },
-        new CustomizerRow { Field = CustomizerField.Done, Label = "Done" },
     ];
 
     /// <inheritdoc />
@@ -117,13 +115,8 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
     }
 
     /// <inheritdoc />
-    public CustomizerResult Accept()
+    public void Accept()
     {
-        if (Selected == CustomizerField.Done)
-        {
-            return CustomizerResult.Closed;
-        }
-
         if (Selected == CustomizerField.Randomize)
         {
             BodyType body = AnyOf<BodyType>();
@@ -146,8 +139,6 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
         {
             Change(1);
         }
-
-        return CustomizerResult.Changed;
     }
 
     private CustomizerRow Row<T>(CustomizerField field, string label, T value, T[]? choices = null)

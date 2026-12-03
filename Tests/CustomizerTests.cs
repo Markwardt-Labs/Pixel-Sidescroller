@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller.Tests;
 
-/// <summary>Checks the customization screen's choices.</summary>
+/// <summary>Checks the wardrobe's choices.</summary>
 internal sealed class CustomizerTests(Node testScene) : TestClass(testScene)
 {
     private Customizer Opened()
@@ -18,7 +18,7 @@ internal sealed class CustomizerTests(Node testScene) : TestClass(testScene)
 
         customizer.Rows.Select(row => row.Field).ShouldBe(Enum.GetValues<CustomizerField>());
         customizer.Move(-1);
-        customizer.Selected.ShouldBe(CustomizerField.Done);
+        customizer.Selected.ShouldBe(CustomizerField.Randomize);
         customizer.Move(1);
         customizer.Selected.ShouldBe(CustomizerField.Body);
     }
@@ -122,7 +122,7 @@ internal sealed class CustomizerTests(Node testScene) : TestClass(testScene)
             Customizer customizer = Opened();
             customizer.Select(field);
 
-            customizer.Accept().ShouldBe(CustomizerResult.Changed);
+            customizer.Accept();
 
             customizer.Appearance.ShouldNotBe(new Appearance(), field.ToString());
         }
@@ -145,9 +145,9 @@ internal sealed class CustomizerTests(Node testScene) : TestClass(testScene)
         offered.ShouldNotContain(Weapon.Bow);
     }
 
-    /// <summary>The last lines pick at random and close.</summary>
+    /// <summary>The last line picks at random, and only fitting outfits.</summary>
     [Test]
-    public void RandomizesAndCloses()
+    public void Randomizes()
     {
         Customizer customizer = Opened();
         customizer.Select(CustomizerField.Randomize);
@@ -155,7 +155,7 @@ internal sealed class CustomizerTests(Node testScene) : TestClass(testScene)
         List<Appearance> looks = [];
         for (int i = 0; i < 20; i++)
         {
-            customizer.Accept().ShouldBe(CustomizerResult.Changed);
+            customizer.Accept();
             looks.Add(customizer.Appearance);
         }
 
@@ -167,8 +167,6 @@ internal sealed class CustomizerTests(Node testScene) : TestClass(testScene)
         }
 
         looks.ShouldAllBe(look => look.Outfit.Fits(look.Body));
-        customizer.Select(CustomizerField.Done);
-        customizer.Accept().ShouldBe(CustomizerResult.Closed);
     }
 
     // Every outfit the outfit line steps through.

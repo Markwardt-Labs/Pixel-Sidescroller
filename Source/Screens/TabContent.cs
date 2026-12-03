@@ -9,7 +9,10 @@ internal sealed record TabContent
     /// <summary>Gets the character's animation sheet, for their picture.</summary>
     public Texture2D? Portrait { get; init; }
 
-    /// <summary>Gets whether the wardrobe can be opened from here and now.</summary>
+    /// <summary>Gets what tells how the player looks, asked each time the wardrobe is turned to.</summary>
+    public Func<Appearance>? Look { get; init; }
+
+    /// <summary>Gets whether the look can be changed here and now.</summary>
     public bool CanDress { get; init; }
 
     /// <summary>Gets the list of what is carried.</summary>

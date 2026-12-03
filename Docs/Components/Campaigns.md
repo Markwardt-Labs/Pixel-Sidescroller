@@ -31,7 +31,7 @@ too, or it carries from one campaign into the next.
 ## When it saves
 
 At once when a campaign is taken up, whenever the satchel changes, at a new checkpoint, through a door, after
-a defeat, on closing the wardrobe, on pausing and every 15 seconds. Leaving for the main menu, quitting and
+a defeat, on closing the tabbed screens after a change of look, on pausing and every 15 seconds. Leaving for the main menu, quitting and
 closing the window wait for the save to finish, so `Game` turns off the engine's own accepting of a close
 request while it is up. Nothing is saved until the campaign has been taken up, as what is on screen before
 then would overwrite it.
