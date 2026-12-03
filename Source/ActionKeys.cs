@@ -83,4 +83,7 @@ internal static class ActionKeys
 
     /// <summary>Opening the satchel.</summary>
     internal const string Satchel = nameof(Satchel);
+
+    /// <summary>Switching between fullscreen and a window.</summary>
+    internal const string Fullscreen = nameof(Fullscreen);
 }

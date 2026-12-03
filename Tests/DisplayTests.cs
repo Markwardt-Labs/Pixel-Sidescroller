@@ -1,0 +1,43 @@
+namespace Markwardt.PixelSidescroller.Tests;
+
+/// <summary>Checks how the game fills the screen.</summary>
+internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
+{
+    /// <summary>The game opens fullscreen, where 1920x1080 is a whole multiple of what it draws.</summary>
+    [Test]
+    public void FillsA1080pScreenByWholePixels()
+    {
+        int width = Godot.ProjectSettings.GetSetting("display/window/size/viewport_width").AsInt32();
+        int height = Godot.ProjectSettings.GetSetting("display/window/size/viewport_height").AsInt32();
+
+        Godot.ProjectSettings.GetSetting("display/window/size/mode").AsInt32().ShouldBe((int)DisplayServer.WindowMode.Fullscreen);
+        Godot.ProjectSettings.GetSetting("display/window/stretch/mode").AsString().ShouldBe("viewport");
+        Godot.ProjectSettings.GetSetting("display/window/stretch/scale_mode").AsString().ShouldBe("integer");
+        (width * 3, height * 3).ShouldBe((1920, 1080));
+    }
+
+    /// <summary>Each press switches between fullscreen and a window.</summary>
+    [Test]
+    public void SwitchesOnEachPress()
+    {
+        bool pressed = false;
+        bool fullscreen = true;
+        Mock<IInput> input = new Mock<IInput>();
+        input.Setup(toggle => toggle.IsJustPressed()).Returns(() => pressed);
+        Mock<IGameWindow> window = new Mock<IGameWindow>();
+        window.Setup(view => view.Fullscreen).Returns(() => fullscreen);
+        window.ArrangeSetter(view => view.Fullscreen = The<bool>.IsAnyValue).Callback<bool>(value => fullscreen = value);
+        FullscreenToggle toggle = new() { Toggle = input.Object, View = window.Object };
+
+        toggle._Process(0);
+        fullscreen.ShouldBeTrue();
+
+        pressed = true;
+        toggle._Process(0);
+        fullscreen.ShouldBeFalse();
+
+        toggle._Process(0);
+        fullscreen.ShouldBeTrue();
+        toggle.Free();
+    }
+}

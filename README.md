@@ -28,6 +28,7 @@ reduced to a true pixel grid.
 | Use the item at hand / put the next one at hand | Q / Z | Right stick up / right |
 | Open the satchel | B | Right stick down |
 | Customize your character (while standing) | C | Start |
+| Switch between fullscreen and a window | F11 | - |
 
 ## Playstyles
 
@@ -122,6 +123,12 @@ each. A mixture that makes nothing is lost.
 
 Using a potion takes a moment and then a second before the next. You start with two healing draughts. The
 satchel, upgrades and discovered recipes are saved as you play and kept through defeat.
+
+## Display
+
+The game opens fullscreen. Its 640x360 picture is enlarged by the largest whole number that fits the screen, so
+it fills 1920x1080 at three times and 2560x1440 at four; other sizes get black borders. F11 switches to a
+1280x720 window, which can be resized or closed, and back again.
 
 ## Requirements
 

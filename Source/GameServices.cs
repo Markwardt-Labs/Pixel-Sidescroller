@@ -57,6 +57,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddInput(ActionKeys.UseItem, "use_item");
         services.AddInput(ActionKeys.NextItem, "next_item");
         services.AddInput(ActionKeys.Satchel, "satchel");
+        services.AddInput(ActionKeys.Fullscreen, "toggle_fullscreen");
         services.AddAsset<Texture2D>(ItemKeys.Icons, "res://Assets/Items/Icons.png");
         services.AddAsset<Json>(DataKeys.Recipes, "res://Assets/Crafting/Recipes.json");
         services.AddAsset<Texture2D>(EffectKeys.Arrow, "res://Assets/Effects/Arrow.png");

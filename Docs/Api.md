@@ -32,6 +32,8 @@ satchel's. `ISatchelStore` keeps the satchel between runs.
 An `Npc` names its `Character`. `IDialogueLibrary` reads what each one says as a `DialogueScript`,
 `IConversation` follows one speaker's part of it, and `DialogueBox` shows it.
 
+`FullscreenToggle` switches `IGameWindow` between fullscreen and a window.
+
 ## Flow
 
 1. `Boot` opens the game scene, which starts in the village, loads the dialogue, dresses the player as
