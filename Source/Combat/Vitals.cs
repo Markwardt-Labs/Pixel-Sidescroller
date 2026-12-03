@@ -37,6 +37,11 @@ internal interface IVitals
     /// <param name="amount">How much.</param>
     void Heal(float amount);
 
+    /// <summary>Regains stamina and mana at once.</summary>
+    /// <param name="stamina">Stamina regained.</param>
+    /// <param name="mana">Mana regained.</param>
+    void Refill(float stamina, float mana);
+
     /// <summary>Recovers stamina and mana over time.</summary>
     /// <param name="delta">Seconds since the previous update.</param>
     void Recover(double delta);
@@ -101,6 +106,13 @@ internal sealed class Vitals : IVitals
 
     /// <inheritdoc />
     public void Heal(float amount) => Health = Math.Min(Health + amount, Max);
+
+    /// <inheritdoc />
+    public void Refill(float stamina, float mana)
+    {
+        Stamina = Math.Min(Stamina + stamina, Max);
+        Mana = Math.Min(Mana + mana, Max);
+    }
 
     /// <inheritdoc />
     public void Recover(double delta)

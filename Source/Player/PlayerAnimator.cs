@@ -96,6 +96,7 @@ internal sealed class PlayerAnimator : IPlayerAnimator
             PoseKind.Loose => (bow, 3),
             PoseKind.Cast => (cast, pose.Progress < 0.4f ? (pose.Variant is 0 ? 0 : 1) : pose.Variant is 1 or 3 ? 3 : 2),
             PoseKind.Execute => (cast, pose.Progress < 0.5f ? 4 : 5),
+            PoseKind.Drink => (cast, pose.Progress < 0.4f ? 0 : 1),
             _ => (PlayerSheet.IdleRow, 0),
         };
     }

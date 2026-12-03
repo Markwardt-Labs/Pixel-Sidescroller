@@ -9,14 +9,22 @@ internal sealed partial class CombatHud : Control
     private Label hint = null!;
     private Label waiting = null!;
     private Label mountName = null!;
+    private Label belt = null!;
+    private Label effects = null!;
+    private TextureRect beltIcon = null!;
+    private Texture2D? icons;
     private IMount? shown;
 
     /// <summary>Gets or sets what the bars show.</summary>
     [Inject]
     public IVitals? Vitals { get; set; }
 
+    /// <summary>Gets or sets the item icons.</summary>
+    [Inject(ItemKeys.Icons)]
+    public IAsset<Texture2D>? IconArt { get; set; }
+
     /// <inheritdoc />
-    public override void _Ready()
+    public override async void _Ready()
     {
         MouseFilter = MouseFilterEnum.Ignore;
         float x = 344;
@@ -30,9 +38,40 @@ internal sealed partial class CombatHud : Control
         mountName = Text(string.Empty, new Vector2(115, 31), 260);
         mountName.Name = "Mount";
         waiting = Text(string.Empty, new Vector2(8, 50), 400);
+        belt = Text(string.Empty, new Vector2(362, 22), 274);
+        belt.Name = "Belt";
+        beltIcon = new TextureRect { Position = new Vector2(342, 19), MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(beltIcon);
+        effects = Text(string.Empty, new Vector2(344, 40), 292);
+        effects.Name = "Effects";
         hint = Text(string.Empty, new Vector2(0, 334), 640);
         hint.Name = "Hint";
         hint.HorizontalAlignment = HorizontalAlignment.Center;
+        if (IconArt is not null)
+        {
+            icons = await IconArt.Load();
+        }
+    }
+
+    /// <summary>Shows the item at hand and the potion effects running.</summary>
+    /// <param name="item">The item at hand, or null when there is none.</param>
+    /// <param name="count">How many of it are carried.</param>
+    /// <param name="buffs">The effects now running.</param>
+    public void ShowBelt(ItemInfo? item, int count, IBuffs? buffs)
+    {
+        belt.Text = item is null ? "Q: nothing to use" : $"Q: {item.Name} x{count}    Z: next";
+        belt.Modulate = item is null ? new Color(ink, 0.55f) : ink;
+        beltIcon.Visible = item is not null && icons is not null;
+        if (beltIcon.Visible && beltIcon.GetMeta("icon", -1).AsInt32() != item!.Icon)
+        {
+            beltIcon.SetMeta("icon", item.Icon);
+            beltIcon.Texture = new AtlasTexture { Atlas = icons, Region = new Rect2(item.Icon * 18, 0, 18, 18) };
+        }
+
+        effects.Text = buffs is null ? string.Empty : string.Join("    ", Enum.GetValues<Buff>()
+            .Where(buff => buffs.Remaining(buff) > 0)
+            .Select(buff => $"{buff} {Math.Ceiling(buffs.Remaining(buff))}s"));
+        effects.Modulate = gold;
     }
 
     /// <summary>Updates what is shown.</summary>

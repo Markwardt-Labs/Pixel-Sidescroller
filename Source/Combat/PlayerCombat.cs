@@ -247,6 +247,12 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
 
     private void Start(PlayerCommand command, CombatSituation situation)
     {
+        if (command.UsePressed && situation.Quick != QuickKind.None && Ready(Cooldown.Item, 1, () => true))
+        {
+            Use(situation.Quick);
+            return;
+        }
+
         switch (situation.Style)
         {
             case PlayStyle.Warrior:
@@ -261,6 +267,19 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             default:
                 StartRogue(command, situation);
                 break;
+        }
+    }
+
+    private void Use(QuickKind kind)
+    {
+        CombatEvent used = new(CombatEventKind.UseItem);
+        if (kind == QuickKind.Throw)
+        {
+            Cast(0.35, 2, used);
+        }
+        else
+        {
+            Begin(PoseKind.Drink, 0.5, 0.6, used);
         }
     }
 
@@ -491,6 +510,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             PoseKind.None => new Movement { SpeedFactor = Crouching ? 0.45f : Sprinting ? 1.55f : 1, CanJump = !Crouching },
             PoseKind.Guard => new Movement { SpeedFactor = 0.3f, CanJump = false, CanTurn = false },
             PoseKind.Draw => new Movement { SpeedFactor = 0.3f, CanJump = false },
+            PoseKind.Drink => new Movement { SpeedFactor = 0.35f, CanJump = false },
             PoseKind.DashStrike => new Movement { Push = progress < 0.6f ? (Crouching ? 110 : 230) : 0, Rooted = true, CanJump = false, CanTurn = false },
             PoseKind.AirStrike => new Movement { CanJump = false, CanTurn = false },
             PoseKind.Strike => new Movement { Push = situation.OnFloor && progress < 0.5f ? 40 : 0, Rooted = true, CanJump = false, CanTurn = false },
@@ -499,7 +519,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         // The mount does the moving, so a rider's action only limits turning, and a block slows them.
         if (situation.Mounted)
         {
-            movement = new Movement { SpeedFactor = action == PoseKind.Guard ? 0.6f : 1, CanTurn = action is PoseKind.None or PoseKind.Draw or PoseKind.Cast };
+            movement = new Movement { SpeedFactor = action == PoseKind.Guard ? 0.6f : 1, CanTurn = action is PoseKind.None or PoseKind.Draw or PoseKind.Cast or PoseKind.Drink };
         }
 
         return new CombatStep(pose, movement, now);

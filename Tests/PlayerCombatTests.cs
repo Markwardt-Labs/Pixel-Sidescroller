@@ -272,6 +272,30 @@ internal sealed class PlayerCombatTests(Node testScene) : TestClass(testScene)
         draw.Movement.CanTurn.ShouldBeTrue();
     }
 
+    /// <summary>Using the item at hand takes a moment, lands once, and cannot be spammed or done empty handed.</summary>
+    [Test]
+    public void UsesTheItemAtHand()
+    {
+        CombatSituation drink = new(PlayStyle.Warrior, Weapon.Sword, true, Quick: QuickKind.Drink);
+        PlayerCommand use = new() { UsePressed = true };
+        Press(PlayStyle.Warrior);
+        Run(PlayStyle.Warrior, use).Pose.Kind.ShouldBe(PoseKind.None);
+
+        CombatStep step1 = combat.Step(use, drink, step);
+        step1.Pose.Kind.ShouldBe(PoseKind.Drink);
+        step1.Movement.SpeedFactor.ShouldBeLessThan(1);
+        List<CombatEvent> events = [];
+        for (int i = 0; i < 40; i++)
+        {
+            events.AddRange(combat.Step(default, drink, step).Events);
+        }
+
+        events.Single().Kind.ShouldBe(CombatEventKind.UseItem);
+        combat.Step(use, drink, step).Pose.Kind.ShouldBe(PoseKind.None);
+        Wait(PlayStyle.Warrior, 1);
+        combat.Step(use, drink with { Quick = QuickKind.Throw }, step).Pose.Kind.ShouldBe(PoseKind.Cast);
+    }
+
     private CombatStep Run(PlayStyle style, PlayerCommand command) => combat.Step(command, new CombatSituation(style, Weapon.Sword, true), step);
 
     private CombatStep Press(PlayStyle style, bool attack = false, bool secondary = false, bool special = false, bool extra = false)

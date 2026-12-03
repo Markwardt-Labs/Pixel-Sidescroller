@@ -9,6 +9,11 @@ An action has a length and one moment at which its effect happens, and nothing e
 Pressing attack during a swing queues the next one; the combo is kept for a short while after a swing. A
 bow draw and a block last as long as they are held.
 
+## Boons
+
+Forged gear and potions reach the fight as `Boons`: factors on damage dealt by melee, arrows and spells, on
+damage taken by player and mount, and whether the player is veiled.
+
 ## Defence
 
 A rider takes half damage, with the mount taking the rest. A block counts only against what the player faces. One raised within the parry window turns the blow aside

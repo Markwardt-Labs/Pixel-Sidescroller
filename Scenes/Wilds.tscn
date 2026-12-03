@@ -1,5 +1,11 @@
 [gd_scene format=4]
 
+[ext_resource type="Script" path="res://Source/Crafting/Gatherable.cs" id="gather_script"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Redleaf.png" id="craft_Redleaf"]
+[ext_resource type="Texture2D" path="res://Assets/Props/LogPile.png" id="craft_LogPile"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Moonflower.png" id="craft_Moonflower"]
+[ext_resource type="Texture2D" path="res://Assets/Props/IronVein.png" id="craft_IronVein"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Crystals.png" id="craft_Crystals"]
 [ext_resource type="Script" path="res://Source/World/Level.cs" id="1_ny42d"]
 [ext_resource type="Texture2D" path="res://Assets/Props/DeadTree.png" id="2_8cgat"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Pine.png" id="3_aedjq"]
@@ -555,3 +561,71 @@ position = Vector2(1785.6, 358)
 
 [node name="Ruins" type="Marker2D" parent="Checkpoints" unique_id=108739368]
 position = Vector2(2745.6, 358)
+
+[node name="Gather" type="Node2D" parent="."]
+
+[node name="Redleaf0" type="Node2D" parent="Gather"]
+position = Vector2(300, 358)
+script = ExtResource("gather_script")
+Item = "redleaf"
+Amount = 2
+
+[node name="Sprite" type="Sprite2D" parent="Gather/Redleaf0"]
+texture = ExtResource("craft_Redleaf")
+centered = false
+offset = Vector2(-15, -30)
+
+[node name="LogPile1" type="Node2D" parent="Gather"]
+position = Vector2(790, 358)
+script = ExtResource("gather_script")
+Item = "timber"
+Amount = 2
+
+[node name="Sprite" type="Sprite2D" parent="Gather/LogPile1"]
+texture = ExtResource("craft_LogPile")
+centered = false
+offset = Vector2(-12, -28)
+
+[node name="Moonflower2" type="Node2D" parent="Gather"]
+position = Vector2(1190, 358)
+script = ExtResource("gather_script")
+Item = "moonflower"
+Amount = 2
+
+[node name="Sprite" type="Sprite2D" parent="Gather/Moonflower2"]
+texture = ExtResource("craft_Moonflower")
+centered = false
+offset = Vector2(-15, -32)
+
+[node name="Redleaf3" type="Node2D" parent="Gather"]
+position = Vector2(1960, 358)
+script = ExtResource("gather_script")
+Item = "redleaf"
+Amount = 2
+
+[node name="Sprite" type="Sprite2D" parent="Gather/Redleaf3"]
+texture = ExtResource("craft_Redleaf")
+centered = false
+offset = Vector2(-15, -30)
+
+[node name="IronVein4" type="Node2D" parent="Gather"]
+position = Vector2(2830, 358)
+script = ExtResource("gather_script")
+Item = "iron"
+Amount = 2
+
+[node name="Sprite" type="Sprite2D" parent="Gather/IronVein4"]
+texture = ExtResource("craft_IronVein")
+centered = false
+offset = Vector2(-19, -30)
+
+[node name="Crystals5" type="Node2D" parent="Gather"]
+position = Vector2(3300, 358)
+script = ExtResource("gather_script")
+Item = "crystal"
+Amount = 1
+
+[node name="Sprite" type="Sprite2D" parent="Gather/Crystals5"]
+texture = ExtResource("craft_Crystals")
+centered = false
+offset = Vector2(-14, -34)

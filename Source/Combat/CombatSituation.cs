@@ -7,4 +7,5 @@ namespace Markwardt.PixelSidescroller;
 /// <param name="Moving">Whether the player is moving across the ground.</param>
 /// <param name="CanExecute">Whether an enemy is open to execution.</param>
 /// <param name="Mounted">Whether the player is in the saddle.</param>
-internal readonly record struct CombatSituation(PlayStyle Style, Weapon Weapon, bool OnFloor, bool Moving = false, bool CanExecute = false, bool Mounted = false);
+/// <param name="Quick">How the item at hand is used, if there is one.</param>
+internal readonly record struct CombatSituation(PlayStyle Style, Weapon Weapon, bool OnFloor, bool Moving = false, bool CanExecute = false, bool Mounted = false, QuickKind Quick = QuickKind.None);

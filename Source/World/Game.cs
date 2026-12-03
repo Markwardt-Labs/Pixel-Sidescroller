@@ -1,8 +1,8 @@
 namespace Markwardt.PixelSidescroller;
 
 /// <summary>
-/// The playable scene: moves the player between locations through their doors, lets them talk to characters, ride
-/// and change how they fight and look, and brings them back after a fall or a defeat.
+/// The playable scene: moves the player between locations through their doors, lets them talk to characters, ride,
+/// gather, forge and brew, and change how they fight and look, and brings them back after a fall or a defeat.
 /// Locations stay loaded once visited, so they are as the player left them.
 /// </summary>
 internal sealed partial class Game : Node2D
@@ -24,6 +24,8 @@ internal sealed partial class Game : Node2D
     private Label fallenNotice = null!;
     private PlayStyle style;
     private Sprite2D waitingMount = null!;
+    private MenuScreen menus = null!;
+    private int savedRevision;
     private Level? waitingLevel;
     private Vector2 waitingAt;
     private bool wasMounted;
@@ -110,6 +112,46 @@ internal sealed partial class Game : Node2D
     [Inject]
     public IMount? Mount { get; set; }
 
+    /// <summary>Gets or sets where the items and recipes are read from.</summary>
+    [Inject]
+    public IRecipeLibrary? Recipes { get; set; }
+
+    /// <summary>Gets or sets the rules of forging, brewing and using things.</summary>
+    [Inject]
+    public IWorkshop? Workshop { get; set; }
+
+    /// <summary>Gets or sets what the player carries.</summary>
+    [Inject]
+    public ISatchel? Satchel { get; set; }
+
+    /// <summary>Gets or sets where the satchel is kept.</summary>
+    [Inject]
+    public ISatchelStore? SatchelStore { get; set; }
+
+    /// <summary>Gets or sets the potion effects running.</summary>
+    [Inject]
+    public IBuffs? Buffs { get; set; }
+
+    /// <summary>Gets or sets the anvil's menu.</summary>
+    [Inject]
+    public IForgeMenu? ForgeMenu { get; set; }
+
+    /// <summary>Gets or sets the cauldron's menu.</summary>
+    [Inject]
+    public IAlchemyMenu? AlchemyMenu { get; set; }
+
+    /// <summary>Gets or sets the satchel's menu.</summary>
+    [Inject]
+    public ISatchelMenu? SatchelMenu { get; set; }
+
+    /// <summary>Gets or sets the input that opens the satchel.</summary>
+    [Inject(ActionKeys.Satchel)]
+    public IInput? OpenSatchel { get; set; }
+
+    /// <summary>Gets or sets the input that puts the next item at hand.</summary>
+    [Inject(ActionKeys.NextItem)]
+    public IInput? NextItem { get; set; }
+
     /// <summary>Gets the location the player is in.</summary>
     public Level Level => level;
 
@@ -137,6 +179,10 @@ internal sealed partial class Game : Node2D
         hud = GetNode<CombatHud>("Hud/Combat");
         fallenNotice = GetNode<Label>("Hud/Fallen");
         waitingMount = GetNode<Sprite2D>("WaitingMount");
+        menus = GetNode<MenuScreen>("Hud/Menu");
+        menus.Closed += OnMenuClosed;
+        battlefield.ItemUsed += OnItemUsed;
+        battlefield.EnemyDefeated += OnEnemyDefeated;
         battlefield.Enter(level, player);
 
         if (Dialogue is not null)
@@ -149,6 +195,17 @@ internal sealed partial class Game : Node2D
             appearance = await Store.Load();
         }
 
+        if (Recipes is not null && Workshop is not null)
+        {
+            Workshop.Book = await Recipes.Load();
+        }
+
+        if (Satchel is not null && SatchelStore is not null)
+        {
+            Satchel.Restore(await SatchelStore.Load());
+            savedRevision = Satchel.Revision;
+        }
+
         await Dress();
         await Load(Location.Cottage, CottageScene);
         await Load(Location.Tavern, TavernScene);
@@ -159,11 +216,13 @@ internal sealed partial class Game : Node2D
     /// <inheritdoc />
     public override void _PhysicsProcess(double delta)
     {
-        bool screened = customize.Visible || dialogue.Visible;
+        bool screened = customize.Visible || dialogue.Visible || menus.Visible;
         battlefield.Paused = screened || resuming || Fade?.Running == true;
         hud.Visible = !screened;
         hud.Refresh(style, player.Combat, Mount);
         ShowMounts(delta);
+        ShowBelt();
+        SaveSatchel();
         if (screened)
         {
             return;
@@ -184,6 +243,8 @@ internal sealed partial class Game : Node2D
             return;
         }
 
+        PassTime(delta);
+
         respawnPoint = level.Checkpoint(previousX, player.Position.X, respawnPoint);
         previousX = player.Position.X;
         if (player.Position.Y > level.KillHeight)
@@ -202,7 +263,17 @@ internal sealed partial class Game : Node2D
         ChooseStyle();
         ToggleRide();
         Offer();
-        if (Fade is not { Running: true } && !dialogue.Visible && player.IsOnFloor() && Customize?.IsJustPressed() == true)
+        if (Fade is not { Running: true } && !dialogue.Visible && !menus.Visible && NextItem?.IsJustPressed() == true)
+        {
+            Workshop?.NextHand();
+        }
+
+        if (Fade is not { Running: true } && !dialogue.Visible && !menus.Visible && player.IsOnFloor() && SatchelMenu is not null && OpenSatchel?.IsJustPressed() == true)
+        {
+            Open(SatchelMenu);
+        }
+
+        if (Fade is not { Running: true } && !dialogue.Visible && !menus.Visible && player.IsOnFloor() && Customize?.IsJustPressed() == true)
         {
             if (player.Mounted)
             {
@@ -216,10 +287,105 @@ internal sealed partial class Game : Node2D
 
         // A notice outranks whatever is on offer for as long as it lasts.
         noticeLeft = Math.Max(noticeLeft - delta, 0);
-        if (noticeLeft > 0 && Fade is not { Running: true } && !dialogue.Visible && !customize.Visible)
+        if (noticeLeft > 0 && Fade is not { Running: true } && !dialogue.Visible && !customize.Visible && !menus.Visible)
         {
             prompt.Text = notice;
             prompt.Visible = true;
+        }
+    }
+
+    private void PassTime(double delta)
+    {
+        Buffs?.Tick(delta);
+        foreach (Gatherable plant in levels.Values.SelectMany(place => place.Gatherables))
+        {
+            plant.Grow(delta);
+        }
+    }
+
+    private void ShowBelt()
+    {
+        if (Workshop is null || Satchel is null)
+        {
+            return;
+        }
+
+        string? hand = Workshop.Hand;
+        player.Quick = Workshop.HandKind;
+        battlefield.Boons = Workshop.Boons;
+        hud.ShowBelt(hand is null ? null : Workshop.Book.Items[hand], hand is null ? 0 : Satchel.Count(hand), Buffs);
+    }
+
+    private async void SaveSatchel()
+    {
+        if (Satchel is null || SatchelStore is null || Satchel.Revision == savedRevision)
+        {
+            return;
+        }
+
+        savedRevision = Satchel.Revision;
+        await SatchelStore.Save(Satchel.Snapshot());
+    }
+
+    private void Open(IMenu menu)
+    {
+        player.Velocity = Vector2.Zero;
+        player.SetPhysicsProcess(false);
+        prompt.Visible = false;
+        noticeLeft = 0;
+        menus.Open(menu);
+    }
+
+    private void OnMenuClosed() => resuming = true;
+
+    private void OnItemUsed()
+    {
+        if (Workshop?.Consume() is not ItemInfo item)
+        {
+            return;
+        }
+
+        Color color = new(0.6f, 1, 0.7f);
+        switch (item.Effect)
+        {
+            case PotionEffect.Heal:
+                Vitals?.Heal(item.Amount);
+                break;
+            case PotionEffect.Mana:
+                Vitals?.Refill(0, item.Amount);
+                break;
+            case PotionEffect.Stamina:
+                Vitals?.Refill(item.Amount, 0);
+                break;
+            case PotionEffect.Strength:
+                Buffs?.Apply(Buff.Strength, item.Seconds);
+                break;
+            case PotionEffect.Stoneskin:
+                Buffs?.Apply(Buff.Stoneskin, item.Seconds);
+                break;
+            case PotionEffect.Veil:
+                Buffs?.Apply(Buff.Veil, item.Seconds);
+                battlefield.Vanish();
+                break;
+            case PotionEffect.Fire:
+                battlefield.ThrowFlask(item.Amount);
+                return;
+        }
+
+        battlefield.Announce(player.Position, item.Name, color);
+    }
+
+    private void OnEnemyDefeated(Enemy enemy)
+    {
+        if (Workshop is null)
+        {
+            return;
+        }
+
+        int line = 0;
+        foreach ((string item, int amount) in Workshop.Loot(enemy.Kind))
+        {
+            battlefield.Announce(enemy.Position + new Vector2(0, -26 - (12 * line++)), $"+{amount} {Workshop.Book.Items[item].Name}", new Color(0.75f, 0.9f, 1));
         }
     }
 
@@ -406,6 +572,18 @@ internal sealed partial class Game : Node2D
             return;
         }
 
+        if (standing && level.StationAt(player.Position) is Station station && MenuFor(station) is IMenu menu)
+        {
+            OfferStation(station, menu);
+            return;
+        }
+
+        if (standing && Satchel is not null && Workshop is not null && level.GatherableAt(player.Position) is Gatherable plant && Workshop.Book.Items.ContainsKey(plant.Item))
+        {
+            OfferGathering(plant, Satchel, Workshop);
+            return;
+        }
+
         if (standing && Mount is not null && level.SteedAt(player.Position) is Steed steed)
         {
             OfferSteed(steed, Mount);
@@ -430,6 +608,31 @@ internal sealed partial class Game : Node2D
         if (!player.Mounted && Interact?.IsJustPressed() == true)
         {
             Talk(npc, speaker);
+        }
+    }
+
+    private IMenu? MenuFor(Station station) => station.Kind == StationKind.Anvil ? ForgeMenu : AlchemyMenu;
+
+    private void OfferStation(Station station, IMenu menu)
+    {
+        prompt.Visible = true;
+        prompt.Text = player.Mounted ? $"R: dismount to {station.Prompt.ToLowerInvariant()}" : $"E: {station.Prompt}";
+        if (!player.Mounted && Interact?.IsJustPressed() == true)
+        {
+            Open(menu);
+        }
+    }
+
+    private void OfferGathering(Gatherable plant, ISatchel satchel, IWorkshop workshop)
+    {
+        string name = workshop.Book.Items[plant.Item].Name;
+        prompt.Visible = true;
+        prompt.Text = player.Mounted ? $"R: dismount to gather {name}" : $"E: Gather {name}";
+        if (!player.Mounted && Interact?.IsJustPressed() == true)
+        {
+            int found = plant.Pick();
+            satchel.Add(plant.Item, found);
+            battlefield.Announce(player.Position, $"+{found} {name}", new Color(0.75f, 0.9f, 1));
         }
     }
 
@@ -556,6 +759,7 @@ internal sealed partial class Game : Node2D
     private void Revive()
     {
         Vitals?.Restore();
+        Buffs?.Clear();
         player.Combat?.Reset();
         Mount?.Dismount();
         Mount?.Rest();

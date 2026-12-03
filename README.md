@@ -9,7 +9,8 @@ A pixel art side-scrolling game: guide an adventurer through a village, a forest
 past villagers and animals, into the cottage and the tavern, and through a cave that runs under the river.
 Choose the adventurer's outfit, colors, skin, hair, hat and weapon at any time, talk with the people and
 animals you meet, ride a horse, dire wolf or war boar, and take the road east to the Wilds to fight as a
-warrior, mage, ranger or rogue, on foot or from the saddle. Built with Godot 4.7 and C#; dependency licenses are in
+warrior, mage, ranger or rogue, on foot or from the saddle. Gather materials, forge better gear and brew
+potions. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The art was made with an AI image generator and then
 reduced to a true pixel grid.
 
@@ -23,6 +24,9 @@ reduced to a true pixel grid.
 | Change playstyle | 1 to 4, or Tab for the next | Back |
 | Call your mount and get on, or get off | R | Right stick click |
 | Mount's own attack | F | Left trigger |
+| Gather, or use an anvil or cauldron | E | Y |
+| Use the item at hand / put the next one at hand | Q / Z | Right stick up / right |
+| Open the satchel | B | Right stick down |
 | Customize your character (while standing) | C | Start |
 
 ## Playstyles
@@ -89,6 +93,35 @@ In the saddle:
   that is worn down bolts and returns after 20 seconds.
 
 You cannot talk or customize from the saddle. Resting anywhere without enemies restores your mount.
+
+## Crafting and alchemy
+
+Press E beside a plant, ore vein, log pile or crystal to gather it; it grows back after two minutes.
+Enemies leave materials behind when they fall: bones from skeletons, leather and timber from bandits, and
+a tusk and iron from the brute.
+
+| Material | Where |
+|----------|-------|
+| Redleaf, timber, iron ore, moonflower | Village fields and the Wilds |
+| Glowcap, crystal shard, iron ore | The cave (a crystal also grows in the Wilds) |
+| Bone, leather, orc tusk | Fallen enemies |
+
+**Forge** at the anvil in Bram's smithy. Upgrades are permanent: weapon edge, bodkin arrows, crystal focus
+(spells), reinforced armor and mount barding. Most have three levels, and the last of those needs a tusk.
+
+**Brew** at the cauldron in Gran's cottage or at the wizard's camp. Put up to three ingredients in the pot
+and boil them. Three recipes are in the book from the start; the others you discover, helped by a clue for
+each. A mixture that makes nothing is lost.
+
+| Potion | Effect |
+|--------|--------|
+| Healing, mana, stamina | Restore health, mana or stamina |
+| Strength, stoneskin | Hit harder, or be hurt less, for 20 seconds |
+| Veil | Enemies lose sight of you for 7 seconds |
+| Fire flask | Thrown; bursts into flame |
+
+Using a potion takes a moment and then a second before the next. You start with two healing draughts. The
+satchel, upgrades and discovered recipes are saved as you play and kept through defeat.
 
 ## Requirements
 

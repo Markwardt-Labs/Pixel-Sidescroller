@@ -42,6 +42,9 @@ internal enum PoseKind
     /// <summary>Casting or throwing.</summary>
     Cast,
 
+    /// <summary>Drinking a potion.</summary>
+    Drink,
+
     /// <summary>Finishing off an enemy.</summary>
     Execute,
 }

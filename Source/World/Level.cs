@@ -26,6 +26,19 @@ internal sealed partial class Level : Node2D
     /// <returns>The nearest such mount, or null when there is none.</returns>
     public Steed? SteedAt(Vector2 feet) => Steeds.Where(steed => steed.Reaches(feet)).MinBy(steed => Mathf.Abs(steed.Position.X - feet.X));
 
+    /// <summary>Gets the things that can be gathered here.</summary>
+    public IEnumerable<Gatherable> Gatherables => GetNodeOrNull("Gather")?.GetChildren().OfType<Gatherable>() ?? [];
+
+    /// <summary>Gets what the player is close enough to gather.</summary>
+    /// <param name="feet">The player's position.</param>
+    /// <returns>The nearest ripe one, or null when there is none.</returns>
+    public Gatherable? GatherableAt(Vector2 feet) => Gatherables.Where(plant => plant.Reaches(feet)).MinBy(plant => Mathf.Abs(plant.Position.X - feet.X));
+
+    /// <summary>Gets the anvil or cauldron the player is close enough to use.</summary>
+    /// <param name="feet">The player's position.</param>
+    /// <returns>The station, or null when there is none.</returns>
+    public Station? StationAt(Vector2 feet) => GetNodeOrNull("Stations")?.GetChildren().OfType<Station>().FirstOrDefault(station => station.Reaches(feet));
+
     /// <summary>Gets the height below which the player has fallen out of the level.</summary>
     public float KillHeight => Size.Y + 44;
 

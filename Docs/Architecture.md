@@ -68,6 +68,18 @@ the rider's sheet is composed like the standing one with the legs below the wais
 Every outfit, weapon, hat and attack therefore works in the saddle without art of its own per mount. The
 collision shape does not grow, so a rider cannot get wedged where a walker fits.
 
+## Menus are lists of rows
+
+The anvil, cauldron and satchel are plain classes that describe themselves as rows with a value, a detail
+text and what choosing does. One screen draws any of them, so their rules are tested without a screen and a
+new kind of workbench needs no new interface work.
+
+## Crafting is data
+
+Items, recipes, upgrade costs and loot are one JSON file, checked as a whole by tests: nothing may refer to
+an unknown item, and everything asked for must be obtainable. What potions and upgrades do is code, chosen
+by an effect or stat named in the file.
+
 ## Generated art reduced to a pixel grid
 
 Images from a generator only imitate pixel art: edges drift off the grid and details change between

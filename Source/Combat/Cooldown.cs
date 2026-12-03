@@ -17,4 +17,7 @@ internal enum Cooldown
 
     /// <summary>The smoke bomb.</summary>
     Smoke,
+
+    /// <summary>Using another item.</summary>
+    Item,
 }

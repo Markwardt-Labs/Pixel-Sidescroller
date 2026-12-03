@@ -19,6 +19,20 @@ internal sealed class VitalsTests(Node testScene) : TestClass(testScene)
         vitals.Mana.ShouldBe(0);
     }
 
+    /// <summary>A tonic refills stamina and mana, but not past full.</summary>
+    [Test]
+    public void Refills()
+    {
+        Vitals vitals = new();
+        vitals.SpendStamina(50);
+        vitals.SpendMana(80);
+
+        vitals.Refill(100, 60);
+
+        vitals.Stamina.ShouldBe(100);
+        vitals.Mana.ShouldBe(80);
+    }
+
     /// <summary>Stamina waits a moment before returning, mana returns steadily and health only by healing.</summary>
     [Test]
     public void RecoversOverTime()

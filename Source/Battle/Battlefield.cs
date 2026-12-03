@@ -23,6 +23,15 @@ internal sealed partial class Battlefield : Node2D
     /// <summary>Raised once the defeated player has lain long enough to be brought back.</summary>
     public event Action? PlayerFell;
 
+    /// <summary>Raised when the player's move uses the item at hand.</summary>
+    public event Action? ItemUsed;
+
+    /// <summary>Raised when an enemy falls.</summary>
+    public event Action<Enemy>? EnemyDefeated;
+
+    /// <summary>Gets or sets what forged gear and potions add to the fight.</summary>
+    public Boons Boons { get; set; } = Boons.None;
+
     /// <summary>Gets or sets the enemies' senses.</summary>
     [Inject]
     public IPerception? Perception { get; set; }
@@ -97,7 +106,7 @@ internal sealed partial class Battlefield : Node2D
         }
 
         smoke = Math.Max(smoke - delta, 0);
-        player.Concealed = !player.Mounted && (smoke > 0 || (combat.Crouching && level.CoversAt(player.Position)));
+        player.Concealed = Boons.Veiled || (!player.Mounted && (smoke > 0 || (combat.Crouching && level.CoversAt(player.Position))));
         level.DrawCover(combat.Crouching);
         foreach (Enemy enemy in level.Enemies.Where(enemy => !enemy.Started))
         {
@@ -137,6 +146,40 @@ internal sealed partial class Battlefield : Node2D
         }
     }
 
+    /// <summary>Throws a flask of fire ahead of the player.</summary>
+    /// <param name="damage">What it does where it bursts.</param>
+    public void ThrowFlask(float damage)
+    {
+        if (player is null)
+        {
+            return;
+        }
+
+        float lift = player.Mounted ? saddleHeight : 0;
+        Launch(ProjectileKind.Flask, player.Position + new Vector2(8 * Direction(), -32 - lift), new Vector2(220 * Direction(), -110), 600, damage);
+    }
+
+    /// <summary>Makes every nearby hunter lose track of the player.</summary>
+    public void Vanish()
+    {
+        if (player is null)
+        {
+            return;
+        }
+
+        Show(EffectKind.Smoke, player.Position);
+        foreach (Enemy enemy in Living.Where(enemy => enemy.Position.DistanceTo(player.Position) < 260))
+        {
+            enemy.Brain!.Forget();
+        }
+    }
+
+    /// <summary>Floats a few words up from a spot.</summary>
+    /// <param name="feet">Whose feet they rise from above.</param>
+    /// <param name="text">The words.</param>
+    /// <param name="color">Their color.</param>
+    public void Announce(Vector2 feet, string text, Color color) => Say(feet, text, color);
+
     private float Direction() => player!.FacingRight ? 1 : -1;
 
     private void Apply(CombatEvent move)
@@ -149,14 +192,14 @@ internal sealed partial class Battlefield : Node2D
         switch (move.Kind)
         {
             case CombatEventKind.Strike:
-                Strike(move);
+                Strike(move with { Damage = move.Damage * Boons.Melee });
                 break;
             case CombatEventKind.Arrow:
                 float angle = Mathf.DegToRad(move.Angle);
-                Launch(ProjectileKind.Arrow, feet + new Vector2(14 * direction, -31 - (lift * 0.8f)), new Vector2(Mathf.Cos(angle) * direction, -Mathf.Sin(angle)) * move.Speed, 230, move.Damage);
+                Launch(ProjectileKind.Arrow, feet + new Vector2(14 * direction, -31 - (lift * 0.8f)), new Vector2(Mathf.Cos(angle) * direction, -Mathf.Sin(angle)) * move.Speed, 230, move.Damage * Boons.Arrows);
                 break;
             case CombatEventKind.Firebolt:
-                Launch(ProjectileKind.Firebolt, feet + new Vector2(24 * direction, -30 - (lift * 0.5f)), new Vector2(move.Speed * direction, 0), 0, move.Damage);
+                Launch(ProjectileKind.Firebolt, feet + new Vector2(24 * direction, -30 - (lift * 0.5f)), new Vector2(move.Speed * direction, 0), 0, move.Damage * Boons.Spells);
                 break;
             case CombatEventKind.Stone:
                 float lob = Mathf.DegToRad(move.Angle);
@@ -166,7 +209,7 @@ internal sealed partial class Battlefield : Node2D
                 Show(EffectKind.Frost, feet + new Vector2(0, -24));
                 foreach (Enemy enemy in Living.Where(enemy => Math.Abs(enemy.Position.X - feet.X) <= move.Reach && Math.Abs(enemy.Position.Y - feet.Y) <= 60).ToList())
                 {
-                    Wound(enemy, new Hit(move.Damage, HitKind.Frost, feet.X));
+                    Wound(enemy, new Hit(move.Damage * Boons.Spells, HitKind.Frost, feet.X));
                 }
 
                 break;
@@ -175,7 +218,7 @@ internal sealed partial class Battlefield : Node2D
                 Show(EffectKind.Lightning, struck?.Position ?? feet + new Vector2(110 * direction, 0));
                 if (struck is not null)
                 {
-                    Wound(struck, new Hit(move.Damage, HitKind.Lightning, feet.X));
+                    Wound(struck, new Hit(move.Damage * Boons.Spells, HitKind.Lightning, feet.X));
                 }
 
                 break;
@@ -183,7 +226,7 @@ internal sealed partial class Battlefield : Node2D
                 Show(EffectKind.Heal, feet);
                 break;
             case CombatEventKind.Volley:
-                Volley(move);
+                Volley(move with { Damage = move.Damage * Boons.Arrows });
                 break;
             case CombatEventKind.Smoke:
                 smoke = 3;
@@ -199,6 +242,9 @@ internal sealed partial class Battlefield : Node2D
                 break;
             case CombatEventKind.MountStrike:
                 MountStrike(move);
+                break;
+            case CombatEventKind.UseItem:
+                ItemUsed?.Invoke();
                 break;
         }
     }
@@ -307,6 +353,10 @@ internal sealed partial class Battlefield : Node2D
         Show(EffectKind.Spark, enemy.Position + new Vector2(0, -28));
         string amount = Mathf.RoundToInt(hit.Damage).ToString(System.Globalization.CultureInfo.InvariantCulture);
         Say(enemy.Position + new Vector2(0, 16), amount, died ? new Color(1, 0.8f, 0.3f) : Colors.White);
+        if (died)
+        {
+            EnemyDefeated?.Invoke(enemy);
+        }
     }
 
     private void Execute()
@@ -391,7 +441,9 @@ internal sealed partial class Battlefield : Node2D
     private void Launch(ProjectileKind kind, Vector2 from, Vector2 velocity, float fall, float damage)
     {
         Projectile projectile = new() { Kind = kind, Position = from, Velocity = velocity, Fall = fall, Damage = damage, Rotation = kind is ProjectileKind.Arrow or ProjectileKind.EnemyArrow ? velocity.Angle() : 0 };
-        projectile.AddChild(new Sprite2D { Texture = art.GetValueOrDefault(kind), Hframes = kind == ProjectileKind.Firebolt ? 4 : 1 });
+        // A flask is drawn as the stone, larger in hue of clay and flame.
+        ProjectileKind look = kind == ProjectileKind.Flask ? ProjectileKind.Stone : kind;
+        projectile.AddChild(new Sprite2D { Texture = art.GetValueOrDefault(look), Hframes = kind == ProjectileKind.Firebolt ? 4 : 1, Modulate = kind == ProjectileKind.Flask ? new Color(2, 0.9f, 0.4f) : Colors.White });
         AddChild(projectile);
         projectile.ResetPhysicsInterpolation();
         projectiles.Add(projectile);
@@ -455,6 +507,17 @@ internal sealed partial class Battlefield : Node2D
         Remove(projectile);
         switch (projectile.Kind)
         {
+            case ProjectileKind.Flask:
+                Show(EffectKind.Burst, point);
+                Show(EffectKind.Burst, point + new Vector2(18, -8));
+                Show(EffectKind.Burst, point + new Vector2(-18, -6));
+                foreach (Enemy enemy in Living.Where(enemy => enemy.Body.Grow(30).HasPoint(point)).ToList())
+                {
+                    Wound(enemy, new Hit(projectile.Damage, HitKind.Fire, point.X - Math.Sign(projectile.Velocity.X), 12));
+                }
+
+                MakeNoise(point, 170);
+                break;
             case ProjectileKind.Stone:
                 Show(EffectKind.Spark, point);
                 MakeNoise(point, 170);
@@ -546,7 +609,8 @@ internal sealed partial class Battlefield : Node2D
         bool mounted = player.Mounted;
 
         // In the saddle the mount takes half of every blow that gets through.
-        HitOutcome outcome = player.Combat!.Receive(mounted ? hit with { Damage = hit.Damage * 0.5f } : hit, facing);
+        float share = mounted ? 0.5f : 1;
+        HitOutcome outcome = player.Combat!.Receive(hit with { Damage = hit.Damage * share * Boons.Taken }, facing);
         if (mounted)
         {
             Unseat(hit, outcome);
@@ -583,7 +647,7 @@ internal sealed partial class Battlefield : Node2D
         }
 
         IMount mount = player!.Mount!;
-        bool bolted = mount.Take(hit.Damage * 0.5f);
+        bool bolted = mount.Take(hit.Damage * 0.5f * Boons.MountTaken);
         bool thrown = bolted || outcome != HitOutcome.Hurt || (hit.Kind == HitKind.Heavy && !mount.Stats.Steadfast);
         if (!thrown)
         {

@@ -71,5 +71,6 @@ internal sealed class PlayerAnimatorTests(Node testScene) : TestClass(testScene)
         Show(PoseKind.DashStrike).ShouldBe(At(PlayerSheet.CastRow, 4));
         Show(PoseKind.AirStrike, 1).ShouldBe(At(PlayerSheet.AttackRow, 4));
         Show(PoseKind.Execute, 1).ShouldBe(At(PlayerSheet.CastRow, 5));
+        Show(PoseKind.Drink, 1).ShouldBe(At(PlayerSheet.CastRow, 1));
     }
 }

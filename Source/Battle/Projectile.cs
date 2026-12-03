@@ -34,7 +34,7 @@ internal sealed partial class Projectile : Node2D
             sprite.Frame = (int)(Age * 14) % sprite.Hframes;
             sprite.FlipH = Velocity.X < 0;
         }
-        else if (Kind != ProjectileKind.Stone)
+        else if (Kind is ProjectileKind.Arrow or ProjectileKind.EnemyArrow)
         {
             Rotation = Velocity.Angle();
         }

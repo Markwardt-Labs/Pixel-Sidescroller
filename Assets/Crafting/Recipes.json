@@ -1,0 +1,270 @@
+{
+  "items": {
+    "healing": {
+      "name": "Healing draught",
+      "description": "Restores 50 health.",
+      "icon": 9,
+      "effect": "Heal",
+      "amount": 50
+    },
+    "mana": {
+      "name": "Mana draught",
+      "description": "Restores 60 mana.",
+      "icon": 10,
+      "effect": "Mana",
+      "amount": 60
+    },
+    "stamina": {
+      "name": "Stamina tonic",
+      "description": "Restores all your stamina.",
+      "icon": 11,
+      "effect": "Stamina",
+      "amount": 100
+    },
+    "strength": {
+      "name": "Strength elixir",
+      "description": "Hits 35% harder for 20 seconds.",
+      "icon": 12,
+      "effect": "Strength",
+      "seconds": 20
+    },
+    "stoneskin": {
+      "name": "Stoneskin draught",
+      "description": "Blows hurt 40% less for 20 seconds.",
+      "icon": 13,
+      "effect": "Stoneskin",
+      "seconds": 20
+    },
+    "veil": {
+      "name": "Veil draught",
+      "description": "Enemies lose sight of you for 7 seconds.",
+      "icon": 14,
+      "effect": "Veil",
+      "seconds": 7
+    },
+    "firepot": {
+      "name": "Fire flask",
+      "description": "Throw it: bursts into flame where it lands.",
+      "icon": 15,
+      "effect": "Fire",
+      "amount": 40
+    },
+    "redleaf": {
+      "name": "Redleaf",
+      "description": "A warm red herb that closes wounds. Grows in fields.",
+      "icon": 0
+    },
+    "moonflower": {
+      "name": "Moonflower",
+      "description": "A blue bloom heavy with mana.",
+      "icon": 1
+    },
+    "glowcap": {
+      "name": "Glowcap",
+      "description": "A glowing mushroom from damp, dark places.",
+      "icon": 2
+    },
+    "iron": {
+      "name": "Iron ore",
+      "description": "Rock veined with iron.",
+      "icon": 3
+    },
+    "timber": {
+      "name": "Timber",
+      "description": "Seasoned logs.",
+      "icon": 4
+    },
+    "crystal": {
+      "name": "Crystal shard",
+      "description": "A shard that hums when held.",
+      "icon": 5
+    },
+    "bone": {
+      "name": "Bone",
+      "description": "Left behind by skeletons.",
+      "icon": 6
+    },
+    "leather": {
+      "name": "Leather",
+      "description": "Cured hide, taken from bandits.",
+      "icon": 7
+    },
+    "tusk": {
+      "name": "Orc tusk",
+      "description": "Proof you felled a brute.",
+      "icon": 8
+    }
+  },
+  "brews": [
+    {
+      "result": "healing",
+      "ingredients": {
+        "redleaf": 2
+      },
+      "known": true
+    },
+    {
+      "result": "mana",
+      "ingredients": {
+        "moonflower": 2
+      },
+      "known": true
+    },
+    {
+      "result": "stamina",
+      "ingredients": {
+        "redleaf": 1,
+        "glowcap": 1
+      },
+      "known": true
+    },
+    {
+      "result": "strength",
+      "ingredients": {
+        "bone": 2,
+        "redleaf": 1
+      },
+      "hint": "Twice something from the dead, once something red."
+    },
+    {
+      "result": "stoneskin",
+      "ingredients": {
+        "iron": 1,
+        "glowcap": 1
+      },
+      "hint": "What is hardest in the rock, softened by what grows in the dark."
+    },
+    {
+      "result": "veil",
+      "ingredients": {
+        "glowcap": 2,
+        "moonflower": 1
+      },
+      "hint": "Two lights from below and one from above."
+    },
+    {
+      "result": "firepot",
+      "ingredients": {
+        "crystal": 1,
+        "bone": 1
+      },
+      "hint": "Something that hums, packed with something that is long past humming."
+    }
+  ],
+  "upgrades": [
+    {
+      "id": "blade",
+      "name": "Weapon edge",
+      "description": "Keener melee weapons.",
+      "stat": "Melee",
+      "step": 0.12,
+      "costs": [
+        {
+          "iron": 2,
+          "timber": 1
+        },
+        {
+          "iron": 3,
+          "bone": 3
+        },
+        {
+          "iron": 4,
+          "tusk": 1
+        }
+      ]
+    },
+    {
+      "id": "bow",
+      "name": "Bodkin arrows",
+      "description": "Harder arrowheads on straighter shafts.",
+      "stat": "Arrows",
+      "step": 0.12,
+      "costs": [
+        {
+          "timber": 2,
+          "bone": 2
+        },
+        {
+          "timber": 3,
+          "iron": 2
+        },
+        {
+          "timber": 4,
+          "tusk": 1
+        }
+      ]
+    },
+    {
+      "id": "focus",
+      "name": "Crystal focus",
+      "description": "A shard set into the head of your staff.",
+      "stat": "Spells",
+      "step": 0.12,
+      "costs": [
+        {
+          "crystal": 2,
+          "timber": 1
+        },
+        {
+          "crystal": 3,
+          "iron": 2
+        },
+        {
+          "crystal": 4,
+          "tusk": 1
+        }
+      ]
+    },
+    {
+      "id": "armor",
+      "name": "Reinforced armor",
+      "description": "Plates and padding under whatever you wear.",
+      "stat": "Armor",
+      "step": 0.1,
+      "costs": [
+        {
+          "leather": 2,
+          "iron": 1
+        },
+        {
+          "leather": 3,
+          "iron": 3
+        },
+        {
+          "leather": 4,
+          "tusk": 1
+        }
+      ]
+    },
+    {
+      "id": "barding",
+      "name": "Mount barding",
+      "description": "Armor for whatever you ride.",
+      "stat": "Barding",
+      "step": 0.15,
+      "costs": [
+        {
+          "leather": 2,
+          "timber": 2
+        },
+        {
+          "leather": 3,
+          "iron": 3
+        }
+      ]
+    }
+  ],
+  "drops": {
+    "Skeleton": {
+      "bone": 2
+    },
+    "Bandit": {
+      "leather": 1,
+      "timber": 1
+    },
+    "Brute": {
+      "tusk": 1,
+      "iron": 2
+    }
+  }
+}

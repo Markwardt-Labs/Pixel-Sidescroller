@@ -77,8 +77,8 @@
         },
         "work": {
           "lines": [
-            "Hinges, mostly. Everyone wants a hero's blade in the stories.",
-            "In real life they want a hinge that doesn't squeak."
+            "Hinges, mostly. But the anvil's yours if you bring iron and timber.",
+            "Bones and bandit leather have their uses too. A brute's tusk, better still."
           ],
           "goto": "menu"
         },
@@ -550,7 +550,7 @@
         "cave": {
           "lines": [
             "Its western mouth is just back along the path. It passes clean under the river.",
-            "There are lights down there that are not torches. Crystals. Mushrooms. Do not lick either."
+            "Crystals and glowing mushrooms grow there. My cauldron here will take both."
           ],
           "choices": [
             {
@@ -743,7 +743,8 @@
         },
         "home": {
           "lines": [
-            "Forty winters in it. The roof leaks in one place, and I've named the bucket."
+            "Forty winters in it. And you're welcome to the cauldron, dear.",
+            "Two red leaves make a healing draught. The rest, you'll learn by trying."
           ],
           "goto": "menu"
         },
@@ -1236,8 +1237,8 @@
         },
         "digging": {
           "lines": [
-            "Copper, officially. Unofficially, a bit of peace.",
-            "Marta thinks I should come up for bread. Marta has a point."
+            "Iron, officially. Crystals when they let me. Unofficially, a bit of peace.",
+            "Help yourself. The veins fill back in if you give them time."
           ],
           "goto": "menu"
         },

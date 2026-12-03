@@ -14,4 +14,7 @@ internal enum ProjectileKind
 
     /// <summary>A thrown stone, which makes a noise where it lands.</summary>
     Stone,
+
+    /// <summary>A thrown flask of fire.</summary>
+    Flask,
 }

@@ -1,0 +1,95 @@
+namespace Markwardt.PixelSidescroller;
+
+/// <summary>A list of lines with one highlighted.</summary>
+internal interface IMenu
+{
+    /// <summary>Gets the heading.</summary>
+    string Title { get; }
+
+    /// <summary>Gets a line shown under the heading.</summary>
+    string Header { get; }
+
+    /// <summary>Gets what the last choice led to.</summary>
+    string Status { get; }
+
+    /// <summary>Gets the lines, in order.</summary>
+    IReadOnlyList<MenuRow> Rows { get; }
+
+    /// <summary>Gets the highlighted line.</summary>
+    int Selected { get; }
+
+    /// <summary>Starts afresh at the first line.</summary>
+    void Open();
+
+    /// <summary>Highlights a line.</summary>
+    /// <param name="index">Its index; ignored when there is no such line.</param>
+    void Select(int index);
+
+    /// <summary>Moves the highlight, wrapping at the ends.</summary>
+    /// <param name="step">Lines to move; negative is up.</param>
+    void Move(int step);
+
+    /// <summary>Chooses the highlighted line.</summary>
+    /// <returns>Whether the menu stays open.</returns>
+    bool Accept();
+}
+
+/// <inheritdoc cref="IMenu" />
+internal abstract class MenuBase : IMenu
+{
+    /// <inheritdoc />
+    public abstract string Title { get; }
+
+    /// <inheritdoc />
+    public virtual string Header => string.Empty;
+
+    /// <inheritdoc />
+    public string Status { get; private set; } = string.Empty;
+
+    /// <inheritdoc />
+    public abstract IReadOnlyList<MenuRow> Rows { get; }
+
+    /// <inheritdoc />
+    public int Selected { get; private set; }
+
+    /// <inheritdoc />
+    public virtual void Open()
+    {
+        Selected = 0;
+        Status = string.Empty;
+    }
+
+    /// <inheritdoc />
+    public void Select(int index)
+    {
+        if (index >= 0 && index < Rows.Count)
+        {
+            Selected = index;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Move(int step) => Selected = Mathf.PosMod(Selected + step, Rows.Count);
+
+    /// <inheritdoc />
+    public bool Accept()
+    {
+        MenuRow row = Rows[Math.Min(Selected, Rows.Count - 1)];
+        if (!row.Enabled)
+        {
+            Status = "You cannot do that yet.";
+            return true;
+        }
+
+        if (row.Choose is null)
+        {
+            return false;
+        }
+
+        Status = row.Choose();
+
+        // Choosing can change how many lines there are.
+        Selected = Math.Min(Selected, Rows.Count - 1);
+        return true;
+    }
+}

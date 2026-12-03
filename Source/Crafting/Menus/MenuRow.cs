@@ -1,0 +1,23 @@
+namespace Markwardt.PixelSidescroller;
+
+/// <summary>One line of a menu.</summary>
+internal sealed record MenuRow
+{
+    /// <summary>Gets the line's text.</summary>
+    public required string Label { get; init; }
+
+    /// <summary>Gets the text at the line's right.</summary>
+    public string Value { get; init; } = string.Empty;
+
+    /// <summary>Gets the item icon shown before it.</summary>
+    public int? Icon { get; init; }
+
+    /// <summary>Gets whether choosing it does something now.</summary>
+    public bool Enabled { get; init; } = true;
+
+    /// <summary>Gets what is explained while it is highlighted.</summary>
+    public string Detail { get; init; } = string.Empty;
+
+    /// <summary>Gets what choosing it does, returning what to tell the player; null closes the menu.</summary>
+    public Func<string>? Choose { get; init; }
+}

@@ -85,6 +85,13 @@ internal sealed partial class Player : CharacterBody2D
     [Inject(MountKeys.Boar)]
     public IAsset<Texture2D>? BoarArt { get; set; }
 
+    /// <summary>Gets or sets the input that uses the item at hand.</summary>
+    [Inject(ActionKeys.UseItem)]
+    public IInput? UseItem { get; set; }
+
+    /// <summary>Gets or sets how the item at hand is used, if there is one.</summary>
+    public QuickKind Quick { get; set; }
+
     /// <summary>Gets whether the player is in the saddle.</summary>
     public bool Mounted => Mount?.Mounted == true;
 
@@ -146,7 +153,7 @@ internal sealed partial class Player : CharacterBody2D
 
         PlayerCommand command = Held ? default : Read(Move, Jump);
         bool mounted = Mounted;
-        CombatStep? step = Combat?.Step(command, new CombatSituation(Style, Weapon, IsOnFloor(), Math.Abs(Velocity.X) > 20, CanExecute, mounted), delta);
+        CombatStep? step = Combat?.Step(command, new CombatSituation(Style, Weapon, IsOnFloor(), Math.Abs(Velocity.X) > 20, CanExecute, mounted, Quick), delta);
         events.AddRange(step?.Events ?? []);
         Pose = (step?.Pose ?? default) with { Mounted = mounted };
         Movement? movement = step?.Movement;
@@ -286,6 +293,7 @@ internal sealed partial class Player : CharacterBody2D
             Crouch = Crouch?.IsPressed() == true,
             AimUp = AimUp?.IsPressed() == true,
             MountAttackPressed = MountAttack?.IsJustPressed() == true,
+            UsePressed = UseItem?.IsJustPressed() == true,
         };
 
     private void Tint(double delta)

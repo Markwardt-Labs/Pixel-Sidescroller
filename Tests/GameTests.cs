@@ -13,6 +13,14 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private bool mage;
     private bool ride;
     private Mount mount = null!;
+    private Satchel satchel = null!;
+    private Buffs buffs = null!;
+    private Vitals vitals = null!;
+    private bool bag;
+    private bool next;
+    private bool drinking;
+    private readonly List<SatchelState> stored = [];
+    private CraftingBook book = null!;
     private readonly List<Appearance> saved = [];
     private readonly List<Appearance> worn = [];
 
@@ -20,6 +28,11 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     [Setup]
     public async Task Load()
     {
+        book = await Books.Load();
+        bag = false;
+        next = false;
+        drinking = false;
+        stored.Clear();
         move = 0;
         interact = false;
         customize = false;
@@ -73,6 +86,39 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Mock<IInput> saddle = new Mock<IInput>();
         saddle.Setup(i => i.IsJustPressed()).Returns(() => ride);
         game.Ride = saddle.Object;
+        satchel = new Satchel();
+        buffs = new Buffs();
+        vitals = new Vitals();
+        Workshop workshop = new(satchel, buffs);
+        game.Satchel = satchel;
+        game.Buffs = buffs;
+        game.Vitals = vitals;
+        game.Workshop = workshop;
+        Mock<IRecipeLibrary> recipes = new Mock<IRecipeLibrary>();
+        recipes.Setup(r => r.Load(The<CancellationToken>.IsAnyValue)).Returns(Task.FromResult(book));
+        game.Recipes = recipes.Object;
+        Mock<ISatchelStore> bags = new Mock<ISatchelStore>();
+        bags.Setup(b => b.Load(The<CancellationToken>.IsAnyValue)).Returns(Task.FromResult(new SatchelState()));
+        bags.Setup(b => b.Save(The<SatchelState>.IsAnyValue, The<CancellationToken>.IsAnyValue))
+            .Returns<SatchelState, CancellationToken>((state, _) =>
+            {
+                stored.Add(state);
+                return Task.CompletedTask;
+            });
+        game.SatchelStore = bags.Object;
+        game.ForgeMenu = new ForgeMenu(workshop, satchel);
+        game.AlchemyMenu = new AlchemyMenu(workshop, satchel);
+        game.SatchelMenu = new SatchelMenu(workshop, satchel);
+        Mock<IInput> open2 = new Mock<IInput>();
+        open2.Setup(i => i.IsJustPressed()).Returns(() => bag);
+        game.OpenSatchel = open2.Object;
+        Mock<IInput> cycle = new Mock<IInput>();
+        cycle.Setup(i => i.IsJustPressed()).Returns(() => next);
+        game.NextItem = cycle.Object;
+        MenuScreen menuScreen = game.GetNode<MenuScreen>("Hud/Menu");
+        Mock<IInput> closeMenu = new Mock<IInput>();
+        closeMenu.Setup(i => i.IsJustPressed()).Returns(() => leave);
+        menuScreen.Back = closeMenu.Object;
         CustomizeScreen screen = game.GetNode<CustomizeScreen>("Hud/Customize");
         screen.Customizer = new Customizer(new Palette());
         game.WildsScene = Scene("Wilds");
@@ -379,9 +425,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task BringsADefeatedPlayerBack()
     {
-        Vitals vitals = new();
         player.Combat = new PlayerCombat(vitals);
-        game.Vitals = vitals;
         game.GetNode<Battlefield>("Battlefield").Perception = new Perception();
         await Frames(5);
         player.Position = level.SpawnPoint + new Vector2(200, 0);
@@ -507,6 +551,164 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.GetNode<Sprite2D>("WaitingMount").Visible.ShouldBeFalse();
     }
 
+    /// <summary>A ripe plant is offered and gathered into the satchel, saved, and grows back in time.</summary>
+    [Test]
+    public async Task GathersAndRegrows()
+    {
+        Gatherable plant = level.Gatherables.First(p => p.Item == "redleaf");
+        player.Position = plant.Position;
+        await Frames(10);
+        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("E: Gather Redleaf");
+
+        await Use();
+
+        satchel.Count("redleaf").ShouldBe(2);
+        plant.Ripe.ShouldBeFalse();
+        stored[^1].Items["redleaf"].ShouldBe(2);
+        game.GetNode<Label>("Hud/Prompt").Visible.ShouldBeFalse();
+        plant.Grow(500);
+        plant.Ripe.ShouldBeTrue();
+        plant.Modulate.ShouldBe(Colors.White);
+    }
+
+    /// <summary>The anvil opens its menu, holds the player and forges.</summary>
+    [Test]
+    public async Task ForgesAtTheAnvil()
+    {
+        satchel.Add("iron", 2);
+        satchel.Add("timber", 1);
+        player.Position = level.GetNode<Station>("Stations/Anvil").Position;
+        await Frames(10);
+        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("E: Forge at the anvil");
+        MenuScreen menus = game.GetNode<MenuScreen>("Hud/Menu");
+
+        await Use();
+        menus.Visible.ShouldBeTrue();
+        float before = player.Position.X;
+        move = 1;
+        await Frames(10);
+        player.Position.X.ShouldBe(before, 0.5);
+        menus.FindChild("Line0", true, false).EmitSignal(BaseButton.SignalName.Pressed);
+
+        satchel.Level("blade").ShouldBe(1);
+        leave = true;
+        await Frames(2);
+        leave = false;
+        await Frames(10);
+        menus.Visible.ShouldBeFalse();
+        player.Position.X.ShouldBeGreaterThan(before);
+    }
+
+    /// <summary>The cottage cauldron opens the alchemy menu.</summary>
+    [Test]
+    public async Task BrewsInTheCottage()
+    {
+        player.Position = level.Door("Cottage").Position;
+        await Frames(10);
+        await Use();
+        player.Position = game.Level.GetNode<Station>("Stations/Cauldron").Position;
+        await Frames(10);
+        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("E: Brew at the cauldron");
+
+        await Use();
+
+        game.GetNode<Label>("Hud/Menu/Title").Text.ShouldBe("The cauldron");
+    }
+
+    /// <summary>The satchel key opens the satchel, and the next key changes what is at hand.</summary>
+    [Test]
+    public async Task OpensTheSatchelAndCyclesTheHand()
+    {
+        satchel.Add("mana");
+        await Frames(3);
+        game.GetNode<Label>("Hud/Combat/Belt").Text.ShouldBe("Q: Healing draught x2    Z: next");
+        player.Quick.ShouldBe(QuickKind.Drink);
+        next = true;
+        await Frames(1);
+        next = false;
+        await Frames(3);
+        game.GetNode<Label>("Hud/Combat/Belt").Text.ShouldBe("Q: Mana draught x1    Z: next");
+
+        bag = true;
+        await Frames(1);
+        bag = false;
+        await Frames(3);
+
+        game.GetNode<Label>("Hud/Menu/Title").Text.ShouldBe("Satchel");
+    }
+
+    /// <summary>Pressing the use key drinks or throws what is at hand, and each potion does what it says.</summary>
+    [Test]
+    public async Task DrinksPotions()
+    {
+        ArmPlayer();
+        await Frames(5);
+        foreach (string item in new[] { "healing", "mana", "stamina", "strength", "stoneskin", "veil", "firepot" })
+        {
+            satchel.Restore(new SatchelState { Items = new() { [item] = 1 }, Selected = item });
+
+            // A fresh move set each time spares waiting out the pause between items, which keeps this test quick.
+            player.Combat = new PlayerCombat(vitals);
+            vitals.Restore();
+            vitals.Damage(70);
+            vitals.SpendMana(90);
+            vitals.SpendStamina(90);
+
+            drinking = true;
+            await Frames(1);
+            drinking = false;
+            await Frames(36);
+
+            satchel.Count(item).ShouldBe(0, item);
+            if (item == "healing")
+            {
+                vitals.Health.ShouldBe(80);
+            }
+
+            if (item == "mana")
+            {
+                vitals.Mana.ShouldBeGreaterThan(70);
+            }
+
+            if (item == "stamina")
+            {
+                vitals.Stamina.ShouldBe(vitals.Max);
+            }
+        }
+
+        buffs.Remaining(Buff.Strength).ShouldBeGreaterThan(10);
+        buffs.Remaining(Buff.Stoneskin).ShouldBeGreaterThan(10);
+        buffs.Remaining(Buff.Veil).ShouldBeGreaterThan(0);
+        game.GetNode<Label>("Hud/Combat/Effects").Text.ShouldContain("Strength");
+    }
+
+    /// <summary>An enemy felled in the Wilds puts its loot in the satchel.</summary>
+    [Test]
+    public async Task CollectsLoot()
+    {
+        ArmPlayer();
+        player.Position = level.Door("Wilds").Position;
+        await Frames(10);
+        await Use();
+        Enemy target = game.Level.Enemies.First();
+        foreach (Enemy enemy in game.Level.Enemies)
+        {
+            enemy.Brain = new EnemyBrain();
+        }
+
+        await Frames(5);
+        target.Take(new Hit(target.Brain!.Health - 1, HitKind.Light, 0));
+        player.Position = target.Position + new Vector2(-60, 0);
+        player.Motor!.Face(true);
+        await Frames(2);
+
+        game.GetNode<Battlefield>("Battlefield").ThrowFlask(40);
+        await Frames(60);
+
+        target.Brain.Alive.ShouldBeFalse();
+        satchel.Count("bone").ShouldBe(2);
+    }
+
     /// <summary>The spawn point and every checkpoint have ground under them.</summary>
     [Test]
     public void RespawnPointsAreOverGround()
@@ -536,6 +738,16 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Mock<IAsset<PackedScene>> asset = new Mock<IAsset<PackedScene>>();
         asset.Setup(a => a.Load()).Returns(Task.FromResult(GD.Load<PackedScene>($"res://Scenes/{name}.tscn")));
         return asset.Object;
+    }
+
+    // Gives the game's player a move set and the battlefield its senses, which injection would in the real game.
+    private void ArmPlayer()
+    {
+        player.Combat = new PlayerCombat(vitals);
+        Mock<IInput> drink = new Mock<IInput>();
+        drink.Setup(i => i.IsJustPressed()).Returns(() => drinking);
+        player.UseItem = drink.Object;
+        game.GetNode<Battlefield>("Battlefield").Perception = new Perception();
     }
 
     private async Task PressRide()

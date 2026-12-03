@@ -453,6 +453,73 @@ internal sealed class BattlefieldTests(Node testScene) : TestClass(testScene)
         player.GetNode<Sprite2D>("Sprite").Offset.Y.ShouldBeLessThan(-PlayerSheet.Feet.Y);
     }
 
+    /// <summary>Boons raise what is dealt and lower what is taken.</summary>
+    [Test]
+    public async Task AppliesBoons()
+    {
+        Enemy target = First();
+        field.Boons = new Boons { Melee = 2, Taken = 0.5f };
+        await Approach(target, -30, right: true);
+
+        await Tap("attack", 24);
+
+        target.Brain!.Health.ShouldBe(target.Brain.Stats.Health - 22);
+        await Frames(200);
+        float lost = vitals.Max - vitals.Health;
+        (lost % (target.Brain.Stats.Damage / 2)).ShouldBe(0);
+    }
+
+    /// <summary>A thrown flask bursts on the enemy ahead, and a defeat is reported once.</summary>
+    [Test]
+    public async Task ThrowsFireAndReportsTheFallen()
+    {
+        Enemy target = First();
+        List<Enemy> fallen = [];
+        field.EnemyDefeated += fallen.Add;
+        await Approach(target, -90, right: true);
+
+        field.ThrowFlask(40);
+        await Frames(40);
+        target.Brain!.Health.ShouldBe(target.Brain.Stats.Health - 40);
+
+        field.ThrowFlask(40);
+        await Frames(40);
+        target.Brain.Alive.ShouldBeFalse();
+        fallen.ShouldBe([target]);
+    }
+
+    /// <summary>A veil hides even a standing player, and vanishing makes hunters give up.</summary>
+    [Test]
+    public async Task HidesBehindAVeil()
+    {
+        Enemy target = First();
+        await Approach(target, -90, right: true);
+        await Frames(80);
+        target.Brain!.Unaware.ShouldBeFalse();
+
+        field.Boons = new Boons { Veiled = true };
+        field.Vanish();
+        await Frames(30);
+
+        player.Concealed.ShouldBeTrue();
+        target.Brain.Unaware.ShouldBeTrue();
+    }
+
+    /// <summary>Using an item raises the event the game answers.</summary>
+    [Test]
+    public async Task ReportsItemUse()
+    {
+        int uses = 0;
+        field.ItemUsed += () => uses++;
+        player.Quick = QuickKind.Drink;
+        player.UseItem = Input("use");
+        await Frames(5);
+
+        await Tap("use", 45);
+
+        uses.ShouldBe(1);
+    }
+
     private async Task Saddle(MountKind kind, Enemy target, float offset)
     {
         mount.Choose(kind);

@@ -1,0 +1,29 @@
+namespace Markwardt.PixelSidescroller;
+
+/// <summary>What using an item does.</summary>
+internal enum PotionEffect
+{
+    /// <summary>Nothing; it is only an ingredient.</summary>
+    None,
+
+    /// <summary>Restores health.</summary>
+    Heal,
+
+    /// <summary>Restores mana.</summary>
+    Mana,
+
+    /// <summary>Restores stamina.</summary>
+    Stamina,
+
+    /// <summary>Makes blows, arrows and spells hit harder for a while.</summary>
+    Strength,
+
+    /// <summary>Softens blows taken for a while.</summary>
+    Stoneskin,
+
+    /// <summary>Hides from enemies for a while.</summary>
+    Veil,
+
+    /// <summary>Thrown, and bursts into flame.</summary>
+    Fire,
+}

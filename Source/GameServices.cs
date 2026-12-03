@@ -16,6 +16,7 @@ internal sealed partial class GameServices : ServiceManager
     {
         services.AddSingleton(new PlayerSettings());
         services.AddSingleton(new AppearanceFile { Path = Godot.ProjectSettings.GlobalizePath("user://appearance.json") });
+        services.AddSingleton(new SatchelFile { Path = Godot.ProjectSettings.GlobalizePath("user://satchel.json") });
         services.AddScene(SceneKeys.Game, "res://Scenes/Game.tscn");
         services.AddAsset<Json>(DataKeys.Dialogue, "res://Assets/Dialogue/Dialogue.json");
         services.AddScene(SceneKeys.Cottage, "res://Scenes/Cottage.tscn");
@@ -53,6 +54,11 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<Texture2D>(MountKeys.Boar, "res://Assets/Mounts/Boar.png");
         services.AddInput(ActionKeys.Ride, "ride");
         services.AddInput(ActionKeys.MountAttack, "mount_attack");
+        services.AddInput(ActionKeys.UseItem, "use_item");
+        services.AddInput(ActionKeys.NextItem, "next_item");
+        services.AddInput(ActionKeys.Satchel, "satchel");
+        services.AddAsset<Texture2D>(ItemKeys.Icons, "res://Assets/Items/Icons.png");
+        services.AddAsset<Json>(DataKeys.Recipes, "res://Assets/Crafting/Recipes.json");
         services.AddAsset<Texture2D>(EffectKeys.Arrow, "res://Assets/Effects/Arrow.png");
         services.AddAsset<Texture2D>(EffectKeys.EnemyArrow, "res://Assets/Effects/EnemyArrow.png");
         services.AddAsset<Texture2D>(EffectKeys.Firebolt, "res://Assets/Effects/Firebolt.png");

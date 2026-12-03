@@ -1,0 +1,35 @@
+# Crafting
+
+`Workshop`, `Satchel`, `SatchelStore`, `Buffs`, `Boons`, the menus, `MenuScreen`, `Gatherable`, `Station`
+and the crafting parts of `Game`.
+
+## Using an item
+
+The move set knows only whether the item at hand is drunk or thrown. It raises an event part way through the
+move, and only then is the item taken from the satchel, so an interrupted drink costs nothing. `Game` applies
+the effect.
+
+## Brewing
+
+A mixture matches a recipe only with exactly its ingredients and counts. The ingredients are spent either
+way. Making a potion records its recipe as discovered.
+
+## Menus
+
+A menu rebuilds its rows from the satchel every time, so counts and what is affordable are always current.
+The cauldron's pot reserves ingredients without spending them, and is emptied on opening.
+
+## Saving
+
+The satchel counts a revision on every change and `Game` saves when it moves on. A missing or unreadable file
+gives a new satchel with two healing draughts. Chosen appearance and satchel are separate files.
+
+## Regrowth
+
+`Game` grows the gatherables of every loaded level, including those not in the tree, while play is not
+paused. What has been picked is not saved: everything is ripe when the game starts.
+
+## Reading the book
+
+Godot writes JSON numbers back as fractions and sorts keys unless told not to, so the book is stringified
+unsorted and read with a converter that accepts whole fractions.

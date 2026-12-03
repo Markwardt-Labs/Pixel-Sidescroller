@@ -35,4 +35,7 @@ internal enum CombatEventKind
 
     /// <summary>The mount attacks what is in front of it.</summary>
     MountStrike,
+
+    /// <summary>The item at hand is drunk or thrown.</summary>
+    UseItem,
 }

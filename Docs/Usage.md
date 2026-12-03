@@ -41,6 +41,17 @@ the feet on the bottom edge, and record the saddle point of every frame in `Moun
 `MountKind`, its stats in `Mount`, a key in `MountKeys` registered in `GameServices.Configure`, an art
 property on `Player`, its names in `CombatHud` and `Steed`, and a `Steed` in a paddock.
 
+## Items, recipes and loot
+
+Edit `Assets/Crafting/Recipes.json`. An item has a name, description and `icon` (its frame in
+`Assets/Items/Icons.png`, 18 pixels each); give it an `effect` to make it usable, with `amount` or
+`seconds`. A brew lists up to three ingredients, and a `hint` unless `known`. An upgrade names its `stat`,
+the share each level gives and the cost of each level. `drops` maps enemy kinds to what they leave.
+
+To place something to gather, add a `Node2D` with `Gatherable.cs` under a level's `Gather` node, where its
+base goes, with a sprite child, and set `Item` and `Amount`. A station is a `Marker2D` with `Station.cs`
+under `Stations`.
+
 ## Tuning combat
 
 Moves, costs, damage and cooldowns are in `PlayerCombat`; weapon differences in its weapon profiles; each
