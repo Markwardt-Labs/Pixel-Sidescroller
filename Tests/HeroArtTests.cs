@@ -17,10 +17,10 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         {
             Image image = (await outfitter.Dress(look)).GetImage();
 
-            image.GetSize().ShouldBe(new Vector2I(768, 768));
+            image.GetSize().ShouldBe(new Vector2I(768, 864));
             byte[] pixels = image.GetData();
             Enumerable.Range(0, pixels.Length / 4).Any(i => pixels[(i * 4) + 3] is not (0 or 255)).ShouldBeFalse(look.ToString());
-            for (int frame = 0; frame < 48; frame++)
+            for (int frame = 0; frame < Frames; frame++)
             {
                 Rect2I cell = new((frame % 6) * 128, (frame / 6) * 96, 128, 96);
                 image.GetRegion(cell).GetUsedRect().Size.Y.ShouldBeGreaterThan(24, look.ToString());
@@ -60,8 +60,8 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         foreach ((string name, IReadOnlyList<FrameAnchor> anchors) in bodies)
         {
             Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{name}.png").GetImage();
-            anchors.Count.ShouldBe(48);
-            for (int frame = 0; frame < 48; frame++)
+            anchors.Count.ShouldBe(Frames);
+            for (int frame = 0; frame < Frames; frame++)
             {
                 Vector2I at = new(((frame % 6) * 128) + anchors[frame].HandX, ((frame / 6) * 96) + anchors[frame].HandY);
                 bool onHand = Enumerable.Range(-2, 5).Any(dx => Enumerable.Range(-2, 5).Any(dy => IsHand(image.GetPixelv(at + new Vector2I(dx, dy)))));
@@ -77,13 +77,16 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         foreach (Outfit outfit in Enum.GetValues<Outfit>())
         {
             Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{outfit}.png").GetImage();
-            for (int frame = 0; frame < 48; frame++)
+            for (int frame = 0; frame < Frames; frame++)
             {
                 Image cell = image.GetRegion(new Rect2I((frame % 6) * 128, (frame / 6) * 96, 128, 96));
                 int[] rows = [.. Enumerable.Range(0, 96).Where(y => Enumerable.Range(0, 128).Any(x => cell.GetPixel(x, y).A8 > 0))];
 
                 rows.Length.ShouldBe(rows[^1] - rows[0] + 1, $"{outfit} frame {frame} has a detached piece");
-                rows[^1].ShouldBeGreaterThanOrEqualTo(frame / 6 == PlayerSheet.RunRow ? 89 : 95, $"{outfit} frame {frame} floats");
+                // A run lifts a little off the ground, and a sprint's flight frames more.
+                int row = frame / 6;
+                int lowest = row == PlayerSheet.SprintRow ? 84 : row == PlayerSheet.RunRow ? 89 : 95;
+                rows[^1].ShouldBeGreaterThanOrEqualTo(lowest, $"{outfit} frame {frame} floats");
             }
         }
     }
@@ -120,6 +123,8 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         sprite.Offset.ShouldBe(-PlayerSheet.Feet);
         player.Free();
     }
+
+    private int Frames => PlayerSheet.Columns * PlayerSheet.Rows;
 
     private bool IsHand(Color color) => color.A8 == 254 && color.R8 == 160;
 

@@ -32,7 +32,8 @@ markers) joined at the middle of the clothing there. Hair, hat and weapon are dr
 Each body frame records where its head and weapon hand are, because they move with the pose. Hair and hats
 attach at one point of their image, and weapon sheets hold one frame per body frame, already turned to that
 frame's angle, so nothing is rotated at run time. The bow's frames are drawn bent and strung to match the
-archery poses.
+archery poses. In the sprint frames the weapon hand is stretched back and the weapon trails from it, a little
+below level; the bow is carried as in the run.
 
 ## Screen input
 

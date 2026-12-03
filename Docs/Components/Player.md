@@ -17,6 +17,12 @@ rooted, jumping or turning is allowed, and any forward push, as for a lunge.
 The animator is given the move set's pose and how far through it is, so frames cannot drift out of step
 with the move. Combo blows reuse the swing's frames in different orders.
 
+## Sprinting
+
+A sprint has its own row of frames rather than a faster run. The animator chooses it by speed, not by the
+key held, so it drops back to the run by itself when stamina runs out or a wall stops the player. A rider's
+frames are picked as if standing still, so a gallop never shows it.
+
 ## Camera
 
 Drawing the bow or calling a volley slides the view forward, because both reach past half a screen.

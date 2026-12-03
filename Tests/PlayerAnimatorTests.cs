@@ -20,6 +20,24 @@ internal sealed class PlayerAnimatorTests(Node testScene) : TestClass(testScene)
         Row(animator.Update(new Vector2(140, 0), true, default, 0.016)).ShouldBe(PlayerSheet.RunRow);
     }
 
+    /// <summary>Moving faster than a run shows the sprint's own frames, cycling through the whole row either way.</summary>
+    [Test]
+    public void SprintsWithItsOwnFrames()
+    {
+        PlayerAnimator animator = new();
+        HashSet<int> shown = [];
+
+        for (int step = 0; step < 60; step++)
+        {
+            shown.Add(animator.Update(new Vector2(step < 30 ? 217 : -217, 0), true, default, 0.016));
+        }
+
+        shown.Order().ShouldBe(Enumerable.Range(At(PlayerSheet.SprintRow, 0), PlayerSheet.Columns));
+        Row(animator.Update(new Vector2(140, 0), true, default, 0.016)).ShouldBe(PlayerSheet.RunRow);
+        Row(animator.Update(new Vector2(217, 0), false, default, 0.016)).ShouldBe(PlayerSheet.JumpRow);
+        Row(animator.Update(new Vector2(217, 0), true, new PlayerPose(PoseKind.Hurt), 0.016)).ShouldBe(PlayerSheet.GuardRow);
+    }
+
     /// <summary>The airborne pose follows vertical speed, and landing shows briefly.</summary>
     [Test]
     public void PicksJumpPoseByVerticalSpeed()

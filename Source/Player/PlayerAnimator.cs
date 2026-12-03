@@ -16,6 +16,7 @@ internal interface IPlayerAnimator
 [Transient]
 internal sealed class PlayerAnimator : IPlayerAnimator
 {
+    private readonly float sprintSpeed = 160;
     private double elapsed;
     private double landing;
     private int row = PlayerSheet.IdleRow;
@@ -54,10 +55,17 @@ internal sealed class PlayerAnimator : IPlayerAnimator
             return Frame(PlayerSheet.JumpRow, jump);
         }
 
+        // Only a sprint is this fast on foot, so one that runs out of stamina or meets a wall drops out by itself.
+        if (Mathf.Abs(velocity.X) > sprintSpeed)
+        {
+            Enter(PlayerSheet.SprintRow, delta);
+            return Frame(PlayerSheet.SprintRow, (int)(elapsed * 14) % PlayerSheet.Columns);
+        }
+
         if (running)
         {
             Enter(PlayerSheet.RunRow, delta);
-            return Frame(PlayerSheet.RunRow, (int)(elapsed * (Mathf.Abs(velocity.X) > 160 ? 16 : 11)) % PlayerSheet.Columns);
+            return Frame(PlayerSheet.RunRow, (int)(elapsed * 11) % PlayerSheet.Columns);
         }
 
         if (landing > 0)

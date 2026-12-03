@@ -7,7 +7,7 @@ internal static class PlayerSheet
     public static int Columns { get; } = 6;
 
     /// <summary>Gets the number of rows.</summary>
-    public static int Rows { get; } = 8;
+    public static int Rows { get; } = 9;
 
     /// <summary>Gets the width of a frame.</summary>
     public static int CellWidth { get; } = 128;
@@ -59,4 +59,7 @@ internal static class PlayerSheet
 
     /// <summary>Gets the row of casting (gather, raise, thrust, both hands) and finishing (lunge, stab).</summary>
     public static int CastRow { get; } = 7;
+
+    /// <summary>Gets the row of the sprinting loop: two strides of contact, passing and flight.</summary>
+    public static int SprintRow { get; } = 8;
 }
