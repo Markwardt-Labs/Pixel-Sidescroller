@@ -264,7 +264,7 @@ internal sealed partial class CustomizeScreen : Control
     {
         this.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(320, 20), Size = new Vector2(308, 320) });
         this.Add(new Label { Text = "Wardrobe", ThemeTypeVariation = "Title", Position = new Vector2(334, 26), Size = new Vector2(250, 20) });
-        Button dismiss = this.Add(new Button { Name = "Dismiss", Text = "×", ThemeTypeVariation = "Arrow", Position = new Vector2(602, 28), FocusMode = FocusModeEnum.None });
+        IconButton dismiss = this.Add(new IconButton { Name = "Dismiss", Mark = ButtonIcon.Close, Position = new Vector2(602, 28) });
         dismiss.Size = new Vector2(16, 16);
         dismiss.Pressed += Close;
 
@@ -301,8 +301,8 @@ internal sealed partial class CustomizeScreen : Control
             swatches.Add(Swatch(field, i, y + 6));
         }
 
-        Button back = Arrow($"{field}Back", "‹", new Vector2(422, y + 3), field, () => Change(-1));
-        Button forward = Arrow($"{field}Forward", "›", new Vector2(596, y + 3), field, () => Change(1));
+        Button back = Arrow($"{field}Back", ButtonIcon.Previous, new Vector2(422, y + 3), field, () => Change(-1));
+        Button forward = Arrow($"{field}Forward", ButtonIcon.Next, new Vector2(596, y + 3), field, () => Change(1));
         return (highlight, name, value, place, swatches, back, forward);
     }
 
@@ -342,9 +342,9 @@ internal sealed partial class CustomizeScreen : Control
         return button;
     }
 
-    private Button Arrow(string name, string text, Vector2 position, CustomizerField field, Action pressed)
+    private Button Arrow(string name, ButtonIcon mark, Vector2 position, CustomizerField field, Action pressed)
     {
-        Button button = this.Add(new Button { Name = name, Text = text, Position = position, ThemeTypeVariation = "Arrow", FocusMode = FocusModeEnum.None });
+        IconButton button = this.Add(new IconButton { Name = name, Mark = mark, Position = position });
         button.Size = new Vector2(18, 18);
         button.Pressed += () =>
         {

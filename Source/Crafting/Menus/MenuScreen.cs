@@ -263,7 +263,7 @@ internal sealed partial class MenuScreen : Control
         title = Text("Title", "Title", new Vector2(56, 27), new Vector2(480, 20));
         header = Text("Header", "Muted", new Vector2(56, 49), new Vector2(528, 12));
         this.Add(new ColorRect { Color = new Color(GetThemeColor("brass", "Palette"), 0.7f), Position = new Vector2(52, 63), Size = new Vector2(536, 0.67f), MouseFilter = MouseFilterEnum.Ignore });
-        Button close = this.Add(new Button { Name = "Dismiss", Text = "×", ThemeTypeVariation = "Arrow", Position = new Vector2(573, 29), FocusMode = FocusModeEnum.None });
+        IconButton close = this.Add(new IconButton { Name = "Dismiss", Mark = ButtonIcon.Close, Position = new Vector2(573, 29) });
         close.Size = new Vector2(16, 16);
         close.Pressed += Close;
         thumb = this.Add(new ColorRect { Color = GetThemeColor("brass", "Palette"), MouseFilter = MouseFilterEnum.Ignore });

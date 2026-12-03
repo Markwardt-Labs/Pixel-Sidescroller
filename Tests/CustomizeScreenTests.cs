@@ -86,7 +86,7 @@ internal sealed class CustomizeScreenTests(Node testScene) : TestClass(testScene
     {
         foreach (CustomizerField field in Enum.GetValues<CustomizerField>().Where(f => f < CustomizerField.Randomize))
         {
-            screen.FindChild($"{field}Forward", true, false).ShouldBeOfType<Button>().Size.ShouldBe(new Vector2(18, 18), field.ToString());
+            screen.FindChild($"{field}Forward", true, false).ShouldBeOfType<IconButton>().Size.ShouldBe(new Vector2(18, 18), field.ToString());
         }
     }
 

@@ -1,7 +1,7 @@
 # Interface
 
 `Assets/Interface/`, `CombatHud`, `PromptBanner`, `QuickKeys`, `PauseScreen`, `DefeatScreen`, the shared
-pieces `KeyHint`, `Meter` and `AbilitySlot`, and the look of `MenuScreen`, `CustomizeScreen` and `DialogueBox`.
+pieces `KeyHint`, `Meter`, `AbilitySlot` and `IconButton`, and the look of `MenuScreen`, `CustomizeScreen` and `DialogueBox`.
 
 ## One theme
 
@@ -14,6 +14,12 @@ units, three screen pixels each at 1080p, so borders are one unit and corner smo
 Alegreya Sans is imported as a distance field, because glyphs hinted at the small canvas size are spaced
 unevenly once enlarged. Cinzel, for headings, is not: it is a variable font whose overlapping outlines leave
 stray marks in a distance field. An outline wider than the field's range is cut off.
+
+## Marks on buttons
+
+A button that shows a mark rather than words is an `IconButton`, which draws the mark about its own middle. A
+text glyph is placed by its font's line height and side spacing, so it sits visibly off centre in a small
+button.
 
 ## What shows when
 
