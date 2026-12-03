@@ -174,10 +174,11 @@ key and case like the weapon's own) and its place, back or hip, in `Weapon.Stows
 
 An outfit is a body sheet of the masculine figure, drawn with color markers and bald (10 rows of 6 frames), plus the
 head and hand position of each frame in `BodyAnchors`, followed by six more entries of any value for the armed run,
-which the script writes. In `Scripts/MakeSprites.cs`, add its name to the bodies where heads are put on and where the
+which the script writes, and where its belt holds a scabbard in each of the 66 frames in `HipAnchors` (the last six
+are those of the run). In `Scripts/MakeSprites.cs`, add its name to the bodies where heads are put on and where the
 feminine sheet is made, and describe its run to `Carrying` (where the body ends in each frame without the weapon arm,
-and which forearm to carry), and to `Arms` the poses where its outer arm crosses a scabbard at the hip, with points
-inside the arm to trace it from, then run it. Then add the `Outfit` value, a texture
+and which forearm to carry), and to `Arms` an outline of its outer arm for each pose where that arm crosses a
+scabbard at the hip, then run it. Then add the `Outfit` value, a texture
 key for each of the two sheets, and their cases in `Outfitter` and `HeroComposer`. An outfit for one figure only
 says so in `Outfit.Fits`, and needs a texture key for that figure's sheet alone; the script still draws a feminine
 sheet from the masculine drawing.

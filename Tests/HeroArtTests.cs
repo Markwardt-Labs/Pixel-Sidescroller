@@ -262,8 +262,43 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     }
 
     /// <summary>
+    /// The mouth of the scabbard is on the figure in every pose of every body, on the belt below the head, and trails
+    /// where the body is crouched or sprinting.
+    /// </summary>
+    [Test]
+    public void HangsEveryScabbardFromTheBody()
+    {
+        Dictionary<string, IReadOnlyList<HipAnchor>> belts = new()
+        {
+            ["Tunic"] = HipAnchors.Tunic,
+            ["Armor"] = HipAnchors.Armor,
+            ["Robe"] = HipAnchors.Robe,
+            ["Dress"] = HipAnchors.Dress,
+        };
+        foreach ((string name, IReadOnlyList<FrameAnchor> anchors) in Bodies)
+        {
+            using Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{name}.png").GetImage();
+            IReadOnlyList<HipAnchor> hips = belts[name.Replace("Feminine", "", StringComparison.Ordinal)];
+            hips.Count.ShouldBe(Poses, name);
+            for (int frame = 0; frame < Poses; frame++)
+            {
+                Vector2I mouth = Corner(frame) + new Vector2I(anchors[frame].HeadX + hips[frame].X, anchors[frame].HeadY + hips[frame].Y);
+                int row = frame / PlayerSheet.Columns;
+
+                image.GetPixelv(mouth).A8.ShouldBeGreaterThan(0, $"{name} frame {frame}");
+                hips[frame].Y.ShouldBeInRange(13, 23, $"{name} frame {frame}");
+                if (row == PlayerSheet.CrouchRow || row == PlayerSheet.SprintRow)
+                {
+                    hips[frame].Trailing.ShouldBeTrue($"{name} frame {frame}");
+                }
+            }
+        }
+    }
+
+    /// <summary>
     /// With a blade put away, its scabbard hides under the figure facing left. Facing right it lies over the body, but
-    /// under whatever is marked as the outer arm, which every body has standing and with the arm brought forward.
+    /// under whatever is marked as the outer arm, which every body has standing, running, crouching, creeping, sprinting
+    /// and in the combo.
     /// </summary>
     [Test]
     [Timeout(60000)]
@@ -273,11 +308,11 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         foreach ((BodyType body, Outfit outfit) in Enum.GetValues<BodyType>().SelectMany(body => Enum.GetValues<Outfit>().Where(outfit => outfit.Fits(body)).Select(outfit => (body, outfit))))
         {
             Appearance look = new() { Body = body, Outfit = outfit, Hair = HairStyle.Bald, Weapon = Weapon.None };
-            Image bare = (await outfitter.Dress(look)).GetImage();
-            Image armed = (await outfitter.Dress(look with { Weapon = Weapon.Sword })).GetImage();
+            using Image bare = (await outfitter.Dress(look)).GetImage();
+            using Image armed = (await outfitter.Dress(look with { Weapon = Weapon.Sword })).GetImage();
             string suffix = body == BodyType.Feminine ? "Feminine" : "";
-            Image art = GD.Load<Texture2D>($"res://Assets/Hero/Body{outfit}{suffix}.png").GetImage();
-            foreach (int pose in new[] { 0, 9 })
+            using Image art = GD.Load<Texture2D>($"res://Assets/Hero/Body{outfit}{suffix}.png").GetImage();
+            foreach (int pose in new[] { 0, 9, 12, 26, 48, 54 })
             {
                 string which = $"{body} {outfit} pose {pose}";
                 Vector2I source = Corner(pose);

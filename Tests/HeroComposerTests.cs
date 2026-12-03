@@ -134,8 +134,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
     [Test]
     public void HangsTheScabbardOnOneSide()
     {
-        FrameAnchor idle = BodyAnchors.Tunic[0];
-        (int x, int y) = (idle.HeadX + 3, idle.HeadY + 21);
+        (int x, int y) = Mouth(0);
         Color cloth = Color.Color8(9, 9, 9);
         Color plate = Color.Color8(120, 120, 130);
         Color leather = Color.Color8(130, 80, 50);
@@ -143,7 +142,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Put(body, 0, x, y, cloth);
         Put(body, 0, x - 1, y, Color.Color8(40, 2, 254, 254));
         Put(body, 0, x + 1, y, Color.Color8(120, 120, 130, 253));
-        PixelImage stow = Image(PlayerSheet.StowCell * 2, PlayerSheet.StowCell);
+        PixelImage stow = Image(PlayerSheet.StowCell * 2, PlayerSheet.StowCell * 2);
         foreach (int across in new[] { -1, 0, 1 })
         {
             Set(stow, (PlayerSheet.StowCell / 2) + across, PlayerSheet.StowCell / 2, leather);
@@ -156,6 +155,33 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Color skin = Rounded(palette.Of(SkinTone.Fair));
         new[] { Get(result, near, x - 1, y), Get(result, near, x, y), Get(result, near, x + 1, y) }.ShouldBe([skin, leather, plate]);
         new[] { Get(result, far, x - 1, y), Get(result, far, x, y), Get(result, far, x + 1, y) }.ShouldBe([skin, cloth, plate]);
+    }
+
+    /// <summary>
+    /// A scabbard goes where the belt of each pose is, and takes the trailing art of its second row where the body is
+    /// bent or crouched.
+    /// </summary>
+    [Test]
+    public void HangsTheScabbardFromTheBeltOfEachPose()
+    {
+        Color hanging = Color.Color8(130, 80, 50);
+        Color trailing = Color.Color8(60, 40, 30);
+        PixelImage stow = Image(PlayerSheet.StowCell * 2, PlayerSheet.StowCell * 2);
+        Set(stow, PlayerSheet.StowCell / 2, PlayerSheet.StowCell / 2, hanging);
+        Set(stow, PlayerSheet.StowCell / 2, PlayerSheet.StowCell + (PlayerSheet.StowCell / 2), trailing);
+
+        PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = Sheet(), Stow = stow });
+
+        int sprint = PlayerSheet.SprintRow * PlayerSheet.Columns;
+        int creep = (PlayerSheet.CrouchRow * PlayerSheet.Columns) + 2;
+        int dodge = sprint + 2;
+        int run = PlayerSheet.RunRow * PlayerSheet.Columns;
+        foreach ((int pose, Color shown) in new[] { (0, hanging), (run, hanging), (sprint, trailing), (creep, trailing), (dodge, trailing) })
+        {
+            (int x, int y) = Mouth(pose);
+
+            Get(result, PlayerSheet.Stowed + pose, x, y).ShouldBe(shown, $"pose {pose}");
+        }
     }
 
     /// <summary>With a weapon on the back, or none, the figure is the same facing either way.</summary>
@@ -173,6 +199,9 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         result.Pixels.Span[half..].SequenceEqual(result.Pixels.Span[..half]).ShouldBeTrue();
         Get(result, PlayerSheet.Facing(0, false), 10, 20).ShouldBe(Color.Color8(9, 9, 9));
     }
+
+    private (int X, int Y) Mouth(int pose)
+        => (BodyAnchors.Tunic[pose].HeadX + HipAnchors.Tunic[pose].X, BodyAnchors.Tunic[pose].HeadY + HipAnchors.Tunic[pose].Y);
 
     private PixelImage Image(int width, int height) => new(width, height, new byte[width * height * 4]);
 

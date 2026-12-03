@@ -15,7 +15,9 @@ internal interface IHeroComposer
 /// A pixel with alpha 254 is a marker: red / 40 names what it is (1 skin, 2 outfit color, 3 trim color,
 /// 4 weapon hand, 5 hair, 6 flushed skin) and green is its shade level. Every other pixel is drawn as it is.
 /// A marker with blue 254, and any other pixel with alpha 253, is part of the outer arm where it can cross a scabbard
-/// at the hip. The scabbard hangs between that arm and the body, on the one side of the figure.
+/// at the hip. The scabbard hangs between that arm and the body, on the one side of the figure, from the point of the
+/// belt that <see cref="HipAnchors"/> gives for the pose. The art of a blade put away has a second row, for the poses
+/// where it trails.
 /// </remarks>
 internal sealed class HeroComposer(IPalette palette) : IHeroComposer
 {
@@ -61,24 +63,29 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         Rect2I cell = Cell(PlayerSheet.Facing(frame, near));
         Rect2I pose = Cell(plan.Pose);
         int waist = Math.Min(anchor.HeadY + PlayerSheet.TorsoHeight, PlayerSheet.CellHeight);
-        int middle = Hip(layers.Body, pose, waist, anchor.HeadX);
+        int middle = Middle(layers.Body, pose, waist, anchor.HeadX);
 
         // A figure joined from two poses has the upper one moved to sit on the lower one's waist.
         Vector2I shift = plan.Pose == plan.Legs
             ? Vector2I.Zero
             : new Vector2I(
-                Hip(layers.Body, Cell(plan.Legs), anchors[plan.Legs].HeadY + PlayerSheet.TorsoHeight, anchors[plan.Legs].HeadX) - middle,
+                Middle(layers.Body, Cell(plan.Legs), anchors[plan.Legs].HeadY + PlayerSheet.TorsoHeight, anchors[plan.Legs].HeadX) - middle,
                 anchors[plan.Legs].HeadY - anchor.HeadY);
         Vector2I crown = new Vector2I(anchor.HeadX, anchor.HeadY) + shift;
         Vector2I head = cell.Position + crown - PlayerSheet.PartAnchor;
         Vector2I hand = cell.Position + new Vector2I(anchor.HandX, anchor.HandY) + shift - PlayerSheet.WeaponGrip;
 
-        // A weapon on the back hangs from the spine at the chest, a scabbard from the belt toward the front.
+        // A weapon on the back hangs from the spine at the chest, a scabbard from the belt.
+        HipAnchor hip = Hips(appearance.Outfit)[plan.Pose];
         Vector2I stowed = onBack
             ? new Vector2I(((anchor.HeadX + middle) / 2) + shift.X - 5, crown.Y + 17)
-            : new Vector2I(middle + shift.X + 3, crown.Y + 21);
+            : crown + new Vector2I(hip.X, hip.Y);
         Vector2I stow = cell.Position + stowed - (Vector2I.One * (PlayerSheet.StowCell / 2));
-        Rect2I stowFrame = new(plan.Held is null ? 0 : PlayerSheet.StowCell, 0, PlayerSheet.StowCell, PlayerSheet.StowCell);
+        Rect2I stowFrame = new(
+            plan.Held is null ? 0 : PlayerSheet.StowCell,
+            !onBack && hip.Trailing ? PlayerSheet.StowCell : 0,
+            PlayerSheet.StowCell,
+            PlayerSheet.StowCell);
         bool behind = plan.Behind || (plan.Pulling && !near);
 
         // Whatever is on the far side of the body goes down first.
@@ -96,8 +103,8 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         {
             // A rider keeps the body above the waist; the legs are swapped for seated ones.
             Draw(canvas, width, cell, layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist)), cell.Position + shift, zones);
-            Vector2I hip = cell.Position + shift + new Vector2I(middle, waist) - PlayerSheet.SeatHip;
-            Draw(canvas, width, cell, seat, new Rect2I(0, 0, seat.Width, seat.Height), hip, zones);
+            Vector2I seated = cell.Position + shift + new Vector2I(middle, waist) - PlayerSheet.SeatHip;
+            Draw(canvas, width, cell, seat, new Rect2I(0, 0, seat.Width, seat.Height), seated, zones);
         }
         else if (plan.Pose != plan.Legs)
         {
@@ -167,7 +174,7 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         => new((frame % PlayerSheet.Columns) * PlayerSheet.WeaponCell, (frame / PlayerSheet.Columns) * PlayerSheet.WeaponCell, PlayerSheet.WeaponCell, PlayerSheet.WeaponCell);
 
     // The middle of the clothing just above the waist, which is where the legs join.
-    private int Hip(PixelImage body, Rect2I cell, int waist, int otherwise)
+    private int Middle(PixelImage body, Rect2I cell, int waist, int otherwise)
     {
         ReadOnlySpan<byte> pixels = body.Pixels.Span;
         int sum = 0;
@@ -202,6 +209,15 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             Outfit.Armor => BodyAnchors.Armor,
             Outfit.Robe => BodyAnchors.Robe,
             _ => BodyAnchors.Dress,
+        };
+
+    private IReadOnlyList<HipAnchor> Hips(Outfit outfit)
+        => outfit switch
+        {
+            Outfit.Tunic => HipAnchors.Tunic,
+            Outfit.Armor => HipAnchors.Armor,
+            Outfit.Robe => HipAnchors.Robe,
+            _ => HipAnchors.Dress,
         };
 
     // How many rows from the top of the hair image the hat hides.

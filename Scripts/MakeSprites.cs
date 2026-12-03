@@ -289,8 +289,8 @@ foreach ((string name, int rise) in new[] { ("Axe", 2), ("Hammer", 2), ("Spear",
 // further out so that its thin limbs show past the body.
 Stowage.Slung("Assets/Hero/StowBow.png", "Assets/Hero/WeaponBow.png", 4, 0, true, -2, 1);
 
-// This comes after the bodies are final and the scabbards drawn, since only what a scabbard can reach is marked.
-Arms.Mark(columns, "Assets/Hero/StowSword.png");
+// This comes after the bodies are final, since the marks go on their pixels.
+Arms.Mark(columns);
 
 // The firebolt's leading face was flat where two pixels should round it off.
 Image bolt = Png.Read("Assets/Effects/Firebolt.png");
@@ -4301,11 +4301,15 @@ internal static class Stowage
     }
 
     // A blade hangs at the hip in a scabbard that runs down and back from the belt. The scabbard stays when the blade
-    // is drawn; the hilt, guard and pommel standing out of it go with the hand.
+    // is drawn; the hilt, guard and pommel standing out of it go with the hand. A second row holds it trailing nearly
+    // level, as it lies behind a body that is bent over or crouched.
     public static void Scabbard(string path, int length, int grip, int guard)
     {
-        Image stow = new(192, 96);
-        for (int cell = 0; cell < 2; cell++)
+        Image stow = new(192, 192);
+        foreach ((int cell, int row, double back, double down) in new[]
+        {
+            (0, 0, -0.76, 0.65), (1, 0, -0.76, 0.65), (0, 1, -0.95, 0.31), (1, 1, -0.95, 0.31),
+        })
         {
             Image layer = new(96, 96);
             for (int y = 0; y < 96; y++)
@@ -4313,8 +4317,8 @@ internal static class Stowage
                 for (int x = 0; x < 96; x++)
                 {
                     // How far along the scabbard from its mouth, and how far to one side of it.
-                    double along = ((x - 48) * -0.76) + ((y - 48) * 0.65);
-                    double aside = ((x - 48) * 0.65) + ((y - 48) * 0.76);
+                    double along = ((x - 48) * back) + ((y - 48) * down);
+                    double aside = ((x - 48) * down) - ((y - 48) * back);
                     double wide = Math.Abs(aside);
                     if (along >= -0.5 && along <= length && wide <= (along > length - 2 ? 0.8 : 1.4))
                     {
@@ -4343,7 +4347,7 @@ internal static class Stowage
                 for (int x = 1; x < 95; x++)
                 {
                     bool beside = new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }.Any(step => layer.Alpha(x + step.Item1, y + step.Item2) > 0);
-                    stow.Set((cell * 96) + x, y, layer.Alpha(x, y) > 0 ? layer.Get(x, y) : beside ? Edge : 0);
+                    stow.Set((cell * 96) + x, (row * 96) + y, layer.Alpha(x, y) > 0 ? layer.Get(x, y) : beside ? Edge : 0);
                 }
             }
         }
@@ -4352,56 +4356,212 @@ internal static class Stowage
     }
 }
 
-// The outer arm is drawn in front of the torso in the body art, with nothing to tell it from the torso. It is traced
-// from points inside it out to its outline, near the scabbard only, and marked for the game to draw over a scabbard:
-// a marker pixel by a blue of 254, any other by an alpha of 253.
+// The outer arm is drawn in front of the torso in the body art, with nothing to tell it from the torso: the sleeve and
+// the shirt are often one color, and the lines between them have gaps. Each pose it can cross a scabbard in has the arm
+// outlined by hand, and what lies inside is marked for the game to draw over a scabbard: a marker pixel by a blue of
+// 254, any other by an alpha of 253.
 internal static class Arms
 {
-    private static readonly string[] Outfits = ["Tunic", "Armor", "Robe", "Dress"];
-
-    // For each pose the arm crosses a scabbard in: the points to trace from (none takes the skin there, the hand), and
-    // the rows and furthest column it may reach, all from the head anchor.
-    private static readonly Dictionary<string, Trace[]> Traces = new()
+    // The corners of each outline, in pixels from the head anchor. A pixel on the line is inside it.
+    private static readonly Dictionary<string, Outline[]> Outlines = new()
     {
         ["Tunic"] =
         [
-            new([0, 1, 2, 3, 4, 5, 8, 18, 19, 23, 55, 62], [], 19),
-            new([24, 25, 30, 31, 35], [], 17),
-            new([9, 10, 11, 42, 63, 64, 65], [], 13),
+            new([0, 1, 2, 3, 4, 5], "-10,17 -6,16 -5,18 -5,24 -3,26 -3,29 -8,29 -9,28 -9,23 -10,21"),
+            new([6], "-15,13 -11,12 -12,15 -13,17 -13,20 -14,21 -17,21 -18,18 -16,16"),
+            new([7], "-14,13 -11,12 -10,17 -9,19 -9,23 -11,24 -14,24 -15,23 -15,18"),
+            new([8], "-15,15 -11,14 -10,17 -11,20 -8,22 -8,25 -10,26 -13,26 -14,23 -15,19"),
+            new([9], "-11,16 0,16 1,15 6,15 7,17 7,21 3,22 1,20 -11,20"),
+            new([10], "-9,15 2,15 3,13 6,13 7,15 7,19 3,19 2,18 -8,18"),
+            new([11], "-12,17 -4,16 0,16 1,15 4,15 5,17 5,21 0,21 -3,19 -12,19"),
+            new([12], "-18,15 -15,11 -12,12 -13,16 -14,17 -13,20 -15,21 -18,21 -19,18"),
+            new([13], "-16,12 -12,12 -13,15 -12,16 -13,21 -14,22 -16,22 -17,19 -17,16 -16,15"),
+            new([14], "-14,13 -11,11 -10,14 -11,18 -11,23 -12,24 -15,24 -16,22 -16,18 -15,15"),
+            new([15], "-16,15 -12,13 -11,16 -12,18 -10,19 -10,22 -12,23 -15,23 -16,21 -17,17"),
+            new([16], "-13,14 -10,13 -9,17 -10,19 -10,22 -11,24 -14,24 -15,22 -15,20 -14,17"),
+            new([17], "-17,14 -14,12 -12,14 -13,16 -11,18 -12,21 -13,22 -16,22 -18,20 -18,17"),
+            new([18, 23], "-10,17 -6,16 -5,19 -5,23 -3,24 -3,28 -8,28 -9,26 -9,23 -10,21"),
+            new([19], "-11,17 -7,16 -6,19 -6,22 -3,23 -3,27 -5,28 -8,28 -9,27 -9,24 -10,22 -11,20"),
+            new([21, 54], "-7,9 9,9 9,15 0,15 -3,14 -6,12"),
+            new([22], "-2,13 1,13 3,16 6,18 8,19 7,22 3,21 1,19 0,16"),
+            new([24, 25], "-16,15 -9,15 -9,17 -15,18 -15,19 -10,19 -9,21 -9,24 -11,25 -15,25 -19,24 -20,21 -19,18 -17,17"),
+            new([26], "-17,13 -14,12 -13,17 -14,19 -14,22 -15,23 -18,23 -20,21 -19,18 -18,17"),
+            new([27], "-17,12 -14,11 -13,14 -15,16 -16,18 -16,21 -17,22 -20,22 -21,19 -20,17 -18,16"),
+            new([28], "-17,10 -14,10 -14,14 -15,16 -14,17 -15,20 -17,21 -19,20 -20,17 -18,15"),
+            new([29], "-17,13 -13,12 -13,16 -15,18 -14,19 -14,22 -16,23 -19,23 -20,20 -19,18 -17,17"),
+            new([30], "-13,15 -9,12 -8,17 -7,19 -8,20 -2,21 -2,24 -4,25 -7,25 -9,22 -12,21 -13,19"),
+            new([31], "-13,16 -9,13 -7,18 -9,19 -7,20 -3,21 -3,24 -5,25 -8,25 -9,23 -12,21 -13,19"),
+            new([32], "-6,12 -2,13 -1,16 0,19 1,17 4,18 4,22 3,23 0,23 -2,22 -5,21 -6,18"),
+            new([33], "-4,12 0,11 1,16 2,17 5,17 6,21 3,22 0,22 -3,20 -4,17"),
+            new([34], "-13,14 -10,13 -9,17 -10,20 -6,21 -6,25 -8,26 -11,26 -12,23 -13,20 -14,17"),
+            new([35], "-15,10 -9,10 -9,16 -11,20 -9,22 -8,27 -12,27 -12,23 -14,21 -15,16"),
+            new([36], "-12,15 -6,14 -1,15 0,16 0,19 -3,20 -9,20 -12,18"),
+            new([42], "-10,13 -6,12 -5,16 -4,15 -1,15 0,16 0,19 -3,20 -8,21 -10,19"),
+            new([44], "-12,16 -8,15 -9,18 -5,19 -5,24 -7,24 -10,23 -10,21 -12,20"),
+            new([47, 57], "-22,7 -18,7 -12,4 -8,6 -8,11 -14,12 -18,12 -22,11"),
+            new([48], "-23,12 -19,11 -14,7 -4,7 -4,11 -10,11 -14,11 -18,14 -19,18 -24,18"),
+            new([49], "-26,10 -21,9 -16,6 -5,6 -5,11 -11,10 -15,11 -20,12 -22,15 -26,15"),
+            new([50], "-26,10 -20,9 -15,6 -5,6 -5,11 -15,11 -20,13 -22,15 -26,15"),
+            new([51], "-26,10 -20,9 -15,6 -5,6 -5,11 -15,11 -20,12 -22,17 -26,17"),
+            new([52, 53], "-26,9 -20,8 -15,6 -5,6 -5,10 -15,10 -20,11 -22,15 -26,15"),
+            new([55], "-10,17 -7,16 -6,19 -6,22 -4,23 -4,27 -5,28 -8,28 -9,26 -9,23 -10,22"),
+            new([58], "-2,13 1,13 3,16 6,18 8,19 8,23 4,22 1,20 0,16"),
+            new([60], "-15,13 -11,13 -12,17 -13,18 -13,21 -17,21 -18,18 -15,16"),
+            new([61], "-15,15 -11,14 -11,17 -10,19 -10,22 -12,23 -15,23 -16,21 -15,17"),
+            new([62], "-15,16 -11,15 -11,18 -9,22 -9,25 -11,26 -14,25 -15,23 -16,19"),
+            new([63], "-10,15 0,15 1,15 5,15 6,17 6,20 2,20 1,19 -9,19"),
+            new([64], "-9,16 -2,16 0,15 2,14 6,13 7,15 7,19 3,19 1,18 -9,18"),
+            new([65], "-10,16 -3,16 -1,15 3,15 4,17 4,20 0,21 -3,19 -10,19"),
         ],
         ["Armor"] =
         [
-            new([0, 1, 2, 3, 4, 5, 18, 23], [(-8, 19), (-7, 22), (-6, 24)], 18, Right: -4),
-            new([9, 10, 11, 63, 64, 65], [(4, 16), (0, 16), (-3, 15)], 13),
-            new([24, 25], [(-7, 22), (-8, 23)], 20, Right: -4, Bottom: 24),
-            new([35], [(-7, 23)], 21, Right: -5, Bottom: 24),
+            new([0, 1, 2, 3, 4, 5], "-9,13 -4,13 -3,14 -4,17 -6,18 -6,23 -5,25 -3,26 -3,27 -5,28 -9,28 -9,26 -10,22 -11,19 -10,16"),
+            new([6], "-13,12 -9,12 -10,17 -12,18 -12,22 -14,22 -16,21 -16,17 -15,14"),
+            new([7], "-14,13 -9,13 -10,17 -12,18 -12,21 -14,22 -17,21 -17,18 -15,15"),
+            new([8], "-12,12 -8,12 -7,15 -8,18 -8,21 -11,21 -12,19"),
+            new([9, 63], "-7,12 -3,12 -2,14 7,15 7,19 1,19 -7,18"),
+            new([10, 64], "-7,12 -3,12 -2,14 7,15 7,19 -6,18 -7,16"),
+            new([11, 65], "-7,12 -3,12 -2,15 7,15 7,19 -7,18"),
+            new([12], "-15,13 -11,12 -10,15 -12,17 -12,20 -13,21 -17,21 -17,19 -16,17"),
+            new([13], "-14,13 -9,13 -10,17 -13,19 -13,23 -15,23 -16,21 -15,17"),
+            new([14], "-13,13 -9,13 -9,17 -12,19 -12,21 -14,21 -16,20 -15,17 -14,15"),
+            new([15], "-14,12 -10,12 -9,16 -11,19 -12,20 -16,19 -16,15"),
+            new([16], "-13,12 -9,12 -9,15 -11,17 -11,21 -14,22 -14,19 -14,15"),
+            new([17], "-14,13 -10,12 -9,16 -11,17 -11,21 -13,22 -16,22 -16,18 -15,16"),
+            new([18], "-9,13 -3,13 -3,16 -5,18 -5,22 -3,25 -3,27 -8,27 -9,25 -10,21 -10,18 -9,16"),
+            new([19, 55], "-8,15 -3,16 -3,23 -6,24 -8,21 -8,18"),
+            new([21, 54], "-3,12 2,8 9,8 9,15 0,15 -3,15"),
+            new([22], "-4,11 0,12 3,15 6,18 8,19 8,22 5,22 1,20 0,16 -3,14"),
+            new([23], "-9,13 -3,13 -3,16 -5,18 -5,22 -3,24 -3,26 -6,27 -9,23 -10,19 -9,16"),
+            new([24, 25], "-15,14 -11,14 -14,17 -15,20 -12,21 -8,20 -7,24 -9,25 -16,25 -18,23 -19,19 -17,15"),
+            new([26], "-17,14 -13,14 -15,18 -14,19 -11,20 -9,22 -10,23 -15,23 -18,22 -20,19 -19,16"),
+            new([27], "-18,14 -14,14 -16,17 -15,19 -16,20 -19,20 -21,19 -20,15"),
+            new([28], "-17,13 -13,13 -14,17 -13,20 -15,21 -19,20 -20,17 -19,14"),
+            new([29], "-17,12 -13,12 -14,16 -13,19 -15,20 -18,20 -19,17 -18,14"),
+            new([30], "-8,13 -5,13 -5,17 -4,18 -4,22 -6,23 -11,22 -11,17 -9,15"),
+            new([31], "-6,13 -3,13 -3,17 -4,20 -4,23 -7,23 -7,20 -5,18 -5,15"),
+            new([32], "-4,10 2,11 3,13 6,14 8,16 8,18 4,18 0,16 -4,14"),
+            new([33], "-2,11 2,11 2,13 5,14 7,16 7,20 1,20 -2,17 -3,14"),
+            new([34], "-13,14 -10,13 -9,16 -9,20 -8,22 -9,24 -12,25 -13,21 -14,16"),
+            new([35], "-13,13 -9,13 -9,22 -13,22 -14,19"),
+            new([36], "-10,13 -6,12 -5,16 -1,16 -1,19 -9,19 -11,17 -11,15"),
+            new([42], "-10,12 -6,12 -5,16 0,16 0,19 -6,19 -9,16"),
+            new([44], "-9,13 -6,13 -5,16 0,16 1,19 -8,19 -11,17 -10,14"),
+            new([47, 57], "-22,8 -17,6 -11,6 -11,9 -16,11 -18,13 -22,12"),
+            new([48], "-26,12 -21,11 -16,10 -14,7 -8,7 -8,11 -15,12 -19,14 -21,16 -26,16"),
+            new([49], "-26,13 -20,11 -14,9 -13,7 -8,7 -8,11 -15,13 -19,15 -22,17 -26,16"),
+            new([50], "-26,13 -20,11 -15,10 -13,7 -8,7 -8,11 -15,12 -20,15 -26,16"),
+            new([51], "-26,12 -21,10 -14,8 -13,7 -8,7 -8,11 -15,12 -21,15 -26,16"),
+            new([52], "-26,12 -20,10 -13,7 -8,7 -8,11 -15,12 -19,16 -26,16"),
+            new([53], "-26,12 -19,9 -12,7 -8,7 -8,11 -14,12 -20,16 -26,16"),
+            new([58], "-4,12 0,13 3,15 7,18 7,23 4,22 1,20 0,17 -3,15"),
+            new([60], "-13,11 -9,12 -10,16 -12,18 -12,22 -14,22 -16,21 -15,17 -14,14"),
+            new([61], "-14,13 -10,13 -11,17 -12,19 -12,21 -15,22 -16,20 -15,16"),
+            new([62], "-11,13 -8,13 -8,17 -8,21 -11,21 -12,18"),
         ],
         ["Robe"] =
         [
-            new([0, 1, 2, 3, 4, 5, 18, 23], [(-6, 28), (-7, 24), (-7, 22)], 19, Right: -3),
-            new([9, 10, 63, 64], [(5, 17), (3, 17), (-1, 17), (-4, 18)], 13, Bottom: 20),
-            new([11, 42, 65], [], 13),
-            new([19, 24, 25, 30, 31, 35, 55], [], 18, Right: -2),
-            new([26, 29], [], 18, Right: -8, Bottom: 25),
+            new([0, 1, 2, 3, 4, 5], "-8,13 -5,13 -4,17 -4,22 -4,26 -4,29 -7,29 -9,27 -12,25 -12,24 -11,21 -10,18 -9,14"),
+            new([6], "-13,12 -11,12 -11,17 -12,19 -13,21 -14,23 -17,23 -18,20 -17,16 -15,15"),
+            new([7], "-14,14 -10,13 -10,18 -9,20 -12,22 -12,23 -15,23 -16,18 -15,15"),
+            new([8], "-12,13 -9,13 -8,16 -8,20 -10,21 -13,20 -13,17"),
+            new([9], "-10,15 2,15 3,16 7,16 7,21 2,21 0,20 -10,20"),
+            new([10], "-8,14 2,14 3,13 7,13 7,19 2,19 -7,19"),
+            new([11], "-7,16 1,16 2,18 5,18 6,21 4,23 1,23 -1,19 -7,19"),
+            new([12], "-17,15 -13,11 -9,12 -9,14 -13,17 -15,18 -16,22 -18,22 -20,19 -19,17"),
+            new([13], "-14,13 -11,12 -10,16 -11,19 -12,23 -15,23 -16,20 -15,16"),
+            new([14], "-14,13 -11,12 -10,16 -11,19 -13,23 -15,22 -16,19 -15,15"),
+            new([15], "-14,13 -11,12 -9,16 -11,19 -13,21 -17,21 -18,19 -15,17"),
+            new([16], "-14,14 -10,13 -10,17 -11,19 -12,22 -14,22 -16,20 -15,16"),
+            new([17], "-16,14 -12,13 -11,17 -13,20 -14,22 -17,23 -18,20 -17,17"),
+            new([18], "-9,14 -4,14 -4,20 -3,23 -4,25 -4,29 -7,30 -8,27 -12,26 -12,23 -11,20 -10,17"),
+            new([19], "-9,15 -6,15 -5,18 -5,23 -6,26 -10,26 -11,23 -11,20 -10,17"),
+            new([21, 54], "-7,10 9,10 9,15 0,15 -3,14 -6,13"),
+            new([22, 58], "-1,15 3,16 6,18 6,22 3,24 0,24 0,21 -1,18"),
+            new([23], "-9,14 -4,14 -4,20 -3,23 -3,25 -4,29 -6,29 -7,26 -10,26 -11,22 -10,17"),
+            new([24, 25], "-17,15 -12,13 -10,16 -12,19 -9,20 -8,24 -10,26 -17,26 -20,22 -19,17"),
+            new([26], "-20,15 -13,13 -11,17 -14,18 -13,19 -13,23 -17,23 -21,21 -21,17"),
+            new([27], "-19,15 -14,13 -13,17 -15,19 -15,23 -19,23 -22,22 -22,19 -20,16"),
+            new([28], "-20,14 -14,13 -13,17 -14,19 -14,22 -18,23 -20,21 -21,19"),
+            new([29], "-17,13 -12,13 -10,16 -13,18 -11,19 -11,23 -15,24 -19,23 -20,19 -19,17"),
+            new([30], "-8,13 -4,13 -4,18 -5,20 -3,22 -3,25 -6,26 -9,25 -10,22 -11,19 -9,15"),
+            new([31], "-8,13 -5,13 -4,17 -5,19 -3,21 -3,26 -6,27 -9,26 -10,23 -11,19 -9,15"),
+            new([32], "-6,12 -3,12 -2,16 -1,19 1,20 2,20 2,25 -1,26 -4,25 -5,22 -6,19"),
+            new([33], "-4,12 0,12 0,19 2,20 5,20 5,24 2,26 -1,26 -2,23 -4,20"),
+            new([34], "-10,13 -7,12 -6,17 -6,21 -4,22 -4,25 -7,26 -11,26 -11,22 -11,16"),
+            new([35], "-16,14 -12,14 -12,18 -8,20 -8,25 -12,26 -16,26 -17,22 -17,16"),
+            new([36], "-8,13 -5,13 -4,17 -4,20 -1,21 -1,25 -3,27 -7,26 -7,22 -10,20 -10,17"),
+            new([42], "-7,12 -4,12 -4,16 -1,13 1,13 2,17 -2,18 -3,22 -7,21 -8,17"),
+            new([44], "-9,13 -6,13 -5,17 -4,19 -3,21 -3,24 -6,25 -9,24 -9,21 -11,19 -11,16"),
+            new([47, 57], "-20,11 -17,9 -13,5 -9,8 -10,12 -14,12 -15,15 -20,15"),
+            new([48], "-26,11 -20,9 -6,5 -4,10 -4,12 -12,13 -19,16 -26,15"),
+            new([49, 50, 53], "-26,10 -20,8 -6,5 -4,9 -4,12 -12,13 -19,15 -26,15"),
+            new([51], "-26,11 -19,9 -6,6 -4,10 -5,13 -12,13 -19,16 -26,15"),
+            new([52], "-26,10 -20,8 -6,6 -4,10 -5,12 -14,13 -19,15 -26,14"),
+            new([55], "-9,17 -6,17 -5,19 -5,23 -6,26 -10,27 -11,24 -11,20 -10,18"),
+            new([60], "-13,12 -11,12 -11,17 -11,19 -13,21 -14,23 -16,23 -17,20 -16,16 -15,14"),
+            new([61], "-14,13 -10,12 -10,17 -10,19 -11,20 -12,23 -15,23 -15,19 -15,15"),
+            new([62], "-12,13 -9,13 -8,16 -8,19 -10,21 -13,20 -12,16"),
+            new([63], "-8,15 2,15 3,16 7,16 7,21 2,21 0,20 -8,20"),
+            new([64], "-9,14 2,13 7,13 8,18 2,19 -9,18"),
+            new([65], "-8,16 0,16 1,18 5,18 6,21 4,23 1,22 -1,20 -8,20"),
         ],
         ["Dress"] =
         [
-            new([0, 1, 2, 3, 4, 5, 18, 23], [], 19, Right: -3, Bottom: 27),
-            new([8], [(-3, 19)], 17),
-            new([9, 10, 63, 64], [(4, 16), (0, 17)], 13),
-            new([11, 65], [(3, 16), (0, 17)], 13),
-            new([24, 25], [], 19, Right: -6, Bottom: 26),
-            new([26, 27, 28], [], 19, Right: -9, Bottom: 24),
-            new([30], [], 19, Right: -3, Bottom: 27),
-            new([34, 35], [], 19, Right: -4, Bottom: 26),
+            new([0, 1, 2, 3, 4, 5], "-6,12 -3,12 -4,16 -4,20 -5,21 -5,23 -4,24 -5,26 -8,26 -9,25 -8,19 -8,16 -6,14"),
+            new([6], "-12,12 -9,12 -9,14 -10,15 -10,18 -9,20 -10,22 -13,21 -14,19 -13,16 -13,13"),
+            new([7], "-11,12 -8,12 -8,15 -9,17 -8,18 -8,21 -9,22 -12,22 -12,15"),
+            new([8], "-9,10 -7,10 -7,15 -6,17 0,17 1,18 1,20 -7,20 -10,18 -11,15 -10,12"),
+            new([9], "-5,9 -2,9 -2,15 1,14 3,11 7,11 7,15 3,17 -1,18 -4,18 -5,15"),
+            new([10], "-4,12 -2,12 -1,15 2,15 3,13 7,13 7,16 2,18 -3,18 -4,16"),
+            new([11], "-6,12 -4,12 -3,16 2,15 6,15 6,18 -3,18 -6,17"),
+            new([12], "-13,11 -9,11 -9,14 -12,16 -12,21 -14,21 -16,20 -16,16 -14,15"),
+            new([13], "-12,11 -9,11 -9,14 -11,16 -10,20 -12,22 -15,21 -14,17 -13,14"),
+            new([14], "-11,10 -8,10 -8,14 -10,16 -10,20 -12,22 -14,21 -13,17 -12,13"),
+            new([15], "-13,11 -8,11 -8,14 -11,15 -11,18 -12,20 -15,20 -16,18 -14,15"),
+            new([16], "-12,12 -9,12 -9,15 -11,17 -11,21 -13,21 -14,20 -13,16 -13,13"),
+            new([17], "-12,12 -9,12 -9,15 -11,16 -11,19 -12,21 -16,21 -16,18 -14,16 -13,14"),
+            new([18], "-5,12 -3,12 -4,16 -4,20 -5,22 -4,24 -5,26 -8,26 -8,23 -7,21 -8,18 -7,15"),
+            new([19, 55], "-8,15 -5,15 -5,19 -4,21 -4,24 -8,24 -9,22 -9,17"),
+            new([21, 54], "-4,8 8,8 8,12 -4,13"),
+            new([22], "-3,9 1,10 2,14 4,17 7,20 7,23 4,22 2,19 0,17 -1,14"),
+            new([23], "-6,12 -3,12 -4,16 -4,20 -5,21 -4,23 -4,25 -5,26 -9,25 -9,23 -8,21 -8,17 -7,14"),
+            new([24, 25], "-9,9 -6,10 -10,15 -13,18 -12,20 -9,22 -8,24 -9,26 -12,27 -16,26 -18,24 -18,19 -15,15 -12,11"),
+            new([26], "-14,14 -11,14 -12,17 -11,18 -9,20 -9,23 -11,24 -15,23 -18,21 -18,17 -16,15"),
+            new([27], "-13,10 -11,10 -12,17 -10,19 -10,22 -13,23 -19,22 -20,18 -18,15 -15,14"),
+            new([28], "-13,9 -11,9 -11,17 -9,19 -9,22 -12,23 -17,22 -18,18 -16,15 -14,12"),
+            new([29], "-14,14 -11,14 -12,17 -10,17 -10,21 -12,22 -17,22 -18,19 -17,16"),
+            new([30], "-6,10 -4,10 -5,15 -5,19 -4,21 -5,25 -6,27 -9,26 -9,18 -7,13"),
+            new([31], "-6,10 -4,10 -4,15 -5,19 -5,21 -4,22 -4,24 -6,26 -8,26 -9,20 -8,15"),
+            new([32], "-3,10 0,10 -1,16 0,19 3,20 3,23 0,23 -2,21 -4,19 -4,14"),
+            new([33], "-3,10 1,10 -1,16 0,18 3,19 5,20 4,23 0,24 -3,21 -4,18"),
+            new([34], "-10,13 -8,12 -8,18 -8,20 -5,22 -5,25 -8,26 -13,26 -14,23 -12,17"),
+            new([35], "-9,9 -7,9 -8,18 -6,20 -4,23 -4,26 -8,26 -10,23 -11,18 -10,12"),
+            new([36], "-6,12 -4,12 -4,16 -1,16 0,17 0,19 -5,19 -8,18 -8,14"),
+            new([42], "-5,10 -3,10 -3,14 1,13 2,15 0,17 -6,18 -6,13"),
+            new([43], "-3,10 -1,10 -1,15 -2,18 -3,20 -3,25 -7,25 -7,22 -6,20 -5,17 -4,14"),
+            new([44], "-5,11 -4,11 -4,19 -3,21 -3,23 -7,23 -8,21 -7,15"),
+            new([47, 57], "-24,7 -19,6 -16,4 -10,4 -12,7 -16,8 -18,10 -20,12 -24,12"),
+            new([48], "-20,11 -16,10 -11,8 -5,5 -4,8 -10,10 -15,12 -18,15 -21,14"),
+            new([49], "-21,11 -17,10 -11,8 -5,5 -4,9 -12,11 -17,13 -19,15 -21,14"),
+            new([50], "-22,11 -15,8 -6,5 -5,9 -12,10 -17,14 -21,14"),
+            new([51], "-22,11 -14,8 -6,6 -5,9 -12,10 -18,14 -22,14"),
+            new([52, 53], "-21,11 -13,8 -5,6 -5,9 -12,10 -18,14 -21,14"),
+            new([58], "-2,10 1,10 2,15 4,18 7,20 7,23 3,22 1,19 -1,16"),
+            new([60], "-12,12 -9,12 -10,16 -8,19 -8,21 -11,22 -14,20 -13,16"),
+            new([61], "-11,13 -9,12 -9,17 -8,18 -8,22 -11,23 -12,22 -12,16"),
+            new([62], "-8,10 -7,10 -7,16 -5,18 0,18 0,20 -6,20 -9,18 -9,13"),
+            new([63], "-5,10 -2,10 -2,14 1,14 3,12 7,12 7,16 2,18 -4,18 -5,15"),
+            new([64], "-4,10 -2,10 -1,16 1,15 3,14 7,14 7,17 1,18 -4,18"),
+            new([65], "-6,11 -3,11 -2,16 0,15 5,15 6,18 -6,18"),
         ],
     };
 
-    private sealed record Trace(int[] Poses, (int X, int Y)[] Seeds, int Top, int Right = 40, int Bottom = 60);
+    private sealed record Outline(int[] Poses, string Corners);
 
     public static void Clear()
     {
-        foreach (string outfit in Outfits)
+        foreach (string outfit in Outlines.Keys)
         {
             string path = $"Assets/Hero/Body{outfit}.png";
             Image sheet = Png.Read(path);
@@ -4425,11 +4585,10 @@ internal static class Arms
         }
     }
 
-    public static void Mark(int columns, string scabbard)
+    public static void Mark(int columns)
     {
         string anchors = File.ReadAllText(Path.Combine("Source", "Customization", "BodyAnchors.cs"));
-        Image stow = Png.Read(scabbard);
-        foreach (string outfit in Outfits)
+        foreach ((string outfit, Outline[] outlines) in Outlines)
         {
             int start = anchors.IndexOf($"> {outfit} {{ get; }}", StringComparison.Ordinal);
             string block = anchors[start..anchors.IndexOf("];", start, StringComparison.Ordinal)];
@@ -4440,19 +4599,29 @@ internal static class Arms
             {
                 string path = $"Assets/Hero/Body{outfit}{build}.png";
                 Image sheet = Png.Read(path);
-                foreach (Trace trace in Traces[outfit])
+                foreach (Outline outline in outlines)
                 {
-                    foreach (int pose in trace.Poses)
+                    (int X, int Y)[] corners = outline.Corners.Split(' ')
+                        .Select(corner => corner.Split(','))
+                        .Select(corner => (int.Parse(corner[0]), int.Parse(corner[1])))
+                        .ToArray();
+                    foreach (int pose in outline.Poses)
                     {
                         (int left, int top) = (pose % columns * 128, pose / columns * 96);
-                        Image cell = sheet.Crop(left, top, 128, 96);
-                        foreach ((int x, int y) in Arm(cell, heads[pose], trace, stow))
+                        for (int y = 0; y < 96; y++)
                         {
-                            uint pixel = cell.Get(x, y);
-                            cell.Set(x, y, pixel >> 24 == 254 ? (pixel & 0xFFFFFF00) | 254 : (pixel & 0x00FFFFFF) | (253u << 24));
-                        }
+                            for (int x = 0; x < 128; x++)
+                            {
+                                uint pixel = sheet.Get(left + x, top + y);
 
-                        sheet.Paste(cell, left, top);
+                                // The far hand, which holds weapons, is behind the scabbard.
+                                bool farHand = pixel >> 24 == 254 && ((pixel >> 16) & 0xFF) / 40 == 4;
+                                if (pixel >> 24 != 0 && !farHand && Inside(corners, x - heads[pose].X, y - heads[pose].Y))
+                                {
+                                    sheet.Set(left + x, top + y, pixel >> 24 == 254 ? (pixel & 0xFFFFFF00) | 254 : (pixel & 0x00FFFFFF) | (253u << 24));
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -4461,91 +4630,31 @@ internal static class Arms
         }
     }
 
-    // Everywhere within a few pixels of a scabbard hung on this pose, placed as the game places it.
-    private static HashSet<(int X, int Y)> Reach(Image cell, (int X, int Y) head, Image stow)
+    private static bool Inside((int X, int Y)[] corners, int x, int y)
     {
-        int waist = Math.Min(head.Y + 27, 96);
-        List<int> clothed = [];
-        for (int y = Math.Max(waist - 4, 0); y < waist; y++)
+        bool odd = false;
+        for (int index = 0; index < corners.Length; index++)
         {
-            for (int x = 0; x < 128; x++)
+            (int fromX, int fromY) = corners[index];
+            (int toX, int toY) = corners[(index + 1) % corners.Length];
+            (int alongX, int alongY) = (toX - fromX, toY - fromY);
+            int squared = (alongX * alongX) + (alongY * alongY);
+            double near = squared == 0 ? 0 : Math.Clamp((((x - fromX) * alongX) + ((y - fromY) * alongY)) / (double)squared, 0, 1);
+            double offX = x - fromX - (near * alongX);
+            double offY = y - fromY - (near * alongY);
+            if ((offX * offX) + (offY * offY) <= 0.25)
             {
-                if (Zone(cell.Get(x, y)) is 2 or 3)
-                {
-                    clothed.Add(x);
-                }
+                return true;
+            }
+
+            if (fromY > y != toY > y && x < fromX + ((y - fromY) * alongX / (double)alongY))
+            {
+                odd = !odd;
             }
         }
 
-        int middle = clothed.Count == 0 ? head.X : clothed.Sum() / clothed.Count;
-        HashSet<(int X, int Y)> reach = [];
-        for (int y = 0; y < stow.Height; y++)
-        {
-            for (int x = 0; x < stow.Width; x++)
-            {
-                if (stow.Alpha(x, y) == 0)
-                {
-                    continue;
-                }
-
-                (int across, int down) = (middle + 3 - 48 + (x % 96), head.Y + 21 - 48 + y);
-                for (int dy = -3; dy <= 3; dy++)
-                {
-                    for (int dx = -3; dx <= 3; dx++)
-                    {
-                        reach.Add((across + dx, down + dy));
-                    }
-                }
-            }
-        }
-
-        return reach;
+        return odd;
     }
-
-    private static IEnumerable<(int X, int Y)> Arm(Image cell, (int X, int Y) head, Trace trace, Image stow)
-    {
-        HashSet<(int X, int Y)> reach = Reach(cell, head, stow);
-        bool Within(int x, int y, int spare)
-            => x >= 0 && x < 128 && y >= 0 && y < 96 && x - head.X <= trace.Right + spare && y <= head.Y + trace.Bottom + spare;
-        bool Dark(uint pixel) => pixel >> 24 == 255 && ((pixel >> 16) & 0xFF) + ((pixel >> 8) & 0xFF) + (pixel & 0xFF) < 80;
-        bool Fills(int x, int y) => cell.Get(x, y) >> 24 != 0 && !Dark(cell.Get(x, y));
-
-        IEnumerable<(int X, int Y)> seeds = trace.Seeds.Length > 0
-            ? trace.Seeds.Select(seed => (head.X + seed.X, head.Y + seed.Y))
-            : reach.Where(point => Within(point.X, point.Y, 0) && point.Y >= head.Y + trace.Top && Zone(cell.Get(point.X, point.Y)) == 1);
-        HashSet<(int X, int Y)> inside = [.. seeds.Where(point => Fills(point.X, point.Y))];
-        Stack<(int X, int Y)> next = new(inside);
-        while (next.TryPop(out (int X, int Y) at))
-        {
-            foreach ((int x, int y) in new[] { (at.X + 1, at.Y), (at.X - 1, at.Y), (at.X, at.Y + 1), (at.X, at.Y - 1) })
-            {
-                // The far hand, which holds weapons, is behind the scabbard.
-                if (reach.Contains((x, y)) && Within(x, y, 0) && y >= head.Y + trace.Top && Fills(x, y) && Zone(cell.Get(x, y)) != 4 && inside.Add((x, y)))
-                {
-                    next.Push((x, y));
-                }
-            }
-        }
-
-        HashSet<(int X, int Y)> arm = [.. inside];
-        foreach ((int x, int y) in inside)
-        {
-            for (int dy = -1; dy <= 1; dy++)
-            {
-                for (int dx = -1; dx <= 1; dx++)
-                {
-                    if (Within(x + dx, y + dy, 1) && Dark(cell.Get(x + dx, y + dy)))
-                    {
-                        arm.Add((x + dx, y + dy));
-                    }
-                }
-            }
-        }
-
-        return arm;
-    }
-
-    private static int Zone(uint pixel) => pixel >> 24 == 254 ? (int)((pixel >> 16) & 0xFF) / 40 : 0;
 }
 
 internal static class Repairs

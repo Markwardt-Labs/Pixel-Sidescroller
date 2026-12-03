@@ -1,7 +1,7 @@
 # Customization
 
-`CustomizeScreen`, `Customizer`, `Appearance`, `Outfitter`, `HeroComposer`, `Palette` and `BodyAnchors`:
-choosing and drawing the player's look.
+`CustomizeScreen`, `Customizer`, `Appearance`, `Outfitter`, `HeroComposer`, `Palette`, `BodyAnchors` and
+`HipAnchors`: choosing and drawing the player's look.
 
 ## Two figures
 
@@ -27,8 +27,9 @@ The weapon hand takes the skin color, or gauntlet grey in armor.
 
 Body art also marks its outer arm, the one drawn in front of the torso, where a scabbard at the hip can reach it: a
 marker pixel by a blue of 254 instead of 255, any other pixel by an alpha of 253. Nothing in the art itself tells
-that arm from the torso, so `Arms` in `Scripts/MakeSprites.cs` traces it out to its outline from points inside it,
-pose by pose, in the poses where the two cross.
+that arm from the torso (sleeve and shirt are often one color, and the lines between them have gaps), so `Arms` in
+`Scripts/MakeSprites.cs` holds an outline of it, drawn by hand from the head anchor, for each outfit and each pose in
+which the two cross. The weapon hand is never part of it, being on the far side.
 
 ## Layer order
 
@@ -43,7 +44,12 @@ screen's preview shows the chosen melee weapon. A hat hides the rows of hair abo
 
 Axe, spear, hammer, staff and bow are slung on the back, drawn behind the body; sword and dagger hang in a
 scabbard at the hip, and the empty scabbard stays there while they are out. Each has its own art (`Stow*`) of two
-pictures, put away and left behind, pinned to the torso from the pose's head position.
+pictures, put away and left behind. A weapon on the back is pinned to the spine from the pose's head position. A belt
+does not stay put under the head: a body that leans, folds or squats carries it well back and up from where it is
+standing. So `HipAnchors` records, for every pose of every outfit, where the mouth of the scabbard sits, and whether
+it trails: the art of a hip weapon has a second row, nearly level, for crouched, bent and sprinting poses, where a
+scabbard hanging as it does standing would cut through the legs. A figure joined from two poses takes the anchor of
+the upper one.
 
 A scabbard hangs at one hip only. Facing right that is the near side: it is drawn over the body, and the outer arm is
 drawn again over it, since it hangs between the two. Facing left it is on the far side, drawn first so that only what
