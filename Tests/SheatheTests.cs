@@ -199,7 +199,9 @@ internal sealed class SheatheTests(Node testScene) : TestClass(testScene)
         int poses = PlayerSheet.Columns * PlayerSheet.PoseRows;
 
         PlayerSheet.Frames.ShouldBe(PlayerSheet.Switching(PlayerSheet.SwitchAirborne, PlayerSheet.SwitchSteps));
-        PlayerSheet.Frames.ShouldBeLessThanOrEqualTo(PlayerSheet.Columns * PlayerSheet.Rows);
+        PlayerSheet.Frames.ShouldBeLessThanOrEqualTo(PlayerSheet.FarSide);
+        PlayerSheet.Facing(PlayerSheet.Frames - 1, false).ShouldBeLessThan(PlayerSheet.Columns * PlayerSheet.Rows);
+        PlayerSheet.Facing(7, true).ShouldBe(7);
         foreach (Weapon weapon in Enum.GetValues<Weapon>())
         {
             for (int frame = 0; frame < PlayerSheet.Frames; frame++)
@@ -209,6 +211,7 @@ internal sealed class SheatheTests(Node testScene) : TestClass(testScene)
                 plan.Pose.ShouldBeInRange(0, poses - 1);
                 plan.Legs.ShouldBeInRange(0, poses - 1);
                 (plan.Held ?? 0).ShouldBeInRange(0, poses - 1);
+                plan.Pulling.ShouldBe(!weapon.StowsOnBack && frame >= PlayerSheet.SwitchStart && (frame - PlayerSheet.SwitchStart) % PlayerSheet.SwitchSteps == 1);
                 (plan.Held is null).ShouldBe(
                     (frame >= PlayerSheet.Stowed && frame < PlayerSheet.SwitchStart)
                     || (frame >= PlayerSheet.SwitchStart && (frame - PlayerSheet.SwitchStart) % PlayerSheet.SwitchSteps == 0));

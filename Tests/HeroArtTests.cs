@@ -5,6 +5,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
 {
     /// <summary>Every choice of every part composes into a sheet with a figure in each frame and no markers left over.</summary>
     [Test]
+    [Timeout(60000)]
     public async Task ComposesEveryChoice()
     {
         Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
@@ -241,6 +242,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
 
     /// <summary>A rider keeps the standing figure above the waist and sits below it.</summary>
     [Test]
+    [Timeout(60000)]
     public async Task SeatsARiderInEveryOutfit()
     {
         Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
@@ -256,6 +258,40 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
             seated.GetRegion(frame).GetData().ShouldNotBe(standing.GetRegion(frame).GetData(), outfit.ToString());
             int lowest = seated.GetRegion(frame).GetUsedRect().End.Y;
             lowest.ShouldBeInRange(PlayerSheet.WaistLine + 12, PlayerSheet.CellHeight, outfit.ToString());
+        }
+    }
+
+    /// <summary>
+    /// With a blade put away, its scabbard hides under the figure facing left. Facing right it lies over the body, but
+    /// under whatever is marked as the outer arm, which every body has standing and with the arm brought forward.
+    /// </summary>
+    [Test]
+    [Timeout(60000)]
+    public async Task HangsAScabbardUnderTheOuterArmOnOneSide()
+    {
+        Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
+        foreach ((BodyType body, Outfit outfit) in Enum.GetValues<BodyType>().SelectMany(body => Enum.GetValues<Outfit>().Where(outfit => outfit.Fits(body)).Select(outfit => (body, outfit))))
+        {
+            Appearance look = new() { Body = body, Outfit = outfit, Hair = HairStyle.Bald, Weapon = Weapon.None };
+            Image bare = (await outfitter.Dress(look)).GetImage();
+            Image armed = (await outfitter.Dress(look with { Weapon = Weapon.Sword })).GetImage();
+            string suffix = body == BodyType.Feminine ? "Feminine" : "";
+            Image art = GD.Load<Texture2D>($"res://Assets/Hero/Body{outfit}{suffix}.png").GetImage();
+            foreach (int pose in new[] { 0, 9 })
+            {
+                string which = $"{body} {outfit} pose {pose}";
+                Vector2I source = Corner(pose);
+                Vector2I near = Corner(PlayerSheet.Facing(PlayerSheet.Stowed + pose, true));
+                Vector2I far = Corner(PlayerSheet.Facing(PlayerSheet.Stowed + pose, false));
+                Vector2I[] solid = [.. Pixels().Where(at => bare.GetPixelv(far + at).A8 > 0)];
+                Vector2I[] arm = [.. Pixels().Where(at => IsOuterArm(art.GetPixelv(source + at)))];
+
+                arm.Length.ShouldBeGreaterThan(20, which);
+                solid.ShouldAllBe(at => armed.GetPixelv(far + at) == bare.GetPixelv(far + at), which);
+                Pixels().ShouldContain(at => armed.GetPixelv(far + at) != bare.GetPixelv(far + at), which);
+                solid.ShouldContain(at => armed.GetPixelv(near + at) != bare.GetPixelv(near + at), which);
+                arm.ShouldAllBe(at => armed.GetPixelv(near + at) == bare.GetPixelv(near + at), which);
+            }
         }
     }
 
@@ -293,6 +329,11 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     }
 
     private bool IsHand(Color color) => color.A8 == 254 && color.R8 == 160;
+
+    private bool IsOuterArm(Color color) => color.A8 == 253 || (color.A8 == 254 && color.B8 == 254);
+
+    private Vector2I Corner(int frame)
+        => new((frame % PlayerSheet.Columns) * PlayerSheet.CellWidth, (frame / PlayerSheet.Columns) * PlayerSheet.CellHeight);
 
     // The levels of every pixel marked as flushed skin.
     private IEnumerable<int> Flushed(Image cell)

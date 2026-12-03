@@ -10,10 +10,14 @@ internal static class PlayerSheet
     public static int PoseRows { get; } = 11;
 
     /// <summary>
-    /// Gets the number of rows of the composed sheet: every pose with the weapon in hand, every pose again with it put
-    /// away, then the frames of putting it away and taking it out.
+    /// Gets the number of rows of the composed sheet. Its first half is made for facing right: every pose with the
+    /// weapon in hand, every pose again with it put away, then the frames of putting it away and taking it out. The
+    /// second half holds the same frames for facing left, since what hangs at one hip is behind the figure from there.
     /// </summary>
-    public static int Rows { get; } = 27;
+    public static int Rows { get; } = 54;
+
+    /// <summary>Gets how far on from a frame made for facing right the same frame made for facing left is.</summary>
+    public static int FarSide { get; } = 162;
 
     /// <summary>Gets how far on from a pose with the weapon in hand the same pose with it put away is.</summary>
     public static int Stowed { get; } = 60;
@@ -39,7 +43,7 @@ internal static class PlayerSheet
     /// <summary>Gets the legs of being off the ground.</summary>
     public static int SwitchAirborne { get; } = 12;
 
-    /// <summary>Gets the number of frames in the composed sheet that are used.</summary>
+    /// <summary>Gets the number of frames that are used for each way of facing.</summary>
     public static int Frames { get; } = 159;
 
     /// <summary>Gets the width of a frame.</summary>
@@ -111,6 +115,12 @@ internal static class PlayerSheet
     /// </summary>
     public static int CarryRow { get; } = 10;
 
+    /// <summary>Gets the frame of the sheet to draw, which is still mirrored when facing left.</summary>
+    /// <param name="frame">The frame.</param>
+    /// <param name="facingRight">The way the figure faces.</param>
+    /// <returns>The frame of the sheet.</returns>
+    public static int Facing(int frame, bool facingRight) => facingRight ? frame : frame + FarSide;
+
     /// <summary>Gets the frame of changing the weapon over.</summary>
     /// <param name="legs">Which legs it is done over.</param>
     /// <param name="step">The picture, counted in the order of taking it out.</param>
@@ -157,7 +167,7 @@ internal static class PlayerSheet
         {
             // A weapon off the back comes over already facing the way it is held at rest.
             int drawn = onBack ? IdleRow * Columns : trailing;
-            return new FramePlan { Pose = under, Legs = under, Held = step == 0 ? null : step == 1 ? drawn : under, Gripping = step == 0 };
+            return new FramePlan { Pose = under, Legs = under, Held = step == 0 ? null : step == 1 ? drawn : under, Gripping = step == 0, Pulling = step == 1 && !onBack };
         }
 
         // Over the shoulder, overhead and forward for the back; to the belt, up across the body and forward for the hip.
@@ -165,7 +175,7 @@ internal static class PlayerSheet
             ? step switch { 0 => Of(AttackRow, 2), 1 => Of(CastRow, 1), _ => Of(AttackRow, 1) }
             : step switch { 0 => Of(AttackRow, 0), 1 => Of(CastRow, 0), _ => Of(AttackRow, 1) };
         int? held = step == 0 ? null : step == 1 && !onBack ? trailing : pose;
-        return new FramePlan { Pose = pose, Legs = under, Held = held, Behind = onBack && step == 1, Gripping = !onBack && step == 0 };
+        return new FramePlan { Pose = pose, Legs = under, Held = held, Behind = onBack && step == 1, Gripping = !onBack && step == 0, Pulling = !onBack && step == 1 };
     }
 
     // The weapon hand is the far one: its weapon passes behind the body when carried on the move or wound up behind the head.

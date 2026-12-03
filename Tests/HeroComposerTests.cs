@@ -128,6 +128,52 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Get(hatted, 0, x, top + 40).A.ShouldBe(1);
     }
 
+    /// <summary>
+    /// A scabbard lies over the body and under the outer arm facing right, and behind the whole figure facing left.
+    /// </summary>
+    [Test]
+    public void HangsTheScabbardOnOneSide()
+    {
+        FrameAnchor idle = BodyAnchors.Tunic[0];
+        (int x, int y) = (idle.HeadX + 3, idle.HeadY + 21);
+        Color cloth = Color.Color8(9, 9, 9);
+        Color plate = Color.Color8(120, 120, 130);
+        Color leather = Color.Color8(130, 80, 50);
+        PixelImage body = Sheet();
+        Put(body, 0, x, y, cloth);
+        Put(body, 0, x - 1, y, Color.Color8(40, 2, 254, 254));
+        Put(body, 0, x + 1, y, Color.Color8(120, 120, 130, 253));
+        PixelImage stow = Image(PlayerSheet.StowCell * 2, PlayerSheet.StowCell);
+        foreach (int across in new[] { -1, 0, 1 })
+        {
+            Set(stow, (PlayerSheet.StowCell / 2) + across, PlayerSheet.StowCell / 2, leather);
+        }
+
+        PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Stow = stow });
+
+        int near = PlayerSheet.Facing(PlayerSheet.Stowed, true);
+        int far = PlayerSheet.Facing(PlayerSheet.Stowed, false);
+        Color skin = Rounded(palette.Of(SkinTone.Fair));
+        new[] { Get(result, near, x - 1, y), Get(result, near, x, y), Get(result, near, x + 1, y) }.ShouldBe([skin, leather, plate]);
+        new[] { Get(result, far, x - 1, y), Get(result, far, x, y), Get(result, far, x + 1, y) }.ShouldBe([skin, cloth, plate]);
+    }
+
+    /// <summary>With a weapon on the back, or none, the figure is the same facing either way.</summary>
+    [Test]
+    public void RepeatsTheFramesWithNothingAtTheHip()
+    {
+        PixelImage body = Sheet();
+        Put(body, 0, 10, 20, Color.Color8(9, 9, 9));
+        PixelImage stow = Image(PlayerSheet.StowCell * 2, PlayerSheet.StowCell);
+        Set(stow, PlayerSheet.StowCell / 2, PlayerSheet.StowCell / 2, Color.Color8(130, 80, 50));
+
+        PixelImage result = new HeroComposer(palette).Compose(appearance with { Weapon = Weapon.Axe }, new HeroLayers { Body = body, Stow = stow });
+
+        int half = result.Pixels.Length / 2;
+        result.Pixels.Span[half..].SequenceEqual(result.Pixels.Span[..half]).ShouldBeTrue();
+        Get(result, PlayerSheet.Facing(0, false), 10, 20).ShouldBe(Color.Color8(9, 9, 9));
+    }
+
     private PixelImage Image(int width, int height) => new(width, height, new byte[width * height * 4]);
 
     private PixelImage Sheet() => Image(PlayerSheet.CellWidth * PlayerSheet.Columns, PlayerSheet.CellHeight * PlayerSheet.Rows);

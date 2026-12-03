@@ -142,9 +142,10 @@ for a moment. It costs stamina and needs a moment before the next. Slip through 
 dodge**: the stamina comes straight back, and an attack made within two seconds hits half as hard again.
 
 **G** puts the weapon away and takes it out again. Large weapons (axe, spear, hammer, staff, bow) ride on your
-back, the sword and dagger in a scabbard at your hip. You can do it standing, running, creeping, jumping or in the
-saddle, though not while sprinting. Attacking with the weapon away takes it out first and then strikes, and
-changing style puts one weapon away before drawing the next. It is put away by itself while you talk or fish.
+back, the sword and dagger in a scabbard on one hip, which is the far one when you face left. You can do it
+standing, running, creeping, jumping or in the saddle, though not while sprinting. Attacking with the weapon
+away takes it out first and then strikes, and changing style puts one weapon away before drawing the next. It
+is put away by itself while you talk or fish.
 
 The warrior uses the melee weapon chosen on the customization screen (axes and hammers hit harder and
 slower, spears reach further). The other styles carry their own staff, bow or dagger.

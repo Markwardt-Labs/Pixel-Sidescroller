@@ -50,7 +50,7 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         companion.Location.ShouldBe(Location.Wilds);
         worn.ShouldHaveSingleItem().ShouldBe(new Appearance { Hat = Hat.Crown, Weapon = Weapon.Bow });
         Sprite2D sprite = companion.GetNode<Sprite2D>("Sprite");
-        (sprite.Frame, sprite.FlipH, sprite.Texture!.ResourceName).ShouldBe((3, true, "Standing"));
+        (sprite.Frame, sprite.FlipH, sprite.Texture!.ResourceName).ShouldBe((PlayerSheet.Facing(3, false), true, "Standing"));
 
         PlayerUpdate mounted = Report(500);
         mounted.Mounted = true;

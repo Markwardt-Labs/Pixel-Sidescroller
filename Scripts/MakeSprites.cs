@@ -34,6 +34,8 @@ using System.IO.Compression;
 // Weapons put away: the sword's and dagger's scabbards are drawn from scratch, and the large weapons slung on the
 // back are cut from their own sheets.
 //
+// The outer arm of each hero body is marked where a scabbard at the hip can reach it, so that it can be drawn over one.
+//
 // Hero: the same head is put on every pose of every body, and the head anchors are rewritten to match it, so that
 // the face does not change from frame to frame and hair and hats sit on it exactly. A row for walking with a weapon
 // in hand is made from the run, its anchors written too. Each feminine body sheet is then reshaped from the masculine
@@ -42,6 +44,9 @@ using System.IO.Compression;
 int columns = 6;
 int[] idleDip = [0, 0, 0, 1, 1, 1];
 int[] walkDip = [1, 0, 0, 1, 0, 0];
+
+// Everything below that reads the hero's bodies expects them unmarked.
+Arms.Clear();
 
 // Two legs: both strides are cut from the front leg, and the far one is shaded so that they can be told apart.
 Creature Biped(string name, int width, int height, int cut, int ankle, Span back, Span front, int farHip, int nearHip, int stride, int lift)
@@ -283,6 +288,9 @@ foreach ((string name, int rise) in new[] { ("Axe", 2), ("Hammer", 2), ("Spear",
 // The bow slants the same way, with its back to the world and its string against the shoulders, and rides a little
 // further out so that its thin limbs show past the body.
 Stowage.Slung("Assets/Hero/StowBow.png", "Assets/Hero/WeaponBow.png", 4, 0, true, -2, 1);
+
+// This comes after the bodies are final and the scabbards drawn, since only what a scabbard can reach is marked.
+Arms.Mark(columns, "Assets/Hero/StowSword.png");
 
 // The firebolt's leading face was flat where two pixels should round it off.
 Image bolt = Png.Read("Assets/Effects/Firebolt.png");
@@ -4342,6 +4350,202 @@ internal static class Stowage
 
         Png.Write(path, stow);
     }
+}
+
+// The outer arm is drawn in front of the torso in the body art, with nothing to tell it from the torso. It is traced
+// from points inside it out to its outline, near the scabbard only, and marked for the game to draw over a scabbard:
+// a marker pixel by a blue of 254, any other by an alpha of 253.
+internal static class Arms
+{
+    private static readonly string[] Outfits = ["Tunic", "Armor", "Robe", "Dress"];
+
+    // For each pose the arm crosses a scabbard in: the points to trace from (none takes the skin there, the hand), and
+    // the rows and furthest column it may reach, all from the head anchor.
+    private static readonly Dictionary<string, Trace[]> Traces = new()
+    {
+        ["Tunic"] =
+        [
+            new([0, 1, 2, 3, 4, 5, 8, 18, 19, 23, 55, 62], [], 19),
+            new([24, 25, 30, 31, 35], [], 17),
+            new([9, 10, 11, 42, 63, 64, 65], [], 13),
+        ],
+        ["Armor"] =
+        [
+            new([0, 1, 2, 3, 4, 5, 18, 23], [(-8, 19), (-7, 22), (-6, 24)], 18, Right: -4),
+            new([9, 10, 11, 63, 64, 65], [(4, 16), (0, 16), (-3, 15)], 13),
+            new([24, 25], [(-7, 22), (-8, 23)], 20, Right: -4, Bottom: 24),
+            new([35], [(-7, 23)], 21, Right: -5, Bottom: 24),
+        ],
+        ["Robe"] =
+        [
+            new([0, 1, 2, 3, 4, 5, 18, 23], [(-6, 28), (-7, 24), (-7, 22)], 19, Right: -3),
+            new([9, 10, 63, 64], [(5, 17), (3, 17), (-1, 17), (-4, 18)], 13, Bottom: 20),
+            new([11, 42, 65], [], 13),
+            new([19, 24, 25, 30, 31, 35, 55], [], 18, Right: -2),
+            new([26, 29], [], 18, Right: -8, Bottom: 25),
+        ],
+        ["Dress"] =
+        [
+            new([0, 1, 2, 3, 4, 5, 18, 23], [], 19, Right: -3, Bottom: 27),
+            new([8], [(-3, 19)], 17),
+            new([9, 10, 63, 64], [(4, 16), (0, 17)], 13),
+            new([11, 65], [(3, 16), (0, 17)], 13),
+            new([24, 25], [], 19, Right: -6, Bottom: 26),
+            new([26, 27, 28], [], 19, Right: -9, Bottom: 24),
+            new([30], [], 19, Right: -3, Bottom: 27),
+            new([34, 35], [], 19, Right: -4, Bottom: 26),
+        ],
+    };
+
+    private sealed record Trace(int[] Poses, (int X, int Y)[] Seeds, int Top, int Right = 40, int Bottom = 60);
+
+    public static void Clear()
+    {
+        foreach (string outfit in Outfits)
+        {
+            string path = $"Assets/Hero/Body{outfit}.png";
+            Image sheet = Png.Read(path);
+            for (int y = 0; y < sheet.Height; y++)
+            {
+                for (int x = 0; x < sheet.Width; x++)
+                {
+                    uint pixel = sheet.Get(x, y);
+                    if (pixel >> 24 == 253)
+                    {
+                        sheet.Set(x, y, pixel | 0xFF000000);
+                    }
+                    else if (pixel >> 24 == 254)
+                    {
+                        sheet.Set(x, y, pixel | 0xFF);
+                    }
+                }
+            }
+
+            Png.Write(path, sheet);
+        }
+    }
+
+    public static void Mark(int columns, string scabbard)
+    {
+        string anchors = File.ReadAllText(Path.Combine("Source", "Customization", "BodyAnchors.cs"));
+        Image stow = Png.Read(scabbard);
+        foreach (string outfit in Outfits)
+        {
+            int start = anchors.IndexOf($"> {outfit} {{ get; }}", StringComparison.Ordinal);
+            string block = anchors[start..anchors.IndexOf("];", start, StringComparison.Ordinal)];
+            (int X, int Y)[] heads = System.Text.RegularExpressions.Regex.Matches(block, @"new\((\d+), (\d+), (\d+), (\d+)\)")
+                .Select(match => (int.Parse(match.Groups[1].Value), int.Parse(match.Groups[2].Value)))
+                .ToArray();
+            foreach (string build in new[] { "", "Feminine" })
+            {
+                string path = $"Assets/Hero/Body{outfit}{build}.png";
+                Image sheet = Png.Read(path);
+                foreach (Trace trace in Traces[outfit])
+                {
+                    foreach (int pose in trace.Poses)
+                    {
+                        (int left, int top) = (pose % columns * 128, pose / columns * 96);
+                        Image cell = sheet.Crop(left, top, 128, 96);
+                        foreach ((int x, int y) in Arm(cell, heads[pose], trace, stow))
+                        {
+                            uint pixel = cell.Get(x, y);
+                            cell.Set(x, y, pixel >> 24 == 254 ? (pixel & 0xFFFFFF00) | 254 : (pixel & 0x00FFFFFF) | (253u << 24));
+                        }
+
+                        sheet.Paste(cell, left, top);
+                    }
+                }
+
+                Png.Write(path, sheet);
+            }
+        }
+    }
+
+    // Everywhere within a few pixels of a scabbard hung on this pose, placed as the game places it.
+    private static HashSet<(int X, int Y)> Reach(Image cell, (int X, int Y) head, Image stow)
+    {
+        int waist = Math.Min(head.Y + 27, 96);
+        List<int> clothed = [];
+        for (int y = Math.Max(waist - 4, 0); y < waist; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                if (Zone(cell.Get(x, y)) is 2 or 3)
+                {
+                    clothed.Add(x);
+                }
+            }
+        }
+
+        int middle = clothed.Count == 0 ? head.X : clothed.Sum() / clothed.Count;
+        HashSet<(int X, int Y)> reach = [];
+        for (int y = 0; y < stow.Height; y++)
+        {
+            for (int x = 0; x < stow.Width; x++)
+            {
+                if (stow.Alpha(x, y) == 0)
+                {
+                    continue;
+                }
+
+                (int across, int down) = (middle + 3 - 48 + (x % 96), head.Y + 21 - 48 + y);
+                for (int dy = -3; dy <= 3; dy++)
+                {
+                    for (int dx = -3; dx <= 3; dx++)
+                    {
+                        reach.Add((across + dx, down + dy));
+                    }
+                }
+            }
+        }
+
+        return reach;
+    }
+
+    private static IEnumerable<(int X, int Y)> Arm(Image cell, (int X, int Y) head, Trace trace, Image stow)
+    {
+        HashSet<(int X, int Y)> reach = Reach(cell, head, stow);
+        bool Within(int x, int y, int spare)
+            => x >= 0 && x < 128 && y >= 0 && y < 96 && x - head.X <= trace.Right + spare && y <= head.Y + trace.Bottom + spare;
+        bool Dark(uint pixel) => pixel >> 24 == 255 && ((pixel >> 16) & 0xFF) + ((pixel >> 8) & 0xFF) + (pixel & 0xFF) < 80;
+        bool Fills(int x, int y) => cell.Get(x, y) >> 24 != 0 && !Dark(cell.Get(x, y));
+
+        IEnumerable<(int X, int Y)> seeds = trace.Seeds.Length > 0
+            ? trace.Seeds.Select(seed => (head.X + seed.X, head.Y + seed.Y))
+            : reach.Where(point => Within(point.X, point.Y, 0) && point.Y >= head.Y + trace.Top && Zone(cell.Get(point.X, point.Y)) == 1);
+        HashSet<(int X, int Y)> inside = [.. seeds.Where(point => Fills(point.X, point.Y))];
+        Stack<(int X, int Y)> next = new(inside);
+        while (next.TryPop(out (int X, int Y) at))
+        {
+            foreach ((int x, int y) in new[] { (at.X + 1, at.Y), (at.X - 1, at.Y), (at.X, at.Y + 1), (at.X, at.Y - 1) })
+            {
+                // The far hand, which holds weapons, is behind the scabbard.
+                if (reach.Contains((x, y)) && Within(x, y, 0) && y >= head.Y + trace.Top && Fills(x, y) && Zone(cell.Get(x, y)) != 4 && inside.Add((x, y)))
+                {
+                    next.Push((x, y));
+                }
+            }
+        }
+
+        HashSet<(int X, int Y)> arm = [.. inside];
+        foreach ((int x, int y) in inside)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (Within(x + dx, y + dy, 1) && Dark(cell.Get(x + dx, y + dy)))
+                    {
+                        arm.Add((x + dx, y + dy));
+                    }
+                }
+            }
+        }
+
+        return arm;
+    }
+
+    private static int Zone(uint pixel) => pixel >> 24 == 254 ? (int)((pixel >> 16) & 0xFF) / 40 : 0;
 }
 
 internal static class Repairs

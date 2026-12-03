@@ -17,4 +17,10 @@ internal readonly record struct FramePlan
 
     /// <summary>Gets whether the hand lies over the weapon put away, as it takes hold of it.</summary>
     public bool Gripping { get; init; }
+
+    /// <summary>
+    /// Gets whether the blade is only just out of its scabbard, and so lies on whichever side of the figure the
+    /// scabbard hangs.
+    /// </summary>
+    public bool Pulling { get; init; }
 }

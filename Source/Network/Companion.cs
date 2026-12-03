@@ -151,7 +151,7 @@ internal sealed partial class Companion : Node2D
         PlayerUpdate state = State!;
         bool mounted = state.Mounted && Enum.IsDefined((MountKind)state.Mount);
         figure.Texture = mounted ? riding : onFoot;
-        figure.Frame = Math.Clamp(state.Frame, 0, (PlayerSheet.Columns * PlayerSheet.Rows) - 1);
+        figure.Frame = PlayerSheet.Facing(Math.Clamp(state.Frame, 0, PlayerSheet.FarSide - 1), state.FacingRight);
         figure.FlipH = !state.FacingRight;
         figure.Offset = new Vector2(Math.Clamp(state.OffsetX, -128, 128), Math.Clamp(state.OffsetY, -192, 64));
         steed.Visible = mounted;

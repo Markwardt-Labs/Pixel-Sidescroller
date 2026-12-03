@@ -25,6 +25,11 @@ chosen color. Flushed skin has no shades: there 0 is a blush and 1 the lips, bot
 they suit every tone. All other pixels are drawn unchanged. The textures must stay losslessly imported or the markers are lost.
 The weapon hand takes the skin color, or gauntlet grey in armor.
 
+Body art also marks its outer arm, the one drawn in front of the torso, where a scabbard at the hip can reach it: a
+marker pixel by a blue of 254 instead of 255, any other pixel by an alpha of 253. Nothing in the art itself tells
+that arm from the torso, so `Arms` in `Scripts/MakeSprites.cs` traces it out to its outline from points inside it,
+pose by pose, in the poses where the two cross.
+
 ## Layer order
 
 Body, hair, hat, weapon, then the weapon hand again so that it wraps the grip (a weapon put away is covered
@@ -37,14 +42,23 @@ screen's preview shows the chosen melee weapon. A hat hides the rows of hair abo
 ## Weapons put away
 
 Axe, spear, hammer, staff and bow are slung on the back, drawn behind the body; sword and dagger hang in a
-scabbard at the hip, drawn over it, and the empty scabbard stays there while they are out. Each has its own art
-(`Stow*`) of two pictures, put away and left behind, pinned to the torso from the pose's head position.
+scabbard at the hip, and the empty scabbard stays there while they are out. Each has its own art (`Stow*`) of two
+pictures, put away and left behind, pinned to the torso from the pose's head position.
+
+A scabbard hangs at one hip only. Facing right that is the near side: it is drawn over the body, and the outer arm is
+drawn again over it, since it hangs between the two. Facing left it is on the far side, drawn first so that only what
+sticks out past the figure shows, and the blade leaving it is behind the figure too.
 
 The composed sheet holds every pose with the weapon in hand, every pose again with it put away, then the three
 pictures of changing it over for each way the legs can be (standing, each running, crouching and creeping frame,
-airborne). `PlayerSheet.Plan` says what every frame is made of. No poses were drawn for this: the arms and torso
-of existing swing and cast poses are laid over the legs of whatever is going on, which is why a weapon can be
-drawn on the run. Keeping low, only the weapon changes places.
+airborne). `PlayerSheet.Plan` says what every frame is made of. No poses were drawn for this: the arms and torso of
+existing swing and cast poses are laid over the legs of whatever is going on, which is why a weapon can be drawn on
+the run. Keeping low, only the weapon changes places.
+
+All of that is in the sheet twice, for facing right and then for facing left, because mirroring a picture would
+carry the scabbard to the other hip; with nothing at the hip the second half is a copy. Facing left is still drawn
+mirrored, from the second half (`PlayerSheet.Facing`). Everything else, co-op reports included, counts frames
+without regard to the way faced.
 
 ## Composing off the main thread
 

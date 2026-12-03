@@ -79,7 +79,7 @@ and `Cold` for a pale light. Under an enemy, a child named `Glow` goes out when 
 
 `Scripts/MakeSprites.cs` writes some of the art: the stand and walk rows of enemy and mount sheets (from each
 sheet's first frame), the skeleton's flinch and fall, the head on every hero body pose (with `BodyAnchors`), the row
-of each hero body for running armed, the feminine hero bodies, the
+of each hero body for running armed, the feminine hero bodies, the marks on the outer arm of every hero body, the
 head of the walking farmer and dog (and the dog's coat), the sitting cat (all but its tail from one frame), the
 slime, the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the cobweb, the urns, the powder keg (from the barrel), the floor spikes, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
 board, the waystone, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`), the
@@ -176,7 +176,8 @@ An outfit is a body sheet of the masculine figure, drawn with color markers and 
 head and hand position of each frame in `BodyAnchors`, followed by six more entries of any value for the armed run,
 which the script writes. In `Scripts/MakeSprites.cs`, add its name to the bodies where heads are put on and where the
 feminine sheet is made, and describe its run to `Carrying` (where the body ends in each frame without the weapon arm,
-and which forearm to carry), then run it. Then add the `Outfit` value, a texture
+and which forearm to carry), and to `Arms` the poses where its outer arm crosses a scabbard at the hip, with points
+inside the arm to trace it from, then run it. Then add the `Outfit` value, a texture
 key for each of the two sheets, and their cases in `Outfitter` and `HeroComposer`. An outfit for one figure only
 says so in `Outfit.Fits`, and needs a texture key for that figure's sheet alone; the script still draws a feminine
 sheet from the masculine drawing.

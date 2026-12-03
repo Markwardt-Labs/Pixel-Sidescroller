@@ -42,9 +42,10 @@ rely on the screen being coarse: rotated or smoothly drawn things are drawn unit
 ## The character is composed into one sheet
 
 Outfit, hair, hat and weapon are separate art, stacked and colored into a single texture when a choice
-changes. The player stays one sprite with one frame index, so layers cannot fall out of step, mirroring
-and physics interpolation need no care, and drawing costs the same whatever is worn. Composing takes a
-moment per change, which only happens on the customization screen and at startup.
+changes. The player stays one sprite with one frame index, so layers cannot fall out of step, facing the other
+way is a mirrored sprite and a second set of frames, physics interpolation needs no care, and drawing costs
+the same whatever is worn. Composing takes a moment per change, which only happens on the customization screen
+and at startup.
 
 ## Colors are markers, not tints
 

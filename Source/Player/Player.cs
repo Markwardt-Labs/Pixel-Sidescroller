@@ -144,7 +144,7 @@ internal sealed partial class Player : CharacterBody2D
     public PlayerPose Pose { get; private set; }
 
     /// <summary>Gets what is drawn of the player now: the frame, where it sits and the mount's frame.</summary>
-    public (int Frame, Vector2 Offset, int MountFrame) Picture => (sprite.Frame, sprite.Offset, steed.Frame);
+    public (int Frame, Vector2 Offset, int MountFrame) Picture => (sprite.Frame % PlayerSheet.FarSide, sprite.Offset, steed.Frame);
 
     /// <summary>Gets whether the player faces right.</summary>
     public bool FacingRight => Motor?.FacingRight ?? true;
@@ -236,7 +236,7 @@ internal sealed partial class Player : CharacterBody2D
         sprite.FlipH = !Motor.FacingRight;
 
         // A rider sits still while the mount does the running and jumping beneath them.
-        sprite.Frame = Animator.Update(mounted ? Vector2.Zero : Velocity, mounted || IsOnFloor(), Pose, delta);
+        sprite.Frame = PlayerSheet.Facing(Animator.Update(mounted ? Vector2.Zero : Velocity, mounted || IsOnFloor(), Pose, delta), Motor.FacingRight);
         ShowMount(delta);
 
         // Drawing the bow looks ahead, so that distant targets come into view, and a volley is watched until it lands.

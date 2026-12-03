@@ -691,7 +691,8 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.Held.ShouldBeTrue();
         await Frames(30);
         combat.Sheathed.ShouldBeTrue();
-        player.GetNode<Sprite2D>("Sprite").Frame.ShouldBeInRange(PlayerSheet.Stowed, PlayerSheet.SwitchStart - 1);
+        player.Picture.Frame.ShouldBeInRange(PlayerSheet.Stowed, PlayerSheet.SwitchStart - 1);
+        player.GetNode<Sprite2D>("Sprite").Frame.ShouldBe(player.Picture.Frame + PlayerSheet.FarSide);
         player.GetNode<Sprite2D>("Sprite").Texture.ResourceName.ShouldBe("Sword");
         player.GetNode<Sprite2D>("Sprite").FlipH.ShouldBeTrue();
         smith.GetNode<Sprite2D>("Sprite").FlipH.ShouldBeFalse();
