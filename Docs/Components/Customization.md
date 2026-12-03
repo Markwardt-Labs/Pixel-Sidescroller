@@ -12,8 +12,9 @@ The weapon hand takes the skin color, or gauntlet grey in armor.
 
 ## Layer order
 
-Body, hair, hat, weapon, then the weapon hand again so that it wraps the grip. In the wound-up frames of a
-swing the weapon is drawn first, behind everything. The bow is a weapon sheet like any other, but belongs to
+Body, hair, hat, weapon, then the weapon hand again so that it wraps the grip. The weapon is instead drawn
+first, behind everything, in the wound-up frames of a swing, when its hand swings back in the second half of the
+run, and throughout the sprint. The bow is a weapon sheet like any other, but belongs to
 the ranger and is not offered on the screen. `Game` composes the sheet with whatever the style carries; the
 screen's preview shows the chosen melee weapon. A hat hides the rows of hair above its brim.
 
@@ -32,8 +33,11 @@ markers) joined at the middle of the clothing there. Hair, hat and weapon are dr
 Each body frame records where its head and weapon hand are, because they move with the pose. Hair and hats
 attach at one point of their image, and weapon sheets hold one frame per body frame, already turned to that
 frame's angle, so nothing is rotated at run time. The bow's frames are drawn bent and strung to match the
-archery poses. In the sprint frames the weapon hand is stretched back and the weapon trails from it, a little
-below level; the bow is carried as in the run.
+archery poses.
+
+The weapon stays in one hand, the far one, on the move: it is carried forward in the first half of the run, swings
+back with the weapon trailing in the second half, and pumps in front of the body in the sprint. The marker for
+the weapon hand and the anchor follow that hand in every one of those frames, not whichever hand is in front.
 
 ## Screen input
 

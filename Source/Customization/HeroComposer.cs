@@ -40,8 +40,7 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             Vector2I hand = cell.Position + new Vector2I(anchor.HandX, anchor.HandY) - PlayerSheet.WeaponGrip;
             Rect2I weaponFrame = new(column * PlayerSheet.WeaponCell, row * PlayerSheet.WeaponCell, PlayerSheet.WeaponCell, PlayerSheet.WeaponCell);
 
-            // Wound up behind the head, the weapon passes behind the body.
-            bool behind = (row == PlayerSheet.AttackRow && column == 2) || (row == PlayerSheet.ComboRow && column == 5);
+            bool behind = Behind(row, column);
             if (layers.Weapon is PixelImage back && behind)
             {
                 Draw(canvas, width, cell, back, weaponFrame, hand, zones);
@@ -81,6 +80,14 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
 
         return new PixelImage(width, height, canvas);
     }
+
+    // The weapon hand is the far one: its weapon passes behind the body when swung back or carried in a sprint,
+    // as does any weapon wound up behind the head.
+    private bool Behind(int row, int column)
+        => (row == PlayerSheet.AttackRow && column == 2)
+            || (row == PlayerSheet.ComboRow && column == 5)
+            || (row == PlayerSheet.RunRow && column >= PlayerSheet.Columns / 2)
+            || row == PlayerSheet.SprintRow;
 
     // The middle of the clothing just above the waist, which is where the legs join.
     private int Hip(PixelImage body, Rect2I cell, int waist, int otherwise)

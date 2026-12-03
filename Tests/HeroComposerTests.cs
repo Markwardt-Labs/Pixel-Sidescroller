@@ -51,6 +51,36 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Get(result, windUp, swing.HandX + 1, swing.HandY).ShouldBe(Color.Color8(9, 9, 9));
     }
 
+    /// <summary>On the move the weapon passes behind the body once its hand swings back, and all through a sprint.</summary>
+    [Test]
+    public void CarriesTheWeaponBehindAHandThatHasSwungBack()
+    {
+        int run = PlayerSheet.RunRow * PlayerSheet.Columns;
+        int sprint = PlayerSheet.SprintRow * PlayerSheet.Columns;
+        PixelImage body = Sheet();
+        PixelImage weapon = Image(PlayerSheet.WeaponCell * PlayerSheet.Columns, PlayerSheet.WeaponCell * PlayerSheet.Rows);
+        Color cloth = Color.Color8(9, 9, 9);
+        Color steel = Color.Color8(200, 200, 210);
+        int[] frames = [.. Enumerable.Range(run, PlayerSheet.Columns), .. Enumerable.Range(sprint, PlayerSheet.Columns)];
+        foreach (int frame in frames)
+        {
+            FrameAnchor anchor = BodyAnchors.Tunic[frame];
+            Put(body, frame, anchor.HandX, anchor.HandY, cloth);
+            int x = ((frame % PlayerSheet.Columns) * PlayerSheet.WeaponCell) + PlayerSheet.WeaponGrip.X;
+            int y = ((frame / PlayerSheet.Columns) * PlayerSheet.WeaponCell) + PlayerSheet.WeaponGrip.Y;
+            Set(weapon, x, y, steel);
+        }
+
+        PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Weapon = weapon });
+
+        foreach (int frame in frames)
+        {
+            FrameAnchor anchor = BodyAnchors.Tunic[frame];
+            bool forward = frame >= run && frame < run + (PlayerSheet.Columns / 2);
+            Get(result, frame, anchor.HandX, anchor.HandY).ShouldBe(forward ? steel : cloth, $"frame {frame}");
+        }
+    }
+
     /// <summary>A hat hides the hair under it but not the hair hanging below.</summary>
     [Test]
     public void HidesHairUnderAHat()

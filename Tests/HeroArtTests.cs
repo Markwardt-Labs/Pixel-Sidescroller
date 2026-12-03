@@ -70,6 +70,23 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>While moving, the weapon hand goes from front to back and a sprint keeps it in front.</summary>
+    [Test]
+    public void KeepsTheWeaponInOneHandOnTheMove()
+    {
+        foreach (IReadOnlyList<FrameAnchor> anchors in new[] { BodyAnchors.Tunic, BodyAnchors.Armor, BodyAnchors.Robe, BodyAnchors.Dress })
+        {
+            for (int column = 0; column < PlayerSheet.Columns; column++)
+            {
+                FrameAnchor run = anchors[(PlayerSheet.RunRow * PlayerSheet.Columns) + column];
+                FrameAnchor sprint = anchors[(PlayerSheet.SprintRow * PlayerSheet.Columns) + column];
+
+                (run.HandX > run.HeadX).ShouldBe(column < PlayerSheet.Columns / 2, $"run {column}");
+                sprint.HandX.ShouldBeGreaterThanOrEqualTo(sprint.HeadX - 2, $"sprint {column}");
+            }
+        }
+    }
+
     /// <summary>Every pose is a single figure, and grounded ones reach the bottom of the frame.</summary>
     [Test]
     public void KeepsEveryPoseWholeAndGrounded()
