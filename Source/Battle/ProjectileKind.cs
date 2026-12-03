@@ -20,4 +20,10 @@ internal enum ProjectileKind
 
     /// <summary>A wave of ghost fire running along the ground, which has to be jumped.</summary>
     Shockwave,
+
+    /// <summary>A briar's spat seed.</summary>
+    Seed,
+
+    /// <summary>A seed batted back the way it came, which hits like a heavy blow.</summary>
+    ReturnedSeed,
 }

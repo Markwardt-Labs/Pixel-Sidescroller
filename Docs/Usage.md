@@ -47,10 +47,12 @@ call are written for the one boss, `BarrowKing`.
 ## Redrawing generated frames
 
 `Scripts/MakeSprites.cs` writes some of the art: the stand and walk rows of enemy and mount sheets (from each
-sheet's first frame), the head on every hero body pose (with `BodyAnchors`), the head of the walking farmer and
-dog, the slime and the last two item icons. Edits to those pixels are lost when it next runs, so change the
-source frame or the script instead, run `dotnet run --file Scripts/MakeSprites.cs` and reimport. A mount's
-saddle points for the two loops are printed, to be copied into `MountAnchors`.
+sheet's first frame), the skeleton's flinch and fall, the head on every hero body pose (with `BodyAnchors`), the
+head of the walking farmer and dog, the slime, the briar, the bounty board and the item icons from slime gel on.
+It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye). Edits to
+pixels it draws are lost when it next runs, so change the source frame or the script instead, run
+`dotnet run --file Scripts/MakeSprites.cs` and reimport. A mount's saddle points for the two loops are printed,
+to be copied into `MountAnchors`.
 
 ## Adding a mount
 
@@ -88,6 +90,17 @@ Add a `Node2D` with `Ambience.cs` before a level's `Terrain` and choose its `Kin
 
 Add a value to `Talent`, say what its ranks do in `Progression` and describe it in `TalentMenu`. Saved games
 remember talents by name.
+
+## Adding a charm
+
+Add a value to `Charm`, its entry in `Charms` (with a `Price` to have the stall sell it) and what it does in
+`Charms.Enhance` or a property read by `Game`. Draw its icon in `Scripts/MakeSprites.cs` in the enum's order and
+widen the icon sheet there. Saved games remember charms by name.
+
+## Adding a bounty
+
+Add a `Contract` to `BountyBoard.Contracts` with an enemy that is placed somewhere. Saved games remember it by
+its `Id`. The charms given for claims are listed beside it.
 
 ## Tuning combat
 

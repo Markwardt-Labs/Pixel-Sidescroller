@@ -94,6 +94,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     private readonly float swoopSpeed = 190;
     private readonly float slamReach = 240;
     private readonly double hopRate = 8;
+    private readonly float biteReach = 34;
     private EnemyKind kind;
     private float home;
     private float patrol;
@@ -163,6 +164,7 @@ internal sealed class EnemyBrain : IEnemyBrain
             EnemyKind.Bat => new EnemyStats(22, 8, 70, 18, 0.4, 0.8, 190, Flies: true),
             EnemyKind.BarrowKing => new EnemyStats(520, 26, 42, 60, 0.8, 1, 300, Sturdy: true),
             EnemyKind.Slime => new EnemyStats(34, 7, 40, 40, 0.5, 0.9, 140),
+            EnemyKind.Briar => new EnemyStats(48, 10, 0, 210, 0.7, 1.1, 220, Ranged: true),
             _ => new EnemyStats(1000, 0, 0, 0, 0, 0, 0, Sturdy: true),
         };
         Health = Stats.Health;
@@ -266,7 +268,8 @@ internal sealed class EnemyBrain : IEnemyBrain
         Awareness = 1;
         lastSeen = hit.FromX;
         unseen = 0;
-        X = Math.Clamp(X + (Math.Sign(X - hit.FromX) * hit.Knockback * (Stats.Sturdy ? 0.25f : 1)), minimum, maximum);
+        float shoved = kind == EnemyKind.Briar ? 0 : Stats.Sturdy ? 0.25f : 1;
+        X = Math.Clamp(X + (Math.Sign(X - hit.FromX) * hit.Knockback * shoved), minimum, maximum);
         if (Health <= 0)
         {
             Health = 0;
@@ -493,7 +496,9 @@ internal sealed class EnemyBrain : IEnemyBrain
             return Pose(2, 3) with { Slams = true };
         }
 
-        return Pose(2, 3) with { Strikes = !Stats.Ranged, Shoots = Stats.Ranged };
+        // A briar snaps at whoever has come too close to spit at.
+        bool bites = !Stats.Ranged || (kind == EnemyKind.Briar && Math.Abs(view.PlayerX - X) <= biteReach);
+        return Pose(2, 3) with { Strikes = bites, Shoots = !bites };
     }
 
     private void Rest(double seconds, double pause)

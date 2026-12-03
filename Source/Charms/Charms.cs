@@ -1,0 +1,153 @@
+namespace Markwardt.PixelSidescroller;
+
+/// <summary>The charms owned and worn, and what the worn ones do.</summary>
+internal interface ICharms
+{
+    /// <summary>Gets how many can be worn at once.</summary>
+    int Slots { get; }
+
+    /// <summary>Gets what stamina and mana recovery is multiplied by.</summary>
+    float Recovery { get; }
+
+    /// <summary>Gets the health each felled enemy gives back.</summary>
+    float Leech { get; }
+
+    /// <summary>Gets what is said and shown of a charm.</summary>
+    /// <param name="charm">The charm.</param>
+    /// <returns>Its description.</returns>
+    CharmInfo Info(Charm charm);
+
+    /// <summary>Gets whether a charm is owned.</summary>
+    /// <param name="charm">The charm.</param>
+    /// <returns>Whether it is.</returns>
+    bool Owned(Charm charm);
+
+    /// <summary>Gets whether a charm is being worn.</summary>
+    /// <param name="charm">The charm.</param>
+    /// <returns>Whether it is.</returns>
+    bool Worn(Charm charm);
+
+    /// <summary>Gives a charm, which is put straight on when there is a slot free.</summary>
+    /// <param name="charm">The charm.</param>
+    /// <returns>Whether it was new.</returns>
+    bool Grant(Charm charm);
+
+    /// <summary>Buys a charm the market sells.</summary>
+    /// <param name="charm">The charm.</param>
+    /// <returns>Whether it was bought.</returns>
+    bool Buy(Charm charm);
+
+    /// <summary>
+    /// Puts an owned charm on, taking off the one longest worn when no slot is free, or takes it off if it is on.
+    /// </summary>
+    /// <param name="charm">The charm.</param>
+    /// <returns>Whether it is worn afterwards.</returns>
+    bool Toggle(Charm charm);
+
+    /// <summary>Adds what the worn charms do for a fight.</summary>
+    /// <param name="boons">What gear, potions and talents already do.</param>
+    /// <param name="health">The share of health left, from 0 to 1.</param>
+    /// <returns>All of it together.</returns>
+    Boons Enhance(Boons boons, float health);
+}
+
+/// <inheritdoc cref="ICharms" />
+internal sealed class Charms(ISatchel satchel, IProgression progression) : ICharms
+{
+    private readonly int secondSlotLevel = 5;
+    private readonly float recovery = 1.35f;
+    private readonly float leech = 8;
+    private readonly float ember = 1.25f;
+    private readonly float pull = 3;
+    private readonly Dictionary<Charm, CharmInfo> infos = new()
+    {
+        [Charm.Toadstone] = new() { Name = "Toadstone", Description = "Poison cannot take hold of you.", Icon = 18, Price = 45 },
+        [Charm.Lodestone] = new() { Name = "Lodestone", Description = "Coins fly to you from three times as far.", Icon = 19, Price = 60 },
+        [Charm.Wellspring] = new() { Name = "Wellspring Pearl", Description = "Stamina and mana come back a third sooner.", Icon = 20 },
+        [Charm.Fang] = new() { Name = "Leech Fang", Description = "Each enemy that falls gives back 8 health.", Icon = 21 },
+        [Charm.Ember] = new() { Name = "Last Ember", Description = "Below half health, blows, arrows and spells hurt 25% more.", Icon = 22 },
+    };
+
+    /// <inheritdoc />
+    public int Slots => progression.Level >= secondSlotLevel ? 2 : 1;
+
+    /// <inheritdoc />
+    public float Recovery => Worn(Charm.Wellspring) ? recovery : 1;
+
+    /// <inheritdoc />
+    public float Leech => Worn(Charm.Fang) ? leech : 0;
+
+    /// <inheritdoc />
+    public CharmInfo Info(Charm charm) => infos[charm];
+
+    /// <inheritdoc />
+    public bool Owned(Charm charm) => satchel.Level(Key(charm)) > 0;
+
+    /// <inheritdoc />
+    public bool Worn(Charm charm) => Wearing().Contains(charm);
+
+    /// <inheritdoc />
+    public bool Grant(Charm charm)
+    {
+        if (Owned(charm))
+        {
+            return false;
+        }
+
+        satchel.Raise(Key(charm));
+        if (Wearing().Count < Slots)
+        {
+            Toggle(charm);
+        }
+
+        return true;
+    }
+
+    /// <inheritdoc />
+    public bool Buy(Charm charm) => !Owned(charm) && infos[charm].Price > 0 && satchel.Pay(infos[charm].Price) && Grant(charm);
+
+    /// <inheritdoc />
+    public bool Toggle(Charm charm)
+    {
+        if (!Owned(charm))
+        {
+            return false;
+        }
+
+        List<Charm> worn = Wearing();
+        bool on = !worn.Remove(charm);
+        if (on)
+        {
+            worn.Add(charm);
+            worn.RemoveRange(0, Math.Max(worn.Count - Slots, 0));
+        }
+
+        satchel.Worn = [.. worn.Select(one => one.ToString())];
+        return on;
+    }
+
+    /// <inheritdoc />
+    public Boons Enhance(Boons boons, float health)
+    {
+        float fury = Worn(Charm.Ember) && health < 0.5f ? ember : 1;
+        return boons with
+        {
+            Melee = boons.Melee * fury,
+            Arrows = boons.Arrows * fury,
+            Spells = boons.Spells * fury,
+            CoinPull = Worn(Charm.Lodestone) ? pull : 1,
+            PoisonProof = Worn(Charm.Toadstone),
+        };
+    }
+
+    private string Key(Charm charm) => $"charm:{charm}";
+
+    // A saved file may name what is not owned, or more than can be worn.
+    private List<Charm> Wearing()
+        => [.. satchel.Worn
+            .Select(name => Enum.TryParse(name, out Charm charm) && Enum.IsDefined(charm) ? charm : (Charm?)null)
+            .OfType<Charm>()
+            .Where(Owned)
+            .Distinct()
+            .Take(Slots)];
+}

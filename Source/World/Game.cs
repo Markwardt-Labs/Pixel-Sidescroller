@@ -48,6 +48,7 @@ internal sealed partial class Game : Node2D
     private readonly float poisonPerSecond = 3;
     private readonly double poisonSeconds = 4;
     private Quest? rewarded;
+    private readonly Color bountyColor = new(1, 0.85f, 0.35f);
     private Location location;
     private readonly double autosaveSeconds = 15;
     private Campaign? campaign;
@@ -185,6 +186,18 @@ internal sealed partial class Game : Node2D
     /// <summary>Gets or sets the market stall's menu.</summary>
     [Inject]
     public IShopMenu? ShopMenu { get; set; }
+
+    /// <summary>Gets or sets the charms owned and worn.</summary>
+    [Inject]
+    public ICharms? Charms { get; set; }
+
+    /// <summary>Gets or sets the rules of the bounty board.</summary>
+    [Inject]
+    public IBountyBoard? Bounties { get; set; }
+
+    /// <summary>Gets or sets the bounty board's menu.</summary>
+    [Inject]
+    public IBountyMenu? BountyMenu { get; set; }
 
     /// <summary>Gets or sets the input that opens the satchel.</summary>
     [Inject(ActionKeys.Satchel)]
@@ -573,7 +586,13 @@ internal sealed partial class Game : Node2D
 
         string? hand = Workshop.Hand;
         player.Quick = Workshop.HandKind;
-        battlefield.Boons = Progression?.Enhance(Workshop.Boons) ?? Workshop.Boons;
+        Boons boons = Progression?.Enhance(Workshop.Boons) ?? Workshop.Boons;
+        battlefield.Boons = Charms?.Enhance(boons, Vitals is null ? 1 : Vitals.Health / Vitals.Max) ?? boons;
+        if (Vitals is not null)
+        {
+            Vitals.Haste = Charms?.Recovery ?? 1;
+        }
+
         hud.ShowBelt(hand is null ? null : Workshop.Book.Items[hand], hand is null ? 0 : Satchel.Count(hand), Buffs);
     }
 
@@ -603,20 +622,19 @@ internal sealed partial class Game : Node2D
     // Marks over heads, the tracker, and a word the moment something can be reported.
     private void ShowQuests()
     {
-        if (Quests is null)
+        if (Quests is not null)
         {
-            return;
+            foreach (Npc npc in level.Npcs)
+            {
+                npc.Marker = Quests.Marker(npc.Character);
+            }
         }
 
-        foreach (Npc npc in level.Npcs)
-        {
-            npc.Marker = Quests.Marker(npc.Character);
-        }
-
-        IReadOnlyList<Quest> current = Quests.Current();
+        IReadOnlyList<Quest> current = Quests?.Current() ?? [];
         IReadOnlyList<QuestLine> lines =
         [
-            .. current.Select(quest => Quests.State(quest) == QuestState.Ready
+            .. BountyLine(),
+            .. current.Select(quest => Quests!.State(quest) == QuestState.Ready
                 ? new QuestLine { Name = quest.Name, Progress = quest.Report, Ready = true }
                 : new QuestLine { Name = quest.Name, Progress = $"{quest.Goal} {Quests.Progress(quest)} / {quest.Objective.Count}" }),
         ];
@@ -626,7 +644,7 @@ internal sealed partial class Game : Node2D
             hud.ShowQuests(lines);
         }
 
-        if (Quests.List.Quests.Count == 0)
+        if (Quests is null || Quests.List.Quests.Count == 0)
         {
             return;
         }
@@ -647,6 +665,12 @@ internal sealed partial class Game : Node2D
 
         questsSeen = true;
     }
+
+    // The contract in hand heads the tracker.
+    private IReadOnlyList<QuestLine> BountyLine()
+        => Bounties?.Active is Contract contract
+            ? [new QuestLine { Name = $"Bounty: {contract.Name}", Progress = Bounties.Filled ? "Claim it at the board" : $"{contract.Goal} {Bounties.Progress} / {contract.Count}", Ready = Bounties.Filled }]
+            : [];
 
     private void OnReply(DialogueChoice choice)
     {
@@ -845,6 +869,13 @@ internal sealed partial class Game : Node2D
 
     private void OnPoisoned() => Buffs?.Apply(Buff.Poison, poisonSeconds);
 
+    private void OnFilled()
+    {
+        Sounds?.Play(Sound.QuestReady);
+        battlefield.Announce(player.Position + new Vector2(0, -28), "BOUNTY FILLED", bountyColor);
+        Notice("Bounty filled: claim it at the board in the village");
+    }
+
     private void OnItemUsed()
     {
         if (Workshop?.Consume() is not ItemInfo consumed)
@@ -892,6 +923,17 @@ internal sealed partial class Game : Node2D
     private void OnEnemyDefeated(Enemy enemy)
     {
         Quests?.Record(enemy.Kind);
+        if (Bounties?.Record(enemy.Kind) == true)
+        {
+            OnFilled();
+        }
+
+        // The fallen do not drink.
+        if (Charms?.Leech is float leech and > 0 && Vitals is { Health: > 0 })
+        {
+            Vitals.Heal(leech);
+        }
+
         if (enemy.Kind == EnemyKind.BarrowKing)
         {
             Notice("The Barrow King has fallen");
@@ -1169,6 +1211,7 @@ internal sealed partial class Game : Node2D
         {
             StationKind.Anvil => ForgeMenu,
             StationKind.Cauldron => AlchemyMenu,
+            StationKind.Board => BountyMenu,
             _ => ShopMenu,
         };
 

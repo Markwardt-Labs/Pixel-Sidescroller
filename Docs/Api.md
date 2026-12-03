@@ -32,6 +32,9 @@ rules of forging, brewing, using, looting and trading over what `ISatchel` holds
 `Boons` the battlefield applies. `MenuScreen` shows an `IMenu`: the anvil's, the cauldron's, the stall's or
 the satchel's.
 
+`ICharms` says what the worn relics add, and `IBountyBoard` holds the repeatable hunting contracts, which
+`BountyMenu` shows at a `Board` station.
+
 `IProgression` turns experience into levels and talent points and says what the talents held do: to `Boons`, to
 vitals, to coins found and to items used. `TalentMenu` is where points are spent.
 

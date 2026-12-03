@@ -1,0 +1,20 @@
+namespace Markwardt.PixelSidescroller;
+
+/// <summary>The relics that can be worn, each doing one thing for whoever wears it. Their icons are in the same order.</summary>
+internal enum Charm
+{
+    /// <summary>Keeps poison from taking hold.</summary>
+    Toadstone,
+
+    /// <summary>Draws coins from further off.</summary>
+    Lodestone,
+
+    /// <summary>Brings stamina and mana back sooner.</summary>
+    Wellspring,
+
+    /// <summary>Gives back some health for each enemy felled.</summary>
+    Fang,
+
+    /// <summary>Makes a wounded wearer hit harder.</summary>
+    Ember,
+}

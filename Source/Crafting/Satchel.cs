@@ -12,6 +12,9 @@ internal interface ISatchel
     /// <summary>Gets how many coins are carried.</summary>
     int Coins { get; }
 
+    /// <summary>Gets or sets the charms worn, the longest worn first.</summary>
+    IReadOnlyList<string> Worn { get; set; }
+
     /// <summary>Gets all the experience ever earned.</summary>
     int Experience { get; }
 
@@ -80,6 +83,10 @@ internal interface ISatchel
     /// <returns>The count, or null when the quest is not under way.</returns>
     int? Tracked(string id);
 
+    /// <summary>Forgets a count that was being kept, as when something is given up.</summary>
+    /// <param name="id">What was being counted.</param>
+    void Untrack(string id);
+
     /// <summary>Records a quest as under way, with its count.</summary>
     /// <param name="id">The quest.</param>
     /// <param name="count">What has been counted towards it.</param>
@@ -130,6 +137,20 @@ internal sealed class Satchel : ISatchel
 
     /// <inheritdoc />
     public int Experience => state.Experience;
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Worn
+    {
+        get => state.Worn;
+        set
+        {
+            if (!state.Worn.SequenceEqual(value))
+            {
+                state = state with { Worn = [.. value] };
+                Revision++;
+            }
+        }
+    }
 
     /// <inheritdoc />
     public void Train(int experience)
@@ -226,6 +247,15 @@ internal sealed class Satchel : ISatchel
     public int? Tracked(string id) => state.Quests.TryGetValue(id, out int count) ? count : null;
 
     /// <inheritdoc />
+    public void Untrack(string id)
+    {
+        if (state.Quests.Remove(id))
+        {
+            Revision++;
+        }
+    }
+
+    /// <inheritdoc />
     public void Track(string id, int count)
     {
         if (Tracked(id) != count)
@@ -251,7 +281,7 @@ internal sealed class Satchel : ISatchel
 
     /// <inheritdoc />
     public SatchelState Snapshot()
-        => state with { Items = new(state.Items), Upgrades = new(state.Upgrades), Discovered = [.. state.Discovered], Quests = new(state.Quests), Completed = [.. state.Completed], Looted = [.. state.Looted] };
+        => state with { Items = new(state.Items), Upgrades = new(state.Upgrades), Discovered = [.. state.Discovered], Quests = new(state.Quests), Completed = [.. state.Completed], Looted = [.. state.Looted], Worn = [.. state.Worn] };
 
     /// <inheritdoc />
     public void Restore(SatchelState state)
@@ -268,6 +298,7 @@ internal sealed class Satchel : ISatchel
             Coins = Math.Max(state.Coins, 0),
             Experience = Math.Max(state.Experience, 0),
             Looted = [.. state.Looted ?? []],
+            Worn = [.. state.Worn ?? []],
         };
         Revision++;
     }

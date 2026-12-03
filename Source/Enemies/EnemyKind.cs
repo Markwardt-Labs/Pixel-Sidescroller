@@ -23,4 +23,7 @@ internal enum EnemyKind
 
     /// <summary>A cave ooze that gets about in hops, and poisons what it lands on.</summary>
     Slime,
+
+    /// <summary>A rooted plant that spits seeds, which can be batted back, and bites whoever comes close.</summary>
+    Briar,
 }

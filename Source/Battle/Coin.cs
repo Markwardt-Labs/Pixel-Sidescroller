@@ -4,10 +4,12 @@ namespace Markwardt.PixelSidescroller;
 internal sealed partial class Coin : Sprite2D
 {
     private readonly float gravity = 700;
-    private readonly float reach = 72;
     private readonly double settle = 0.45;
     private readonly double patience = 4;
     private float pull;
+
+    /// <summary>Gets or sets how close the one collecting has to be for it to fly to them.</summary>
+    public float Reach { get; set; } = 72;
 
     /// <summary>Gets or sets its velocity in pixels per second.</summary>
     public Vector2 Velocity { get; set; }
@@ -33,7 +35,7 @@ internal sealed partial class Coin : Sprite2D
         Vector2 toward = collector - Position;
 
         // One that nobody comes for goes to them in the end, so that none is lost down a pit.
-        if (Age > settle && (pull > 0 || toward.Length() < reach || Age > patience))
+        if (Age > settle && (pull > 0 || toward.Length() < Reach || Age > patience))
         {
             pull = Math.Min(pull + (900 * (float)delta), 440);
             float stride = pull * (float)delta;

@@ -22,7 +22,7 @@ internal sealed class MenuScreenTests(Node testScene) : TestClass(testScene)
             satchel.Add(item);
         }
 
-        menu = new SatchelMenu(workshop, satchel);
+        menu = new SatchelMenu(workshop, satchel, new Charms(satchel, new Progression(satchel)));
         screen = new MenuScreen { Up = Input("up"), Down = Input("down"), Accept = Input("accept"), Interact = Input("interact"), Back = Input("back") };
         screen.Closed += () => closes++;
         TestScene.AddChild(screen);

@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>What forged gear and potions do to a fight.</summary>
+/// <summary>What gear, potions, talents and charms do to a fight.</summary>
 internal sealed record Boons
 {
     /// <summary>Gets a fight with no help at all.</summary>
@@ -23,4 +23,10 @@ internal sealed record Boons
 
     /// <summary>Gets whether the player is hidden from enemies.</summary>
     public bool Veiled { get; init; }
+
+    /// <summary>Gets what the distance coins fly to the player from is multiplied by.</summary>
+    public float CoinPull { get; init; } = 1;
+
+    /// <summary>Gets whether poison cannot take hold of the player.</summary>
+    public bool PoisonProof { get; init; }
 }

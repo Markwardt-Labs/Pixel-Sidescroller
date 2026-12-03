@@ -275,6 +275,10 @@
     }
   ],
   "drops": {
+    "Briar": {
+      "redleaf": 1,
+      "timber": 1
+    },
     "Skeleton": {
       "bone": 2
     },
@@ -305,6 +309,7 @@
     "Brute": 25,
     "Bat": 3,
     "Slime": 2,
+    "Briar": 4,
     "BarrowKing": 120
   },
   "market": {

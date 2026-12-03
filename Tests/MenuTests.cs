@@ -98,7 +98,7 @@ internal sealed class MenuTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ListsTheSatchel()
     {
-        SatchelMenu menu = new(workshop, satchel);
+        SatchelMenu menu = new(workshop, satchel, new Charms(satchel, new Progression(satchel)));
         satchel.Add("iron", 3);
         satchel.Add("firepot");
         satchel.Raise("blade");
@@ -107,7 +107,7 @@ internal sealed class MenuTests(Node testScene) : TestClass(testScene)
 
         Choose(menu, "Fire flask");
         satchel.Selected.ShouldBe("firepot");
-        menu.Header.ShouldBe("At hand (Q): Fire flask");
+        menu.Header.ShouldBe("At hand (X): Fire flask");
         Choose(menu, "Iron ore");
         satchel.Selected.ShouldBe("firepot");
         menu.Move(-4);

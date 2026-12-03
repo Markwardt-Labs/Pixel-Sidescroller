@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>An anvil, cauldron or market stall the player can use.</summary>
+/// <summary>An anvil, cauldron, market stall or bounty board the player can use.</summary>
 internal sealed partial class Station : Marker2D
 {
     /// <summary>Gets or sets what sort of station this is.</summary>
@@ -13,6 +13,7 @@ internal sealed partial class Station : Marker2D
         {
             StationKind.Anvil => "Forge at the anvil",
             StationKind.Cauldron => "Brew at the cauldron",
+            StationKind.Board => "Read the bounty board",
             _ => "Trade at the stall",
         };
 

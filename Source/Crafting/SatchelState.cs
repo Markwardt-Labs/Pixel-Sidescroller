@@ -27,6 +27,9 @@ internal sealed record SatchelState
     /// <summary>Gets the treasure chests emptied.</summary>
     public List<string> Looted { get; init; } = [];
 
+    /// <summary>Gets the charms worn, the longest worn first.</summary>
+    public List<string> Worn { get; init; } = [];
+
     /// <summary>Gets the item kept at hand.</summary>
     public string Selected { get; init; } = "healing";
 }

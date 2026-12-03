@@ -77,6 +77,7 @@ internal sealed class Progression(ISatchel satchel) : IProgression
         [EnemyKind.Brute] = 60,
         [EnemyKind.Bat] = 10,
         [EnemyKind.Slime] = 12,
+        [EnemyKind.Briar] = 18,
         [EnemyKind.BarrowKing] = 300,
     };
 

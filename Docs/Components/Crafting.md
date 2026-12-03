@@ -17,7 +17,7 @@ way. Making a potion records its recipe as discovered.
 ## Trading
 
 The stall is a station like the anvil. What it sells and what it pays for are separate price lists, and
-anything on both pays less than it costs. Rows stay enabled when the purse falls short, so that choosing one
+anything on both pays less than it costs. The charms it sells are listed by `Charms`, not by the book. Rows stay enabled when the purse falls short, so that choosing one
 says why nothing happened.
 
 ## Treasure

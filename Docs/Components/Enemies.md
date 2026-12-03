@@ -28,6 +28,12 @@ where it is agree; for the same reason its walk has one frame rate whatever it i
 guarded like a light one, it poisons only if it gets through. Its hit box is taller than its art, because
 arrows and bolts leave the hand above where a low creature would otherwise be.
 
+## Briars
+
+A briar never leaves its root, not even when struck. It lobs a seed slow enough to be met, and snaps at whoever
+stands within a blade's length. A seed struck by any swing flies back along its arc as the striker's own, hitting
+as a heavy blow, so a melee fighter has an answer from range and an opening to execute. Fire does it double.
+
 ## The Barrow King
 
 The boss cleaves up close and, from further off, strikes the floor to send a wave along it that a jump

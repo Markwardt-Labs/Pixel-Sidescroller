@@ -34,6 +34,7 @@
 [ext_resource type="Script" path="res://Source/World/TreasureChest.cs" id="chest_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/TreasureChest.png" id="chest_art"]
 [ext_resource type="Script" path="res://Source/World/Ambience.cs" id="ambience_script"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Briar.png" id="briar"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_cou5c"]
 atlas = ExtResource("16_wgyor")
@@ -484,6 +485,45 @@ texture = ExtResource("20_7aibg")
 centered = false
 offset = Vector2(-48, -80)
 flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="Briar" type="Node2D" parent="Enemies"]
+position = Vector2(748, 358)
+script = ExtResource("18_gvnmn")
+Kind = 7
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Briar"]
+texture = ExtResource("briar")
+centered = false
+offset = Vector2(-24, -56)
+hframes = 6
+vframes = 4
+
+[node name="Briar2" type="Node2D" parent="Enemies"]
+position = Vector2(2090, 358)
+script = ExtResource("18_gvnmn")
+Kind = 7
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Briar2"]
+texture = ExtResource("briar")
+centered = false
+offset = Vector2(-24, -56)
+hframes = 6
+vframes = 4
+
+[node name="Briar3" type="Node2D" parent="Enemies"]
+position = Vector2(2540, 358)
+script = ExtResource("18_gvnmn")
+Kind = 7
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Briar3"]
+texture = ExtResource("briar")
+centered = false
+offset = Vector2(-24, -56)
 hframes = 6
 vframes = 4
 

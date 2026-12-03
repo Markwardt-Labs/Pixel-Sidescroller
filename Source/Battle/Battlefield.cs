@@ -13,6 +13,7 @@ internal sealed partial class Battlefield : Node2D
     private readonly double echoSeconds = 0.24;
     private readonly List<Coin> coins = [];
     private readonly int mostCoins = 8;
+    private readonly float coinReach = 72;
     private Texture2D? coinSheet;
     private readonly List<(double Wait, Vector2 From, float Drift, float Damage, int Owner, float Ward)> raining = [];
     private readonly Dictionary<ProjectileKind, Texture2D> art = new();
@@ -920,6 +921,11 @@ internal sealed partial class Battlefield : Node2D
             Remove(arrow);
         }
 
+        foreach (Projectile seed in projectiles.Where(p => p.Kind == ProjectileKind.Seed && swing.Grow(4).HasPoint(p.Position)).ToList())
+        {
+            Return(seed, actor);
+        }
+
         // Fighting is loud, though a knife much less so.
         if (landed || actor.Style == PlayStyle.Warrior)
         {
@@ -936,6 +942,13 @@ internal sealed partial class Battlefield : Node2D
             return;
         }
 
+        // A briar is dry wood and sap: fire takes to it.
+        if (enemy.Kind == EnemyKind.Briar && hit.Kind == HitKind.Fire)
+        {
+            hit = hit with { Damage = hit.Damage * 2 };
+            Tell(enemy.Position + new Vector2(0, -14), "SCORCHED", new Color(1, 0.65f, 0.25f));
+        }
+
         bool died = enemy.Take(hit);
         Display(EffectKind.Spark, enemy.Position + new Vector2(0, -28));
         string amount = Mathf.RoundToInt(hit.Damage).ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -948,6 +961,7 @@ internal sealed partial class Battlefield : Node2D
                 EnemyKind.Bat => new Color(0.55f, 0.35f, 0.65f),
                 EnemyKind.BarrowKing => new Color(0.95f, 0.75f, 0.3f),
                 EnemyKind.Slime => new Color(0.44f, 0.82f, 0.35f),
+                EnemyKind.Briar => new Color(0.75f, 0.25f, 0.42f),
                 _ => new Color(0.55f, 0.36f, 0.25f),
             };
             Display(EffectKind.Poof, enemy.Position + new Vector2(0, -20), scraps);
@@ -1068,6 +1082,7 @@ internal sealed partial class Battlefield : Node2D
         projectile.Id = ++launched;
         projectile.Shooter = owner;
         projectile.Ward = ward;
+        projectile.Origin = from;
         projectiles.Add(projectile);
     }
 
@@ -1080,7 +1095,7 @@ internal sealed partial class Battlefield : Node2D
         {
             projectile.Shaft = Shaft(look);
         }
-        else if (kind != ProjectileKind.Shockwave)
+        else if (kind is not (ProjectileKind.Shockwave or ProjectileKind.Seed or ProjectileKind.ReturnedSeed))
         {
             projectile.AddChild(new Sprite2D { Texture = art.GetValueOrDefault(look), Hframes = kind == ProjectileKind.Firebolt ? 4 : 1, Modulate = kind == ProjectileKind.Flask ? new Color(2, 0.9f, 0.4f) : Colors.White });
         }
@@ -1131,7 +1146,7 @@ internal sealed partial class Battlefield : Node2D
             return Sweep(projectile, point, fighters);
         }
 
-        if (projectile.Kind == ProjectileKind.EnemyArrow)
+        if (projectile.Kind is ProjectileKind.EnemyArrow or ProjectileKind.Seed)
         {
             if (fighters.FirstOrDefault(fighter => !fighter.Evading && !fighter.Away && fighter.Body.HasPoint(point)) is Fighter hit)
             {
@@ -1209,6 +1224,15 @@ internal sealed partial class Battlefield : Node2D
                 foreach (Enemy enemy in Living.Where(enemy => enemy == target || enemy.Body.Grow(18).HasPoint(point)).ToList())
                 {
                     Wound(enemy, new Hit(projectile.Damage, HitKind.Fire, point.X - Math.Sign(projectile.Velocity.X), 6), from);
+                }
+
+                break;
+            case ProjectileKind.ReturnedSeed:
+                Noise(Sound.ArrowHit);
+                Display(EffectKind.Spark, point);
+                if (target is not null)
+                {
+                    Wound(target, new Hit(projectile.Damage, HitKind.Heavy, point.X - Math.Sign(projectile.Velocity.X)), from);
                 }
 
                 break;
@@ -1314,7 +1338,8 @@ internal sealed partial class Battlefield : Node2D
 
         // The mount's bulk can be reached from further off.
         float bulk = fighter.Mounted ? 24 : 10;
-        return Math.Abs(fighter.Position.X - enemy.Position.X) <= brain.Stats.Range + bulk
+        float reach = enemy.Kind == EnemyKind.Briar ? 34 : brain.Stats.Range;
+        return Math.Abs(fighter.Position.X - enemy.Position.X) <= reach + bulk
             && (brain.Stats.Flies || (fighter.Position.X >= enemy.Position.X) == step.FacingRight)
             && Math.Abs(fighter.Position.Y - enemy.Position.Y) < 40;
     }
@@ -1351,13 +1376,33 @@ internal sealed partial class Battlefield : Node2D
 
     private void Shoot(Enemy enemy, bool facingRight, Fighter target)
     {
-        Vector2 from = enemy.Position + new Vector2(facingRight ? 14 : -14, -32);
-        Vector2 offset = target.Position + new Vector2(0, target.Mounted ? -46 : -26) - from;
-        float speed = 300;
-        float fall = 160;
-        float time = Math.Max(Math.Abs(offset.X) / speed, 0.05f);
+        // A briar lobs from the mouth, slowly enough to be met with a blade; an archer shoots flat and fast.
+        bool seed = enemy.Kind == EnemyKind.Briar;
+        Vector2 from = enemy.Position + new Vector2(facingRight ? 14 : -14, seed ? -34 : -32);
+        Vector2 to = target.Position + new Vector2(0, target.Mounted ? -46 : -26);
+        float speed = seed ? 150 : 300;
+        float fall = seed ? 260 : 160;
         Noise(Sound.Bow);
-        Launch(ProjectileKind.EnemyArrow, from, new Vector2(facingRight ? speed : -speed, (offset.Y / time) - (fall * time / 2)), fall, enemy.Brain!.Stats.Damage);
+        Launch(seed ? ProjectileKind.Seed : ProjectileKind.EnemyArrow, from, Lob(from, to, speed, fall, facingRight), fall, enemy.Brain!.Stats.Damage);
+    }
+
+    // The velocity that carries something from one point to another while it falls.
+    private Vector2 Lob(Vector2 from, Vector2 to, float speed, float fall, bool rightward)
+    {
+        float time = Math.Max(Math.Abs(to.X - from.X) / speed, 0.05f);
+        return new Vector2(rightward ? speed : -speed, ((to.Y - from.Y) / time) - (fall * time / 2));
+    }
+
+    // A seed met with a blade flies back at whoever spat it, and is then the one's who struck it.
+    private void Return(Projectile seed, Fighter actor)
+    {
+        float speed = 260;
+        bool rightward = seed.Origin.X >= seed.Position.X;
+        Launch(ProjectileKind.ReturnedSeed, seed.Position, Lob(seed.Position, seed.Origin, speed, seed.Fall, rightward), seed.Fall, seed.Damage * 3, actor);
+        Display(EffectKind.Spark, seed.Position);
+        Tell(seed.Position + new Vector2(0, 30), "RETURNED", new Color(1, 0.9f, 0.45f));
+        Noise(Sound.Parry);
+        Remove(seed);
     }
 
     private void Harm(Fighter target, Hit hit, Enemy? attacker)
@@ -1427,7 +1472,7 @@ internal sealed partial class Battlefield : Node2D
                 Weigh(Local(), 0.06f, 3);
                 Show(EffectKind.Spark, at, new Color(1, 0.3f, 0.3f));
                 player.Shove(hit.FromX >= player.Position.X ? -150 : 150);
-                if (outcome == HitOutcome.Hurt && hit.Kind == HitKind.Venom)
+                if (outcome == HitOutcome.Hurt && hit.Kind == HitKind.Venom && !Boons.PoisonProof)
                 {
                     Say(player.Position + new Vector2(0, -14), "POISONED", new Color(0.6f, 0.95f, 0.4f));
                     Poisoned?.Invoke();
@@ -1517,6 +1562,7 @@ internal sealed partial class Battlefield : Node2D
         for (int i = coins.Count - 1; i >= 0; i--)
         {
             Coin coin = coins[i];
+            coin.Reach = coinReach * Boons.CoinPull;
             if (coin.Fly(delta, level!.Solid, collector))
             {
                 coins.RemoveAt(i);

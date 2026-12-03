@@ -1,0 +1,132 @@
+namespace Markwardt.PixelSidescroller;
+
+/// <summary>The rules of the bounty board: one contract in hand at a time, paid on return, with charms along the way.</summary>
+internal interface IBountyBoard
+{
+    /// <summary>Gets the contracts posted.</summary>
+    IReadOnlyList<Contract> Contracts { get; }
+
+    /// <summary>Gets the contract in hand, or null.</summary>
+    Contract? Active { get; }
+
+    /// <summary>Gets how many have fallen towards the contract in hand.</summary>
+    int Progress { get; }
+
+    /// <summary>Gets whether the contract in hand is ready to be claimed.</summary>
+    bool Filled { get; }
+
+    /// <summary>Gets how many contracts have ever been claimed.</summary>
+    int Claimed { get; }
+
+    /// <summary>Gets the next charm to be given and the number of claims that earns it, or null when all are given.</summary>
+    (Charm Charm, int At)? Next { get; }
+
+    /// <summary>Takes a contract, if none is in hand.</summary>
+    /// <param name="contract">The contract.</param>
+    /// <returns>Whether it was taken.</returns>
+    bool Take(Contract contract);
+
+    /// <summary>Drops the contract in hand, and what was counted towards it.</summary>
+    void GiveUp();
+
+    /// <summary>Counts a fallen enemy.</summary>
+    /// <param name="kind">The sort of enemy.</param>
+    /// <returns>Whether it was the one that filled the contract in hand.</returns>
+    bool Record(EnemyKind kind);
+
+    /// <summary>Claims the contract in hand, once filled.</summary>
+    /// <returns>What was paid, in words, or null when there was nothing to claim.</returns>
+    string? Claim();
+}
+
+/// <inheritdoc cref="IBountyBoard" />
+internal sealed class BountyBoard(ISatchel satchel, ICharms charms) : IBountyBoard
+{
+    private readonly string claims = "bounties";
+    private readonly (Charm Charm, int At)[] milestones = [(Charm.Wellspring, 1), (Charm.Fang, 3), (Charm.Ember, 5)];
+
+    /// <inheritdoc />
+    public IReadOnlyList<Contract> Contracts { get; } =
+    [
+        new() { Id = "bones", Name = "Rattling bones", Target = EnemyKind.Skeleton, Count = 4, Goal = "Skeletons", Summary = "The dead walk the Wilds again. Lay them down.", Coins = 40, Experience = 60 },
+        new() { Id = "highwaymen", Name = "Highwaymen", Target = EnemyKind.Bandit, Count = 3, Goal = "Bandits", Summary = "Bandit archers have been robbing the east road.", Coins = 45, Experience = 60 },
+        new() { Id = "weeding", Name = "Weeding", Target = EnemyKind.Briar, Count = 3, Goal = "Briars", Summary = "Spitting briars have taken root in the Wilds. Fire helps.", Coins = 35, Experience = 50 },
+        new() { Id = "ooze", Name = "Slime clearing", Target = EnemyKind.Slime, Count = 5, Goal = "Slimes", Summary = "The cave is thick with slimes. Mind the venom.", Coins = 30, Experience = 45 },
+        new() { Id = "wings", Name = "Night wings", Target = EnemyKind.Bat, Count = 4, Goal = "Great bats", Summary = "Something in the Barrow is breeding great bats.", Coins = 40, Experience = 55 },
+        new() { Id = "biggame", Name = "Big game", Target = EnemyKind.Brute, Count = 1, Goal = "Brute", Summary = "An orc holds the old ruins. Bring it down.", Coins = 55, Experience = 70 },
+    ];
+
+    /// <inheritdoc />
+    public Contract? Active => Contracts.FirstOrDefault(contract => satchel.Tracked(Key(contract)) is not null);
+
+    /// <inheritdoc />
+    public int Progress => Active is Contract contract ? Math.Min(satchel.Tracked(Key(contract)) ?? 0, contract.Count) : 0;
+
+    /// <inheritdoc />
+    public bool Filled => Active is Contract contract && Progress >= contract.Count;
+
+    /// <inheritdoc />
+    public int Claimed => satchel.Level(claims);
+
+    /// <inheritdoc />
+    public (Charm Charm, int At)? Next => milestones.Where(milestone => !charms.Owned(milestone.Charm)).Select(milestone => ((Charm Charm, int At)?)milestone).FirstOrDefault();
+
+    /// <inheritdoc />
+    public bool Take(Contract contract)
+    {
+        if (Active is not null)
+        {
+            return false;
+        }
+
+        satchel.Track(Key(contract), 0);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public void GiveUp()
+    {
+        if (Active is Contract contract)
+        {
+            satchel.Untrack(Key(contract));
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Record(EnemyKind kind)
+    {
+        if (Active is not Contract contract || contract.Target != kind || Filled)
+        {
+            return false;
+        }
+
+        satchel.Track(Key(contract), Progress + 1);
+        return Filled;
+    }
+
+    /// <inheritdoc />
+    public string? Claim()
+    {
+        if (!Filled || Active is not Contract contract)
+        {
+            return null;
+        }
+
+        satchel.Untrack(Key(contract));
+        satchel.Raise(claims);
+        satchel.Earn(contract.Coins);
+        satchel.Train(contract.Experience);
+        string paid = $"{contract.Coins} coins and {contract.Experience} XP";
+        foreach ((Charm charm, int at) in milestones)
+        {
+            if (Claimed >= at && charms.Grant(charm))
+            {
+                return $"Paid {paid}, and the {charms.Info(charm).Name}!";
+            }
+        }
+
+        return $"Paid {paid}.";
+    }
+
+    private string Key(Contract contract) => $"bounty:{contract.Id}";
+}

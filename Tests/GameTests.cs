@@ -133,10 +133,15 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Mock<IInput> learn = new Mock<IInput>();
         learn.Setup(i => i.IsJustPressed()).Returns(() => training);
         game.OpenTalents = learn.Object;
+        Charms charms = new(satchel, progression);
+        game.Charms = charms;
+        BountyBoard bounties = new(satchel, charms);
+        game.Bounties = bounties;
+        game.BountyMenu = new BountyMenu(bounties, charms);
         game.ForgeMenu = new ForgeMenu(workshop, satchel);
         game.AlchemyMenu = new AlchemyMenu(workshop, satchel);
-        game.ShopMenu = new ShopMenu(workshop, satchel);
-        game.SatchelMenu = new SatchelMenu(workshop, satchel);
+        game.ShopMenu = new ShopMenu(workshop, satchel, charms);
+        game.SatchelMenu = new SatchelMenu(workshop, satchel, charms);
         Mock<IInput> open2 = new Mock<IInput>();
         open2.Setup(i => i.IsJustPressed()).Returns(() => bag);
         game.OpenSatchel = open2.Object;
@@ -910,6 +915,60 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
 
         MenuScreen screen = game.GetNode<MenuScreen>("Hud/Menu");
         screen.Visible.ShouldBeTrue();
+    }
+
+    /// <summary>A contract taken at the board is tracked, counts the fallen and pays a charm when claimed.</summary>
+    [Test]
+    public async Task RunsABountyFromTheBoard()
+    {
+        player.Position = level.GetNode<Station>("Stations/Board").Position;
+        await Frames(10);
+        Offered().ShouldBe("E: Read the bounty board");
+        await Use();
+        HudMenuTitle().ShouldBe("Bounty board");
+        BountyBoard board = (BountyBoard)game.Bounties!;
+        board.Take(board.Contracts.First(contract => contract.Target == EnemyKind.Brute)).ShouldBeTrue();
+        leave = true;
+        await Frames(2);
+        leave = false;
+        await Frames(3);
+        HudText("Quest0").ShouldBe("Bounty: Big game");
+
+        ArmPlayer();
+        player.Position = level.Door("Wilds").Position;
+        await Frames(10);
+        await Use();
+        Battlefield battlefield = game.GetNode<Battlefield>("Battlefield");
+        battlefield.Reward(battlefield.IndexOf(game.Level.Enemies.First(enemy => enemy.Kind == EnemyKind.Brute)));
+        await Frames(3);
+
+        board.Filled.ShouldBeTrue();
+        Offered().ShouldBe("Bounty filled: claim it at the board in the village");
+        board.Claim().ShouldBe("Paid 55 coins and 70 XP, and the Wellspring Pearl!");
+        await Frames(3);
+        vitals.Haste.ShouldBeGreaterThan(1);
+    }
+
+    /// <summary>The leech fang gives health back as enemies fall, and the toadstone keeps poison off.</summary>
+    [Test]
+    public async Task FeelsWhatItsCharmsDo()
+    {
+        ArmPlayer();
+        satchel.Train(1_000);
+        game.Charms!.Grant(Charm.Fang);
+        game.Charms.Grant(Charm.Toadstone);
+        player.Position = level.Door("Wilds").Position;
+        await Frames(10);
+        await Use();
+        vitals.Damage(50);
+        float before = vitals.Health;
+        Battlefield battlefield = game.GetNode<Battlefield>("Battlefield");
+
+        battlefield.Reward(0);
+        await Frames(2);
+
+        vitals.Health.ShouldBe(before + 8, 0.001);
+        battlefield.Boons.PoisonProof.ShouldBeTrue();
     }
 
     /// <summary>Choosing a style changes what is carried, while the warrior's weapon is remembered.</summary>

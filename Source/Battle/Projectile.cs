@@ -30,6 +30,9 @@ internal sealed partial class Projectile : Node2D
     /// <summary>Gets or sets where its sender stood, for what is warded against the distant.</summary>
     public float Ward { get; set; }
 
+    /// <summary>Gets or sets where it was sent from, for what is sent back.</summary>
+    public Vector2 Origin { get; set; }
+
     /// <summary>Gets or sets how long it has flown.</summary>
     public double Age { get; set; }
 
@@ -49,7 +52,7 @@ internal sealed partial class Projectile : Node2D
             sprite.Frame = (int)(Age * 14) % sprite.Hframes;
             sprite.FlipH = Velocity.X < 0;
         }
-        else if (Shaft is not null || Kind == ProjectileKind.Shockwave)
+        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Seed or ProjectileKind.ReturnedSeed)
         {
             QueueRedraw();
         }
@@ -61,6 +64,12 @@ internal sealed partial class Projectile : Node2D
         if (Kind == ProjectileKind.Shockwave)
         {
             Wave();
+            return;
+        }
+
+        if (Kind is ProjectileKind.Seed or ProjectileKind.ReturnedSeed)
+        {
+            Seed();
             return;
         }
 
@@ -83,6 +92,24 @@ internal sealed partial class Projectile : Node2D
                     DrawRect(new Rect2(x, y, 1, 1), color);
                 }
             }
+        }
+    }
+
+    // A husk with a pale heart that tumbles from side to side; a returned one trails light.
+    private void Seed()
+    {
+        Color husk = new(0.28f, 0.15f, 0.06f);
+        Color shell = new(0.66f, 0.45f, 0.18f);
+        Color heart = Kind == ProjectileKind.ReturnedSeed ? new Color(1, 0.95f, 0.55f) : new Color(0.62f, 0.82f, 0.32f);
+        DrawRect(new Rect2(-2, -3, 4, 6), husk);
+        DrawRect(new Rect2(-3, -2, 6, 4), husk);
+        DrawRect(new Rect2(-2, -2, 4, 4), shell);
+        DrawRect((int)(Age * 12) % 2 == 0 ? new Rect2(-1, -2, 2, 2) : new Rect2(0, 0, 2, 2), heart);
+        if (Kind == ProjectileKind.ReturnedSeed)
+        {
+            Vector2 back = (-Velocity.Normalized() * 6).Round();
+            DrawRect(new Rect2(back.X - 1, back.Y - 1, 2, 2), heart);
+            DrawRect(new Rect2((back.X * 2) - 1, (back.Y * 2) - 1, 1, 1), heart);
         }
     }
 

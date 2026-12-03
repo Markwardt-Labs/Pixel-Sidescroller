@@ -15,6 +15,9 @@ internal interface IVitals
     /// <summary>Gets the most health, stamina and mana, which all share one scale.</summary>
     float Max { get; }
 
+    /// <summary>Gets or sets what the recovery of stamina and mana is multiplied by.</summary>
+    float Haste { get; set; }
+
     /// <summary>Sets what talents add to the most of all three, adding to each what the most grows by. The fallen stay fallen.</summary>
     /// <param name="bonus">What is added to the most everyone starts with.</param>
     void Strengthen(float bonus);
@@ -74,6 +77,9 @@ internal sealed class Vitals : IVitals
 
     /// <inheritdoc />
     public float Max { get; private set; } = 100;
+
+    /// <inheritdoc />
+    public float Haste { get; set; } = 1;
 
     /// <inheritdoc />
     public void Strengthen(float bonus)
@@ -136,10 +142,10 @@ internal sealed class Vitals : IVitals
         sinceSpent += delta;
         if (sinceSpent >= staminaDelay)
         {
-            Stamina = Math.Min(Stamina + (staminaPerSecond * (float)delta), Max);
+            Stamina = Math.Min(Stamina + (staminaPerSecond * Haste * (float)delta), Max);
         }
 
-        Mana = Math.Min(Mana + (manaPerSecond * (float)delta), Max);
+        Mana = Math.Min(Mana + (manaPerSecond * Haste * (float)delta), Max);
     }
 
     /// <inheritdoc />
