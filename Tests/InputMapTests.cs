@@ -10,7 +10,7 @@ internal sealed class InputMapTests(Node testScene) : TestClass(testScene)
         (Key Key, string Action)[] bindings =
         [
             (Key.A, "move_left"), (Key.Left, "move_left"), (Key.D, "move_right"), (Key.Right, "move_right"),
-            (Key.Space, "jump"), (Key.W, "jump"), (Key.Up, "jump"), (Key.J, "attack"),
+            (Key.Space, "jump"), (Key.W, "jump"), (Key.Up, "jump"), (Key.J, "attack"), (Key.E, "interact"),
         ];
 
         foreach ((Key key, string action) in bindings)

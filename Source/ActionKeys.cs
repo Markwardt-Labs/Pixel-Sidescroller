@@ -11,4 +11,7 @@ internal static class ActionKeys
 
     /// <summary>Swinging the sword.</summary>
     internal const string Attack = nameof(Attack);
+
+    /// <summary>Going through a door.</summary>
+    internal const string Interact = nameof(Interact);
 }

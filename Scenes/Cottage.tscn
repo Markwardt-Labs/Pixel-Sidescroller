@@ -1,0 +1,182 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Source/World/Level.cs" id="1_8r6ft"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/CottageRoom.png" id="2_o0gar"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Door.png" id="3_i4jcp"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Campfire.png" id="4_tj6rb"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Bed.png" id="5_kr0k5"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Chest.png" id="6_twcqy"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Bookshelf.png" id="7_ttill"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Chair.png" id="8_m1dqh"]
+[ext_resource type="Texture2D" path="res://Assets/Props/DiningTable.png" id="9_qrch4"]
+[ext_resource type="Script" path="res://Source/World/Npc.cs" id="10_wiwq0"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Cat.png" id="11_sa7l6"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Grandmother.png" id="12_bno5d"]
+[ext_resource type="Script" path="res://Source/World/Door.cs" id="13_0kxa3"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3qt1j"]
+atlas = ExtResource("4_tj6rb")
+region = Rect2(0, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kjw68"]
+atlas = ExtResource("4_tj6rb")
+region = Rect2(32, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kyo0j"]
+atlas = ExtResource("4_tj6rb")
+region = Rect2(64, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_055oj"]
+atlas = ExtResource("4_tj6rb")
+region = Rect2(96, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_db28v"]
+atlas = ExtResource("4_tj6rb")
+region = Rect2(128, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_r05ws"]
+atlas = ExtResource("4_tj6rb")
+region = Rect2(160, 0, 32, 40)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_pe23i"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3qt1j")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kjw68")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kyo0j")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_055oj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_db28v")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_r05ws")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 9.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_6m3en"]
+size = Vector2(704, 44)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_smlxw"]
+size = Vector2(16, 720)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_0jyyv"]
+size = Vector2(16, 720)
+
+[node name="Cottage" type="Node2D" unique_id=2011483125]
+script = ExtResource("1_8r6ft")
+Size = Vector2i(640, 360)
+
+[node name="Backdrop" type="Sprite2D" parent="." unique_id=1901980232]
+modulate = Color(0.8, 0.78, 0.82, 1)
+texture = ExtResource("2_o0gar")
+centered = false
+
+[node name="Furniture" type="Node2D" parent="." unique_id=343436410]
+
+[node name="Door" type="Sprite2D" parent="Furniture" unique_id=1061655894]
+position = Vector2(590, 301)
+texture = ExtResource("3_i4jcp")
+centered = false
+offset = Vector2(-22, -66)
+
+[node name="Hearth" type="AnimatedSprite2D" parent="Furniture" unique_id=989868344]
+position = Vector2(180, 274)
+sprite_frames = SubResource("SpriteFrames_pe23i")
+autoplay = "default"
+centered = false
+offset = Vector2(-16, -40)
+
+[node name="Hearth2" type="AnimatedSprite2D" parent="Furniture" unique_id=1620543331]
+position = Vector2(206, 274)
+sprite_frames = SubResource("SpriteFrames_pe23i")
+autoplay = "default"
+frame = 3
+centered = false
+offset = Vector2(-16, -40)
+
+[node name="Bed" type="Sprite2D" parent="Furniture" unique_id=363385417]
+position = Vector2(48, 310)
+texture = ExtResource("5_kr0k5")
+centered = false
+offset = Vector2(-37, -51)
+
+[node name="Chest" type="Sprite2D" parent="Furniture" unique_id=2129952615]
+position = Vector2(110, 310)
+texture = ExtResource("6_twcqy")
+centered = false
+offset = Vector2(-20, -31)
+
+[node name="Bookshelf" type="Sprite2D" parent="Furniture" unique_id=1094379716]
+position = Vector2(532, 304)
+texture = ExtResource("7_ttill")
+centered = false
+offset = Vector2(-32, -91)
+
+[node name="Chair" type="Sprite2D" parent="Furniture" unique_id=1132968558]
+position = Vector2(390, 310)
+texture = ExtResource("8_m1dqh")
+centered = false
+offset = Vector2(-14, -47)
+
+[node name="DiningTable" type="Sprite2D" parent="Furniture" unique_id=863887324]
+position = Vector2(446, 310)
+texture = ExtResource("9_qrch4")
+centered = false
+offset = Vector2(-34, -47)
+
+[node name="Npcs" type="Node2D" parent="." unique_id=15048574]
+
+[node name="Cat" type="Node2D" parent="Npcs" unique_id=429466846]
+position = Vector2(146, 314)
+script = ExtResource("10_wiwq0")
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Cat" unique_id=1718087910]
+texture = ExtResource("11_sa7l6")
+centered = false
+offset = Vector2(-20, -32)
+hframes = 6
+
+[node name="Grandmother" type="Node2D" parent="Npcs" unique_id=1684759504]
+position = Vector2(272, 314)
+script = ExtResource("10_wiwq0")
+FramesPerSecond = 3.0
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Grandmother" unique_id=1254937164]
+texture = ExtResource("12_bno5d")
+centered = false
+offset = Vector2(-32, -64)
+flip_h = true
+hframes = 5
+
+[node name="Doors" type="Node2D" parent="." unique_id=885516377]
+
+[node name="Exit" type="Marker2D" parent="Doors" unique_id=1517096652]
+position = Vector2(590, 316)
+script = ExtResource("13_0kxa3")
+DestinationDoor = "Cottage"
+Prompt = "Leave the cottage"
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=702402846]
+
+[node name="Floor" type="CollisionShape2D" parent="Walls" unique_id=934072129]
+position = Vector2(320, 338)
+shape = SubResource("RectangleShape2D_6m3en")
+
+[node name="Left" type="CollisionShape2D" parent="Walls" unique_id=307608849]
+position = Vector2(-8, 180)
+shape = SubResource("RectangleShape2D_smlxw")
+
+[node name="Right" type="CollisionShape2D" parent="Walls" unique_id=1020389221]
+position = Vector2(648, 180)
+shape = SubResource("RectangleShape2D_0jyyv")

@@ -10,6 +10,18 @@ without a scene. Nodes only read input, call them and apply the result.
 The level is a `TileMapLayer` and sprites saved as a scene rather than built from data at run time, so it
 can be reshaped with Godot's own tile painting tools.
 
+## Locations are swapped, not rebuilt
+
+Every location is its own scene, instantiated once. Going through a door takes one level out of the tree
+and puts another in, so only one is simulated and drawn and all share one set of coordinates. A level
+keeps its state while out of the tree, though patrols restart because their services are injected anew.
+
+## Rooms are painted backdrops
+
+The cottage and tavern are one picture each with props on top and plain collision boxes for floor and
+walls. A room has no terrain to reshape, and a painted wall holds far more detail than tiles. The cave is
+terrain to climb, so it is a tile map.
+
 ## One art pixel per screen pixel
 
 The game renders at 640x360 and is scaled up by whole numbers, with nearest filtering and sprites snapped

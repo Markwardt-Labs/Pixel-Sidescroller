@@ -19,6 +19,10 @@ internal sealed partial class Npc : Node2D
     [Export]
     public float PatrolSpeed { get; set; } = 26;
 
+    /// <summary>Gets or sets whether the frames keep playing while a patrol rests, as for a hovering bat.</summary>
+    [Export]
+    public bool AnimatesWhileResting { get; set; }
+
     /// <summary>Gets or sets the walking rules.</summary>
     [Inject]
     public IPatrol? Patrol { get; set; }
@@ -39,7 +43,7 @@ internal sealed partial class Npc : Node2D
             PatrolStep step = Patrol.Advance(PatrolDistance, PatrolSpeed, delta);
             Position = origin + new Vector2(step.Offset, 0);
             sprite.FlipH = !step.FacingRight;
-            animating = step.Walking;
+            animating = step.Walking || AnimatesWhileResting;
         }
 
         elapsed = animating ? elapsed + delta : 0;

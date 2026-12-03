@@ -1,0 +1,166 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Source/World/Level.cs" id="1_mm7un"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/TavernRoom.png" id="2_e5hc2"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Door.png" id="3_6ptpq"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Barrels.png" id="4_8uhhu"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Stool.png" id="5_3wa64"]
+[ext_resource type="Texture2D" path="res://Assets/Props/RoundTable.png" id="6_fa7cb"]
+[ext_resource type="Script" path="res://Source/World/Npc.cs" id="7_c3n8h"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Blacksmith.png" id="8_0y8hm"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Bard.png" id="9_535ta"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Guard.png" id="10_5dkcl"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/TavernKeeper.png" id="11_pxxtg"]
+[ext_resource type="Texture2D" path="res://Assets/Props/BarCounter.png" id="12_yyhjf"]
+[ext_resource type="Script" path="res://Source/World/Door.cs" id="13_0p7m0"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_k3wqm"]
+size = Vector2(1024, 44)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_kccxh"]
+size = Vector2(16, 720)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_c7wwh"]
+size = Vector2(16, 720)
+
+[node name="Tavern" type="Node2D" unique_id=1673687656]
+script = ExtResource("1_mm7un")
+Size = Vector2i(960, 360)
+
+[node name="Backdrop" type="Sprite2D" parent="." unique_id=688777060]
+modulate = Color(0.8, 0.78, 0.82, 1)
+texture = ExtResource("2_e5hc2")
+centered = false
+
+[node name="Furniture" type="Node2D" parent="." unique_id=802176190]
+
+[node name="Door" type="Sprite2D" parent="Furniture" unique_id=1952071058]
+position = Vector2(40, 301)
+texture = ExtResource("3_6ptpq")
+centered = false
+offset = Vector2(-22, -66)
+
+[node name="Barrels" type="Sprite2D" parent="Furniture" unique_id=1265399100]
+position = Vector2(934, 304)
+texture = ExtResource("4_8uhhu")
+centered = false
+offset = Vector2(-26, -55)
+
+[node name="Stool" type="Sprite2D" parent="Furniture" unique_id=1401769504]
+position = Vector2(256, 310)
+texture = ExtResource("5_3wa64")
+centered = false
+offset = Vector2(-13, -27)
+
+[node name="RoundTable" type="Sprite2D" parent="Furniture" unique_id=1032030736]
+position = Vector2(296, 312)
+texture = ExtResource("6_fa7cb")
+centered = false
+offset = Vector2(-23, -45)
+
+[node name="Stool2" type="Sprite2D" parent="Furniture" unique_id=1175681006]
+position = Vector2(336, 310)
+texture = ExtResource("5_3wa64")
+centered = false
+offset = Vector2(-13, -27)
+
+[node name="Stool3" type="Sprite2D" parent="Furniture" unique_id=1592735438]
+position = Vector2(534, 310)
+texture = ExtResource("5_3wa64")
+centered = false
+offset = Vector2(-13, -27)
+
+[node name="RoundTable2" type="Sprite2D" parent="Furniture" unique_id=46940792]
+position = Vector2(576, 312)
+texture = ExtResource("6_fa7cb")
+centered = false
+offset = Vector2(-23, -45)
+
+[node name="Stool4" type="Sprite2D" parent="Furniture" unique_id=2740866]
+position = Vector2(618, 310)
+texture = ExtResource("5_3wa64")
+centered = false
+offset = Vector2(-13, -27)
+
+[node name="Npcs" type="Node2D" parent="." unique_id=2103814499]
+
+[node name="Blacksmith" type="Node2D" parent="Npcs" unique_id=612879]
+position = Vector2(210, 314)
+script = ExtResource("7_c3n8h")
+FramesPerSecond = 3.0
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Blacksmith" unique_id=895910520]
+texture = ExtResource("8_0y8hm")
+centered = false
+offset = Vector2(-32, -64)
+hframes = 5
+
+[node name="Bard" type="Node2D" parent="Npcs" unique_id=1636261383]
+position = Vector2(440, 314)
+script = ExtResource("7_c3n8h")
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Bard" unique_id=396410844]
+texture = ExtResource("9_535ta")
+centered = false
+offset = Vector2(-32, -64)
+hframes = 5
+
+[node name="Guard" type="Node2D" parent="Npcs" unique_id=795457630]
+position = Vector2(662, 314)
+script = ExtResource("7_c3n8h")
+FramesPerSecond = 3.0
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Guard" unique_id=1586103428]
+texture = ExtResource("10_5dkcl")
+centered = false
+offset = Vector2(-32, -64)
+flip_h = true
+hframes = 5
+
+[node name="TavernKeeper" type="Node2D" parent="Npcs" unique_id=2032120449]
+position = Vector2(832, 300)
+script = ExtResource("7_c3n8h")
+FramesPerSecond = 3.5
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/TavernKeeper" unique_id=1516688040]
+texture = ExtResource("11_pxxtg")
+centered = false
+offset = Vector2(-32, -64)
+flip_h = true
+hframes = 5
+
+[node name="Counter" type="Node2D" parent="." unique_id=1909382727]
+
+[node name="BarCounter" type="Sprite2D" parent="Counter" unique_id=744311945]
+position = Vector2(776, 314)
+texture = ExtResource("12_yyhjf")
+centered = false
+offset = Vector2(-45, -45)
+
+[node name="BarCounter2" type="Sprite2D" parent="Counter" unique_id=517706044]
+position = Vector2(864, 314)
+texture = ExtResource("12_yyhjf")
+centered = false
+offset = Vector2(-45, -45)
+
+[node name="Doors" type="Node2D" parent="." unique_id=1140631639]
+
+[node name="Exit" type="Marker2D" parent="Doors" unique_id=295049289]
+position = Vector2(40, 316)
+script = ExtResource("13_0p7m0")
+DestinationDoor = "Tavern"
+Prompt = "Leave the tavern"
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=1374448320]
+
+[node name="Floor" type="CollisionShape2D" parent="Walls" unique_id=1476440766]
+position = Vector2(480, 338)
+shape = SubResource("RectangleShape2D_k3wqm")
+
+[node name="Left" type="CollisionShape2D" parent="Walls" unique_id=33729366]
+position = Vector2(-8, 180)
+shape = SubResource("RectangleShape2D_kccxh")
+
+[node name="Right" type="CollisionShape2D" parent="Walls" unique_id=1446485997]
+position = Vector2(968, 180)
+shape = SubResource("RectangleShape2D_c7wwh")
