@@ -167,7 +167,9 @@ names, so renaming a value resets saved appearances.
 
 Draw it in `Assets/Hero/`, add its enum value (`HairStyle`, `Hat` or `Weapon`), a key in `TextureKeys`
 registered in `GameServices.Configure`, and its case in `Outfitter`. A hat that covers the head also needs
-a case in `HeroComposer.HairCut`. A weapon also needs its put-away art made in `Scripts/MakeSprites.cs` (with a
+a case in `HeroComposer.HairCut`. Hair and hats are 48x48, anchored at `PlayerSheet.PartAnchor`; try new hair under
+every hat, and if the cut leaves part of it floating, widen the image to 96x48 with the version worn under a hat on
+the right. Keep hair off the two columns in front of the eye from the eye down. A weapon also needs its put-away art made in `Scripts/MakeSprites.cs` (with a
 key and case like the weapon's own) and its place, back or hip, in `Weapon.StowsOnBack`.
 
 ## Adding an outfit

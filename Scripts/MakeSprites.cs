@@ -1128,6 +1128,9 @@ internal static class Figures
     private static readonly uint Blush = 0xFEF000FF;
     private static readonly uint Lips = 0xFEF001FF;
 
+    // The darkest shade of the skin, which makes a softer line than the outline.
+    private static readonly uint Brow = 0xFE2800FF;
+
     public static void Make(int columns)
     {
         string anchors = File.ReadAllText(Path.Combine("Source", "Customization", "BodyAnchors.cs"));
@@ -1262,8 +1265,8 @@ internal static class Figures
         bare.ForEach(point => cell.Set(point.X, point.Y, Heads.Outline));
     }
 
-    // A lash, a blush, small lips and a tapered jaw. The eye stays the masculine one, so that both figures have the same
-    // face. Only the face's own skin is painted, as a hand may be raised in front of it.
+    // A softer brow, a blush, small lips and a tapered jaw. The eye stays the masculine one, so that both figures have
+    // the same face. Only the face's own skin is painted, as a hand may be raised in front of it.
     private static void Face(Image cell, int x, int y)
     {
         bool Skin(int right, int down) => Zone(At(cell, x + right, y + down)) == 1;
@@ -1271,10 +1274,10 @@ internal static class Figures
         bool Open(int right, int down) => At(cell, x + right, y + down) >> 24 == 0;
         void Paint(int right, int down, uint pixel) => Put(cell, x + right, y + down, pixel);
 
-        // The lash and blush go on only where the eye they belong to shows.
-        if (Dark(2, 3) && Skin(1, 3) && Skin(1, 5) && Skin(2, 5))
+        // The brow and blush go on only where the eye they belong to shows.
+        if (Dark(2, 3) && Skin(1, 5) && Skin(2, 5))
         {
-            Paint(1, 3, Heads.Outline);
+            Paint(2, 3, Brow);
             Paint(1, 5, Blush);
             Paint(2, 5, Blush);
         }

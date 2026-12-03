@@ -129,6 +129,32 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
     }
 
     /// <summary>
+    /// Hair with a second picture shows that one under a hat that hides part of it, and the first one otherwise.
+    /// </summary>
+    [Test]
+    public void WearsTheSecondPictureOfHairUnderAHat()
+    {
+        FrameAnchor anchor = BodyAnchors.Tunic[0];
+        PixelImage hair = Image(PlayerSheet.PartCell * 2, PlayerSheet.PartCell);
+        Set(hair, 20, 40, Marker(5, 2));
+        Set(hair, PlayerSheet.PartCell + 24, 40, Marker(5, 2));
+        int left = anchor.HeadX - PlayerSheet.PartAnchor.X;
+        int row = anchor.HeadY - PlayerSheet.PartAnchor.Y + 40;
+        HeroLayers layers = new() { Body = Sheet(), Hair = hair };
+
+        PixelImage bare = new HeroComposer(palette).Compose(appearance, layers);
+        PixelImage crowned = new HeroComposer(palette).Compose(appearance with { Hat = Hat.Crown }, layers);
+        PixelImage hatted = new HeroComposer(palette).Compose(appearance with { Hat = Hat.Straw }, layers);
+
+        foreach (PixelImage worn in new[] { bare, crowned })
+        {
+            new[] { Get(worn, 0, left + 20, row).A, Get(worn, 0, left + 24, row).A }.ShouldBe([1, 0]);
+        }
+
+        new[] { Get(hatted, 0, left + 20, row).A, Get(hatted, 0, left + 24, row).A }.ShouldBe([0, 1]);
+    }
+
+    /// <summary>
     /// A scabbard lies over the body and under the outer arm facing right, and behind the whole figure facing left.
     /// </summary>
     [Test]

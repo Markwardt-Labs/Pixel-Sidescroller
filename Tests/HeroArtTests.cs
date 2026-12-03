@@ -99,7 +99,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
 
     /// <summary>
     /// Each feminine sheet is another figure with the same hands and the same crown of the head, so that weapons, hair and
-    /// hats sit on it as they do on the masculine one. Its eyes are the masculine ones too, with no more than a lash added.
+    /// hats sit on it as they do on the masculine one. Its eyes are the masculine ones too, with only a softer brow.
     /// </summary>
     [Test]
     public void ReshapesTheFigureAroundTheSameHeadAndHands()
@@ -125,9 +125,9 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
 
                 // From above the crown down past the eyes.
                 Rect2I face = new(anchors[frame].HeadX - 4, anchors[frame].HeadY - 1, 10, 6);
-                Vector2I lash = new(anchors[frame].HeadX + 1, anchors[frame].HeadY + 3);
+                Vector2I brow = new(anchors[frame].HeadX + 2, anchors[frame].HeadY + 3);
                 pixels.Where(at => face.HasPoint(at) && one.GetPixelv(at) != other.GetPixelv(at))
-                    .ShouldAllBe(at => at == lash, $"{name} eyes, frame {frame}");
+                    .ShouldAllBe(at => at == brow, $"{name} eyes, frame {frame}");
             }
 
             // Only the feminine face has color in its cheeks and lips.
@@ -144,6 +144,26 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
                 using Image chest = masculine.GetRegion(torso);
                 using Image otherChest = feminine.GetRegion(torso);
                 otherChest.GetData().ShouldNotBe(chest.GetData(), $"{name} torso, frame {frame}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// No hair comes down over the front of the face below the brow, where beside the mouth it would read as part of the
+    /// profile.
+    /// </summary>
+    [Test]
+    public void KeepsHairOffTheMouth()
+    {
+        Rect2I front = new(PlayerSheet.PartAnchor.X + 3, PlayerSheet.PartAnchor.Y + 4, 2, 5);
+        foreach (HairStyle style in Enum.GetValues<HairStyle>().Where(style => style != HairStyle.Bald))
+        {
+            using Image image = GD.Load<Texture2D>($"res://Assets/Hero/Hair{style}.png").GetImage();
+            for (int left = 0; left < image.GetWidth(); left += PlayerSheet.PartCell)
+            {
+                using Image mouth = image.GetRegion(new Rect2I(front.Position + new Vector2I(left, 0), front.Size));
+
+                mouth.IsInvisible().ShouldBeTrue($"{style} at {left}");
             }
         }
     }

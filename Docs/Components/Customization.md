@@ -11,8 +11,10 @@ to be drawn or animated separately. The top of the head and the hands stay exact
 one set of anchors, and every hairstyle, hat, weapon and seat fits both. Where an arm or the lean of a pose hides the
 chest or waist, that pose is left alone there, as is the face where a hand covers it or the head tips over.
 
-Both figures have one face design. The feminine one keeps the masculine eye, at its size and colors, and adds only a
-lash, a blush, small lips and a softer jaw: at this scale a pixel or two more eye reads as a different art style.
+Both figures have one face design. The feminine one keeps the masculine eye, at its size, with a softer brow, a blush,
+small lips and a softer jaw: at this scale a pixel or two more eye reads as a different art style, and one more dark
+pixel along the brow as a heavy eyebrow. Hair stays off the front of the face below the brow, where it would join the
+profile and turn the mouth into a snout.
 
 Outfits are not all for both figures: `Outfit.Fits` says who can wear one, and the dress is feminine only, its
 masculine sheet being nothing but the script's source. The screen offers what fits the chosen body. Switching to a
@@ -41,7 +43,9 @@ under its own heading). The weapon is instead drawn
 first, behind everything, in the wound-up frames of a swing, throughout the run and throughout the sprint, as the
 far hand holds it and the legs and the free arm pass in front. The bow is a weapon sheet like any other, but belongs to
 the ranger and is not offered on the screen. `Game` composes the sheet with whatever the style carries; the
-screen's preview shows the chosen melee weapon. A hat hides the rows of hair above its brim.
+screen's preview shows the chosen melee weapon. A hat hides the rows of hair above its brim. Where that would leave
+the rest hanging in the air, as with a ponytail cut off from its tie, the hair image holds a second picture beside the
+first, drawn for wearing under such a hat. The crown hides nothing and sits on the first one.
 
 ## Weapons put away
 

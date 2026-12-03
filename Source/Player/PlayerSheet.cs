@@ -58,6 +58,12 @@ internal static class PlayerSheet
     /// <summary>Gets the point of a hair or hat image that sits on the crown of the head.</summary>
     public static Vector2I PartAnchor { get; } = new(24, 16);
 
+    /// <summary>
+    /// Gets the width of a picture of hair or of a hat. A hair image may hold a second picture beside the first, which
+    /// is the style as worn under a hat that hides part of it.
+    /// </summary>
+    public static int PartCell { get; } = 48;
+
     /// <summary>Gets the width and height of a cell of the art of a weapon put away.</summary>
     public static int StowCell { get; } = 96;
 

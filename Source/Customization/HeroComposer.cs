@@ -142,7 +142,11 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         if (layers.Hair is PixelImage hair)
         {
             int cut = HairCut(appearance.Hat);
-            Draw(canvas, width, cell, hair, new Rect2I(0, cut, hair.Width, hair.Height - cut), head + new Vector2I(0, cut), zones);
+
+            // A style that would be left hanging in the air by the cut has a picture of its own for wearing a hat.
+            int worn = cut > 0 && hair.Width >= PlayerSheet.PartCell * 2 ? PlayerSheet.PartCell : 0;
+            Rect2I shown = new(worn, cut, Math.Min(hair.Width, PlayerSheet.PartCell), hair.Height - cut);
+            Draw(canvas, width, cell, hair, shown, head + new Vector2I(0, cut), zones);
         }
 
         if (layers.Hat is PixelImage hat)
