@@ -185,10 +185,10 @@ high ledge in the cave, at the far end of the Wilds and in the Barrow King's hal
 
 ## Display
 
-The game opens fullscreen. Its 640x360 world is enlarged by the largest whole number that fits the screen, so
-it fills 1920x1080 at three times and 2560x1440 at four; other sizes get black borders. Text and panels are
-drawn at the screen's full resolution. F11, or the pause menu, switches to a 1280x720 window, which can be
-resized or closed, and back again.
+The game opens fullscreen. Its 640x360 world is enlarged to fit the screen or window while keeping its 16:9
+shape, with black bars only where the shapes differ. Pixels are sharpest at whole multiples, such as three
+times on 1920x1080 and four on 2560x1440. Text and panels are drawn at the screen's full resolution. F11, or
+the pause menu, switches to a 1280x720 window, which can be resized, maximized or closed, and back again.
 
 ## Requirements
 

@@ -16,8 +16,17 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         Godot.ProjectSettings.GetSetting("display/window/size/mode").AsInt32().ShouldBe((int)DisplayServer.WindowMode.Fullscreen);
         Godot.ProjectSettings.GetSetting("display/window/stretch/mode").AsString().ShouldBe("canvas_items");
         Godot.ProjectSettings.GetSetting("rendering/2d/snap/snap_2d_transforms_to_pixel").AsBool().ShouldBeTrue();
-        Godot.ProjectSettings.GetSetting("display/window/stretch/scale_mode").AsString().ShouldBe("integer");
         (width * 3, height * 3).ShouldBe((1920, 1080));
+    }
+
+    /// <summary>A window of any size is filled as far as the game's shape allows, not only at whole multiples.</summary>
+    [Test]
+    public void GrowsToFitTheWindowWithoutDistortion()
+    {
+        Window window = TestScene.GetTree().Root;
+
+        window.ContentScaleStretch.ShouldBe(Window.ContentScaleStretchEnum.Fractional);
+        window.ContentScaleAspect.ShouldBe(Window.ContentScaleAspectEnum.Keep);
     }
 
     /// <summary>Each press switches between fullscreen and a window.</summary>

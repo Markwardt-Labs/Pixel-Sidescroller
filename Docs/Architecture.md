@@ -22,13 +22,14 @@ The cottage and tavern are one picture each with props on top and plain collisio
 walls. A room has no terrain to reshape, and a painted wall holds far more detail than tiles. The cave is
 terrain to climb, so it is a tile map.
 
-## Pixels are only ever enlarged whole
+## The picture fits whatever it is shown in
 
-The game is laid out on a 640x360 canvas, one art pixel per canvas unit, and is scaled up by whole numbers,
-with nearest filtering and sprites snapped to units. Other sizes letterbox rather than stretch pixels
-unevenly. It opens fullscreen because a title bar and taskbar leave a window too little height to reach three times on a
-1920x1080 screen. Physics interpolation is on so that motion stays smooth on displays faster than the
-physics rate.
+The game is laid out on a 640x360 canvas, one art pixel per canvas unit, with nearest filtering and sprites
+snapped to units. It grows or shrinks to the largest 16:9 area of the window, with bars only where the shapes
+differ. Away from whole multiples some art pixels come out a screen pixel wider than their neighbours, which
+is preferred to the wide borders of whole-number scaling: a maximized window on a 1920x1080 screen is just too
+short for three times. It opens fullscreen, where the common 16:9 screens are whole multiples or close.
+Physics interpolation is on so that motion stays smooth on displays faster than the physics rate.
 
 ## A sharp interface over a pixel world
 
