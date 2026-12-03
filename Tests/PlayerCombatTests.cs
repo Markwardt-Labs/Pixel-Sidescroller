@@ -21,7 +21,7 @@ internal sealed class PlayerCombatTests(Node testScene) : TestClass(testScene)
     {
         List<CombatEvent> blows = [];
         List<int> forms = [];
-        for (int i = 0; i < 80; i++)
+        for (int i = 0; i < 90; i++)
         {
             CombatStep result = Run(PlayStyle.Warrior, new PlayerCommand(0, false, false, i % 6 == 0));
             blows.AddRange(result.Events);
@@ -35,6 +35,59 @@ internal sealed class PlayerCombatTests(Node testScene) : TestClass(testScene)
         blows.Take(3).Select(blow => blow.Hit).ShouldBe([HitKind.Light, HitKind.Light, HitKind.Finisher]);
         blows[2].Damage.ShouldBeGreaterThan(blows[1].Damage);
         blows[1].Damage.ShouldBeGreaterThan(blows[0].Damage);
+    }
+
+    /// <summary>A queued blow takes over from the recovery, but the finisher is recovered from in full.</summary>
+    [Test]
+    public void FlowsFromOneBlowIntoTheNext()
+    {
+        List<(int Step, int Variant)> starts = [];
+        float before = 1;
+        for (int i = 0; i < 150; i++)
+        {
+            CombatStep result = Run(PlayStyle.Warrior, new PlayerCommand(0, false, false, i % 6 == 0));
+            if (result.Pose.Kind == PoseKind.Strike && result.Pose.Progress < before)
+            {
+                starts.Add((i, result.Pose.Variant));
+            }
+
+            before = result.Pose.Kind == PoseKind.Strike ? result.Pose.Progress : 1;
+        }
+
+        double Seconds(int first) => (starts[first + 1].Step - starts[first].Step) * step;
+        IReadOnlyList<SwingBeats> beats = SwingBeats.Combo;
+        Seconds(0).ShouldBe(beats[0].Length - beats[0].Recover, 2 * step);
+        Seconds(1).ShouldBe(beats[1].Length - beats[1].Recover, 2 * step);
+        Seconds(2).ShouldBeGreaterThanOrEqualTo(beats[2].Length - step);
+        starts[3].Variant.ShouldBe(0);
+    }
+
+    /// <summary>A blow is held wound up before it lands, longer with a heavier weapon, and steps in as it winds.</summary>
+    [Test]
+    public void WindsUpBeforeABlowLands()
+    {
+        (int Step, float Pushed) Land(Weapon weapon)
+        {
+            Rest();
+            CombatSituation standing = new(PlayStyle.Warrior, weapon, true);
+            CombatStep result = combat.Step(new PlayerCommand(0, false, false, true), standing, step);
+            float pushed = 0;
+            int steps = 0;
+            while (result.Events.Count == 0 && steps < 120)
+            {
+                result = combat.Step(default, standing, step);
+                pushed += result.Movement.Push * (float)step;
+                steps++;
+            }
+
+            return (steps, pushed);
+        }
+
+        (int sword, float stepped) = Land(Weapon.Sword);
+        (sword * step).ShouldBe(0.24, 2 * step);
+        stepped.ShouldBeInRange(5, 8);
+        Land(Weapon.Hammer).Step.ShouldBeGreaterThan(sword);
+        Land(Weapon.Dagger).Step.ShouldBeLessThan(sword);
     }
 
     /// <summary>A combo left too long starts over.</summary>
@@ -225,7 +278,7 @@ internal sealed class PlayerCombatTests(Node testScene) : TestClass(testScene)
         combat.Sprinting.ShouldBeFalse();
 
         Press(PlayStyle.Rogue, attack: true);
-        Wait(PlayStyle.Rogue, 0.4).Single().Kind.ShouldBe(CombatEventKind.Strike);
+        Wait(PlayStyle.Rogue, 0.5).Single().Kind.ShouldBe(CombatEventKind.Strike);
         Press(PlayStyle.Rogue, secondary: true);
         Wait(PlayStyle.Rogue, 0.6).Single().Kind.ShouldBe(CombatEventKind.Stone);
         Press(PlayStyle.Rogue, extra: true);

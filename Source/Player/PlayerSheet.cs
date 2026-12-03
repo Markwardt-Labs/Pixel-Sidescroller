@@ -7,7 +7,7 @@ internal static class PlayerSheet
     public static int Columns { get; } = 6;
 
     /// <summary>Gets the number of rows.</summary>
-    public static int Rows { get; } = 9;
+    public static int Rows { get; } = 10;
 
     /// <summary>Gets the width of a frame.</summary>
     public static int CellWidth { get; } = 128;
@@ -62,4 +62,10 @@ internal static class PlayerSheet
 
     /// <summary>Gets the row of the sprinting loop: two strides of contact, passing and flight.</summary>
     public static int SprintRow { get; } = 8;
+
+    /// <summary>
+    /// Gets the row of the rest of the combo: rising cut and its follow-through, finishing cut and its
+    /// follow-through, the first cut's follow-through, and the glint of the finisher wound up.
+    /// </summary>
+    public static int ComboRow { get; } = 9;
 }

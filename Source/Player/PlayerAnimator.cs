@@ -86,10 +86,7 @@ internal sealed class PlayerAnimator : IPlayerAnimator
         int cast = PlayerSheet.CastRow;
         return pose.Kind switch
         {
-            // The three blows of a combo play the swing forward, backward and wound further.
-            PoseKind.Strike when pose.Variant == 1 => (swing, Pick(pose, 4, 4, 3, 1, 0)),
-            PoseKind.Strike when pose.Variant == 2 => (swing, Pick(pose, 1, 2, 2, 3, 4, 4)),
-            PoseKind.Strike => (swing, Pick(pose, 0, 1, 2, 3, 4, 5)),
+            PoseKind.Strike => Blow(pose),
             // A rider cannot lunge, so the heavy blow ends in an ordinary follow-through.
             PoseKind.Heavy => pose.Progress < 0.55f ? (cast, 1) : pose.Progress < 0.7f ? (swing, 3) : pose.Mounted ? (swing, 4) : (cast, 5),
             PoseKind.DashStrike => (cast, pose.Progress < 0.35f ? 4 : 2),
@@ -107,6 +104,21 @@ internal sealed class PlayerAnimator : IPlayerAnimator
             PoseKind.Drink => (cast, pose.Progress < 0.4f ? 0 : 1),
             _ => (PlayerSheet.IdleRow, 0),
         };
+    }
+
+    private (int Row, int Column) Blow(PlayerPose pose)
+    {
+        int swing = PlayerSheet.AttackRow;
+        int combo = PlayerSheet.ComboRow;
+
+        // Raise, hold, smear, follow-through and recover. A rider cannot lunge, so the finisher stays upright.
+        (int Row, int Column)[] frames = pose.Variant switch
+        {
+            1 => [(swing, 4), (swing, 4), (combo, 0), (combo, 1), (swing, 5)],
+            2 => [(swing, 1), (combo, 5), pose.Mounted ? (swing, 3) : (combo, 2), pose.Mounted ? (combo, 4) : (combo, 3), (swing, 5)],
+            _ => [(swing, 1), (swing, 2), (swing, 3), (combo, 4), (swing, 5)],
+        };
+        return frames[SwingBeats.Combo[pose.Variant].Beat(pose.Progress)];
     }
 
     private int Pick(PlayerPose pose, params int[] columns) => columns[Math.Clamp((int)(pose.Progress * columns.Length), 0, columns.Length - 1)];

@@ -17,7 +17,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         {
             Image image = (await outfitter.Dress(look)).GetImage();
 
-            image.GetSize().ShouldBe(new Vector2I(768, 864));
+            image.GetSize().ShouldBe(new Vector2I(768, 960));
             byte[] pixels = image.GetData();
             Enumerable.Range(0, pixels.Length / 4).Any(i => pixels[(i * 4) + 3] is not (0 or 255)).ShouldBeFalse(look.ToString());
             for (int frame = 0; frame < Frames; frame++)

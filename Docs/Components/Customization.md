@@ -12,7 +12,7 @@ The weapon hand takes the skin color, or gauntlet grey in armor.
 
 ## Layer order
 
-Body, hair, hat, weapon, then the weapon hand again so that it wraps the grip. In the wound-up frame of a
+Body, hair, hat, weapon, then the weapon hand again so that it wraps the grip. In the wound-up frames of a
 swing the weapon is drawn first, behind everything. The bow is a weapon sheet like any other, but belongs to
 the ranger and is not offered on the screen. `Game` composes the sheet with whatever the style carries; the
 screen's preview shows the chosen melee weapon. A hat hides the rows of hair above its brim.

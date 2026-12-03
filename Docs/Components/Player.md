@@ -15,7 +15,7 @@ rooted, jumping or turning is allowed, and any forward push, as for a lunge.
 ## Poses
 
 The animator is given the move set's pose and how far through it is, so frames cannot drift out of step
-with the move. Combo blows reuse the swing's frames in different orders.
+with the move. A combo blow picks its frame by the same `SwingBeats` that time the hit.
 
 ## Sprinting
 

@@ -41,7 +41,7 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             Rect2I weaponFrame = new(column * PlayerSheet.WeaponCell, row * PlayerSheet.WeaponCell, PlayerSheet.WeaponCell, PlayerSheet.WeaponCell);
 
             // Wound up behind the head, the weapon passes behind the body.
-            bool behind = row == PlayerSheet.AttackRow && column == 2;
+            bool behind = (row == PlayerSheet.AttackRow && column == 2) || (row == PlayerSheet.ComboRow && column == 5);
             if (layers.Weapon is PixelImage back && behind)
             {
                 Draw(canvas, width, cell, back, weaponFrame, hand, zones);

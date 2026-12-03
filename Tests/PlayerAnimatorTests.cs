@@ -10,6 +10,14 @@ internal sealed class PlayerAnimatorTests(Node testScene) : TestClass(testScene)
 
     private int At(int row, int column) => (row * PlayerSheet.Columns) + column;
 
+    // The frame in the middle of each beat of a blow; a beat that takes no time shows whatever follows it.
+    private IReadOnlyList<int> Beats(int variant)
+    {
+        SwingBeats beats = SwingBeats.Combo[variant];
+        double[] lengths = [beats.Raise, beats.Hold, beats.Smear, beats.Follow, beats.Recover];
+        return [.. lengths.Select((length, i) => Show(PoseKind.Strike, (float)((lengths.Take(i).Sum() + (length / 2)) / beats.Length), variant))];
+    }
+
     /// <summary>Standing uses the idle row and running the run row.</summary>
     [Test]
     public void PicksIdleAndRun()
@@ -62,14 +70,40 @@ internal sealed class PlayerAnimatorTests(Node testScene) : TestClass(testScene)
         animator.Update(new Vector2(60, 0), true, new PlayerPose(PoseKind.Crouch), 0.016).ShouldBe(At(PlayerSheet.CrouchRow, 2));
     }
 
-    /// <summary>Each blow of a combo looks different, and the swing follows its progress.</summary>
+    /// <summary>Each blow of a combo winds up, lands, follows through and recovers with its own frames.</summary>
     [Test]
     public void ShowsEachBlowOfACombo()
     {
-        Show(PoseKind.Strike, 0.5f).ShouldBe(At(PlayerSheet.AttackRow, 3));
-        Show(PoseKind.Strike, 1).ShouldBe(At(PlayerSheet.AttackRow, 5));
-        Show(PoseKind.Strike, 0, 1).ShouldBe(At(PlayerSheet.AttackRow, 4));
-        Show(PoseKind.Strike, 0, 2).ShouldBe(At(PlayerSheet.AttackRow, 1));
+        int swing = PlayerSheet.AttackRow;
+        int combo = PlayerSheet.ComboRow;
+
+        Beats(0).ShouldBe([At(swing, 1), At(swing, 2), At(swing, 3), At(combo, 4), At(swing, 5)]);
+        Beats(1).Skip(1).ShouldBe([At(swing, 4), At(combo, 0), At(combo, 1), At(swing, 5)]);
+        Beats(2).ShouldBe([At(swing, 1), At(combo, 5), At(combo, 2), At(combo, 3), At(swing, 5)]);
+    }
+
+    /// <summary>A blow's own frame appears exactly as it lands, after a wind-up long enough to be seen.</summary>
+    [Test]
+    public void ShowsTheSmearAsTheBlowLands()
+    {
+        foreach (SwingBeats beats in SwingBeats.Combo)
+        {
+            (beats.Raise + beats.Hold).ShouldBeGreaterThanOrEqualTo(0.16);
+            beats.Beat((float)beats.Impact).ShouldBe(2);
+            beats.Beat((float)beats.Impact - 0.01f).ShouldBe(1);
+            beats.Beat(1).ShouldBe(4);
+        }
+    }
+
+    /// <summary>A rider's finisher stays upright in the saddle.</summary>
+    [Test]
+    public void KeepsARidersFinisherUpright()
+    {
+        int Mounted(float progress)
+            => new PlayerAnimator().Update(Vector2.Zero, true, new PlayerPose(PoseKind.Strike, progress, 2) { Mounted = true }, 0.016);
+
+        Mounted((float)SwingBeats.Combo[2].Impact).ShouldBe(At(PlayerSheet.AttackRow, 3));
+        Mounted(0.7f).ShouldBe(At(PlayerSheet.ComboRow, 4));
     }
 
     /// <summary>The other poses use their own rows.</summary>

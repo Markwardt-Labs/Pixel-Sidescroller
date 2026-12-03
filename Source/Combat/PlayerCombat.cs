@@ -56,6 +56,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private readonly double chainWindow = 0.35;
     private readonly float sprintCost = 18;
     private readonly float saddleReach = 16;
+    private readonly double roguePace = 0.7;
 
     private PoseKind action;
     private PoseKind reaction;
@@ -63,6 +64,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private double elapsed;
     private double duration;
     private double impact;
+    private double takeover;
     private double reactionLeft;
     private double shieldLeft;
     private double chainLeft;
@@ -319,8 +321,21 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         combo = chainLeft > 0 ? (combo % 3) + 1 : 1;
         bool last = combo == 3;
         float damage = (last ? 22 : combo == 2 ? 13 : 11) * weapon.Damage;
-        Begin(PoseKind.Strike, (last ? 0.48 : 0.32) * weapon.Time, 0.5, new CombatEvent(CombatEventKind.Strike, damage, weapon.Reach, Hit: last ? HitKind.Finisher : HitKind.Light));
-        variant = combo - 1;
+        Blow(combo - 1, weapon.Time, new CombatEvent(CombatEventKind.Strike, damage, weapon.Reach, Hit: last ? HitKind.Finisher : HitKind.Light));
+
+        // The finisher has to be recovered from before the combo comes round again.
+        if (last)
+        {
+            takeover = 1;
+        }
+    }
+
+    private void Blow(int form, double pace, CombatEvent effect)
+    {
+        SwingBeats beats = SwingBeats.Combo[form];
+        Begin(PoseKind.Strike, beats.Length * pace, beats.Impact, effect);
+        takeover = beats.Settle;
+        variant = form;
     }
 
     private void StartMage(PlayerCommand command)
@@ -372,8 +387,16 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         else if (command.AttackPressed)
         {
             combo = chainLeft > 0 ? (combo % 2) + 1 : 1;
-            Begin(Crouching ? PoseKind.DashStrike : PoseKind.Strike, 0.26, 0.45, new CombatEvent(CombatEventKind.Strike, 9, 30 + (situation.Mounted ? saddleReach : 0)));
-            variant = combo - 1;
+            CombatEvent stab = new(CombatEventKind.Strike, 9, 30 + (situation.Mounted ? saddleReach : 0));
+            if (Crouching)
+            {
+                Begin(PoseKind.DashStrike, 0.26, 0.45, stab);
+                variant = combo - 1;
+            }
+            else
+            {
+                Blow(combo - 1, roguePace, stab);
+            }
         }
         else if (command.SecondaryPressed && vitals.SpendStamina(8))
         {
@@ -407,6 +430,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         action = kind;
         duration = seconds;
         impact = at;
+        takeover = 1;
         pending = effect;
         elapsed = 0;
         variant = 0;
@@ -440,7 +464,8 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             Emit(effect);
         }
 
-        if (elapsed < duration)
+        // A queued blow takes over from the recovery, so a combo flows from one follow-through into the next.
+        if (elapsed < duration && !(queued && elapsed >= duration * takeover))
         {
             return;
         }
@@ -513,7 +538,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             PoseKind.Drink => new Movement { SpeedFactor = 0.35f, CanJump = false },
             PoseKind.DashStrike => new Movement { Push = progress < 0.6f ? (Crouching ? 110 : 230) : 0, Rooted = true, CanJump = false, CanTurn = false },
             PoseKind.AirStrike => new Movement { CanJump = false, CanTurn = false },
-            PoseKind.Strike => new Movement { Push = situation.OnFloor && progress < 0.5f ? 40 : 0, Rooted = true, CanJump = false, CanTurn = false },
+            PoseKind.Strike => new Movement { Push = situation.OnFloor && SwingBeats.Combo[variant].Beat(progress) == 1 ? 40 : 0, Rooted = true, CanJump = false, CanTurn = false },
             _ => new Movement { Rooted = true, CanJump = false, CanTurn = false },
         };
         // The mount does the moving, so a rider's action only limits turning, and a block slows them.

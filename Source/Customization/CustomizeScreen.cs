@@ -170,7 +170,8 @@ internal sealed partial class CustomizeScreen : Control
         }
 
         clock = (clock + delta) % 5;
-        PlayerPose pose = clock is >= 4 and < 4.42 ? new PlayerPose(PoseKind.Strike, (float)((clock - 4) / 0.42)) : default;
+        double swing = (clock - 4) / SwingBeats.Combo[0].Length;
+        PlayerPose pose = swing is >= 0 and < 1 ? new PlayerPose(PoseKind.Strike, (float)swing) : default;
         Vector2 velocity = clock is >= 2 and < 4 ? new Vector2(140, 0) : Vector2.Zero;
         preview.Frame = Animator.Update(velocity, true, pose, delta);
     }

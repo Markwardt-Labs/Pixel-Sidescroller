@@ -6,8 +6,13 @@ what comes of it.
 ## Moves
 
 An action has a length and one moment at which its effect happens, and nothing else starts until it ends.
-Pressing attack during a swing queues the next one; the combo is kept for a short while after a swing. A
-bow draw and a block last as long as they are held.
+A bow draw and a block last as long as they are held.
+
+A combo is a cut, a rising back cut and a finisher (the rogue stabs with just the first two, quicker). Each
+blow is brought up, held wound, lands, holds its follow-through and recovers, in uneven times from
+`SwingBeats`: the long holds either side of a very short blow are what give it weight. Pressing attack
+during a swing queues the next one, which takes over from the recovery so that blows flow into each other;
+the finisher is recovered from in full. The combo is kept for a short while after a swing.
 
 ## Boons
 
