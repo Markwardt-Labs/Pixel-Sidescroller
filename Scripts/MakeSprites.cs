@@ -45,8 +45,9 @@ using System.IO.Compression;
 //
 // Hero: the same head is put on every pose of every body, and the head anchors are rewritten to match it, so that
 // the face does not change from frame to frame and hair and hats sit on it exactly. A row for walking with a weapon
-// in hand is made from the run, its anchors written too. Each feminine body sheet is then reshaped from the masculine
-// one, pose by pose, leaving the head and hands where they are.
+// in hand is made from the run, and one for walking behind a raised guard from the guard, their anchors written too.
+// Each feminine body sheet is then reshaped from the masculine one, pose by pose, leaving the head and hands where
+// they are.
 
 int columns = 6;
 int[] idleDip = [0, 0, 0, 1, 1, 1];
@@ -261,6 +262,7 @@ foreach ((string outfit, int x, int y) in new[] { ("Tunic", 72, 67), ("Armor", 7
 }
 
 Carrying.Make(columns);
+Guarding.Make(columns);
 Figures.Make(columns);
 Drawn.Slime("Assets/Enemies/Slime.png");
 Drawn.Embers("Assets/Enemies/EmberSlime.png", "Assets/Enemies/Slime.png");
@@ -1152,7 +1154,7 @@ internal static class Carrying
             string moved = System.Text.RegularExpressions.Regex.Replace(block, @"new\((\d+), (\d+), (\d+), (\d+)\)", match =>
             {
                 int pose = next++;
-                if (pose < Row * columns)
+                if (pose < Row * columns || pose >= (Row + 1) * columns)
                 {
                     return match.Value;
                 }
@@ -1226,6 +1228,204 @@ internal static class Carrying
     private static int Zone(uint pixel) => pixel >> 24 == 254 ? (int)((pixel >> 16) & 0xFF) / 40 : 0;
 }
 
+/// <summary>
+/// Draws the row of each body sheet for walking behind a raised guard: the guard as it is held above the legs, and
+/// under it a short step in six frames. Boots are those of the guard, moved whole; what shows of the legs above them
+/// is drawn afresh, and a skirt hides all but the boots.
+/// </summary>
+internal static class Guarding
+{
+    private static readonly int Poses = 6;
+    private static readonly int Held = 31;
+    private static readonly int Row = 11;
+
+    // Where the near foot is in each frame, ahead of the middle of the figure, and whether it is off the ground. The
+    // far foot is half a stride on. A foot on the ground goes back four pixels a frame, as far as the body walks then.
+    private static readonly (int Along, bool Raised)[] Step = [(6, false), (2, false), (-2, false), (-6, false), (-2, true), (2, true)];
+
+    // Middle: the column the feet pass each other at. Boot: the part of the held pose that is the front boot, and the
+    // column of its ankle in the cell. Hip: the row the legs hang from, or null where a skirt covers them. Lift: how
+    // high a foot is raised. Keep: which pixels of the held pose are not legs.
+    private static readonly Dictionary<string, Figure> Figures = new()
+    {
+        ["Tunic"] = new(63, (67, 76, 87, 95), 71, 77, 2, (x, y) => y <= 76 || (y == 77 && x < 68)),
+        ["Armor"] = new(63, (67, 76, 86, 95), 70, 80, 2, (x, y) => y <= 77 || (y <= 80 && x is >= 59 and <= 70) || (y <= 85 && x is >= 62 and <= 69)),
+        ["Robe"] = new(62, (68, 75, 93, 95), 71, null, 1, (x, y) => y <= 92),
+        ["Dress"] = new(63, (68, 75, 90, 95), 70, null, 2, (x, y) => y <= 88 || (y == 89 && x is >= 55 and <= 71) || (y == 90 && x is >= 59 and <= 65)),
+    };
+
+    private sealed record Figure(int Middle, (int Left, int Right, int Top, int Bottom) Boot, int Ankle, int? Hip, int Lift, Func<int, int, bool> Keep);
+
+    public static void Make(int columns)
+    {
+        string anchorsPath = Path.Combine("Source", "Customization", "BodyAnchors.cs");
+        string anchors = File.ReadAllText(anchorsPath);
+        foreach ((string outfit, Figure figure) in Figures)
+        {
+            string path = $"Assets/Hero/Body{outfit}.png";
+            Image read = Png.Read(path);
+            Image sheet = new(read.Width, (Row + 1) * 96);
+            sheet.Paste(read.Crop(0, 0, read.Width, Row * 96), 0, 0);
+
+            Image held = sheet.Crop(Held % columns * 128, Held / columns * 96, 128, 96);
+            for (int column = 0; column < Poses; column++)
+            {
+                sheet.Paste(Draw(figure, held, column), column * 128, Row * 96);
+            }
+
+            Png.Write(path, sheet);
+
+            int start = anchors.IndexOf($"> {outfit} {{ get; }}", StringComparison.Ordinal);
+            int end = anchors.IndexOf("];", start, StringComparison.Ordinal);
+            string block = anchors[start..end];
+            System.Text.RegularExpressions.Match guard = System.Text.RegularExpressions.Regex.Matches(block, @"new\((\d+), (\d+), (\d+), (\d+)\)")[Held];
+            int next = 0;
+            string moved = System.Text.RegularExpressions.Regex.Replace(block, @"new\((\d+), (\d+), (\d+), (\d+)\)", match =>
+            {
+                int pose = next++;
+                if (pose < Row * columns)
+                {
+                    return match.Value;
+                }
+
+                int dip = Dip(pose - (Row * columns));
+                return $"new({guard.Groups[1].Value}, {int.Parse(guard.Groups[2].Value) + dip}, {guard.Groups[3].Value}, {int.Parse(guard.Groups[4].Value) + dip})";
+            });
+            anchors = anchors[..start] + moved + anchors[end..];
+        }
+
+        File.WriteAllText(anchorsPath, anchors);
+    }
+
+    // The body sinks a pixel as a foot comes down at the end of its stride.
+    private static int Dip(int column) => column % 3 == 0 ? 1 : 0;
+
+    private static Image Draw(Figure figure, Image held, int column)
+    {
+        Image cell = new(128, 96);
+        int dip = Dip(column);
+
+        // The far leg goes down first, shaded, and the near one over it.
+        Leg(cell, figure, held, Step[(column + (Poses / 2)) % Poses], dip, true);
+        Leg(cell, figure, held, Step[column], dip, false);
+        for (int y = 0; y < 96 - dip; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                if (held.Alpha(x, y) != 0 && figure.Keep(x, y))
+                {
+                    cell.Set(x, y + dip, held.Get(x, y));
+                }
+            }
+        }
+
+        Close(cell);
+        return cell;
+    }
+
+    private static void Leg(Image cell, Figure figure, Image held, (int Along, bool Raised) step, int dip, bool far)
+    {
+        int ankle = figure.Middle + step.Along + (far ? 1 : 0);
+        int lift = step.Raised ? figure.Lift : 0;
+        (int left, int right, int top, int bottom) = figure.Boot;
+        if (figure.Hip is int hip)
+        {
+            Image limb = new(128, 96);
+            (int fromX, int fromY) = (figure.Middle + (far ? 3 : -1), hip + dip - 1);
+            (int toX, int toY) = (ankle, top - lift);
+
+            // The knee leads, further so in the leg that is swinging through.
+            (double kneeX, double kneeY) = (((fromX + toX) / 2.0) + (step.Raised ? 2.5 : 0.5), (fromY + toY) / 2.0);
+            for (int y = fromY; y <= toY; y++)
+            {
+                double x = y < kneeY
+                    ? fromX + ((kneeX - fromX) * (y - fromY) / Math.Max(kneeY - fromY, 1))
+                    : kneeX + ((toX - kneeX) * (y - kneeY) / Math.Max(toY - kneeY, 1));
+                int middle = (int)Math.Floor(x + 0.5);
+                for (int across = -2; across <= 2; across++)
+                {
+                    limb.Set(middle + across, y, far ? 0xFE7801FF : 0xFE7802FF);
+                }
+            }
+
+            Outline(limb);
+            Over(cell, limb);
+        }
+
+        Image boot = new(128, 96);
+        for (int y = top; y <= bottom; y++)
+        {
+            for (int x = left; x <= right; x++)
+            {
+                uint pixel = held.Get(x, y);
+                if (pixel >> 24 != 0)
+                {
+                    boot.Set(x - figure.Ankle + ankle, y - lift, far ? Darker(pixel) : pixel);
+                }
+            }
+        }
+
+        Over(cell, boot);
+    }
+
+    // Raw colors only: a boot holds no markers, and the outline stays as dark as it was.
+    private static uint Darker(uint pixel)
+        => pixel >> 24 != 255
+            ? pixel
+            : 0xFF000000 | ((((pixel >> 16) & 0xFF) * 3 / 4) << 16) | ((((pixel >> 8) & 0xFF) * 3 / 4) << 8) | ((pixel & 0xFF) * 3 / 4);
+
+    private static void Over(Image cell, Image layer)
+    {
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                if (layer.Alpha(x, y) != 0)
+                {
+                    cell.Set(x, y, layer.Get(x, y));
+                }
+            }
+        }
+    }
+
+    // A limb's sides get a line; its ends run into the body above and the boot below.
+    private static void Outline(Image cell)
+    {
+        List<(int X, int Y)> around = [];
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                if (cell.Alpha(x, y) == 0 && (cell.Alpha(x - 1, y) == 254 || cell.Alpha(x + 1, y) == 254))
+                {
+                    around.Add((x, y));
+                }
+            }
+        }
+
+        around.ForEach(point => cell.Set(point.X, point.Y, Heads.Outline));
+    }
+
+    // Whatever dyed cloth or skin now meets open air, above or beside it, gets a line there.
+    private static void Close(Image cell)
+    {
+        List<(int X, int Y)> bare = [];
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                if (cell.Alpha(x, y) == 0
+                    && (cell.Alpha(x - 1, y) == 254 || cell.Alpha(x + 1, y) == 254 || cell.Alpha(x, y - 1) == 254 || cell.Alpha(x, y + 1) == 254))
+                {
+                    bare.Add((x, y));
+                }
+            }
+        }
+
+        bare.ForEach(point => cell.Set(point.X, point.Y, Heads.Outline));
+    }
+}
+
 /// <summary>Takes out what keying and resampling generated art left behind.</summary>
 internal static class Figures
 {
@@ -1252,7 +1452,8 @@ internal static class Figures
 
                 // Skirts and plate flare enough already, and widened they only grow notches.
                 // The last row is the run again with a weapon carried, and is shaped as the run is.
-                Shape(cell, int.Parse(heads[pose].Groups[1].Value), int.Parse(heads[pose].Groups[2].Value), Of(pose >= 60 ? pose - 54 : pose), outfit == "Tunic");
+                // The row after that walks under the guard, and above the waist is shaped as the guard is.
+                Shape(cell, int.Parse(heads[pose].Groups[1].Value), int.Parse(heads[pose].Groups[2].Value), Of(pose >= 66 ? 31 : pose >= 60 ? pose - 54 : pose), outfit == "Tunic");
                 if (!Heads.IsTipped(pose / columns, pose % columns))
                 {
                     Face(cell, int.Parse(heads[pose].Groups[1].Value), int.Parse(heads[pose].Groups[2].Value));
@@ -5033,7 +5234,7 @@ internal static class Arms
             new([28], "-17,10 -14,10 -14,14 -15,16 -14,17 -15,20 -17,21 -19,20 -20,17 -18,15"),
             new([29], "-17,13 -13,12 -13,16 -15,18 -14,19 -14,22 -16,23 -19,23 -20,20 -19,18 -17,17"),
             new([30], "-13,15 -9,12 -8,17 -7,19 -8,20 -2,21 -2,24 -4,25 -7,25 -9,22 -12,21 -13,19"),
-            new([31], "-13,16 -9,13 -7,18 -9,19 -7,20 -3,21 -3,24 -5,25 -8,25 -9,23 -12,21 -13,19"),
+            new([31, 66, 67, 68, 69, 70, 71], "-13,16 -9,13 -7,18 -9,19 -7,20 -3,21 -3,24 -5,25 -8,25 -9,23 -12,21 -13,19"),
             new([32], "-6,12 -2,13 -1,16 0,19 1,17 4,18 4,22 3,23 0,23 -2,22 -5,21 -6,18"),
             new([33], "-4,12 0,11 1,16 2,17 5,17 6,21 3,22 0,22 -3,20 -4,17"),
             new([34], "-13,14 -10,13 -9,17 -10,20 -6,21 -6,25 -8,26 -11,26 -12,23 -13,20 -14,17"),
@@ -5082,7 +5283,7 @@ internal static class Arms
             new([28], "-17,13 -13,13 -14,17 -13,20 -15,21 -19,20 -20,17 -19,14"),
             new([29], "-17,12 -13,12 -14,16 -13,19 -15,20 -18,20 -19,17 -18,14"),
             new([30], "-8,13 -5,13 -5,17 -4,18 -4,22 -6,23 -11,22 -11,17 -9,15"),
-            new([31], "-6,13 -3,13 -3,17 -4,20 -4,23 -7,23 -7,20 -5,18 -5,15"),
+            new([31, 66, 67, 68, 69, 70, 71], "-6,13 -3,13 -3,17 -4,20 -4,23 -7,23 -7,20 -5,18 -5,15"),
             new([32], "-4,10 2,11 3,13 6,14 8,16 8,18 4,18 0,16 -4,14"),
             new([33], "-2,11 2,11 2,13 5,14 7,16 7,20 1,20 -2,17 -3,14"),
             new([34], "-13,14 -10,13 -9,16 -9,20 -8,22 -9,24 -12,25 -13,21 -14,16"),
@@ -5128,7 +5329,7 @@ internal static class Arms
             new([28], "-20,14 -14,13 -13,17 -14,19 -14,22 -18,23 -20,21 -21,19"),
             new([29], "-17,13 -12,13 -10,16 -13,18 -11,19 -11,23 -15,24 -19,23 -20,19 -19,17"),
             new([30], "-8,13 -4,13 -4,18 -5,20 -3,22 -3,25 -6,26 -9,25 -10,22 -11,19 -9,15"),
-            new([31], "-8,13 -5,13 -4,17 -5,19 -3,21 -3,26 -6,27 -9,26 -10,23 -11,19 -9,15"),
+            new([31, 66, 67, 68, 69, 70, 71], "-8,13 -5,13 -4,17 -5,19 -3,21 -3,26 -6,27 -9,26 -10,23 -11,19 -9,15"),
             new([32], "-6,12 -3,12 -2,16 -1,19 1,20 2,20 2,25 -1,26 -4,25 -5,22 -6,19"),
             new([33], "-4,12 0,12 0,19 2,20 5,20 5,24 2,26 -1,26 -2,23 -4,20"),
             new([34], "-10,13 -7,12 -6,17 -6,21 -4,22 -4,25 -7,26 -11,26 -11,22 -11,16"),
@@ -5175,7 +5376,7 @@ internal static class Arms
             new([28], "-13,9 -11,9 -11,17 -9,19 -9,22 -12,23 -17,22 -18,18 -16,15 -14,12"),
             new([29], "-14,14 -11,14 -12,17 -10,17 -10,21 -12,22 -17,22 -18,19 -17,16"),
             new([30], "-6,10 -4,10 -5,15 -5,19 -4,21 -5,25 -6,27 -9,26 -9,18 -7,13"),
-            new([31], "-6,10 -4,10 -4,15 -5,19 -5,21 -4,22 -4,24 -6,26 -8,26 -9,20 -8,15"),
+            new([31, 66, 67, 68, 69, 70, 71], "-6,10 -4,10 -4,15 -5,19 -5,21 -4,22 -4,24 -6,26 -8,26 -9,20 -8,15"),
             new([32], "-3,10 0,10 -1,16 0,19 3,20 3,23 0,23 -2,21 -4,19 -4,14"),
             new([33], "-3,10 1,10 -1,16 0,18 3,19 5,20 4,23 0,24 -3,21 -4,18"),
             new([34], "-10,13 -8,12 -8,18 -8,20 -5,22 -5,25 -8,26 -13,26 -14,23 -12,17"),

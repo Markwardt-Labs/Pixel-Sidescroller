@@ -105,3 +105,8 @@ weapon is held as it is standing, one picture all the way through, so it neither
 standing and moving. With empty hands, or the weapon put away, the run swings both arms. A script draws the row from
 the run (`Carrying` in `Scripts/MakeSprites.cs`): it takes the far arm off each frame, wherever the run threw it, and
 puts the forward forearm of one frame in its place.
+
+Walking behind a guard has its own row too, drawn by `Guarding` in the same script. Above the waist it is the standing
+guard, sinking a pixel as each foot comes down, so the weapon is the standing guard's picture throughout. Below are six
+frames of a short step: the guard's own boot, moved whole, under legs drawn afresh, or under the skirt of a robe or
+dress. The far leg is shaded so that the two can be told apart as they pass.

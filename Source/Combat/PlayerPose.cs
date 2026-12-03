@@ -11,4 +11,7 @@ internal readonly record struct PlayerPose(PoseKind Kind, float Progress = 0, in
 
     /// <summary>Gets whether the weapon is put away, on the back or at the hip.</summary>
     public bool Stowed { get; init; }
+
+    /// <summary>Gets whether the figure faces left, which tells walking forward from backing away.</summary>
+    public bool FacingLeft { get; init; }
 }

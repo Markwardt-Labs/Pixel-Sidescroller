@@ -203,6 +203,42 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>
+    /// Walking behind a guard, the figure above the waist is the standing guard, give or take the pixel it sinks, while
+    /// the feet go through a stride of their own, and every step is planted on the ground.
+    /// </summary>
+    [Test]
+    public void WalksUnderAnUnchangedGuard()
+    {
+        int guard = (PlayerSheet.GuardRow * PlayerSheet.Columns) + 1;
+        foreach ((string name, IReadOnlyList<FrameAnchor> anchors) in Bodies)
+        {
+            using Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{name}.png").GetImage();
+            using Image held = image.GetRegion(new Rect2I(128, PlayerSheet.GuardRow * 96, 128, 96));
+            List<string> feet = [];
+            for (int column = 0; column < PlayerSheet.Columns; column++)
+            {
+                int frame = PlayerSheet.Plan(PlayerSheet.GuardWalkStart + column, Weapon.Sword).Pose;
+                frame.ShouldBe((PlayerSheet.GuardWalkRow * PlayerSheet.Columns) + column);
+                using Image walking = image.GetRegion(new Rect2I(column * 128, PlayerSheet.GuardWalkRow * 96, 128, 96));
+                FrameAnchor anchor = anchors[frame];
+                int sunk = anchor.HeadY - anchors[guard].HeadY;
+
+                sunk.ShouldBeInRange(0, 1, $"{name} {column}");
+                (anchor.HandX, anchor.HandY - sunk).ShouldBe((anchors[guard].HandX, anchors[guard].HandY), $"{name} {column}");
+                Rect2I chest = new(anchors[guard].HeadX - 8, anchors[guard].HeadY - 1, 20, 18);
+                using Image above = walking.GetRegion(new Rect2I(chest.Position + new Vector2I(0, sunk), chest.Size));
+                using Image standing = held.GetRegion(chest);
+                above.GetData().ShouldBe(standing.GetData(), $"{name} guard, {column}");
+                walking.GetUsedRect().End.Y.ShouldBe(96, $"{name} floats, {column}");
+                using Image below = walking.GetRegion(new Rect2I(0, 90, 128, 6));
+                feet.Add(Convert.ToBase64String(below.GetData()));
+            }
+
+            feet.Distinct().Count().ShouldBeGreaterThanOrEqualTo(4, name);
+        }
+    }
+
     /// <summary>With nothing to carry, a run swings both arms as drawn.</summary>
     [Test]
     public void RunsFreelyWithEmptyHands()

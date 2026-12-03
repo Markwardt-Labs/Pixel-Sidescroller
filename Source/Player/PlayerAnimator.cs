@@ -17,6 +17,10 @@ internal interface IPlayerAnimator
 internal sealed class PlayerAnimator : IPlayerAnimator
 {
     private readonly float sprintSpeed = 160;
+
+    // How far the body goes in one frame of walking behind a guard, so that the feet do not slide.
+    private readonly double guardStep = 4;
+    private double walked;
     private double elapsed;
     private double landing;
     private int row = PlayerSheet.IdleRow;
@@ -34,8 +38,24 @@ internal sealed class PlayerAnimator : IPlayerAnimator
             return Change(pose, running, onFloor, delta);
         }
 
+        // Once the guard is up, it is carried along on walking legs. A rider's mount does the walking.
+        if (pose is { Kind: PoseKind.Guard, Progress: >= 0.5f, Mounted: false, Stowed: false } && running && onFloor)
+        {
+            return Walk(velocity.X * (pose.FacingLeft ? -1 : 1), delta);
+        }
+
+        walked = 0;
+
         // With the weapon put away, every other picture is its twin with the weapon on the back or hip.
         return Pick(velocity, running, onFloor, pose, delta) + (pose.Stowed ? PlayerSheet.Stowed : 0);
+    }
+
+    // The stride is measured in ground covered, so it keeps pace with any speed and runs backwards when backing away.
+    private int Walk(float forward, double delta)
+    {
+        Enter(PlayerSheet.GuardWalkRow, delta);
+        walked += forward * delta;
+        return PlayerSheet.GuardWalkStart + Mathf.PosMod((int)Math.Floor(walked / guardStep), PlayerSheet.Columns);
     }
 
     // The arms change the weapon over while the legs carry on with whatever they are doing.

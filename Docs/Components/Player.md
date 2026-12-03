@@ -25,6 +25,10 @@ rooted, jumping or turning is allowed, and any forward push, as for a lunge.
 The animator is given the move set's pose and how far through it is, so frames cannot drift out of step
 with the move. A combo blow picks its frame by the same `SwingBeats` that time the hit.
 
+A raised guard that moves along the ground has a walk of its own. Its frames follow the ground covered, not the clock:
+the feet stay planted whatever slows or hurries the player, and the stride runs backwards when backing away, since a
+guard cannot turn. A rider's mount does the walking, so the rider keeps the standing guard.
+
 ## Changing the weapon over
 
 While the weapon is coming out or going away, the legs pick the frame (standing, running, creeping or airborne)

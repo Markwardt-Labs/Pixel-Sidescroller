@@ -20,6 +20,7 @@ internal static class HipAnchors
         new(-10, 16, true), new(-10, 15, true), new(-11, 15, true), new(-10, 15, true), new(-9, 15, true), new(-10, 15, true),
         new(-3, 20), new(1, 21), new(-8, 18), new(-13, 15, true), new(-4, 19), new(3, 20),
         new(-2, 19), new(-3, 19), new(-3, 20), new(-4, 21), new(-3, 21), new(-3, 22),
+        new(2, 20), new(2, 20), new(2, 20), new(2, 20), new(2, 20), new(2, 20),
     ];
 
     /// <summary>Gets the anchors of <c>Assets/Hero/BodyArmor.png</c>, one per frame.</summary>
@@ -36,6 +37,7 @@ internal static class HipAnchors
         new(-7, 14, true), new(-7, 14, true), new(-7, 14, true), new(-8, 14, true), new(-7, 14, true), new(-8, 14, true),
         new(-2, 18), new(1, 20), new(-3, 17), new(-8, 14, true), new(-4, 19), new(4, 20),
         new(-1, 19), new(-2, 18), new(-1, 18), new(-2, 19), new(-2, 19), new(-3, 19),
+        new(1, 19), new(1, 19), new(1, 19), new(1, 19), new(1, 19), new(1, 19),
     ];
 
     /// <summary>Gets the anchors of <c>Assets/Hero/BodyRobe.png</c>, one per frame.</summary>
@@ -52,6 +54,7 @@ internal static class HipAnchors
         new(-9, 16, true), new(-9, 15, true), new(-10, 16, true), new(-9, 16, true), new(-9, 15, true), new(-10, 16, true),
         new(-4, 19), new(1, 20), new(-4, 18), new(-10, 14, true), new(-4, 19), new(3, 21),
         new(-1, 19), new(-2, 19), new(-2, 19), new(-2, 21), new(-2, 20), new(-2, 21),
+        new(1, 19), new(1, 19), new(1, 19), new(1, 19), new(1, 19), new(1, 19),
     ];
 
     /// <summary>Gets the anchors of <c>Assets/Hero/BodyDress.png</c>, one per frame.</summary>
@@ -68,5 +71,6 @@ internal static class HipAnchors
         new(-8, 15, true), new(-8, 15, true), new(-8, 15, true), new(-8, 15, true), new(-8, 15, true), new(-8, 15, true),
         new(-3, 19), new(1, 20), new(-2, 18), new(-10, 14, true), new(-3, 19), new(3, 20),
         new(-2, 19), new(-3, 19), new(-2, 19), new(-2, 19), new(-2, 19), new(-2, 19),
+        new(1, 18), new(1, 18), new(1, 18), new(1, 18), new(1, 18), new(1, 18),
     ];
 }

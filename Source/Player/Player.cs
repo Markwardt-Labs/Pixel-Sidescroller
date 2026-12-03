@@ -215,7 +215,7 @@ internal sealed partial class Player : CharacterBody2D
         bool mounted = Mounted;
         CombatStep? step = Combat?.Step(command, new CombatSituation(Style, Weapon, IsOnFloor(), Math.Abs(Velocity.X) > 20, CanExecute, mounted, Quick, Traits), delta);
         events.AddRange(step?.Events ?? []);
-        Pose = (step?.Pose ?? default) with { Mounted = mounted, Stowed = Combat?.Sheathed == true };
+        Pose = (step?.Pose ?? default) with { Mounted = mounted, Stowed = Combat?.Sheathed == true, FacingLeft = !Motor.FacingRight };
         Movement? movement = step?.Movement;
         if (mounted)
         {

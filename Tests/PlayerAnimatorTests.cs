@@ -46,6 +46,50 @@ internal sealed class PlayerAnimatorTests(Node testScene) : TestClass(testScene)
         Row(animator.Update(new Vector2(217, 0), true, new PlayerPose(PoseKind.Hurt), 0.016)).ShouldBe(PlayerSheet.GuardRow);
     }
 
+    /// <summary>A raised guard walks as it moves, a frame for every few pixels, and stands when still.</summary>
+    [Test]
+    public void WalksBehindAGuard()
+    {
+        PlayerAnimator animator = new();
+        PlayerPose guard = new(PoseKind.Guard, 1);
+        int standing = At(PlayerSheet.GuardRow, 1);
+        int[] stride = [.. Enumerable.Range(PlayerSheet.GuardWalkStart, PlayerSheet.Columns)];
+
+        // Starting half way through a frame's worth of ground keeps rounding away from the changes of frame.
+        animator.Update(new Vector2(40, 0), true, guard, 0.05).ShouldBe(stride[0]);
+        List<int> shown = [.. Enumerable.Range(0, 7).Select(_ => animator.Update(new Vector2(40, 0), true, guard, 0.1))];
+
+        shown.ShouldBe([stride[1], stride[2], stride[3], stride[4], stride[5], stride[0], stride[1]]);
+        animator.Update(Vector2.Zero, true, guard, 0.1).ShouldBe(standing);
+        animator.Update(new Vector2(-40, 0), true, guard with { FacingLeft = true }, 0.05).ShouldBe(stride[0]);
+        animator.Update(new Vector2(-40, 0), true, guard with { FacingLeft = true }, 0.1).ShouldBe(stride[1]);
+    }
+
+    /// <summary>Backing away behind a guard takes the same stride in reverse.</summary>
+    [Test]
+    public void BacksAwayBehindAGuard()
+    {
+        PlayerAnimator animator = new();
+        PlayerPose guard = new(PoseKind.Guard, 1);
+
+        List<int> shown = [.. Enumerable.Range(0, 3).Select(_ => animator.Update(new Vector2(-40, 0), true, guard, 0.1) - PlayerSheet.GuardWalkStart)];
+
+        shown.ShouldBe([5, 4, 3]);
+    }
+
+    /// <summary>Only a guard already raised, on foot and moving along the ground, walks.</summary>
+    [Test]
+    public void WalksOnlyWhenOnItsFeet()
+    {
+        Vector2 moving = new(40, 0);
+        PlayerPose guard = new(PoseKind.Guard, 1);
+
+        new PlayerAnimator().Update(moving, true, new PlayerPose(PoseKind.Guard, 0.2f), 0.1).ShouldBe(At(PlayerSheet.GuardRow, 0));
+        new PlayerAnimator().Update(moving, false, guard, 0.1).ShouldBe(At(PlayerSheet.GuardRow, 1));
+        new PlayerAnimator().Update(moving, true, guard with { Mounted = true }, 0.1).ShouldBe(At(PlayerSheet.GuardRow, 1));
+        new PlayerAnimator().Update(moving, true, new PlayerPose(PoseKind.GuardImpact), 0.1).ShouldBe(At(PlayerSheet.GuardRow, 2));
+    }
+
     /// <summary>The airborne pose follows vertical speed, and landing shows briefly.</summary>
     [Test]
     public void PicksJumpPoseByVerticalSpeed()

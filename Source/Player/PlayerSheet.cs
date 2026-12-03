@@ -6,18 +6,22 @@ internal static class PlayerSheet
     /// <summary>Gets the number of frames in each row.</summary>
     public static int Columns { get; } = 6;
 
-    /// <summary>Gets the number of rows of poses in the body art; the weapon art stops short of the carrying row.</summary>
-    public static int PoseRows { get; } = 11;
+    /// <summary>
+    /// Gets the number of rows of poses in the body art; the weapon art stops short of the last two, which hold the
+    /// weapon as other poses do.
+    /// </summary>
+    public static int PoseRows { get; } = 12;
 
     /// <summary>
     /// Gets the number of rows of the composed sheet. Its first half is made for facing right: every pose with the
-    /// weapon in hand, every pose again with it put away, then the frames of putting it away and taking it out. The
-    /// second half holds the same frames for facing left, since what hangs at one hip is behind the figure from there.
+    /// weapon in hand, every pose again with it put away, the frames of putting it away and taking it out, then those
+    /// of walking behind a guard. The second half holds the same frames for facing left, since what hangs at one hip is
+    /// behind the figure from there.
     /// </summary>
-    public static int Rows { get; } = 54;
+    public static int Rows { get; } = 56;
 
     /// <summary>Gets how far on from a frame made for facing right the same frame made for facing left is.</summary>
-    public static int FarSide { get; } = 162;
+    public static int FarSide { get; } = 168;
 
     /// <summary>Gets how far on from a pose with the weapon in hand the same pose with it put away is.</summary>
     public static int Stowed { get; } = 60;
@@ -43,8 +47,11 @@ internal static class PlayerSheet
     /// <summary>Gets the legs of being off the ground.</summary>
     public static int SwitchAirborne { get; } = 12;
 
+    /// <summary>Gets the first frame of walking behind a guard, one stride of <see cref="Columns"/> frames.</summary>
+    public static int GuardWalkStart { get; } = 159;
+
     /// <summary>Gets the number of frames that are used for each way of facing.</summary>
-    public static int Frames { get; } = 159;
+    public static int Frames { get; } = 165;
 
     /// <summary>Gets the width of a frame.</summary>
     public static int CellWidth { get; } = 128;
@@ -127,6 +134,9 @@ internal static class PlayerSheet
     /// </summary>
     public static int CarryRow { get; } = 10;
 
+    /// <summary>Gets the row of the body art for walking behind a guard: the guard above the waist, over a short step.</summary>
+    public static int GuardWalkRow { get; } = 11;
+
     /// <summary>Gets the frame of the sheet to draw, which is still mirrored when facing left.</summary>
     /// <param name="frame">The frame.</param>
     /// <param name="facingRight">The way the figure faces.</param>
@@ -161,10 +171,18 @@ internal static class PlayerSheet
             return new FramePlan { Pose = frame - Stowed, Legs = frame - Stowed };
         }
 
+        int Of(int row, int column) => (row * Columns) + column;
+        if (frame >= GuardWalkStart)
+        {
+            int walking = Of(GuardWalkRow, frame - GuardWalkStart);
+
+            // The weapon stays exactly as the standing guard holds it.
+            return new FramePlan { Pose = walking, Legs = walking, Held = Of(GuardRow, 1) };
+        }
+
         bool onBack = weapon.StowsOnBack;
         int legs = (frame - SwitchStart) / SwitchSteps;
         int step = (frame - SwitchStart) % SwitchSteps;
-        int Of(int row, int column) => (row * Columns) + column;
         int under = legs == SwitchStanding ? Of(IdleRow, 0)
             : legs < SwitchCrouching ? Of(RunRow, legs - SwitchRunning)
             : legs == SwitchCrouching ? Of(CrouchRow, 0)
