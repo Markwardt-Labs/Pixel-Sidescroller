@@ -27,7 +27,7 @@ Alegreya Sans fonts.
 | Call your mount and get on, or get off | R | Right stick click |
 | Dodge on foot, or the mount's own attack | F | Left trigger |
 | Gather, open a chest, or use an anvil, cauldron or stall | E | Y |
-| Use the item at hand / put the next one at hand | Q / Z | Right stick up / right |
+| Use the item at hand / put the next one at hand | X / Z | Right stick up / right |
 | Open the satchel | B | Right stick down |
 | Customize your character (while standing) | C | Through the pause menu |
 | Pause | Esc | Start |
@@ -47,14 +47,17 @@ the sound and music volumes (full, 70%, 40% or off, remembered) and quitting. Ev
 
 ## Playstyles
 
+Fighting is played with the right hand on the mouse and the left around W, A, S and D. Attacks go the way you
+face, not toward the pointer.
+
 Change style whenever you are not in the middle of a move. These controls act according to the style:
 
 | Input | Keyboard / mouse | Gamepad |
 |-------|------------------|---------|
-| Attack | J or left click | X |
-| Secondary | K or right click | LB |
-| Special | L | RB |
-| Extra | I | B |
+| Attack | Left click | X |
+| Secondary | Right click | LB |
+| Special | Q | RB |
+| Extra | V | B |
 | Sprint (drains stamina); jump from it to leap higher and farther | Shift | Left stick click or right trigger |
 | Crouch / aim down | S, Down or Ctrl | Down |
 | Aim up | W or Up | Up |
@@ -68,7 +71,7 @@ Change style whenever you are not in the middle of a move. These controls act ac
 
 The rogue crouches to sneak, and is hidden while crouching in bushes or tall grass. Striking an enemy that
 has not found you is a sneak attack (four times the damage), and striking an aware one from behind is a
-backstab. "Execute", with its key L, appears over an enemy you can finish off: one that is staggered or frozen, or one
+backstab. "Execute", with its key Q, appears over an enemy you can finish off: one that is staggered or frozen, or one
 that has not found you while you are behind it or hidden. A brute survives its first execution.
 
 Every style can dodge: F springs the way you are steering, or back if you are not, and nothing touches you

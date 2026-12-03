@@ -245,20 +245,20 @@ internal sealed partial class CombatHud : Control
     private IReadOnlyList<(string Key, string Name, Cooldown? Wait)> Moves(PlayStyle style)
         => style switch
         {
-            PlayStyle.Warrior => [("J", "Combo", null), ("K", "Block", null), ("L", "Heavy", null), ("F", "Dodge", Cooldown.Dodge), ("Shift", "Sprint", null)],
-            PlayStyle.Mage => [("J", "Firebolt", null), ("K", "Frost", Cooldown.FrostNova), ("L", "Lightning", Cooldown.Lightning), ("I", "Heal", Cooldown.Heal), ("F", "Dodge", Cooldown.Dodge), ("Shift", "Sprint", null)],
-            PlayStyle.Ranger => [("J", "Shoot", null), ("K", "Fan shot", null), ("L", "Volley", Cooldown.Volley), ("F", "Dodge", Cooldown.Dodge), ("Shift", "Sprint", null)],
-            _ => [("J", "Stab", null), ("K", "Stone", null), ("L", "Execute", null), ("I", "Smoke", Cooldown.Smoke), ("S", "Sneak", null), ("F", "Dodge", Cooldown.Dodge), ("Shift", "Sprint", null)],
+            PlayStyle.Warrior => [("LMB", "Combo", null), ("RMB", "Block", null), ("Q", "Heavy", null), ("F", "Dodge", Cooldown.Dodge), ("Shift", "Sprint", null)],
+            PlayStyle.Mage => [("LMB", "Firebolt", null), ("RMB", "Frost", Cooldown.FrostNova), ("Q", "Lightning", Cooldown.Lightning), ("V", "Heal", Cooldown.Heal), ("F", "Dodge", Cooldown.Dodge), ("Shift", "Sprint", null)],
+            PlayStyle.Ranger => [("LMB", "Shoot", null), ("RMB", "Fan shot", null), ("Q", "Volley", Cooldown.Volley), ("F", "Dodge", Cooldown.Dodge), ("Shift", "Sprint", null)],
+            _ => [("LMB", "Stab", null), ("RMB", "Stone", null), ("Q", "Execute", null), ("V", "Smoke", Cooldown.Smoke), ("S", "Sneak", null), ("F", "Dodge", Cooldown.Dodge), ("Shift", "Sprint", null)],
         };
 
     private IReadOnlyList<(string Key, string Name, Cooldown? Wait)> SaddleMoves(PlayStyle style)
     {
         IReadOnlyList<(string Key, string Name, Cooldown? Wait)> own = style switch
         {
-            PlayStyle.Warrior => [("J", "Combo", null), ("K", "Block", null), ("L", "Heavy", null)],
-            PlayStyle.Mage => [("J", "Firebolt", null), ("K", "Frost", Cooldown.FrostNova), ("L", "Lightning", Cooldown.Lightning), ("I", "Heal", Cooldown.Heal)],
-            PlayStyle.Ranger => [("J", "Shoot", null), ("K", "Fan shot", null), ("L", "Volley", Cooldown.Volley)],
-            _ => [("J", "Slash", null), ("K", "Stone", null), ("I", "Smoke", Cooldown.Smoke)],
+            PlayStyle.Warrior => [("LMB", "Combo", null), ("RMB", "Block", null), ("Q", "Heavy", null)],
+            PlayStyle.Mage => [("LMB", "Firebolt", null), ("RMB", "Frost", Cooldown.FrostNova), ("Q", "Lightning", Cooldown.Lightning), ("V", "Heal", Cooldown.Heal)],
+            PlayStyle.Ranger => [("LMB", "Shoot", null), ("RMB", "Fan shot", null), ("Q", "Volley", Cooldown.Volley)],
+            _ => [("LMB", "Slash", null), ("RMB", "Stone", null), ("V", "Smoke", Cooldown.Smoke)],
         };
         return [.. own, ("F", "Mount", null), ("Shift", "Gallop", null), ("R", "Dismount", null)];
     }
@@ -270,7 +270,7 @@ internal sealed partial class CombatHud : Control
             (_, true) => "F uses your mount's own attack",
             (PlayStyle.Warrior, _) => "Block late to parry. Attack while sprinting to lunge",
             (PlayStyle.Mage, _) => "Spells spend mana, which returns slowly",
-            (PlayStyle.Ranger, _) => "Hold J to draw, aim with W / S, then release",
+            (PlayStyle.Ranger, _) => "Hold left click to draw, aim with W / S, then release",
             _ => "Sneak and hide in bushes, then execute from behind",
         };
 
@@ -358,7 +358,7 @@ internal sealed partial class CombatHud : Control
         belt.AddThemeConstantOverride("outline_size", 2);
         HBoxContainer keys = this.Add(new HBoxContainer { Position = new Vector2(40, 342), MouseFilter = MouseFilterEnum.Ignore });
         keys.AddThemeConstantOverride("separation", 6);
-        beltUse = keys.Add(new KeyHint { Cap = "Q", Text = "Use" });
+        beltUse = keys.Add(new KeyHint { Cap = "X", Text = "Use" });
         beltNext = keys.Add(new KeyHint { Cap = "Z", Text = "Next" });
     }
 

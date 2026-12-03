@@ -168,7 +168,7 @@ internal sealed partial class Enemy : Node2D
             Font font = ThemeDB.GetProjectTheme().GetFont("font", "Strong");
             Box(new Rect2(-24, top - 26, 48, 12), new Color(0.05f, 0.03f, 0.07f, 0.9f), 6);
             Box(new Rect2(-21, top - 24, 8, 8), Tone("ink"), 2);
-            DrawString(font, new Vector2(-21, top - 17.5f), "L", HorizontalAlignment.Center, 8, 7, Tone("night"));
+            DrawString(font, new Vector2(-21, top - 17.5f), "Q", HorizontalAlignment.Center, 8, 7, Tone("night"));
             DrawString(font, new Vector2(-11, top - 17), "Execute", HorizontalAlignment.Left, 34, 8, new Color(1, 0.75f, 0.7f));
         }
     }

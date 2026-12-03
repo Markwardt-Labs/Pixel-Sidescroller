@@ -41,7 +41,7 @@ internal sealed class CombatHudTests(Node testScene) : TestClass(testScene)
         foreach (PlayStyle style in Enum.GetValues<PlayStyle>())
         {
             hud.Refresh(style, null);
-            hud.Abilities[0].Key.ShouldBe("J", style.ToString());
+            hud.Abilities[0].Key.ShouldBe("LMB", style.ToString());
         }
 
         hud.Abilities.Select(slot => slot.Title).ShouldBe(["Stab", "Stone", "Execute", "Smoke", "Sneak", "Dodge", "Sprint"]);
@@ -144,7 +144,7 @@ internal sealed class CombatHudTests(Node testScene) : TestClass(testScene)
         hud.Refresh(PlayStyle.Ranger, null);
         hud._Process(0);
         Label tip = hud.Find<Label>("Tip");
-        tip.Text.ShouldStartWith("Hold J to draw");
+        tip.Text.ShouldStartWith("Hold left click to draw");
         tip.IsVisibleInTree().ShouldBeTrue();
 
         hud._Process(30);

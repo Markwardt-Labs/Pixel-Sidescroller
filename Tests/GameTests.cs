@@ -521,7 +521,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(5);
 
         player.Style.ShouldBe(PlayStyle.Mage);
-        Moves()[0].ShouldBe("J Firebolt");
+        Moves()[0].ShouldBe("LMB Firebolt");
         worn[^1].Weapon.ShouldBe(Weapon.Staff);
         player.Weapon.ShouldBe(Weapon.Sword);
     }

@@ -39,7 +39,7 @@ internal sealed class SatchelMenu(IWorkshop workshop, ISatchel satchel) : MenuBa
                 }
 
                 satchel.Selected = id;
-                return $"{info.Name} is at hand. Press Q to use it.";
+                return $"{info.Name} is at hand. Press X to use it.";
             },
         };
     }
