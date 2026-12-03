@@ -170,13 +170,18 @@ A shellback's shell turns blades and arrows that strike it from in front. Get be
 and slower still just after it lunges), burn or freeze it, or hit it hard: a heavy blow, lightning or a parry
 throws it on its back, soft side up, until it can right itself.
 
-## Pots, loose rock and springcaps
+## Pots, loose rock, springcaps and traps
 
 - **Urns** stand in the Wilds, the cave and the Barrow. Break one with a blade, an arrow, a burst or your mount for
   coins and sometimes more; the barrow's hold grave relics. The crash is heard. They are back a few minutes later.
 - **Dripstones** hang cracked from the roofs of the cave and the Barrow. Walk beneath and they tremble, then fall:
   keep moving, or creep under as a rogue. No guard stops one. Shoot one down onto an enemy and it hits hard.
 - **Springcaps** throw you higher than you can jump when you come down on them, higher still with jump held.
+- **Powder kegs** stand about the camps and ruins of the Wilds. A blade, an arrow or a gallop lights the fuse and
+  fire sets one off almost at once; get clear, or dodge as it goes up. The blast hurts everything near, you
+  included, breaks pots and sets off the keg beside it. A frost nova puts a fuse out.
+- **Floor spikes** in the Barrow sink, show their points and drive up in a steady rhythm. Time your crossing, jump
+  or dodge them. No guard stops them. The dead on their rounds step round them, but one chasing you does not.
 
 ## Cave spiders
 

@@ -38,4 +38,7 @@ internal enum EffectKind
 
     /// <summary>The pieces of something that broke.</summary>
     Shards,
+
+    /// <summary>The fireball and smoke of exploding powder.</summary>
+    Blast,
 }

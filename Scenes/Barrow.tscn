@@ -35,6 +35,8 @@
 [ext_resource type="Texture2D" path="res://Assets/Props/Urn.png" id="urn_art"]
 [ext_resource type="Script" path="res://Source/World/Dripstone.cs" id="drip_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Dripstone.png" id="drip_art"]
+[ext_resource type="Script" path="res://Source/World/Spikes.cs" id="spikes_script"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Spikes.png" id="spikes_art"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_yy2y7"]
 atlas = ExtResource("15_8x8qb")
@@ -955,6 +957,50 @@ script = ExtResource("drip_script")
 texture = ExtResource("drip_art")
 centered = false
 offset = Vector2(-8, -3)
+
+[node name="Traps" type="Node2D" parent="."]
+
+[node name="Spikes0" type="Node2D" parent="Traps"]
+position = Vector2(424, 354)
+script = ExtResource("spikes_script")
+
+[node name="Sprite" type="Sprite2D" parent="Traps/Spikes0"]
+texture = ExtResource("spikes_art")
+centered = false
+offset = Vector2(-16, -16)
+hframes = 3
+
+[node name="Spikes1" type="Node2D" parent="Traps"]
+position = Vector2(624, 354)
+script = ExtResource("spikes_script")
+Delay = 1.4
+
+[node name="Sprite" type="Sprite2D" parent="Traps/Spikes1"]
+texture = ExtResource("spikes_art")
+centered = false
+offset = Vector2(-16, -16)
+hframes = 3
+
+[node name="Spikes2" type="Node2D" parent="Traps"]
+position = Vector2(1316, 354)
+script = ExtResource("spikes_script")
+
+[node name="Sprite" type="Sprite2D" parent="Traps/Spikes2"]
+texture = ExtResource("spikes_art")
+centered = false
+offset = Vector2(-16, -16)
+hframes = 3
+
+[node name="Spikes3" type="Node2D" parent="Traps"]
+position = Vector2(1348, 354)
+script = ExtResource("spikes_script")
+Delay = 2.1
+
+[node name="Sprite" type="Sprite2D" parent="Traps/Spikes3"]
+texture = ExtResource("spikes_art")
+centered = false
+offset = Vector2(-16, -16)
+hframes = 3
 
 [node name="Urns" type="Node2D" parent="."]
 

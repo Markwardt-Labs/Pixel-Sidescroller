@@ -33,6 +33,6 @@ internal enum HitKind
     /// <summary>Web, which clings and slows.</summary>
     Web,
 
-    /// <summary>Rock falling on someone, which no guard stops.</summary>
+    /// <summary>Rock falling on someone or spikes rising under them, which no guard stops.</summary>
     Crush,
 }

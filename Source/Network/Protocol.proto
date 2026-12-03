@@ -116,6 +116,8 @@ message WorldUpdate {
   repeated ProjectileUpdate projectiles = 3;
   repeated NpcUpdate npcs = 4;
   repeated DripUpdate drips = 5;
+  repeated KegUpdate kegs = 6;
+  float trap_clock = 7;
 }
 
 message EnemyUpdate {
@@ -206,6 +208,12 @@ message DripUpdate {
   int32 index = 1;
   int32 state = 2;
   float drop = 3;
+}
+
+message KegUpdate {
+  int32 index = 1;
+  int32 state = 2;
+  float remaining = 3;
 }
 
 // The pictures and noises of a fight, for those watching it.

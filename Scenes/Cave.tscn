@@ -731,7 +731,7 @@ offset = Vector2(-10, -24)
 hframes = 4
 
 [node name="Urn3" type="Node2D" parent="Urns"]
-position = Vector2(1440, 354)
+position = Vector2(1454, 354)
 script = ExtResource("urn_script")
 Coins = 5
 Item = "crystal"

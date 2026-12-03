@@ -26,6 +26,15 @@ internal sealed partial class Battlefield : Node2D
     private readonly float crushDamage = 22;
     private readonly float crushOnEnemies = 45;
     private readonly float underDrip = 12;
+    private readonly float blastReach = 56;
+    private readonly float blastDamage = 30;
+    private readonly float blastOnEnemies = 60;
+    private readonly float spikeDamage = 14;
+    private readonly float spikeOnEnemies = 30;
+    private readonly float spikeEarshot = 150;
+    private readonly Dictionary<(Spikes Trap, int Fighter), int> gored = new();
+    private readonly Dictionary<(Spikes Trap, Enemy Enemy), int> goredEnemies = new();
+    private double trapClock;
     private float feetBefore;
     private readonly float gallopImpact = 220;
     private readonly float strideSpeed = 170;
@@ -170,7 +179,7 @@ internal sealed partial class Battlefield : Node2D
             enemy.SelfModulate = undimmed;
         }
 
-        foreach (Effect effect in effects.Where(effect => IsInstanceValid(effect) && effect.Kind == EffectKind.Text))
+        foreach (Effect effect in effects.Where(effect => IsInstanceValid(effect) && effect.Kind is EffectKind.Text or EffectKind.Blast))
         {
             effect.Modulate = undimmed;
         }
@@ -242,6 +251,9 @@ internal sealed partial class Battlefield : Node2D
         ClearAir();
         trampled.Clear();
         doomed.Clear();
+        gored.Clear();
+        goredEnemies.Clear();
+        trapClock = 0;
         heralded = false;
         foreach (Enemy enemy in level.Enemies)
         {
@@ -251,6 +263,11 @@ internal sealed partial class Battlefield : Node2D
         foreach (Dripstone drip in level.Dripstones)
         {
             drip.Restore();
+        }
+
+        foreach (Keg keg in level.Kegs)
+        {
+            keg.Restore();
         }
     }
 
@@ -271,6 +288,7 @@ internal sealed partial class Battlefield : Node2D
 
         Footwork(delta);
         Bounce(delta);
+        Keep(delta);
         Echo(delta);
         smoke = Math.Max(smoke - delta, 0);
         player.Concealed = Boons.Veiled || (!player.Mounted && (smoke > 0 || (combat.Crouching && level.CoversAt(player.Position))));
@@ -458,6 +476,8 @@ internal sealed partial class Battlefield : Node2D
         }
 
         world.Drips.AddRange(level.Dripstones.Select((drip, i) => new DripUpdate { Index = i, State = (int)drip.State, Drop = drip.Drop }));
+        world.Kegs.AddRange(level.Kegs.Select((keg, i) => new KegUpdate { Index = i, State = (int)keg.State, Remaining = (float)keg.Remaining }));
+        world.TrapClock = (float)trapClock;
 
         return world;
     }
@@ -488,6 +508,17 @@ internal sealed partial class Battlefield : Node2D
         {
             // Reports come at every third step.
             drips[update.Index].Reflect((DripState)update.State, update.Drop, 0.05);
+        }
+
+        List<Keg> kegs = [.. level.Kegs];
+        foreach (KegUpdate update in world.Kegs.Where(update => update.Index >= 0 && update.Index < kegs.Count))
+        {
+            kegs[update.Index].Reflect((KegState)update.State, update.Remaining, 0.05);
+        }
+
+        if (float.IsFinite(world.TrapClock) && world.TrapClock >= 0)
+        {
+            trapClock = world.TrapClock;
         }
 
         HashSet<int> aloft = [];
@@ -603,7 +634,9 @@ internal sealed partial class Battlefield : Node2D
 
         Trample(fighters, delta);
         AdvanceDripstones(fighters, delta);
+        AdvanceKegs(fighters, delta);
         AdvanceEnemies(fighters, delta);
+        Gore(fighters);
         Rain(delta);
         AdvanceProjectiles(fighters, delta);
     }
@@ -876,6 +909,15 @@ internal sealed partial class Battlefield : Node2D
                     Smash(urn, actor.Id);
                 }
 
+                // Frost puts out a fuse.
+                foreach (Keg keg in level.Kegs.Where(keg => Math.Abs(keg.Position.X - feet.X) <= move.Reach && Math.Abs(keg.Position.Y - feet.Y) <= 60).ToList())
+                {
+                    if (keg.Snuff())
+                    {
+                        Tell(keg.Position + new Vector2(0, -20), "SNUFFED", new Color(0.7f, 0.9f, 1));
+                    }
+                }
+
                 break;
             case CombatEventKind.Lightning:
                 Enemy? struck = Ahead(actor, move.Reach, 100);
@@ -937,7 +979,7 @@ internal sealed partial class Battlefield : Node2D
             Wound(enemy, new Hit(move.Damage, move.Hit, feet.X, 18), feet.X);
         }
 
-        Reach(front, actor.Id);
+        Reach(front, actor);
 
         if (struck.Count > 0)
         {
@@ -968,6 +1010,11 @@ internal sealed partial class Battlefield : Node2D
             foreach (Urn urn in level!.Urns.Where(urn => urn.Body.Intersects(path)).ToList())
             {
                 Smash(urn, rider.Id);
+            }
+
+            foreach (Keg keg in level.Kegs.Where(keg => keg.Body.Intersects(path)).ToList())
+            {
+                Kindle(keg, rider.Id, feet.X);
             }
 
             foreach (Enemy enemy in Living.Where(enemy => !trampled.ContainsKey((enemy, rider.Id)) && enemy.Body.Intersects(path)).ToList())
@@ -1034,7 +1081,7 @@ internal sealed partial class Battlefield : Node2D
             Weigh(actor, heavy ? 0.09f : 0.05f, heavy ? 2 : 0);
         }
 
-        Reach(swing, actor.Id);
+        Reach(swing, actor);
 
         // A blade also knocks arrows, bolts of light and web out of the air.
         foreach (Projectile arrow in projectiles.Where(p => p.Kind is ProjectileKind.EnemyArrow or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Glob && swing.HasPoint(p.Position)).ToList())
@@ -1330,6 +1377,14 @@ internal sealed partial class Battlefield : Node2D
 
         if (projectile.Kind is ProjectileKind.EnemyArrow or ProjectileKind.Seed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Glob)
         {
+            // A stray arrow of an enemy's catches a fuse as well as anyone's.
+            if (projectile.Kind == ProjectileKind.EnemyArrow && level!.Kegs.FirstOrDefault(keg => keg.State == KegState.Standing && keg.Body.HasPoint(point)) is Keg mark)
+            {
+                Kindle(mark, 0, point.X);
+                Impact(projectile, point, null, fighters);
+                return true;
+            }
+
             if (fighters.FirstOrDefault(fighter => !fighter.Evading && !fighter.Away && fighter.Body.HasPoint(point)) is Fighter hit)
             {
                 Remove(projectile);
@@ -1355,6 +1410,14 @@ internal sealed partial class Battlefield : Node2D
             if (level!.Urns.FirstOrDefault(urn => urn.Whole && urn.Mark.HasPoint(point)) is Urn pot)
             {
                 Smash(pot, projectile.Shooter);
+                Impact(projectile, point, null, fighters);
+                return true;
+            }
+
+            if (level.Kegs.FirstOrDefault(keg => keg.State != KegState.Gone && keg.Mark.HasPoint(point)) is Keg powder && (powder.State == KegState.Standing || projectile.Kind is ProjectileKind.Firebolt or ProjectileKind.Flask))
+            {
+                float from = fighters.FirstOrDefault(fighter => fighter.Id == projectile.Shooter)?.Position.X ?? projectile.Ward;
+                Kindle(powder, projectile.Shooter, from, projectile.Kind is ProjectileKind.Firebolt or ProjectileKind.Flask);
                 Impact(projectile, point, null, fighters);
                 return true;
             }
@@ -1413,7 +1476,7 @@ internal sealed partial class Battlefield : Node2D
                     Wound(enemy, new Hit(projectile.Damage, HitKind.Fire, point.X - Math.Sign(projectile.Velocity.X), 12), from);
                 }
 
-                Burst(point, 30, projectile.Shooter);
+                Burst(point, 30, projectile.Shooter, from);
                 MakeNoise(point, 170);
                 break;
             case ProjectileKind.Snare:
@@ -1448,7 +1511,7 @@ internal sealed partial class Battlefield : Node2D
                     Wound(enemy, new Hit(projectile.Damage, HitKind.Fire, point.X - Math.Sign(projectile.Velocity.X), 6), from);
                 }
 
-                Burst(point, 18, projectile.Shooter);
+                Burst(point, 18, projectile.Shooter, from);
                 break;
             case ProjectileKind.ReturnedSeed:
                 Noise(Sound.ArrowHit);
@@ -1472,11 +1535,16 @@ internal sealed partial class Battlefield : Node2D
     }
 
     // What a swing reaches besides whoever is in its way.
-    private void Reach(Rect2 swing, int owner)
+    private void Reach(Rect2 swing, Fighter actor)
     {
         foreach (Urn urn in level!.Urns.Where(urn => urn.Body.Intersects(swing)).ToList())
         {
-            Smash(urn, owner);
+            Smash(urn, actor.Id);
+        }
+
+        foreach (Keg keg in level.Kegs.Where(keg => keg.Body.Intersects(swing)).ToList())
+        {
+            Kindle(keg, actor.Id, actor.Position.X);
         }
 
         foreach (Dripstone drip in level.Dripstones.Where(drip => drip.Body.Intersects(swing)).ToList())
@@ -1485,11 +1553,111 @@ internal sealed partial class Battlefield : Node2D
         }
     }
 
-    private void Burst(Vector2 at, float radius, int owner)
+    // What fire bursting somewhere does to the things standing about.
+    private void Burst(Vector2 at, float radius, int owner, float from)
     {
         foreach (Urn urn in level!.Urns.Where(urn => urn.Body.Grow(radius).HasPoint(at)).ToList())
         {
             Smash(urn, owner);
+        }
+
+        foreach (Keg keg in level.Kegs.Where(keg => keg.Body.Grow(radius).HasPoint(at)).ToList())
+        {
+            Kindle(keg, owner, from, true);
+        }
+    }
+
+    private void Kindle(Keg keg, int lighter, float from, bool quick = false)
+    {
+        if (keg.Light(lighter, from, quick))
+        {
+            Noise(Sound.Fire);
+            Tell(keg.Position + new Vector2(0, -20), "FUSE LIT", new Color(1, 0.65f, 0.25f));
+        }
+    }
+
+    private void AdvanceKegs(IReadOnlyList<Fighter> fighters, double delta)
+    {
+        foreach (Keg keg in level!.Kegs)
+        {
+            if (keg.Advance(delta))
+            {
+                Blast(keg, fighters);
+            }
+        }
+    }
+
+    // A blast spares nobody near it. A guard turned to it takes some of the weight, and a dodge through it all.
+    private void Blast(Keg keg, IReadOnlyList<Fighter> fighters)
+    {
+        Vector2 heart = keg.Heart;
+        Noise(Sound.Explosion);
+        Jolt(4, 0.35);
+        Display(EffectKind.Blast, heart);
+        Display(EffectKind.Shards, heart, new Color(0.64f, 0.2f, 0.14f));
+        Display(EffectKind.Dust, keg.Position);
+        foreach (Fighter fighter in fighters.Where(fighter => !fighter.Away && !fighter.Down && fighter.Body.Grow(blastReach - 12).HasPoint(heart)).ToList())
+        {
+            Harm(fighter, new Hit(blastDamage, HitKind.Heavy, heart.X), null);
+        }
+
+        foreach (Enemy enemy in Living.Where(enemy => enemy.Body.Grow(blastReach - 12).HasPoint(heart)).ToList())
+        {
+            Wound(enemy, new Hit(blastOnEnemies, HitKind.Fire, heart.X, 20), keg.Ward);
+            if (enemy.Brain!.Alive && !enemy.Brain.Stats.Boss && !enemy.Warded(keg.Ward))
+            {
+                enemy.Brain.Stagger(1);
+            }
+        }
+
+        foreach (Dripstone drip in level!.Dripstones.Where(drip => drip.Body.Grow(blastReach).HasPoint(heart)).ToList())
+        {
+            drip.Fall();
+        }
+
+        Burst(heart, blastReach - 12, keg.Lighter, keg.Ward);
+        MakeNoise(heart, 240);
+    }
+
+    // Each machine keeps the spikes' time, which the simulating one corrects, and hears those close by.
+    private void Keep(double delta)
+    {
+        trapClock += delta;
+        foreach (Spikes trap in level!.Traps)
+        {
+            if (trap.Keep(trapClock) && Math.Abs(player!.Position.X - trap.Position.X) <= spikeEarshot)
+            {
+                Sounds?.Play(Sound.Block);
+            }
+        }
+    }
+
+    // Each rise catches whoever stands on it, once. The dead on their rounds step round their own traps; one in
+    // pursuit does not watch where it puts its feet, and so can be led onto them.
+    private void Gore(IReadOnlyList<Fighter> fighters)
+    {
+        foreach (Spikes trap in level!.Traps.Where(trap => trap.State == SpikeState.Up))
+        {
+            Rect2 teeth = trap.Teeth;
+            int round = trap.Round(trapClock);
+            foreach (Fighter fighter in fighters.Where(fighter => !fighter.Away && !fighter.Down && !fighter.Evading && fighter.Position.Y > trap.Position.Y - 10 && fighter.Body.Intersects(teeth)).ToList())
+            {
+                if (!gored.TryGetValue((trap, fighter.Id), out int last) || last != round)
+                {
+                    gored[(trap, fighter.Id)] = round;
+                    Harm(fighter, new Hit(spikeDamage, HitKind.Crush, trap.Position.X), null);
+                }
+            }
+
+            foreach (Enemy enemy in Living.Where(enemy => !enemy.Brain!.Unaware && !enemy.Brain.Stats.Flies && !enemy.Brain.Stats.Hangs && enemy.Position.Y > trap.Position.Y - 10 && enemy.Body.Intersects(teeth)).ToList())
+            {
+                if (!goredEnemies.TryGetValue((trap, enemy), out int last) || last != round)
+                {
+                    goredEnemies[(trap, enemy)] = round;
+                    Tell(enemy.Position + new Vector2(0, -14), "SPIKED", new Color(0.85f, 0.88f, 0.95f));
+                    Wound(enemy, new Hit(spikeOnEnemies, HitKind.Finisher, trap.Position.X), trap.Position.X);
+                }
+            }
         }
     }
 
@@ -1987,7 +2155,8 @@ internal sealed partial class Battlefield : Node2D
 
     private void Add(Effect effect)
     {
-        if (effect.Kind == EffectKind.Text)
+        // Words stay readable by night, and fire gives its own light.
+        if (effect.Kind is EffectKind.Text or EffectKind.Blast)
         {
             effect.Modulate = Undimmed;
         }

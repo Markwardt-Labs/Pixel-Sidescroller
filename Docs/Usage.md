@@ -60,12 +60,14 @@ flat ground, so a one-tile step is enough to keep one to its own stretch; `Warde
 attacked from beyond such a step. A kind with `Boss` in its stats gets the boss
 bar, music, enrage and call; give it a `Title` in `Enemy`.
 
-## Placing urns, loose rock and springcaps
+## Placing urns, loose rock, springcaps and traps
 
 Each is a `Node2D` with its script and a `Sprite` child, not centred. A pot goes under `Urns` where its base
 stands, with `Coins`, perhaps `Item` and `Amount`, and `Look` 1 for the squat jar (offset -10, -24, 4 frames); its
 name must differ from the level's plants. A dripstone goes under `Dripstones` exactly at the underside of the rock
 (offset -8, -3), with open air below. A springcap goes under `Springs` on the ground (offset -16, -24, 3 frames).
+A powder keg goes under `Kegs` on the ground (offset -16, -36, 3 frames). Floor spikes go under `Traps` on level
+floor (offset -16, -16, 3 frames), 32 pixels apart for a wider field, with `Delay` set to stagger neighbours.
 
 ## Adding a light
 
@@ -77,12 +79,13 @@ and `Cold` for a pale light. Under an enemy, a child named `Glow` goes out when 
 `Scripts/MakeSprites.cs` writes some of the art: the stand and walk rows of enemy and mount sheets (from each
 sheet's first frame), the skeleton's flinch and fall, the head on every hero body pose (with `BodyAnchors`), the
 head of the walking farmer and dog (and the dog's coat), the sitting cat (all but its tail from one frame), the
-slime, the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the cobweb, the urns, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
+slime, the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the cobweb, the urns, the powder keg (from the barrel), the floor spikes, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
 board, the waystone, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`) and the
 item icons from slime gel on.
 It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's
 spear and the wizard's staff held still), the firebolt and the top of the hero staff's smear. It also clears loose
-scraps from the near forest, clouds, crystals and dead tree, and closes breaks in the bandit's bowstring. Edits to
+scraps from the near forest, clouds, crystals and dead tree, closes breaks in the bandit's bowstring, and repairs
+the corners of the grass ledges, the wall left round the interior door and the tavern's bay behind it. Edits to
 pixels it draws are lost when it next runs, so change the source frame or the script instead, run
 `dotnet run --file Scripts/MakeSprites.cs` and reimport. A mount's saddle points for the two loops are printed,
 to be copied into `MountAnchors`.

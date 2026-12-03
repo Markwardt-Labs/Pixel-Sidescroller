@@ -44,6 +44,8 @@
 [ext_resource type="Texture2D" path="res://Assets/Props/Urn.png" id="urn_art"]
 [ext_resource type="Script" path="res://Source/World/Springcap.cs" id="spring_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Springcap.png" id="spring_art"]
+[ext_resource type="Script" path="res://Source/World/Keg.cs" id="keg_script"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Keg.png" id="keg_art"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_cou5c"]
 atlas = ExtResource("16_wgyor")
@@ -323,7 +325,7 @@ centered = false
 offset = Vector2(-13, -29)
 
 [node name="Banner2" type="Sprite2D" parent="Decor" unique_id=1599692865]
-position = Vector2(2528, 359)
+position = Vector2(2338, 359)
 texture = ExtResource("12_hdpeu")
 centered = false
 offset = Vector2(-17, -75)
@@ -362,7 +364,7 @@ centered = false
 offset = Vector2(-12, -60)
 
 [node name="Torch2" type="AnimatedSprite2D" parent="Decor" unique_id=1550847191]
-position = Vector2(3296, 359)
+position = Vector2(3338, 359)
 sprite_frames = SubResource("SpriteFrames_gvv3l")
 autoplay = "default"
 centered = false
@@ -397,6 +399,48 @@ texture = ExtResource("waystone_art")
 centered = false
 offset = Vector2(-16, -60)
 hframes = 5
+
+[node name="Kegs" type="Node2D" parent="."]
+
+[node name="Keg0" type="Node2D" parent="Kegs"]
+position = Vector2(1858, 359)
+script = ExtResource("keg_script")
+
+[node name="Sprite" type="Sprite2D" parent="Kegs/Keg0"]
+texture = ExtResource("keg_art")
+centered = false
+offset = Vector2(-16, -36)
+hframes = 3
+
+[node name="Keg1" type="Node2D" parent="Kegs"]
+position = Vector2(2404, 359)
+script = ExtResource("keg_script")
+
+[node name="Sprite" type="Sprite2D" parent="Kegs/Keg1"]
+texture = ExtResource("keg_art")
+centered = false
+offset = Vector2(-16, -36)
+hframes = 3
+
+[node name="Keg2" type="Node2D" parent="Kegs"]
+position = Vector2(3190, 359)
+script = ExtResource("keg_script")
+
+[node name="Sprite" type="Sprite2D" parent="Kegs/Keg2"]
+texture = ExtResource("keg_art")
+centered = false
+offset = Vector2(-16, -36)
+hframes = 3
+
+[node name="Keg3" type="Node2D" parent="Kegs"]
+position = Vector2(3212, 359)
+script = ExtResource("keg_script")
+
+[node name="Sprite" type="Sprite2D" parent="Kegs/Keg3"]
+texture = ExtResource("keg_art")
+centered = false
+offset = Vector2(-16, -36)
+hframes = 3
 
 [node name="Urns" type="Node2D" parent="."]
 

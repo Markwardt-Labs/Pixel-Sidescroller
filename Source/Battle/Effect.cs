@@ -30,6 +30,7 @@ internal sealed partial class Effect : Node2D
             EffectKind.Dust => 0.35,
             EffectKind.Poof => 0.6,
             EffectKind.Shards => 0.55,
+            EffectKind.Blast => 0.7,
             _ => 0.25,
         };
 
@@ -133,6 +134,42 @@ internal sealed partial class Effect : Node2D
                 }
 
                 break;
+            case EffectKind.Blast:
+                Explosion(t);
+                break;
+        }
+    }
+
+    // The fireball swells and burns out, and its smoke rolls up after it among flying embers.
+    private void Explosion(float t)
+    {
+        float swell = Math.Min(t / 0.3f, 1);
+        float burn = 1 - Math.Clamp((t - 0.3f) / 0.35f, 0, 1);
+        for (int i = 0; i < billows.Length; i++)
+        {
+            Vector2 middle = new(0, -14);
+            Vector2 puff = ((billows[i] - middle) * (0.5f + (0.8f * swell))) + new Vector2(0, -22 * t);
+            Disc(puff.Round(), (8 + (i % 3 * 2)) * (1 - (t * 0.4f)), new Color(0.26f, 0.22f, 0.24f, 0.9f * (1 - t)));
+        }
+
+        if (burn > 0)
+        {
+            float radius = (12 + (24 * swell)) * (0.5f + (0.5f * burn));
+            Color flame = new(0.88f, 0.28f, 0.08f, burn);
+            for (int i = 0; i < 7; i++)
+            {
+                Disc((Vector2.FromAngle((i * Mathf.Tau / 7) + 0.4f) * radius * 0.8f).Round(), radius * (0.28f + (i % 3 * 0.07f)), flame);
+            }
+
+            Disc(Vector2.Zero, radius, flame);
+            Disc(Vector2.Zero, radius * 0.7f, new Color(1, 0.68f, 0.14f, burn));
+            Disc(Vector2.Zero, radius * 0.38f, new Color(1, 0.97f, 0.8f, burn));
+        }
+
+        for (int i = 0; i < 14; i++)
+        {
+            Vector2 flight = Vector2.FromAngle((i * Mathf.Tau / 14) + 0.3f) * (12 + (40 * t * (1 + (i % 3 * 0.25f))));
+            Dot(flight + new Vector2(0, 30 * t * t), 2, new Color(1, 0.8f, 0.3f, 1 - t));
         }
     }
 

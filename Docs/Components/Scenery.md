@@ -1,6 +1,6 @@
 # Scenery that answers back
 
-`Urn`, `Dripstone` and `Springcap` are nodes a level places. Each knows only its own state and shape; `Battlefield`
+`Urn`, `Dripstone`, `Springcap`, `Keg` and `Spikes` are nodes a level places. Each knows only its own state and shape; `Battlefield`
 decides what touches them, so that one place judges every blow and shot.
 
 ## Urns
@@ -22,6 +22,23 @@ brings it down at once. It hurts players and enemies alike and breaks on whateve
 included. No guard stops it and it does not shove, as that would tip people off ledges. To enemies it is a heavy
 blow, so it flips a shellback. Its simulator reports it to those mirroring the level, and entering a level afresh
 hangs every one again.
+
+## Powder kegs
+
+A keg is lit by whatever of a player's breaks a pot, except frost, which puts the fuse out, and by a stray enemy
+arrow. The delay is there to be used: to get clear, or to light it ahead of something coming. Flame and another
+blast leave almost none, so that a row of kegs goes up as a chain. The blast judges players and enemies alike, as
+a heavy blow on players (a guard softens it, a dodge slips it) and as fire on enemies, which it also staggers.
+`Keg.Ward` remembers where it was lit from, for enemies that cannot be harmed from there. The simulator of the
+level reports each keg to those mirroring it, and entering a level afresh stands every one again.
+
+## Floor spikes
+
+Every set in a level keeps one clock, held by `Battlefield`, with its own `Delay` into the round, so neighbours
+can be staggered into a rhythm to cross. Each rise catches whoever is standing on it once. They crush rather than
+strike, so no guard applies. Only enemies that are roused are caught (flyers and spiders never): patrols walking
+their rounds would otherwise kill themselves for the player's reward, and leading a pursuer onto them is the
+point. Only the clock is sent to those mirroring the level; each machine draws its spikes from it.
 
 ## Springcaps
 

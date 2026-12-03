@@ -90,7 +90,7 @@ A level is a scene whose root is a `Level` with its pixel size, whether it is ou
 `Doors` node of `Door` markers. It may have an `Enemies` node of `Enemy` nodes and a `Cover` node of
 sprites to hide in, a `Mounts` node of `Steed`s, a `Gather` node of `Gatherable`s and a `Stations` node
 of `Station`s, a `Garden` node of `GardenBed`s, a `Chests` node of `TreasureChest`s, a `Fishing` node of `FishingSpot`s and an `Ambience`.
-It may also have `Urns`, `Dripstones` and `Springs` nodes of the scenery that answers back. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
+It may also have `Urns`, `Dripstones`, `Springs`, `Kegs` and `Traps` nodes of the scenery that answers back. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
 marker. Doors and markers sit on the ground, because they are where the player's feet are placed. A level
 must cover the 640x360 view. `Glow` nodes anywhere in it light up after dark, and a `CanvasModulate` named
 `Dusk` is a tint of its own, which night takes over from.

@@ -39,6 +39,12 @@ internal sealed partial class Level : Node2D
     /// <summary>Gets the loose spikes of rock overhead here.</summary>
     public IEnumerable<Dripstone> Dripstones => GetNodeOrNull("Dripstones")?.GetChildren().OfType<Dripstone>() ?? [];
 
+    /// <summary>Gets the powder kegs here.</summary>
+    public IEnumerable<Keg> Kegs => GetNodeOrNull("Kegs")?.GetChildren().OfType<Keg>() ?? [];
+
+    /// <summary>Gets the floor spikes here.</summary>
+    public IEnumerable<Spikes> Traps => GetNodeOrNull("Traps")?.GetChildren().OfType<Spikes>() ?? [];
+
     /// <summary>Gets the springy mushrooms here.</summary>
     public IEnumerable<Springcap> Springcaps => GetNodeOrNull("Springs")?.GetChildren().OfType<Springcap>() ?? [];
 

@@ -14,9 +14,14 @@ using System.IO.Compression;
 // Walking villagers and animals: the first frame's head is carried by all the others, and the dog's coat keeps its
 // shading. The sitting cat is its first frame with only the tail taken from the others.
 //
-// Slime, the Slime Queen and her font, briar, shellback, wisp, spider, cobweb, breakable urns, loose dripstone, springcap, bounty board, waystone, garden bed, the stars and moon of the night sky and the newer
-// item and charm icons: drawn from scratch here (a ripe garden bed from the art of the wild plants, and the mimic from
-// that of the treasure chest). The clouds are also cut out of the sky, to be laid in front of the stars.
+// Slime, the Slime Queen and her font, briar, shellback, wisp, spider, cobweb, breakable urns, floor spikes, loose
+// dripstone, springcap, bounty board, waystone, garden bed, the stars and moon of the night sky and the newer item and
+// charm icons: drawn from scratch here (a ripe garden bed from the art of the wild plants, the mimic from that of the
+// treasure chest and the powder keg from that of the barrel). The clouds are also cut out of the sky, to be laid in
+// front of the stars.
+//
+// Repairs: the posts at the corners of grass ledges are cut level with the grass, the wall left round the interior door
+// is cleared away, and the patched bay of the tavern wall is laid afresh.
 //
 // Cleanup: tints left over from keying out a magenta background are turned back to the color around them, and dark
 // single pixels jutting out of an outline are taken off. The guard's spear and the wizard's staff are held still
@@ -168,11 +173,32 @@ Drawn.Wisp("Assets/Enemies/Wisp.png");
 Drawn.Spider("Assets/Enemies/Spider.png");
 Drawn.Cobweb("Assets/Props/Cobweb.png");
 Drawn.Urns("Assets/Props/Urn.png");
+Drawn.Keg("Assets/Props/Keg.png", "Assets/Props/Barrel.png");
+Drawn.Spikes("Assets/Props/Spikes.png");
 Drawn.Dripstone("Assets/Props/Dripstone.png");
 Drawn.Springcap("Assets/Props/Springcap.png");
 Drawn.Stars("Assets/Backgrounds/Stars.png");
 Drawn.Clouds("Assets/Backgrounds/Clouds.png", "Assets/Backgrounds/Sky.png");
 Drawn.Icons("Assets/Items/Icons.png");
+
+// The outline down each side of a ledge rose a few pixels above the grass beside it, standing up as a little post at
+// every corner. It is cut off level with the grass, and the very corner rounded.
+Image turf = Png.Read("Assets/Terrain/Terrain.png");
+foreach ((int left, int outer) in new[] { (0, 0), (94, 95), (96, 96), (190, 191) })
+{
+    for (int y = 0; y < 3; y++)
+    {
+        turf.Set(left, y, 0);
+        turf.Set(left + 1, y, 0);
+    }
+
+    turf.Set(outer, 3, 0);
+}
+
+Png.Write("Assets/Terrain/Terrain.png", turf);
+
+Repairs.Doorway("Assets/Props/Door.png");
+Repairs.TavernBay("Assets/Backgrounds/TavernRoom.png");
 
 // Scraps of a few pixels floating clear of the thing they belong to. This comes after the clouds are cut from the sky.
 foreach (string path in new[] { "Assets/Backgrounds/ForestNear.png", "Assets/Backgrounds/Clouds.png", "Assets/Props/Crystals.png", "Assets/Props/DeadTree.png" })
@@ -3164,6 +3190,136 @@ internal static class Drawn
         Png.Write(path, sheet);
     }
 
+    // A powder keg is the barrel's own art with its staves stained red, a flame burnt on its belly and a fuse out of
+    // its head. Standing, then twice alight: the spark turns and the whole of it glows with every other frame.
+    public static void Keg(string path, string barrel)
+    {
+        Image wood = Png.Read(barrel);
+        string[] mark = ["...y...", "..yy...", "..yyy..", ".yyyyy.", ".yywyy.", "yywwwyy", ".ywwwy.", "..yyy.."];
+        (int X, int Y)[] fuse = [(16, 7), (16, 6), (16, 5), (17, 4), (18, 3), (19, 3), (20, 3), (21, 4)];
+        Image sheet = new(32 * 3, 36);
+        for (int frame = 0; frame < 3; frame++)
+        {
+            Image keg = new(32, 36);
+            for (int y = 0; y < wood.Height; y++)
+            {
+                for (int x = 0; x < wood.Width; x++)
+                {
+                    uint pixel = wood.Get(x, y);
+                    int red = (int)(pixel >> 16) & 255;
+                    int green = (int)(pixel >> 8) & 255;
+                    int blue = (int)pixel & 255;
+                    if (pixel >> 24 == 0)
+                    {
+                        continue;
+                    }
+
+                    // Only the wood is stained; the iron hoops are grayer than they are red.
+                    if (red > blue * 3 / 2 && red > 36)
+                    {
+                        (green, blue) = (green * 2 / 5, blue * 3 / 5);
+                    }
+
+                    if (frame == 2)
+                    {
+                        (red, green, blue) = (Math.Min(255, red + 80), Math.Min(255, green + 48), Math.Min(255, blue + 24));
+                    }
+
+                    keg.Set(x + 2, y + 7, (pixel & 0xFF000000) | (uint)((red << 16) | (green << 8) | blue));
+                }
+            }
+
+            for (int y = 0; y < mark.Length; y++)
+            {
+                for (int x = 0; x < mark[y].Length; x++)
+                {
+                    if (mark[y][x] != '.')
+                    {
+                        keg.Set(x + 12, y + 19, mark[y][x] == 'w' ? 0xFFFFE890 : 0xFFE8A030);
+                    }
+                }
+            }
+
+            foreach ((int x, int y) in fuse)
+            {
+                keg.Set(x, y, 0xFFC8B48C);
+                keg.Set(x, y + 1, keg.Get(x, y + 1) >> 24 == 0 ? 0xFF3A2C20 : keg.Get(x, y + 1));
+            }
+
+            if (frame > 0)
+            {
+                (int sparkX, int sparkY) = fuse[^1];
+                int slant = frame == 2 ? 1 : 0;
+                for (int reach = 1; reach <= 3; reach++)
+                {
+                    uint ember = reach == 1 ? 0xFFFFE070 : reach == 2 ? 0xFFFF9830 : 0xFFE04820;
+                    foreach ((int alongX, int alongY) in new[] { (1, slant), (-1, -slant), (-slant, 1), (slant, -1) })
+                    {
+                        if (reach < 3 || slant == 0)
+                        {
+                            keg.Set(sparkX + (alongX * reach), sparkY + (alongY * reach), ember);
+                        }
+                    }
+                }
+
+                keg.Set(sparkX, sparkY, 0xFFFFFFF0);
+            }
+
+            sheet.Paste(keg, frame * 32, 0);
+        }
+
+        Png.Write(path, sheet);
+    }
+
+    // Spikes in the floor: sunk, with only their slots showing; peeping out as a warning; and driven up.
+    public static void Spikes(string path)
+    {
+        Image sheet = new(32 * 3, 16);
+        int[] lengths = [0, 3, 12];
+        for (int frame = 0; frame < lengths.Length; frame++)
+        {
+            int left = frame * 32;
+            for (int x = 0; x < 32; x++)
+            {
+                bool end = x is 0 or 31;
+                sheet.Set(left + x, 13, end ? 0xFF141218 : 0xFF8A8890);
+                sheet.Set(left + x, 14, end ? 0xFF141218 : 0xFF55535C);
+                sheet.Set(left + x, 15, 0xFF141218);
+            }
+
+            for (int spike = 0; spike < 5; spike++)
+            {
+                int middle = left + 4 + (spike * 6);
+                for (int x = -1; x <= 1; x++)
+                {
+                    sheet.Set(middle + x, 13, 0xFF141218);
+                }
+
+                // Each is a thin cone: one pixel at the point, two below it and three at the root, lit from the left.
+                for (int up = 0; up < lengths[frame]; up++)
+                {
+                    int y = 12 - up;
+                    int fromTip = lengths[frame] - 1 - up;
+                    int from = fromTip < 8 ? 0 : -1;
+                    int to = fromTip < 4 ? 0 : 1;
+                    sheet.Set(middle + from - 1, y, 0xFF141218);
+                    sheet.Set(middle + to + 1, y, 0xFF141218);
+                    for (int x = from; x <= to; x++)
+                    {
+                        sheet.Set(middle + x, y, fromTip < 2 ? 0xFFF0F2F8 : x == to && to > from ? 0xFF5E6170 : x == from ? 0xFFD4D8E4 : 0xFF9AA0AE);
+                    }
+                }
+
+                if (lengths[frame] > 0)
+                {
+                    sheet.Set(middle, 12 - lengths[frame], 0xFF141218);
+                }
+            }
+        }
+
+        Png.Write(path, sheet);
+    }
+
     private static Image Pot(int[] halves, int band, uint deep, uint shade, uint body, uint shine, uint trim)
     {
         Image layer = new(20, 24);
@@ -3609,6 +3765,116 @@ internal static class Drawn
 }
 
 /// <summary>Pixels as 0xAARRGGBB.</summary>
+internal static class Repairs
+{
+    // The door was cut out of a wall, and kept the plaster and beam ends round its arch, which showed as a pale box
+    // wherever it stood. Everything above the arch is cleared and the arch given an unbroken outline.
+    public static void Doorway(string path)
+    {
+        Image door = Png.Read(path);
+        int middle = door.Width / 2;
+        int[] arch = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6, 7, 9, 11, 11, 11];
+        int Top(int x) => arch[Math.Min(Math.Abs(x - middle), arch.Length - 1)];
+        for (int x = 0; x < door.Width; x++)
+        {
+            int top = Top(x);
+            int beside = Top(x < middle ? x - 1 : x + 1);
+            for (int y = 0; y < Math.Max(top + 1, beside); y++)
+            {
+                if (y < top)
+                {
+                    door.Set(x, y, 0);
+                }
+                else
+                {
+                    door.Set(x, y, 0xFF180A09);
+                }
+            }
+        }
+
+        for (int y = 59; y < 64; y++)
+        {
+            door.Set(door.Width - 1, y, door.Get(door.Width - 2, y));
+        }
+
+        Png.Write(path, door);
+    }
+
+    // The bay behind the tavern door was patched in with a mirrored speckle, spikes hanging from its beam and a seam
+    // down its right side. Its plaster and braces are laid afresh, and the seam in the stonework closed.
+    public static void TavernBay(string path)
+    {
+        Image room = Png.Read(path);
+        uint[] plaster = [0xFFAE6E50, 0xFFB9734D, 0xFFB9734D, 0xFFBC7E56, 0xFFCF8952];
+        double Grain(int x, int y)
+        {
+            uint hash = unchecked(((uint)x * 374761393u) + ((uint)y * 668265263u));
+            hash = unchecked((hash ^ (hash >> 13)) * 1274126177u);
+            return ((hash ^ (hash >> 16)) & 1023) / 1024.0;
+        }
+
+        double Mottle(int x, int y)
+        {
+            double across = x / 7.0;
+            double down = y / 7.0;
+            int left = (int)across;
+            int above = (int)down;
+            double high = double.Lerp(Grain(left, above), Grain(left + 1, above), across - left);
+            double low = double.Lerp(Grain(left, above + 1), Grain(left + 1, above + 1), across - left);
+            return double.Lerp(high, low, down - above);
+        }
+
+        // The lantern on the post overhangs the bay: its iron and flame are left as they are.
+        bool Lantern(int x, int y)
+        {
+            uint pixel = room.Get(x, y);
+            bool unlikePlaster = ((pixel >> 16) & 255) <= 0x8D || ((pixel >> 8) & 255) <= 0x50 || pixel == 0xFFECA856;
+            return x >= 80 && y is >= 212 and <= 238 && unlikePlaster;
+        }
+
+        for (int y = 184; y < 270; y++)
+        {
+            for (int x = 7; x < 83; x++)
+            {
+                if (Lantern(x, y))
+                {
+                    continue;
+                }
+
+                double lamp = Math.Max(0, 1 - (Math.Sqrt(((83 - x) * (83 - x)) + ((232 - y) * (232 - y) / 3.0)) / 22));
+                double tone = (Mottle(x, y) * 0.75) + (Grain(x + 101, y + 57) * 0.25) + (lamp * 0.6);
+                int index = Math.Clamp((int)((tone - 0.15) / 0.7 * plaster.Length), 0, plaster.Length - 1);
+                room.Set(x, y, y == 269 ? 0xFFA25939 : y == 184 ? 0xFF99694F : plaster[index]);
+            }
+        }
+
+        uint[] timber = [0xFF2F1511, 0xFF6B2A18, 0xFF7A321A, 0xFF7A321A, 0xFF97401C, 0xFF4C2014];
+        for (int y = 184; y < 209; y++)
+        {
+            int start = 7 + (int)Math.Round((208 - y) * 0.68);
+            for (int i = 0; i < timber.Length; i++)
+            {
+                int x = start + i - 2;
+                if (x >= 7)
+                {
+                    room.Set(x, y, timber[i]);
+                    room.Set(89 - x, y, timber[i]);
+                }
+            }
+        }
+
+        for (int y = 270; y < 299; y++)
+        {
+            for (int x = 76; x < 83; x++)
+            {
+                room.Set(x, y, room.Get(151 - x, y));
+            }
+        }
+
+        Png.Write(path, room);
+    }
+}
+
 internal sealed class Image(int width, int height)
 {
     private readonly uint[] pixels = new uint[width * height];
