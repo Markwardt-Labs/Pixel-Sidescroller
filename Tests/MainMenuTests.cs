@@ -9,6 +9,8 @@ internal sealed class MainMenuTests(Node testScene) : TestClass(testScene)
     private MainMenu menu = null!;
     private CampaignSession session = null!;
     private Soundtrack soundtrack = null!;
+    private SharedGame shared = null!;
+    private IJoinMemory? remembered;
     private bool fullscreen;
     private int quits;
     private int opened;
@@ -22,6 +24,8 @@ internal sealed class MainMenuTests(Node testScene) : TestClass(testScene)
         deleted.Clear();
         fullscreen = true;
         quits = opened = 0;
+        shared = new SharedGame();
+        remembered = null;
     }
 
     /// <summary>Removes the menu.</summary>
@@ -38,7 +42,7 @@ internal sealed class MainMenuTests(Node testScene) : TestClass(testScene)
         menu.Find<Button>("Load").Disabled.ShouldBeTrue();
         menu.Selected.ShouldBe("Start");
         Press("down");
-        menu.Selected.ShouldBe("Settings");
+        menu.Selected.ShouldBe("Join");
         soundtrack.Track.ShouldBe(MusicTrack.Village);
     }
 
@@ -174,6 +178,103 @@ internal sealed class MainMenuTests(Node testScene) : TestClass(testScene)
         quits.ShouldBe(1);
     }
 
+    /// <summary>Join connects to the address last used, and takes up this machine's character in that world.</summary>
+    [Test]
+    public void JoinsAnotherGame()
+    {
+        JoinPage page = OpenJoin(out List<JoinTarget> saved);
+        (menu.Page, menu.Selected).ShouldBe((MainMenuPage.Join, "Address"));
+        (page.Find<LineEdit>("Address").Text, page.Find<LineEdit>("Port").Text).ShouldBe(("example.org", "4000"));
+
+        Press("down");
+        Press("down");
+        Press("accept");
+
+        shared.Joined.ShouldBe([("example.org", 4000)]);
+        saved.ShouldHaveSingleItem().Address.ShouldBe("example.org");
+        page.Find<Label>("Note").Text.ShouldBe("Connecting...");
+        page.Find<Button>("Connect").Text.ShouldBe("Cancel");
+
+        shared.Role = CoopRole.Guest;
+        shared.Welcome = new Welcome { World = "theirs" };
+        shared.Happen(new CoopEvent { Kind = CoopEventKind.Joined });
+        Step();
+
+        (session.Current!.Id, session.Current.World, opened, shared.Leaves).ShouldBe(("theirs", "theirs", 1, 0));
+    }
+
+    /// <summary>A failed or abandoned attempt leaves the page ready for another.</summary>
+    [Test]
+    public void SaysWhyItCouldNotJoin()
+    {
+        JoinPage page = OpenJoin(out _);
+        Button connect = page.Find<Button>("Connect");
+        connect.EmitSignal(BaseButton.SignalName.Pressed);
+        shared.Happen(new CoopEvent { Kind = CoopEventKind.Ended, Reason = "The host's game is full" });
+        Step();
+        (page.Find<Label>("Note").Text, connect.Text).ShouldBe(("The host's game is full", "Connect"));
+
+        connect.EmitSignal(BaseButton.SignalName.Pressed);
+        connect.EmitSignal(BaseButton.SignalName.Pressed);
+        (shared.Leaves, connect.Text).ShouldBe((1, "Connect"));
+
+        page.Find<LineEdit>("Port").Text = "nothing";
+        connect.EmitSignal(BaseButton.SignalName.Pressed);
+        page.Find<Label>("Note").Text.ShouldContain("1 to 65535");
+        page.Find<LineEdit>("Address").Text = " ";
+        connect.EmitSignal(BaseButton.SignalName.Pressed);
+        page.Find<Label>("Note").Text.ShouldBe("Enter the host's address");
+
+        page.Find<LineEdit>("Address").Text = "nowhere";
+        page.Find<LineEdit>("Port").Text = "1";
+        shared.Refuses = true;
+        connect.EmitSignal(BaseButton.SignalName.Pressed);
+        page.Find<Label>("Note").Text.ShouldBe("Could not connect to nowhere on port 1");
+
+        shared.Refuses = false;
+        connect.EmitSignal(BaseButton.SignalName.Pressed);
+        Press("back");
+        (menu.Page, menu.Selected, shared.Leaves, opened).ShouldBe((MainMenuPage.Home, "Join", 2, 0));
+    }
+
+    /// <summary>Coming back from a shared game that ended, the reason is shown once.</summary>
+    [Test]
+    public void ShowsWhyTheLastSharedGameEnded()
+    {
+        shared.Farewell = "The host closed the game";
+
+        JoinPage page = OpenJoin(out _, false);
+
+        menu.Page.ShouldBe(MainMenuPage.Join);
+        page.Find<Label>("Note").Text.ShouldBe("The host closed the game");
+        shared.Farewell.ShouldBeEmpty();
+        page.Find<Button>("JoinBack").EmitSignal(BaseButton.SignalName.Pressed);
+        menu.Page.ShouldBe(MainMenuPage.Home);
+    }
+
+    private JoinPage OpenJoin(out List<JoinTarget> saved, bool choose = true)
+    {
+        List<JoinTarget> kept = [];
+        saved = kept;
+        JoinTarget last = new() { Address = "example.org", Port = 4000 };
+        Mock<IJoinMemory> memory = new Mock<IJoinMemory>();
+        memory.Setup(m => m.Load(The<CancellationToken>.IsAnyValue)).Returns(() => Task.FromResult(last));
+        memory.Setup(m => m.Save(The<JoinTarget>.IsAnyValue, The<CancellationToken>.IsAnyValue))
+            .Returns<JoinTarget, CancellationToken>((target, _) =>
+            {
+                kept.Add(target);
+                return Task.CompletedTask;
+            });
+        remembered = memory.Object;
+        Open();
+        if (choose)
+        {
+            menu.Find<Button>("Join").EmitSignal(BaseButton.SignalName.Pressed);
+        }
+
+        return menu.Find<JoinPage>("JoinPage");
+    }
+
     private Campaign Save(string id) => new() { Id = id, Saved = DateTimeOffset.Now };
 
     private void Open(params Campaign[] campaigns)
@@ -201,10 +302,13 @@ internal sealed class MainMenuTests(Node testScene) : TestClass(testScene)
         Mock<ILoudness> loudness = new Mock<ILoudness>();
         loudness.Setup(l => l.Level).Returns(1);
         loudness.Setup(l => l.Load(The<CancellationToken>.IsAnyValue)).Returns(Task.CompletedTask);
+        store.Setup(s => s.Visit(The<string>.IsAnyValue, The<CancellationToken>.IsAnyValue))
+            .Returns<string, CancellationToken>((world, _) => Task.FromResult(new Campaign { Id = world, World = world }));
         session = new CampaignSession();
         soundtrack = new Soundtrack();
         menu = new MainMenu
         {
+            Coop = shared,
             Campaigns = store.Object,
             Session = session,
             GameScene = scene.Object,
@@ -219,6 +323,20 @@ internal sealed class MainMenuTests(Node testScene) : TestClass(testScene)
             Interact = Input("interact"),
             Back = Input("back"),
         };
+        // The Join page is made by the menu, so what it needs is given to it once made, before it is shown.
+        if (remembered is not null)
+        {
+            menu.ChildEnteredTree += child =>
+            {
+                if (child is JoinPage page)
+                {
+                    page.Coop = shared;
+                    page.Memory = remembered;
+                    page.Campaigns = store.Object;
+                }
+            };
+        }
+
         TestScene.AddChild(menu);
         Step();
     }

@@ -107,3 +107,12 @@ Images from a generator only imitate pixel art: edges drift off the grid and det
 frames. Each sheet was keyed, resampled onto a true grid and given a limited palette. Standing loops are
 made from a single frame with the upper body dipping a pixel, and the campfire, torch and cat keep one
 fixed body, so that nothing shimmers.
+
+## Multiplayer gives each machine what it can answer soonest
+
+Every player runs their own character, so controls never wait on the network, and each occupied level has one
+simulator among the players in it rather than all being simulated by the host, which only ever has its own
+level in the tree. The price is that players are trusted about themselves, which suits a game played between
+friends. Delivery is the engine's ENet, which already offers reliable and sequenced channels over UDP, and
+messages are Protobuf so that their shape is written once and checked by the compiler.
+

@@ -16,6 +16,7 @@ internal sealed class CampaignStoreTests(Node testScene) : TestClass(testScene)
         folder = new CampaignFolder
         {
             Path = Path.Combine(root, "saves"),
+            Visits = Path.Combine(root, "joined"),
             EarlierSatchel = Path.Combine(root, "satchel.json"),
             EarlierAppearance = Path.Combine(root, "appearance.json"),
         };
@@ -142,5 +143,32 @@ internal sealed class CampaignStoreTests(Node testScene) : TestClass(testScene)
         await store.Save(store.Begin() with { Saved = DateTimeOffset.Now.AddDays(1) });
 
         (await store.List()).Count.ShouldBe(2);
+    }
+
+    /// <summary>A character played in another's world is kept apart from the campaigns, and found again.</summary>
+    [Test]
+    public async Task KeepsCharactersOfOtherWorldsApart()
+    {
+        Campaign fresh = await store.Visit("their-world");
+        (fresh.Id, fresh.World, fresh.Satchel.Coins).ShouldBe(("their-world", "their-world", 0));
+
+        await store.Save(fresh with { Satchel = new SatchelState { Coins = 9 } });
+
+        (await store.List()).ShouldBeEmpty();
+        (await store.Visit("their-world")).Satchel.Coins.ShouldBe(9);
+        File.Exists(Path.Combine(folder.Visits, "their-world.json")).ShouldBeTrue();
+    }
+
+    /// <summary>An id from elsewhere never names a file outside the folder.</summary>
+    [Test]
+    public async Task RefusesAWorldThatIsNotAnId()
+    {
+        foreach (string world in new[] { "", "../escape", "a/b", new string('a', 65) })
+        {
+            await Should.ThrowAsync<ArgumentException>(() => store.Visit(world));
+        }
+
+        await store.Save(store.Begin() with { World = "../escape" });
+        File.Exists(Path.Combine(root, "escape.json")).ShouldBeFalse();
     }
 }

@@ -1,7 +1,7 @@
 # Interface
 
 `Assets/Interface/`, `MainMenu`, `CombatHud`, `PromptBanner`, `QuickKeys`, `PauseScreen`, `DefeatScreen`,
-`ControlsPage`, the shared
+`ControlsPage`, `FormPage`, the shared
 pieces `KeyHint`, `Meter`, `AbilitySlot` and `IconButton`, and the look of `MenuScreen`, `CustomizeScreen` and `DialogueBox`.
 
 ## One theme
@@ -36,6 +36,12 @@ looking away from the fight.
 The menu stands in front of the village, unplayed. Continue takes up the campaign saved last and is hidden
 when there is none; Load lists them all and is then disabled. A save is deleted only by choosing its cross
 twice. Settings holds what also sits on the pause menu: display, volumes and the list of controls.
+
+## Typing
+
+The pages with text fields (joining and hosting) are `FormPage`s. Menu keys include letters and space, so while
+a field is being typed in the page ignores them, and also the step after, in which the Enter or Esc that ended
+the typing still counts as just pressed.
 
 ## Pausing
 

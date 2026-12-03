@@ -11,7 +11,8 @@ Choose the adventurer's outfit, colors, skin, hair, hat and weapon at any time, 
 animals you meet, ride a horse, dire wolf or war boar, and take the road east to the Wilds to fight as a
 warrior, mage, ranger or rogue, on foot or from the saddle. Beyond the ruins lies a barrow, with great bats
 and a dead king to unseat. Gather materials, forge better gear and brew
-potions, trade at the village stall, hunt for treasure and run errands for the people you meet. Built with Godot 4.7 and C#; dependency licenses are in
+potions, trade at the village stall, hunt for treasure and run errands for the people you meet, alone or with
+up to three friends joining over the network. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). Most of the art was made with an AI image generator and then
 reduced to a true pixel grid, and the sound effects and music are synthesized by scripts. The interface is drawn at the screen's own resolution, in the Cinzel and
 Alegreya Sans fonts.
@@ -25,6 +26,7 @@ The game opens on a menu:
 | Continue | Takes up the game saved last (shown only when there is one) |
 | Start | Begins a new game, leaving earlier ones as they are |
 | Load | Lists every saved game; choosing its cross twice deletes one |
+| Join | Connects to another player's game by its address and UDP port |
 | Settings | Fullscreen or window, sound and music volumes, and the list of controls |
 | Quit | Closes the game |
 
@@ -35,6 +37,26 @@ upgrades, recipes, quests and who you have met. Where there are enemies you resu
 with the enemies restored. Plants and ore regrow and potion effects end when a game is taken up.
 
 A game played before saved games had a menu appears as the first one.
+
+## Multiplayer
+
+Up to four players share one player's game.
+
+- **Host**: start or continue a game, press Esc, choose Multiplayer, pick a UDP port (24565 unless you change
+  it) and choose Open to players. The page shows how many have joined and your addresses on the local network.
+  Choose Close to players, or leave the game, to end it.
+- **Join**: choose Join on the main menu, enter the host's address and port, and Connect.
+
+On the same network, use the address the host's page shows. Across the internet the host has to forward the UDP
+port on their router to their machine and allow it through any firewall. There is no password and the traffic
+is not encrypted: anyone who can reach an open port can join, so open it for people you trust.
+
+You can go your separate ways or fight side by side. Everyone in a place where an enemy falls gets their own
+coins, loot and quest credit. A plant or ore picked by one is picked for all; chests, satchels, upgrades and
+quests are each player's own. While others are in the game, menus and conversations do not stop the world,
+though you cannot be hurt while in one. As a joiner you arrive beside the host, and your character for that
+host's game is saved on your own machine, to be taken up when you join it again. Everyone needs the same
+version of the game.
 
 ## Controls
 
@@ -63,7 +85,7 @@ item at hand, the moves of your style with their keys and cooldowns, and the key
 you can do where you stand is offered just above.
 
 Esc pauses and offers the wardrobe, the satchel, the journal, a list of every control, fullscreen or window,
-the sound and music volumes (full, 70%, 40% or off, remembered), the main menu and quitting. Every screen works
+the sound and music volumes (full, 70%, 40% or off, remembered), multiplayer, the main menu and quitting. Every screen works
 with the keys or the mouse. The key caps shown are the keyboard's.
 
 ## Playstyles
@@ -216,6 +238,7 @@ the pause menu, switches to a 1280x720 window, which can be resized, maximized o
 ## Requirements
 
 - Windows 10/11, 64-bit, or Linux x86-64 (glibc-based distro), with OpenGL 3.3.
+- Multiplayer needs UDP between the players (port 24565 by default).
 - Running from source needs the .NET build of Godot 4.7.2 and the .NET 10 SDK.
 
 ## Installing

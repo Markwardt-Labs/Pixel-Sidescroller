@@ -67,6 +67,17 @@ internal interface IEnemyBrain
     /// <summary>Loses track of the player entirely.</summary>
     void Forget();
 
+    /// <summary>
+    /// Takes on the state another machine reports, so that it is shown right and can be carried on with from there.
+    /// </summary>
+    /// <param name="state">What it is doing.</param>
+    /// <param name="health">Its health.</param>
+    /// <param name="x">Its horizontal position.</param>
+    /// <param name="facingRight">Whether it faces right.</param>
+    /// <param name="height">How far above its post it flies.</param>
+    /// <param name="awareness">How far it has noticed someone.</param>
+    void Adopt(EnemyState state, float health, float x, bool facingRight, float height, float awareness);
+
     /// <summary>Sets it hunting at once, as a call for help does.</summary>
     /// <param name="x">Where the player is.</param>
     void Rouse(float x);
@@ -306,6 +317,30 @@ internal sealed class EnemyBrain : IEnemyBrain
             State = EnemyState.Staggered;
             timer = kind == EnemyKind.BarrowKing ? Math.Min(seconds, 0.7) : seconds;
         }
+    }
+
+    /// <inheritdoc />
+    public void Adopt(EnemyState state, float health, float x, bool facingRight, float height, float awareness)
+    {
+        if (state != State)
+        {
+            // Long enough to finish what it was at; the dead are long past falling.
+            timer = state == EnemyState.Dead ? 1 : 0.4;
+            length = timer;
+        }
+
+        State = state;
+        Health = Math.Clamp(health, 0, Stats.Health);
+        X = Math.Clamp(x, minimum, maximum);
+        FacingRight = facingRight;
+        patrolRight = facingRight;
+        Height = height;
+        Awareness = Math.Clamp(awareness, 0, 1);
+        lastSeen = X;
+        unseen = 0;
+
+        // The brood is only called once, whoever was watching when it was.
+        called |= Enraged;
     }
 
     /// <inheritdoc />

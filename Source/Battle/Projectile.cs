@@ -21,6 +21,15 @@ internal sealed partial class Projectile : Node2D
     /// <summary>Gets or sets the damage it does.</summary>
     public float Damage { get; set; }
 
+    /// <summary>Gets or sets its number, which tells it from others in the air.</summary>
+    public int Id { get; set; }
+
+    /// <summary>Gets or sets the player who sent it, or zero for an enemy's.</summary>
+    public int Shooter { get; set; }
+
+    /// <summary>Gets or sets where its sender stood, for what is warded against the distant.</summary>
+    public float Ward { get; set; }
+
     /// <summary>Gets or sets how long it has flown.</summary>
     public double Age { get; set; }
 

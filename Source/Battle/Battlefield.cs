@@ -1,8 +1,9 @@
 namespace Markwardt.PixelSidescroller;
 
 /// <summary>
-/// Where the player's moves meet the enemies: resolves blows, flies projectiles, lets enemies sense and act, and
-/// notices when the player falls. It runs after the player in each physics step.
+/// Where the players' moves meet the enemies: resolves blows, flies projectiles, lets enemies sense and act, and
+/// notices when the local player falls. It runs after the player in each physics step. In a shared game one
+/// machine simulates a level and the others mirror it.
 /// </summary>
 internal sealed partial class Battlefield : Node2D
 {
@@ -13,10 +14,12 @@ internal sealed partial class Battlefield : Node2D
     private readonly List<Coin> coins = [];
     private readonly int mostCoins = 8;
     private Texture2D? coinSheet;
-    private readonly List<(double Wait, Vector2 From, float Drift, float Damage)> raining = [];
+    private readonly List<(double Wait, Vector2 From, float Drift, float Damage, int Owner, float Ward)> raining = [];
     private readonly Dictionary<ProjectileKind, Texture2D> art = new();
     private readonly Dictionary<ProjectileKind, Image> shafts = new();
-    private readonly Dictionary<Enemy, double> trampled = new();
+    private readonly Dictionary<(Enemy Enemy, int Rider), double> trampled = new();
+    private readonly Dictionary<int, Projectile> reflected = new();
+    private readonly Dictionary<int, Enemy> doomed = new();
     private readonly float saddleHeight = 22;
     private readonly float gallopImpact = 220;
     private readonly float strideSpeed = 170;
@@ -25,7 +28,8 @@ internal sealed partial class Battlefield : Node2D
     private double stride;
     private Level? level;
     private Player? player;
-    private Enemy? doomed;
+    private int launched;
+    private bool mirrored;
     private double smoke;
     private double fallen;
     private bool reported;
@@ -46,6 +50,54 @@ internal sealed partial class Battlefield : Node2D
 
     /// <summary>Raised as coins are picked up, with how many.</summary>
     public event Action<int>? CoinsCollected;
+
+    /// <summary>Raised, while mirroring, with what the local player did that the simulating player must carry out.</summary>
+    public event Action<Deed>? Asked;
+
+    /// <summary>Raised when an enemy's attack lands on a player at another machine.</summary>
+    public event Action<int, Blow>? Struck;
+
+    /// <summary>Raised when a blow of a player at another machine has weight for them to feel.</summary>
+    public event Action<int, Feedback>? Weighed;
+
+    /// <summary>Raised, while simulating for others, with each picture and noise they should see and hear.</summary>
+    public event Action<Cue>? Cued;
+
+    /// <summary>Gets or sets the local player's number.</summary>
+    public int Self { get; set; } = 1;
+
+    /// <summary>Gets or sets whether others share the game, so that nothing here may stand still for one player.</summary>
+    public bool Shared { get; set; }
+
+    /// <summary>Gets or sets whether the local player is out of the fight for now, in a shared game.</summary>
+    public bool Away { get; set; }
+
+    /// <summary>Gets or sets the other players in this level.</summary>
+    public IReadOnlyList<Fighter> Others { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether another machine simulates this level, so that enemies and projectiles here only show
+    /// what it reports.
+    /// </summary>
+    public bool Mirrored
+    {
+        get => mirrored;
+        set
+        {
+            if (mirrored == value)
+            {
+                return;
+            }
+
+            mirrored = value;
+
+            // What was in the air belonged to whichever machine was simulating.
+            ClearAir();
+
+            // A boss already fighting has had its entrance.
+            heralded = Boss is not null;
+        }
+    }
 
     /// <summary>Gets or sets what forged gear and potions add to the fight.</summary>
     public Boons Boons { get; set; } = Boons.None;
@@ -106,7 +158,8 @@ internal sealed partial class Battlefield : Node2D
     /// <summary>Moves the fight to a level, clearing the air and putting every enemy back.</summary>
     /// <param name="level">The level.</param>
     /// <param name="player">The player in it.</param>
-    public void Enter(Level level, Player player)
+    /// <param name="keep">Whether others are fighting on in it, so that only the local player starts over.</param>
+    public void Enter(Level level, Player player, bool keep = false)
     {
         // What was dropped is the player's, picked up or not.
         foreach (Coin coin in coins)
@@ -118,32 +171,36 @@ internal sealed partial class Battlefield : Node2D
         coins.Clear();
         this.level = level;
         this.player = player;
-        foreach (Node node in projectiles.Cast<Node>().Concat(effects.Where(IsInstanceValid)))
-        {
-            node.QueueFree();
-        }
-
         foreach ((Sprite2D figure, _) in echoes)
         {
             figure.QueueFree();
         }
 
         echoes.Clear();
-        projectiles.Clear();
-        effects.Clear();
-        raining.Clear();
-        trampled.Clear();
-        doomed = null;
         smoke = 0;
         fallen = 0;
         reported = false;
-        heralded = false;
         grounded = true;
         falling = 0;
         stride = 0;
         player.CanExecute = false;
         player.Concealed = false;
         level.DrawCover(false);
+        if (keep)
+        {
+            return;
+        }
+
+        foreach (Effect effect in effects.Where(IsInstanceValid))
+        {
+            effect.QueueFree();
+        }
+
+        effects.Clear();
+        ClearAir();
+        trampled.Clear();
+        doomed.Clear();
+        heralded = false;
         foreach (Enemy enemy in level.Enemies)
         {
             enemy.Revive(level);
@@ -158,8 +215,8 @@ internal sealed partial class Battlefield : Node2D
             return;
         }
 
-        // The instant a blow lands, only the pictures of it move.
-        if (player.Frozen)
+        // The instant a blow lands, only the pictures of it move. Others do not wait for it.
+        if (player.Frozen && !Shared)
         {
             AdvanceEffects(delta);
             return;
@@ -175,20 +232,26 @@ internal sealed partial class Battlefield : Node2D
             enemy.Revive(level);
         }
 
-        // The enemy being executed is held from the moment the move starts, so it cannot walk out of it.
-        doomed = player.Pose.Kind == PoseKind.Execute ? doomed ?? Executable() : null;
-        foreach (CombatEvent move in player.TakeEvents())
+        if (Mirrored)
         {
-            Apply(move);
+            foreach (CombatEvent move in player.TakeEvents())
+            {
+                Ask(move);
+            }
+
+            foreach (Projectile projectile in reflected.Values)
+            {
+                projectile.Fly(delta);
+            }
+        }
+        else
+        {
+            Simulate(delta);
         }
 
-        Trample(delta);
-        AdvanceEnemies(combat, delta);
-        Rain(delta);
-        AdvanceProjectiles(delta);
         AdvanceCoins(delta);
         AdvanceEffects(delta);
-        MarkExecution(combat);
+        MarkExecution(Local(), combat);
 
         if (combat.Defeated)
         {
@@ -199,6 +262,296 @@ internal sealed partial class Battlefield : Node2D
                 PlayerFell?.Invoke();
             }
         }
+    }
+
+    /// <summary>Gets the local player as the fight sees them.</summary>
+    /// <returns>The fighter.</returns>
+    /// <exception cref="InvalidOperationException">No level has been entered.</exception>
+    public Fighter Local()
+    {
+        Player local = player ?? throw new InvalidOperationException("No level has been entered.");
+        IPlayerCombat? combat = local.Combat;
+        IMount? mount = local.Mounted ? local.Mount : null;
+
+        // A mount is never inconspicuous.
+        Stance stance = mount is not null ? (mount.Galloping ? Stance.Sprinting : Stance.Walking)
+            : combat?.Crouching == true ? Stance.Crouching
+            : combat?.Sprinting == true ? Stance.Sprinting
+            : Math.Abs(local.Velocity.X) > 20 || combat?.Busy == true ? Stance.Walking
+            : Stance.Still;
+        return new Fighter
+        {
+            Id = Self,
+            Position = local.Position,
+            Velocity = local.Velocity,
+            FacingRight = local.FacingRight,
+            Mounted = local.Mounted,
+            Galloping = mount?.Galloping == true,
+            Stance = stance,
+            Style = local.Style,
+            Weapon = local.Weapon,
+            Concealed = local.Concealed,
+            Down = combat?.Defeated == true,
+            Away = Away,
+            Evading = combat?.Evading == true,
+            Executing = local.Pose.Kind == PoseKind.Execute,
+            Body = local.Body,
+            Melee = Boons.Melee,
+            Arrows = Boons.Arrows,
+            Spells = Boons.Spells,
+            TrampleDamage = mount?.Stats.TrampleDamage ?? 0,
+            TrampleHit = mount?.Stats.TrampleHit ?? HitKind.Light,
+        };
+    }
+
+    /// <summary>Carries out what a player at another machine did, while simulating.</summary>
+    /// <param name="actor">The player as they are.</param>
+    /// <param name="deed">What they did.</param>
+    public void Perform(Fighter actor, Deed deed)
+    {
+        if (Mirrored || level is null || player is null)
+        {
+            return;
+        }
+
+        switch (deed.WhatCase)
+        {
+            case Deed.WhatOneofCase.Move when Enum.IsDefined((CombatEventKind)deed.Move.Kind) && Enum.IsDefined((HitKind)deed.Move.Hit):
+                // Using an item is the player's own affair, and nothing is taken to be beyond what the game can do.
+                if ((CombatEventKind)deed.Move.Kind != CombatEventKind.UseItem)
+                {
+                    Apply(
+                        new CombatEvent((CombatEventKind)deed.Move.Kind, Sane(deed.Move.Damage, 1000), Sane(deed.Move.Reach, 1000), Sane(deed.Move.Angle, 360), Sane(deed.Move.Speed, 2000), (HitKind)deed.Move.Hit),
+                        actor);
+                }
+
+                break;
+            case Deed.WhatOneofCase.Flask:
+                Flask(actor, Sane(deed.Flask, 1000));
+                break;
+            case Deed.WhatOneofCase.Vanish:
+                Unseen(actor);
+                break;
+            case Deed.WhatOneofCase.Parried when level.Enemies.ElementAtOrDefault(deed.Parried)?.Brain is IEnemyBrain attacker:
+                attacker.Stagger(1.4);
+                break;
+        }
+    }
+
+    /// <summary>Takes an enemy's attack that the simulating player says has landed on the local player.</summary>
+    /// <param name="blow">The attack.</param>
+    public void Suffer(Blow blow)
+    {
+        if (level is null || player?.Combat is null || Away || !Enum.IsDefined((HitKind)blow.Hit))
+        {
+            return;
+        }
+
+        Hurt(new Hit(Sane(blow.Damage, 1000), (HitKind)blow.Hit, float.IsFinite(blow.FromX) ? blow.FromX : player.Position.X), blow.Attacker);
+    }
+
+    /// <summary>Feels the weight of the local player's own blow, resolved elsewhere.</summary>
+    /// <param name="feedback">How long to stop and how hard to shake.</param>
+    public void Feel(Feedback feedback)
+    {
+        if (player is null)
+        {
+            return;
+        }
+
+        player.Stop(Math.Clamp(Sane(feedback.Stop, 1), 0, 0.2f));
+        if (feedback.Shake > 0)
+        {
+            player.Shake(Math.Clamp(Sane(feedback.Shake, 8), 0, 8), 0.18);
+        }
+    }
+
+    /// <summary>Gets the level as it stands, for those mirroring it.</summary>
+    /// <returns>Its enemies, projectiles and characters.</returns>
+    public WorldUpdate Capture()
+    {
+        WorldUpdate world = new();
+        if (level is null)
+        {
+            return world;
+        }
+
+        List<Enemy> enemies = [.. level.Enemies];
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            if (enemies[i].Started)
+            {
+                world.Enemies.Add(enemies[i].Capture(i));
+            }
+        }
+
+        world.Projectiles.AddRange(projectiles.Select(projectile => new ProjectileUpdate
+        {
+            Id = projectile.Id,
+            Kind = (int)projectile.Kind,
+            X = projectile.Position.X,
+            Y = projectile.Position.Y,
+            VelocityX = projectile.Velocity.X,
+            VelocityY = projectile.Velocity.Y,
+            Fall = projectile.Fall,
+        }));
+        List<Npc> npcs = [.. level.Npcs];
+        for (int i = 0; i < npcs.Count; i++)
+        {
+            world.Npcs.Add(npcs[i].Capture(i));
+        }
+
+        return world;
+    }
+
+    /// <summary>Shows the level as the simulating player reports it, while mirroring.</summary>
+    /// <param name="world">The report.</param>
+    public void Reflect(WorldUpdate world)
+    {
+        if (!Mirrored || level is null)
+        {
+            return;
+        }
+
+        List<Enemy> enemies = [.. level.Enemies];
+        foreach (EnemyUpdate update in world.Enemies.Where(update => update.Index >= 0 && update.Index < enemies.Count))
+        {
+            enemies[update.Index].Reflect(update);
+        }
+
+        List<Npc> npcs = [.. level.Npcs];
+        foreach (NpcUpdate update in world.Npcs.Where(update => update.Index >= 0 && update.Index < npcs.Count))
+        {
+            npcs[update.Index].Reflect(update);
+        }
+
+        HashSet<int> aloft = [];
+        foreach (ProjectileUpdate update in world.Projectiles.Take(256))
+        {
+            if (!Enum.IsDefined((ProjectileKind)update.Kind) || !float.IsFinite(update.X + update.Y + update.VelocityX + update.VelocityY + update.Fall))
+            {
+                continue;
+            }
+
+            aloft.Add(update.Id);
+            Vector2 at = new(update.X, update.Y);
+            if (!reflected.TryGetValue(update.Id, out Projectile? projectile))
+            {
+                projectile = reflected[update.Id] = Make((ProjectileKind)update.Kind, at, Vector2.Zero, 0, 0);
+            }
+
+            projectile.Position = at;
+            projectile.Velocity = new Vector2(update.VelocityX, update.VelocityY);
+            projectile.Fall = update.Fall;
+        }
+
+        foreach (int gone in reflected.Keys.Where(id => !aloft.Contains(id)).ToList())
+        {
+            reflected[gone].QueueFree();
+            reflected.Remove(gone);
+        }
+    }
+
+    /// <summary>Gives the local player their share of an enemy that fell while another machine was simulating.</summary>
+    /// <param name="index">Which enemy of the level.</param>
+    public void Reward(int index)
+    {
+        if (level?.Enemies.ElementAtOrDefault(index) is Enemy enemy)
+        {
+            EnemyDefeated?.Invoke(enemy);
+        }
+    }
+
+    /// <summary>Gets an enemy's place among the level's enemies, which is the same on every machine.</summary>
+    /// <param name="enemy">The enemy.</param>
+    /// <returns>Its index, or minus one.</returns>
+    public int IndexOf(Enemy enemy) => level?.Enemies.ToList().IndexOf(enemy) ?? -1;
+
+    /// <summary>Shows or sounds something the simulating player passed on.</summary>
+    /// <param name="cue">What to show or sound.</param>
+    public void Replay(Cue cue)
+    {
+        switch (cue.WhatCase)
+        {
+            case Cue.WhatOneofCase.Picture when Enum.IsDefined((EffectKind)cue.Picture.Kind) && float.IsFinite(cue.Picture.X + cue.Picture.Y):
+                Add(new Effect
+                {
+                    Kind = (EffectKind)cue.Picture.Kind,
+                    Position = new Vector2(cue.Picture.X, cue.Picture.Y),
+                    Text = cue.Picture.Text.Length > 48 ? cue.Picture.Text[..48] : cue.Picture.Text,
+                    Color = new Color(cue.Picture.Color),
+                });
+                break;
+            case Cue.WhatOneofCase.Sound when Enum.IsDefined((Sound)cue.Sound):
+                Sounds?.Play((Sound)cue.Sound);
+                break;
+            case Cue.WhatOneofCase.Shake:
+                player?.Shake(Math.Clamp(Sane(cue.Shake, 8), 0, 8), 0.3);
+                break;
+        }
+    }
+
+    private float Sane(float value, float most) => float.IsFinite(value) ? Math.Clamp(value, -most, most) : 0;
+
+    private void Ask(CombatEvent move)
+    {
+        if (move.Kind == CombatEventKind.UseItem)
+        {
+            ItemUsed?.Invoke();
+            return;
+        }
+
+        // Smoke hides its thrower, which only this machine tracks.
+        if (move.Kind == CombatEventKind.Smoke)
+        {
+            smoke = 3;
+        }
+
+        Asked?.Invoke(new Deed
+        {
+            Move = new Move { Kind = (int)move.Kind, Damage = move.Damage, Reach = move.Reach, Angle = move.Angle, Speed = move.Speed, Hit = (int)move.Hit },
+        });
+    }
+
+    private void Simulate(double delta)
+    {
+        List<Fighter> fighters = [Local(), .. Others];
+
+        // The enemy being executed is held from the moment the move starts, so it cannot walk out of it.
+        foreach (int gone in doomed.Keys.Where(id => !fighters.Any(fighter => fighter.Id == id && fighter.Executing)).ToList())
+        {
+            doomed.Remove(gone);
+        }
+
+        foreach (Fighter fighter in fighters.Where(fighter => fighter.Executing && !doomed.ContainsKey(fighter.Id)))
+        {
+            if (Executable(fighter) is Enemy target)
+            {
+                doomed[fighter.Id] = target;
+            }
+        }
+
+        foreach (CombatEvent move in player!.TakeEvents())
+        {
+            Apply(move, fighters[0]);
+        }
+
+        Trample(fighters, delta);
+        AdvanceEnemies(fighters, delta);
+        Rain(delta);
+        AdvanceProjectiles(fighters, delta);
+    }
+
+    private void ClearAir()
+    {
+        foreach (Projectile projectile in projectiles.Concat(reflected.Values))
+        {
+            projectile.QueueFree();
+        }
+
+        projectiles.Clear();
+        reflected.Clear();
+        raining.Clear();
     }
 
     private async Task Load(ProjectileKind kind, IAsset<Texture2D>? asset)
@@ -218,8 +571,13 @@ internal sealed partial class Battlefield : Node2D
             return;
         }
 
-        float lift = player.Mounted ? saddleHeight : 0;
-        Launch(ProjectileKind.Flask, player.Position + new Vector2(8 * Direction(), -32 - lift), new Vector2(220 * Direction(), -110), 600, damage);
+        if (Mirrored)
+        {
+            Asked?.Invoke(new Deed { Flask = damage });
+            return;
+        }
+
+        Flask(Local(), damage);
     }
 
     /// <summary>Throws coins out from a spot, to be picked up.</summary>
@@ -254,12 +612,13 @@ internal sealed partial class Battlefield : Node2D
             return;
         }
 
-        Show(EffectKind.Smoke, player.Position);
-        Sounds?.Play(Sound.Smoke);
-        foreach (Enemy enemy in Living.Where(enemy => enemy.Position.DistanceTo(player.Position) < 260))
+        if (Mirrored)
         {
-            enemy.Brain!.Forget();
+            Asked?.Invoke(new Deed { Vanish = true });
+            return;
         }
+
+        Unseen(Local());
     }
 
     /// <summary>Floats a few words up from a spot.</summary>
@@ -267,8 +626,6 @@ internal sealed partial class Battlefield : Node2D
     /// <param name="text">The words.</param>
     /// <param name="color">Their color.</param>
     public void Announce(Vector2 feet, string text, Color color) => Say(feet, text, color);
-
-    private float Direction() => player!.FacingRight ? 1 : -1;
 
     // Dust and thumps for leaving the ground, coming down and running flat out.
     private void Footwork(double delta)
@@ -333,9 +690,33 @@ internal sealed partial class Battlefield : Node2D
         }
     }
 
-    // The weight of a blow: an instant's stop, and for the heavier ones a jolt.
-    private void Weigh(double stop, float shake = 0)
+    private void Flask(Fighter actor, float damage)
     {
+        float lift = actor.Mounted ? saddleHeight : 0;
+        Launch(ProjectileKind.Flask, actor.Position + new Vector2(8 * Direction(actor), -32 - lift), new Vector2(220 * Direction(actor), -110), 600, damage, actor);
+    }
+
+    private void Unseen(Fighter actor)
+    {
+        Display(EffectKind.Smoke, actor.Position);
+        Noise(Sound.Smoke);
+        foreach (Enemy enemy in Living.Where(enemy => enemy.Position.DistanceTo(actor.Position) < 260))
+        {
+            enemy.Brain!.Forget();
+        }
+    }
+
+    private float Direction(Fighter actor) => actor.FacingRight ? 1 : -1;
+
+    // The weight of a blow: an instant's stop, and for the heavier ones a jolt.
+    private void Weigh(Fighter actor, float stop, float shake = 0)
+    {
+        if (actor.Id != Self)
+        {
+            Weighed?.Invoke(actor.Id, new Feedback { Stop = stop, Shake = shake });
+            return;
+        }
+
         player!.Stop(stop);
         if (shake > 0)
         {
@@ -343,64 +724,68 @@ internal sealed partial class Battlefield : Node2D
         }
     }
 
-    private void Apply(CombatEvent move)
+    private void Apply(CombatEvent move, Fighter actor)
     {
-        Vector2 feet = player!.Position;
-        float direction = Direction();
+        Vector2 feet = actor.Position;
+        float direction = Direction(actor);
 
         // From the saddle everything starts higher; arrows rise further, so that they still drop onto a target.
-        float lift = player.Mounted ? saddleHeight : 0;
+        float lift = actor.Mounted ? saddleHeight : 0;
         switch (move.Kind)
         {
             case CombatEventKind.Strike:
-                Strike(move with { Damage = move.Damage * Boons.Melee });
+                Strike(move with { Damage = move.Damage * actor.Melee }, actor);
                 break;
             case CombatEventKind.Arrow:
-                Sounds?.Play(Sound.Bow);
+                Noise(Sound.Bow);
                 float angle = Mathf.DegToRad(move.Angle);
-                Launch(ProjectileKind.Arrow, feet + new Vector2(14 * direction, -31 - (lift * 0.8f)), new Vector2(Mathf.Cos(angle) * direction, -Mathf.Sin(angle)) * move.Speed, 230, move.Damage * Boons.Arrows);
+                Launch(ProjectileKind.Arrow, feet + new Vector2(14 * direction, -31 - (lift * 0.8f)), new Vector2(Mathf.Cos(angle) * direction, -Mathf.Sin(angle)) * move.Speed, 230, move.Damage * actor.Arrows, actor);
                 break;
             case CombatEventKind.Firebolt:
-                Sounds?.Play(Sound.Fire);
-                Launch(ProjectileKind.Firebolt, feet + new Vector2(24 * direction, -30 - (lift * 0.5f)), new Vector2(move.Speed * direction, 0), 0, move.Damage * Boons.Spells);
+                Noise(Sound.Fire);
+                Launch(ProjectileKind.Firebolt, feet + new Vector2(24 * direction, -30 - (lift * 0.5f)), new Vector2(move.Speed * direction, 0), 0, move.Damage * actor.Spells, actor);
                 break;
             case CombatEventKind.Stone:
-                Sounds?.Play(Sound.Swing);
+                Noise(Sound.Swing);
                 float lob = Mathf.DegToRad(move.Angle);
-                Launch(ProjectileKind.Stone, feet + new Vector2(8 * direction, -30 - lift), new Vector2(Mathf.Cos(lob) * direction, -Mathf.Sin(lob)) * move.Speed, 600, 0);
+                Launch(ProjectileKind.Stone, feet + new Vector2(8 * direction, -30 - lift), new Vector2(Mathf.Cos(lob) * direction, -Mathf.Sin(lob)) * move.Speed, 600, 0, actor);
                 break;
             case CombatEventKind.FrostNova:
-                Show(EffectKind.Frost, feet + new Vector2(0, -24));
-                Sounds?.Play(Sound.Frost);
+                Display(EffectKind.Frost, feet + new Vector2(0, -24));
+                Noise(Sound.Frost);
                 foreach (Enemy enemy in Living.Where(enemy => Math.Abs(enemy.Position.X - feet.X) <= move.Reach && Math.Abs(enemy.Position.Y - feet.Y) <= 60).ToList())
                 {
-                    Wound(enemy, new Hit(move.Damage * Boons.Spells, HitKind.Frost, feet.X));
+                    Wound(enemy, new Hit(move.Damage * actor.Spells, HitKind.Frost, feet.X), feet.X);
                 }
 
                 break;
             case CombatEventKind.Lightning:
-                Enemy? struck = Ahead(move.Reach, 100);
-                Show(EffectKind.Lightning, struck?.Position ?? feet + new Vector2(110 * direction, 0));
-                Sounds?.Play(Sound.Lightning);
-                player.Shake(2, 0.18);
+                Enemy? struck = Ahead(actor, move.Reach, 100);
+                Display(EffectKind.Lightning, struck?.Position ?? feet + new Vector2(110 * direction, 0));
+                Noise(Sound.Lightning);
+                Weigh(actor, 0, 2);
                 if (struck is not null)
                 {
-                    Wound(struck, new Hit(move.Damage * Boons.Spells, HitKind.Lightning, feet.X));
+                    Wound(struck, new Hit(move.Damage * actor.Spells, HitKind.Lightning, feet.X), feet.X);
                 }
 
                 break;
             case CombatEventKind.Heal:
-                Show(EffectKind.Heal, feet);
-                Sounds?.Play(Sound.Heal);
+                Display(EffectKind.Heal, feet);
+                Noise(Sound.Heal);
                 break;
             case CombatEventKind.Volley:
-                Sounds?.Play(Sound.Bow);
-                Volley(move with { Damage = move.Damage * Boons.Arrows });
+                Noise(Sound.Bow);
+                Volley(move with { Damage = move.Damage * actor.Arrows }, actor);
                 break;
             case CombatEventKind.Smoke:
-                smoke = 3;
-                Show(EffectKind.Smoke, feet);
-                Sounds?.Play(Sound.Smoke);
+                if (actor.Id == Self)
+                {
+                    smoke = 3;
+                }
+
+                Display(EffectKind.Smoke, feet);
+                Noise(Sound.Smoke);
                 foreach (Enemy enemy in Living.Where(enemy => enemy.Position.DistanceTo(feet) < 220))
                 {
                     enemy.Brain!.Forget();
@@ -408,14 +793,14 @@ internal sealed partial class Battlefield : Node2D
 
                 break;
             case CombatEventKind.Dodge:
-                Sounds?.Play(Sound.Dodge);
-                Show(EffectKind.Dust, feet);
+                Noise(Sound.Dodge);
+                Display(EffectKind.Dust, feet);
                 break;
             case CombatEventKind.Execute:
-                Execute();
+                Execute(actor);
                 break;
             case CombatEventKind.MountStrike:
-                MountStrike(move);
+                MountStrike(move, actor);
                 break;
             case CombatEventKind.UseItem:
                 ItemUsed?.Invoke();
@@ -423,83 +808,81 @@ internal sealed partial class Battlefield : Node2D
         }
     }
 
-    private void MountStrike(CombatEvent move)
+    private void MountStrike(CombatEvent move, Fighter actor)
     {
-        Vector2 feet = player!.Position;
-        Rect2 front = new Rect2(feet.X, feet.Y - 62, (move.Reach + 10) * Direction(), 64).Abs();
+        Vector2 feet = actor.Position;
+        Rect2 front = new Rect2(feet.X, feet.Y - 62, (move.Reach + 10) * Direction(actor), 64).Abs();
         List<Enemy> struck = [.. Living.Where(enemy => enemy.Body.Intersects(front))];
-        Sounds?.Play(Sound.HeavySwing);
+        Noise(Sound.HeavySwing);
         foreach (Enemy enemy in struck)
         {
-            Wound(enemy, new Hit(move.Damage, move.Hit, feet.X, 18));
+            Wound(enemy, new Hit(move.Damage, move.Hit, feet.X, 18), feet.X);
         }
 
         if (struck.Count > 0)
         {
-            Sounds?.Play(Sound.HeavyHit);
-            Weigh(0.08, 2);
+            Noise(Sound.HeavyHit);
+            Weigh(actor, 0.08f, 2);
         }
 
         MakeNoise(feet, 130);
     }
 
     // Anyone in the way of a galloping mount is ridden down, once per pass.
-    private void Trample(double delta)
+    private void Trample(IReadOnlyList<Fighter> fighters, double delta)
     {
-        foreach (Enemy enemy in trampled.Keys.ToList())
+        foreach ((Enemy Enemy, int Rider) pass in trampled.Keys.ToList())
         {
-            trampled[enemy] -= delta;
-            if (trampled[enemy] <= 0)
+            trampled[pass] -= delta;
+            if (trampled[pass] <= 0)
             {
-                trampled.Remove(enemy);
+                trampled.Remove(pass);
             }
         }
 
-        if (player?.Mount is not { Mounted: true, Galloping: true } mount || Math.Abs(player.Velocity.X) < gallopImpact)
+        foreach (Fighter rider in fighters.Where(rider => rider is { Mounted: true, Galloping: true, Away: false } && Math.Abs(rider.Velocity.X) >= gallopImpact))
         {
-            return;
-        }
-
-        Vector2 feet = player.Position;
-        float direction = Math.Sign(player.Velocity.X);
-        Rect2 path = new Rect2(feet.X - (10 * direction), feet.Y - 36, 46 * direction, 38).Abs();
-        foreach (Enemy enemy in Living.Where(enemy => !trampled.ContainsKey(enemy) && enemy.Body.Intersects(path)).ToList())
-        {
-            trampled[enemy] = 1;
-            Say(enemy.Position + new Vector2(0, -28), "TRAMPLED", new Color(1, 0.75f, 0.4f));
-            Wound(enemy, new Hit(mount.Stats.TrampleDamage, mount.Stats.TrampleHit, feet.X, 22));
-            Sounds?.Play(Sound.HeavyHit);
-            player.Shake(2, 0.18);
+            Vector2 feet = rider.Position;
+            float direction = Math.Sign(rider.Velocity.X);
+            Rect2 path = new Rect2(feet.X - (10 * direction), feet.Y - 36, 46 * direction, 38).Abs();
+            foreach (Enemy enemy in Living.Where(enemy => !trampled.ContainsKey((enemy, rider.Id)) && enemy.Body.Intersects(path)).ToList())
+            {
+                trampled[(enemy, rider.Id)] = 1;
+                Tell(enemy.Position + new Vector2(0, -28), "TRAMPLED", new Color(1, 0.75f, 0.4f));
+                Wound(enemy, new Hit(rider.TrampleDamage, rider.TrampleHit, feet.X, 22), feet.X);
+                Noise(Sound.HeavyHit);
+                Weigh(rider, 0, 2);
+            }
         }
     }
 
-    private void Strike(CombatEvent move)
+    private void Strike(CombatEvent move, Fighter actor)
     {
-        Vector2 feet = player!.Position;
-        float direction = Direction();
-        float top = player.Mounted ? 66 : 50;
+        Vector2 feet = actor.Position;
+        float direction = Direction(actor);
+        float top = actor.Mounted ? 66 : 50;
         Rect2 swing = new Rect2(feet.X - (6 * direction), feet.Y - top, (move.Reach + 6) * direction, top + 2).Abs();
         bool landed = false;
         bool heavy = move.Hit is HitKind.Heavy or HitKind.Finisher;
-        Sounds?.Play(heavy ? Sound.HeavySwing : Sound.Swing);
+        Noise(heavy ? Sound.HeavySwing : Sound.Swing);
 
         // A warrior's blow carries the weight of a gallop, and a spear couched like a lance carries most.
-        bool charging = player.Mounted && player.Style == PlayStyle.Warrior && Math.Abs(player.Velocity.X) >= gallopImpact;
-        bool lance = charging && player.Weapon == Weapon.Spear;
+        bool charging = actor.Mounted && actor.Style == PlayStyle.Warrior && Math.Abs(actor.Velocity.X) >= gallopImpact;
+        bool lance = charging && actor.Weapon == Weapon.Spear;
         foreach (Enemy enemy in Living.Where(enemy => enemy.Body.Intersects(swing)).ToList())
         {
             float damage = move.Damage;
             IEnemyBrain brain = enemy.Brain!;
-            bool behind = Behind(enemy);
-            if (player.Style == PlayStyle.Rogue && brain.Unaware)
+            bool behind = Behind(actor, enemy);
+            if (actor.Style == PlayStyle.Rogue && brain.Unaware)
             {
                 damage *= 4;
-                Say(enemy.Position, "SNEAK ATTACK!", new Color(1, 0.45f, 0.45f));
+                Tell(enemy.Position, "SNEAK ATTACK!", new Color(1, 0.45f, 0.45f));
             }
-            else if (player.Style == PlayStyle.Rogue && behind)
+            else if (actor.Style == PlayStyle.Rogue && behind)
             {
                 damage *= 1.5f;
-                Say(enemy.Position, "BACKSTAB", new Color(1, 0.7f, 0.5f));
+                Tell(enemy.Position, "BACKSTAB", new Color(1, 0.7f, 0.5f));
             }
             else if (brain.Helpless)
             {
@@ -511,49 +894,49 @@ internal sealed partial class Battlefield : Node2D
             {
                 damage *= lance ? 2.2f : 1.6f;
                 kind = lance ? HitKind.Heavy : kind;
-                Say(enemy.Position + new Vector2(0, -14), lance ? "LANCE!" : "CHARGE!", new Color(1, 0.8f, 0.3f));
+                Tell(enemy.Position + new Vector2(0, -14), lance ? "LANCE!" : "CHARGE!", new Color(1, 0.8f, 0.3f));
             }
 
             float knockback = kind switch { HitKind.Heavy => 22, HitKind.Finisher => 14, _ => 5 };
-            Wound(enemy, new Hit(damage, kind, feet.X, knockback));
+            Wound(enemy, new Hit(damage, kind, feet.X, knockback), feet.X);
             heavy |= kind == HitKind.Heavy;
             landed = true;
         }
 
         if (landed)
         {
-            Sounds?.Play(heavy ? Sound.HeavyHit : Sound.Hit);
-            Weigh(heavy ? 0.09 : 0.05, heavy ? 2 : 0);
+            Noise(heavy ? Sound.HeavyHit : Sound.Hit);
+            Weigh(actor, heavy ? 0.09f : 0.05f, heavy ? 2 : 0);
         }
 
         // A blade also knocks arrows out of the air.
         foreach (Projectile arrow in projectiles.Where(p => p.Kind == ProjectileKind.EnemyArrow && swing.HasPoint(p.Position)).ToList())
         {
-            Show(EffectKind.Spark, arrow.Position);
-            Sounds?.Play(Sound.Block);
+            Display(EffectKind.Spark, arrow.Position);
+            Noise(Sound.Block);
             Remove(arrow);
         }
 
         // Fighting is loud, though a knife much less so.
-        if (landed || player.Style == PlayStyle.Warrior)
+        if (landed || actor.Style == PlayStyle.Warrior)
         {
-            MakeNoise(feet, player.Style == PlayStyle.Rogue ? 45 : 130);
+            MakeNoise(feet, actor.Style == PlayStyle.Rogue ? 45 : 130);
         }
     }
 
-    private void Wound(Enemy enemy, Hit hit)
+    private void Wound(Enemy enemy, Hit hit, float from)
     {
         // Judged by where the player stands, so that nothing sent from safety counts.
-        if (enemy.Warded(player!.Position.X))
+        if (enemy.Warded(from))
         {
-            Say(enemy.Position + new Vector2(0, 16), "WARDED", new Color(0.45f, 0.95f, 0.82f));
+            Tell(enemy.Position + new Vector2(0, 16), "WARDED", new Color(0.45f, 0.95f, 0.82f));
             return;
         }
 
         bool died = enemy.Take(hit);
-        Show(EffectKind.Spark, enemy.Position + new Vector2(0, -28));
+        Display(EffectKind.Spark, enemy.Position + new Vector2(0, -28));
         string amount = Mathf.RoundToInt(hit.Damage).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        Say(enemy.Position + new Vector2(0, 16), amount, died ? new Color(1, 0.8f, 0.3f) : Colors.White);
+        Tell(enemy.Position + new Vector2(0, 16), amount, died ? new Color(1, 0.8f, 0.3f) : Colors.White);
         if (died)
         {
             Color scraps = enemy.Kind switch
@@ -563,8 +946,8 @@ internal sealed partial class Battlefield : Node2D
                 EnemyKind.BarrowKing => new Color(0.95f, 0.75f, 0.3f),
                 _ => new Color(0.55f, 0.36f, 0.25f),
             };
-            Show(EffectKind.Poof, enemy.Position + new Vector2(0, -20), scraps);
-            Sounds?.Play(Sound.EnemyDeath);
+            Display(EffectKind.Poof, enemy.Position + new Vector2(0, -20), scraps);
+            Noise(Sound.EnemyDeath);
             if (enemy.Kind == EnemyKind.BarrowKing)
             {
                 Fell(enemy);
@@ -577,18 +960,18 @@ internal sealed partial class Battlefield : Node2D
     // A boss goes with more of a show than the rest.
     private void Fell(Enemy boss)
     {
-        Sounds?.Play(Sound.Victory);
-        player!.Shake(5, 0.8);
-        Show(EffectKind.Flash, boss.Position);
+        Noise(Sound.Victory);
+        Jolt(5, 0.8);
+        Display(EffectKind.Flash, boss.Position);
         foreach (Vector2 offset in new[] { new Vector2(-22, -48), new Vector2(18, -34), new Vector2(0, -60) })
         {
-            Show(EffectKind.Poof, boss.Position + offset, new Color(0.4f, 0.9f, 0.8f));
+            Display(EffectKind.Poof, boss.Position + offset, new Color(0.4f, 0.9f, 0.8f));
         }
     }
 
-    private void Execute()
+    private void Execute(Fighter actor)
     {
-        Enemy? target = doomed is not null && doomed.Brain!.Alive ? doomed : Executable();
+        Enemy? target = doomed.TryGetValue(actor.Id, out Enemy? held) && held.Brain!.Alive ? held : Executable(actor);
         if (target is null)
         {
             return;
@@ -600,31 +983,31 @@ internal sealed partial class Battlefield : Node2D
             EnemyKind.BarrowKing => target.Brain!.Stats.Health * 0.2f,
             _ => target.Brain!.Health,
         };
-        Show(EffectKind.Flash, target.Position);
-        Say(target.Position + new Vector2(0, -14), "EXECUTED", new Color(1, 0.3f, 0.3f));
-        Wound(target, new Hit(damage, HitKind.Execution, player!.Position.X));
-        Sounds?.Play(Sound.HeavyHit);
-        Weigh(0.12, 3);
-        doomed = null;
+        Display(EffectKind.Flash, target.Position);
+        Tell(target.Position + new Vector2(0, -14), "EXECUTED", new Color(1, 0.3f, 0.3f));
+        Wound(target, new Hit(damage, HitKind.Execution, actor.Position.X), actor.Position.X);
+        Noise(Sound.HeavyHit);
+        Weigh(actor, 0.12f, 3);
+        doomed.Remove(actor.Id);
     }
 
-    private Enemy? Executable()
-        => player!.Mounted ? null : Living
+    private Enemy? Executable(Fighter actor)
+        => actor.Mounted ? null : Living
             .Where(enemy => enemy.Kind != EnemyKind.Dummy)
-            .Where(enemy => Math.Abs(enemy.Position.X - player!.Position.X) <= 42 && Math.Abs(enemy.Position.Y - player.Position.Y) <= 24)
-            .Where(enemy => (enemy.Position.X >= player!.Position.X) == player.FacingRight)
-            .Where(Open)
-            .MinBy(enemy => Math.Abs(enemy.Position.X - player!.Position.X));
+            .Where(enemy => Math.Abs(enemy.Position.X - actor.Position.X) <= 42 && Math.Abs(enemy.Position.Y - actor.Position.Y) <= 24)
+            .Where(enemy => (enemy.Position.X >= actor.Position.X) == actor.FacingRight)
+            .Where(enemy => Open(actor, enemy))
+            .MinBy(enemy => Math.Abs(enemy.Position.X - actor.Position.X));
 
     // Reeling or frozen, or not yet aware and either approached from behind or from concealment.
-    private bool Open(Enemy enemy) => enemy.Brain!.Helpless || (enemy.Brain.Unaware && (Behind(enemy) || player!.Concealed));
+    private bool Open(Fighter actor, Enemy enemy) => enemy.Brain!.Helpless || (enemy.Brain.Unaware && (Behind(actor, enemy) || actor.Concealed));
 
-    private bool Behind(Enemy enemy) => enemy.Brain!.FacingRight == player!.Position.X < enemy.Position.X;
+    private bool Behind(Fighter actor, Enemy enemy) => enemy.Brain!.FacingRight == actor.Position.X < enemy.Position.X;
 
-    private void MarkExecution(IPlayerCombat combat)
+    private void MarkExecution(Fighter local, IPlayerCombat combat)
     {
-        Enemy? open = player!.Style == PlayStyle.Rogue && !combat.Busy ? Executable() : null;
-        player.CanExecute = open is not null;
+        Enemy? open = local.Style == PlayStyle.Rogue && !combat.Busy ? Executable(local) : null;
+        player!.CanExecute = open is not null;
         foreach (Enemy enemy in Foes)
         {
             bool marked = enemy == open;
@@ -636,22 +1019,22 @@ internal sealed partial class Battlefield : Node2D
         }
     }
 
-    private Enemy? Ahead(float reach, float height)
+    private Enemy? Ahead(Fighter actor, float reach, float height)
         => Living
-            .Where(enemy => (enemy.Position.X - player!.Position.X) * Direction() is float distance && distance >= -8 && distance <= reach)
-            .Where(enemy => Math.Abs(enemy.Position.Y - player!.Position.Y) <= height)
-            .MinBy(enemy => Math.Abs(enemy.Position.X - player!.Position.X));
+            .Where(enemy => (enemy.Position.X - actor.Position.X) * Direction(actor) is float distance && distance >= -8 && distance <= reach)
+            .Where(enemy => Math.Abs(enemy.Position.Y - actor.Position.Y) <= height)
+            .MinBy(enemy => Math.Abs(enemy.Position.X - actor.Position.X));
 
-    private void Volley(CombatEvent move)
+    private void Volley(CombatEvent move, Fighter actor)
     {
-        Enemy? target = Ahead(400, 130);
-        Vector2 ground = target?.Position ?? player!.Position + new Vector2(move.Reach * Direction(), 0);
-        Show(EffectKind.Target, ground);
+        Enemy? target = Ahead(actor, 400, 130);
+        Vector2 ground = target?.Position ?? actor.Position + new Vector2(move.Reach * Direction(actor), 0);
+        Display(EffectKind.Target, ground);
         for (int i = 0; i < 14; i++)
         {
             // A fixed scatter, so that a volley covers its ground evenly.
             float x = ((i * 37) % 121) - 60;
-            raining.Add((0.45 + (i * 0.06), ground + new Vector2(x - (24 * Direction()), -230 - ((i * 11) % 30)), 52 * Direction(), move.Damage));
+            raining.Add((0.45 + (i * 0.06), ground + new Vector2(x - (24 * Direction(actor)), -230 - ((i * 11) % 30)), 52 * Direction(actor), move.Damage, actor.Id, actor.Position.X));
         }
     }
 
@@ -659,20 +1042,32 @@ internal sealed partial class Battlefield : Node2D
     {
         for (int i = raining.Count - 1; i >= 0; i--)
         {
-            (double wait, Vector2 from, float drift, float damage) = raining[i];
+            (double wait, Vector2 from, float drift, float damage, int owner, float ward) = raining[i];
             wait -= delta;
             if (wait > 0)
             {
-                raining[i] = (wait, from, drift, damage);
+                raining[i] = (wait, from, drift, damage, owner, ward);
                 continue;
             }
 
             raining.RemoveAt(i);
-            Launch(ProjectileKind.Arrow, from, new Vector2(drift, 480), 300, damage);
+            Launch(ProjectileKind.Arrow, from, new Vector2(drift, 480), 300, damage, owner, ward);
         }
     }
 
-    private void Launch(ProjectileKind kind, Vector2 from, Vector2 velocity, float fall, float damage)
+    private void Launch(ProjectileKind kind, Vector2 from, Vector2 velocity, float fall, float damage, Fighter actor)
+        => Launch(kind, from, velocity, fall, damage, actor.Id, actor.Position.X);
+
+    private void Launch(ProjectileKind kind, Vector2 from, Vector2 velocity, float fall, float damage, int owner = 0, float ward = 0)
+    {
+        Projectile projectile = Make(kind, from, velocity, fall, damage);
+        projectile.Id = ++launched;
+        projectile.Shooter = owner;
+        projectile.Ward = ward;
+        projectiles.Add(projectile);
+    }
+
+    private Projectile Make(ProjectileKind kind, Vector2 from, Vector2 velocity, float fall, float damage)
     {
         Projectile projectile = new() { Kind = kind, Position = from, Velocity = velocity, Fall = fall, Damage = damage };
         // A flask is drawn as the stone, larger in hue of clay and flame.
@@ -688,7 +1083,7 @@ internal sealed partial class Battlefield : Node2D
 
         AddChild(projectile);
         projectile.ResetPhysicsInterpolation();
-        projectiles.Add(projectile);
+        return projectile;
     }
 
     // Read once for each kind, since reading a texture back can stall the frame.
@@ -702,7 +1097,7 @@ internal sealed partial class Battlefield : Node2D
         return shaft;
     }
 
-    private void AdvanceProjectiles(double delta)
+    private void AdvanceProjectiles(IReadOnlyList<Fighter> fighters, double delta)
     {
         foreach (Projectile projectile in projectiles.ToList())
         {
@@ -712,7 +1107,7 @@ internal sealed partial class Battlefield : Node2D
             // Fast shots are tested along their path, so that they cannot pass through anyone between steps.
             for (int i = 1; i <= 3; i++)
             {
-                if (Land(projectile, before.Lerp(projectile.Position, i / 3f)))
+                if (Land(projectile, before.Lerp(projectile.Position, i / 3f), fighters))
                 {
                     break;
                 }
@@ -725,19 +1120,19 @@ internal sealed partial class Battlefield : Node2D
         }
     }
 
-    private bool Land(Projectile projectile, Vector2 point)
+    private bool Land(Projectile projectile, Vector2 point, IReadOnlyList<Fighter> fighters)
     {
         if (projectile.Kind == ProjectileKind.Shockwave)
         {
-            return Sweep(projectile, point);
+            return Sweep(projectile, point, fighters);
         }
 
         if (projectile.Kind == ProjectileKind.EnemyArrow)
         {
-            if (player!.Combat?.Evading != true && player.Body.HasPoint(point))
+            if (fighters.FirstOrDefault(fighter => !fighter.Evading && !fighter.Away && fighter.Body.HasPoint(point)) is Fighter hit)
             {
                 Remove(projectile);
-                Harm(new Hit(projectile.Damage, HitKind.Arrow, point.X - Math.Sign(projectile.Velocity.X)), null);
+                Harm(hit, new Hit(projectile.Damage, HitKind.Arrow, point.X - Math.Sign(projectile.Velocity.X)), null);
                 return true;
             }
         }
@@ -746,32 +1141,33 @@ internal sealed partial class Battlefield : Node2D
             Enemy? target = Living.FirstOrDefault(enemy => enemy.Body.HasPoint(point));
             if (target is not null)
             {
-                Impact(projectile, point, target);
+                Impact(projectile, point, target, fighters);
                 return true;
             }
         }
 
         if (level!.Solid(point) || point.Y > level.KillHeight)
         {
-            Impact(projectile, point, null);
+            Impact(projectile, point, null, fighters);
             return true;
         }
 
         return false;
     }
 
-    private bool Sweep(Projectile wave, Vector2 point)
+    private bool Sweep(Projectile wave, Vector2 point, IReadOnlyList<Fighter> fighters)
     {
-        if (player!.Combat?.Evading != true && player.Body.Intersects(new Rect2(point.X - 8, point.Y - 14, 16, 13)))
+        Rect2 front = new(point.X - 8, point.Y - 14, 16, 13);
+        if (fighters.FirstOrDefault(fighter => !fighter.Evading && !fighter.Away && fighter.Body.Intersects(front)) is Fighter hit)
         {
             Remove(wave);
-            Harm(new Hit(wave.Damage, HitKind.Heavy, point.X - Math.Sign(wave.Velocity.X)), null);
+            Harm(hit, new Hit(wave.Damage, HitKind.Heavy, point.X - Math.Sign(wave.Velocity.X)), null);
             return true;
         }
 
         if (level!.Solid(point + new Vector2(Math.Sign(wave.Velocity.X) * 8, -10)))
         {
-            Show(EffectKind.Dust, point);
+            Display(EffectKind.Dust, point);
             Remove(wave);
             return true;
         }
@@ -779,44 +1175,45 @@ internal sealed partial class Battlefield : Node2D
         return false;
     }
 
-    private void Impact(Projectile projectile, Vector2 point, Enemy? target)
+    private void Impact(Projectile projectile, Vector2 point, Enemy? target, IReadOnlyList<Fighter> fighters)
     {
         Remove(projectile);
+        float from = fighters.FirstOrDefault(fighter => fighter.Id == projectile.Shooter)?.Position.X ?? projectile.Ward;
         switch (projectile.Kind)
         {
             case ProjectileKind.Flask:
-                Sounds?.Play(Sound.Explosion);
-                player!.Shake(3, 0.25);
-                Show(EffectKind.Burst, point);
-                Show(EffectKind.Burst, point + new Vector2(18, -8));
-                Show(EffectKind.Burst, point + new Vector2(-18, -6));
+                Noise(Sound.Explosion);
+                Jolt(3, 0.25);
+                Display(EffectKind.Burst, point);
+                Display(EffectKind.Burst, point + new Vector2(18, -8));
+                Display(EffectKind.Burst, point + new Vector2(-18, -6));
                 foreach (Enemy enemy in Living.Where(enemy => enemy.Body.Grow(30).HasPoint(point)).ToList())
                 {
-                    Wound(enemy, new Hit(projectile.Damage, HitKind.Fire, point.X - Math.Sign(projectile.Velocity.X), 12));
+                    Wound(enemy, new Hit(projectile.Damage, HitKind.Fire, point.X - Math.Sign(projectile.Velocity.X), 12), from);
                 }
 
                 MakeNoise(point, 170);
                 break;
             case ProjectileKind.Stone:
-                Sounds?.Play(Sound.ArrowHit);
-                Show(EffectKind.Spark, point);
+                Noise(Sound.ArrowHit);
+                Display(EffectKind.Spark, point);
                 MakeNoise(point, 170);
                 break;
             case ProjectileKind.Firebolt:
-                Sounds?.Play(Sound.Explosion);
-                Show(EffectKind.Burst, point);
+                Noise(Sound.Explosion);
+                Display(EffectKind.Burst, point);
                 foreach (Enemy enemy in Living.Where(enemy => enemy == target || enemy.Body.Grow(18).HasPoint(point)).ToList())
                 {
-                    Wound(enemy, new Hit(projectile.Damage, HitKind.Fire, point.X - Math.Sign(projectile.Velocity.X), 6));
+                    Wound(enemy, new Hit(projectile.Damage, HitKind.Fire, point.X - Math.Sign(projectile.Velocity.X), 6), from);
                 }
 
                 break;
             default:
-                Sounds?.Play(Sound.ArrowHit);
+                Noise(Sound.ArrowHit);
                 if (target is not null)
                 {
                     float damage = projectile.Damage * (target.Brain!.Unaware ? 1.5f : 1);
-                    Wound(target, new Hit(damage, HitKind.Arrow, point.X - Math.Sign(projectile.Velocity.X), 4));
+                    Wound(target, new Hit(damage, HitKind.Arrow, point.X - Math.Sign(projectile.Velocity.X), 4), from);
                 }
 
                 break;
@@ -837,40 +1234,48 @@ internal sealed partial class Battlefield : Node2D
         projectile.QueueFree();
     }
 
-    private void AdvanceEnemies(IPlayerCombat combat, double delta)
+    // Whoever it can notice, the nearest of them; failing that whoever is nearest, to be searched for.
+    private Fighter Quarry(Enemy enemy, IReadOnlyList<Fighter> fighters)
     {
-        // A mount is never inconspicuous.
-        Stance stance = player!.Mounted ? (player.Mount!.Galloping ? Stance.Sprinting : Stance.Walking)
-            : combat.Crouching ? Stance.Crouching
-            : combat.Sprinting ? Stance.Sprinting
-            : Math.Abs(player!.Velocity.X) > 20 || combat.Busy ? Stance.Walking
-            : Stance.Still;
+        if (fighters.Count == 1)
+        {
+            return fighters[0];
+        }
 
+        List<Fighter> present = [.. fighters.Where(fighter => !fighter.Away && !fighter.Down)];
+        return present.Where(fighter => Notice(enemy, fighter) > 0).MinBy(fighter => fighter.Position.DistanceTo(enemy.Position))
+            ?? present.MinBy(fighter => fighter.Position.DistanceTo(enemy.Position))
+            ?? fighters[0];
+    }
+
+    private float Notice(Enemy enemy, Fighter fighter)
+    {
+        IEnemyBrain brain = enemy.Brain!;
+        return Perception!.Notice(fighter.Position - enemy.Position, brain.FacingRight, brain.Stats.Sight, fighter.Stance, fighter.Concealed || fighter.Down || fighter.Away, brain.State == EnemyState.Alert);
+    }
+
+    private void AdvanceEnemies(IReadOnlyList<Fighter> fighters, double delta)
+    {
         foreach (Enemy enemy in Foes.ToList())
         {
-            if (enemy == doomed)
+            if (doomed.ContainsValue(enemy))
             {
                 continue;
             }
 
             IEnemyBrain brain = enemy.Brain!;
-            Vector2 offset = player!.Position - enemy.Position;
-            float notice = Perception!.Notice(offset, brain.FacingRight, brain.Stats.Sight, stance, player.Concealed || combat.Defeated, brain.State == EnemyState.Alert);
-            EnemyStep step = enemy.Advance(new EnemyView(player.Position.X, offset.Y, notice, !combat.Defeated), delta);
+            Fighter target = Quarry(enemy, fighters);
+            Vector2 offset = target.Position - enemy.Position;
+            EnemyStep step = enemy.Advance(new EnemyView(target.Position.X, offset.Y, Notice(enemy, target), !target.Down && !target.Away), delta);
 
-            // The mount's bulk can be reached from further off.
-            float bulk = player.Mounted ? 24 : 10;
             bool heavy = enemy.Kind is EnemyKind.Brute or EnemyKind.BarrowKing;
             if (step.Strikes)
             {
-                Sounds?.Play(brain.Stats.Flies ? Sound.Screech : heavy ? Sound.HeavySwing : Sound.Swing);
-            }
-
-            // A diving flyer bites whatever it passes through, whichever way it is by then facing.
-            if (step.Strikes && Math.Abs(player.Position.X - enemy.Position.X) <= brain.Stats.Range + bulk
-                && (brain.Stats.Flies || (player.Position.X >= enemy.Position.X) == step.FacingRight) && Math.Abs(offset.Y) < 40)
-            {
-                Harm(new Hit(brain.Stats.Damage, heavy ? HitKind.Heavy : HitKind.Light, enemy.Position.X), brain);
+                Noise(brain.Stats.Flies ? Sound.Screech : heavy ? Sound.HeavySwing : Sound.Swing);
+                foreach (Fighter struck in fighters.Where(fighter => !fighter.Away && Reaches(enemy, step, fighter)))
+                {
+                    Harm(struck, new Hit(brain.Stats.Damage, heavy ? HitKind.Heavy : HitKind.Light, enemy.Position.X), enemy);
+                }
             }
 
             if (step.Slams)
@@ -880,29 +1285,41 @@ internal sealed partial class Battlefield : Node2D
 
             if (step.Calls)
             {
-                Call(enemy);
+                Call(enemy, target);
             }
 
             if (step.Shoots)
             {
-                Shoot(enemy, step.FacingRight);
+                Shoot(enemy, step.FacingRight, target);
             }
         }
 
         if (!heralded && Boss is Enemy boss)
         {
             heralded = true;
-            Sounds?.Play(Sound.Roar);
-            Say(boss.Position + new Vector2(0, -30), "THE BARROW KING", new Color(1, 0.8f, 0.3f));
+            Noise(Sound.Roar);
+            Tell(boss.Position + new Vector2(0, -30), "THE BARROW KING", new Color(1, 0.8f, 0.3f));
         }
+    }
+
+    // A diving flyer bites whatever it passes through, whichever way it is by then facing.
+    private bool Reaches(Enemy enemy, EnemyStep step, Fighter fighter)
+    {
+        IEnemyBrain brain = enemy.Brain!;
+
+        // The mount's bulk can be reached from further off.
+        float bulk = fighter.Mounted ? 24 : 10;
+        return Math.Abs(fighter.Position.X - enemy.Position.X) <= brain.Stats.Range + bulk
+            && (brain.Stats.Flies || (fighter.Position.X >= enemy.Position.X) == step.FacingRight)
+            && Math.Abs(fighter.Position.Y - enemy.Position.Y) < 40;
     }
 
     private void Slam(Enemy enemy, bool facingRight)
     {
         float direction = facingRight ? 1 : -1;
-        Sounds?.Play(Sound.Slam);
-        player!.Shake(3, 0.25);
-        Show(EffectKind.Dust, enemy.Position + new Vector2(30 * direction, 0));
+        Noise(Sound.Slam);
+        Jolt(3, 0.25);
+        Display(EffectKind.Dust, enemy.Position + new Vector2(30 * direction, 0));
         Wave(enemy, direction);
 
         // Enraged, the blow sends a wave behind as well.
@@ -915,30 +1332,44 @@ internal sealed partial class Battlefield : Node2D
     private void Wave(Enemy enemy, float direction)
         => Launch(ProjectileKind.Shockwave, enemy.Position + new Vector2(30 * direction, 0), new Vector2(170 * direction, 0), 0, enemy.Brain!.Stats.Damage * 0.75f);
 
-    private void Call(Enemy caller)
+    private void Call(Enemy caller, Fighter target)
     {
-        Sounds?.Play(Sound.Roar);
-        player!.Shake(2, 0.4);
-        Say(caller.Position + new Vector2(0, -30), "RISE, MY BROOD!", new Color(0.5f, 1, 0.9f));
+        Noise(Sound.Roar);
+        Jolt(2, 0.4);
+        Tell(caller.Position + new Vector2(0, -30), "RISE, MY BROOD!", new Color(0.5f, 1, 0.9f));
         foreach (Enemy sleeper in level!.Enemies.Where(enemy => enemy.Sleeping).ToList())
         {
-            sleeper.Wake(player.Position.X);
-            Show(EffectKind.Poof, sleeper.Position + new Vector2(0, -16), new Color(0.4f, 0.9f, 0.8f));
+            sleeper.Wake(target.Position.X);
+            Display(EffectKind.Poof, sleeper.Position + new Vector2(0, -16), new Color(0.4f, 0.9f, 0.8f));
         }
     }
 
-    private void Shoot(Enemy enemy, bool facingRight)
+    private void Shoot(Enemy enemy, bool facingRight, Fighter target)
     {
         Vector2 from = enemy.Position + new Vector2(facingRight ? 14 : -14, -32);
-        Vector2 offset = player!.Position + new Vector2(0, player.Mounted ? -46 : -26) - from;
+        Vector2 offset = target.Position + new Vector2(0, target.Mounted ? -46 : -26) - from;
         float speed = 300;
         float fall = 160;
         float time = Math.Max(Math.Abs(offset.X) / speed, 0.05f);
-        Sounds?.Play(Sound.Bow);
+        Noise(Sound.Bow);
         Launch(ProjectileKind.EnemyArrow, from, new Vector2(facingRight ? speed : -speed, (offset.Y / time) - (fall * time / 2)), fall, enemy.Brain!.Stats.Damage);
     }
 
-    private void Harm(Hit hit, IEnemyBrain? attacker)
+    private void Harm(Fighter target, Hit hit, Enemy? attacker)
+    {
+        int index = attacker is null ? -1 : IndexOf(attacker);
+        if (target.Id == Self)
+        {
+            Hurt(hit, index);
+        }
+        else
+        {
+            Struck?.Invoke(target.Id, new Blow { Damage = hit.Damage, Hit = (int)hit.Kind, FromX = hit.FromX, Attacker = index });
+        }
+    }
+
+    // The local player's own guard, gear and mount decide what a blow does to them.
+    private void Hurt(Hit hit, int attacker)
     {
         bool facing = hit.FromX >= player!.Position.X == player.FacingRight;
         Vector2 at = player.Position + new Vector2(0, -30);
@@ -960,9 +1391,17 @@ internal sealed partial class Battlefield : Node2D
         switch (outcome)
         {
             case HitOutcome.Parried:
-                attacker?.Stagger(1.4);
+                if (attacker >= 0 && Mirrored)
+                {
+                    Asked?.Invoke(new Deed { Parried = attacker });
+                }
+                else if (attacker >= 0)
+                {
+                    level!.Enemies.ElementAtOrDefault(attacker)?.Brain?.Stagger(1.4);
+                }
+
                 Sounds?.Play(Sound.Parry);
-                Weigh(0.1, 1);
+                Weigh(Local(), 0.1f, 1);
                 Show(EffectKind.Spark, at, new Color(1, 0.95f, 0.5f));
                 Say(player.Position, "PARRY!", new Color(1, 0.9f, 0.4f));
                 break;
@@ -973,14 +1412,14 @@ internal sealed partial class Battlefield : Node2D
                 break;
             case HitOutcome.GuardBroken:
                 Sounds?.Play(Sound.Hurt);
-                Weigh(0.06, 3);
+                Weigh(Local(), 0.06f, 3);
                 Say(player.Position, "GUARD BROKEN", new Color(1, 0.5f, 0.3f));
                 player.Shove(hit.FromX >= player.Position.X ? -160 : 160);
                 break;
             case HitOutcome.Hurt:
             case HitOutcome.Died:
                 Sounds?.Play(outcome == HitOutcome.Died ? Sound.Defeat : Sound.Hurt);
-                Weigh(0.06, 3);
+                Weigh(Local(), 0.06f, 3);
                 Show(EffectKind.Spark, at, new Color(1, 0.3f, 0.3f));
                 player.Shove(hit.FromX >= player.Position.X ? -150 : 150);
                 break;
@@ -1010,9 +1449,49 @@ internal sealed partial class Battlefield : Node2D
         }
     }
 
+    // Say, Show and Sounds are for this player alone; Tell, Display, Noise and Jolt are what happens in the
+    // world, passed on to whoever mirrors it.
     private void Say(Vector2 feet, string text, Color color) => Add(new Effect { Kind = EffectKind.Text, Position = feet + new Vector2(0, -60), Text = text, Color = color });
 
     private void Show(EffectKind kind, Vector2 at, Color? color = null) => Add(new Effect { Kind = kind, Position = at, Color = color ?? Colors.White });
+
+    private void Tell(Vector2 feet, string text, Color color)
+    {
+        Say(feet, text, color);
+        Pass(EffectKind.Text, feet + new Vector2(0, -60), text, color);
+    }
+
+    private void Display(EffectKind kind, Vector2 at, Color? color = null)
+    {
+        Show(kind, at, color);
+        Pass(kind, at, string.Empty, color ?? Colors.White);
+    }
+
+    private void Pass(EffectKind kind, Vector2 at, string text, Color color)
+    {
+        if (Shared)
+        {
+            Cued?.Invoke(new Cue { Picture = new Picture { Kind = (int)kind, X = at.X, Y = at.Y, Text = text, Color = color.ToRgba32() } });
+        }
+    }
+
+    private void Noise(Sound sound)
+    {
+        Sounds?.Play(sound);
+        if (Shared)
+        {
+            Cued?.Invoke(new Cue { Sound = (int)sound });
+        }
+    }
+
+    private void Jolt(float pixels, double seconds)
+    {
+        player!.Shake(pixels, seconds);
+        if (Shared)
+        {
+            Cued?.Invoke(new Cue { Shake = pixels });
+        }
+    }
 
     private void Add(Effect effect)
     {

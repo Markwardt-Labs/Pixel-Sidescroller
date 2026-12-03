@@ -6,6 +6,12 @@ internal sealed record Campaign
     /// <summary>Gets what tells this campaign from the others, which also names its file.</summary>
     public required string Id { get; init; }
 
+    /// <summary>
+    /// Gets the id of another player's campaign when this is a character played in it, or null for one of the
+    /// player's own campaigns.
+    /// </summary>
+    public string? World { get; init; }
+
     /// <summary>Gets when the campaign was begun.</summary>
     public DateTimeOffset Started { get; init; }
 
@@ -53,4 +59,14 @@ internal sealed record Campaign
 
     /// <summary>Gets what the player carries, has made and has done.</summary>
     public SatchelState Satchel { get; init; } = new();
+}
+
+/// <summary>What can name a campaign.</summary>
+internal static class CampaignIdExtensions
+{
+    extension(string id)
+    {
+        /// <summary>Gets whether the text is safe to name a file with, as an id from another machine must be.</summary>
+        public bool IsCampaignId => id.Length is > 0 and <= 64 && id.All(letter => char.IsAsciiLetterOrDigit(letter) || letter is '-' or '_');
+    }
 }

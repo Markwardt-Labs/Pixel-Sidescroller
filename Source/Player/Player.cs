@@ -127,6 +127,9 @@ internal sealed partial class Player : CharacterBody2D
     /// <summary>Gets the pose of the latest physics step.</summary>
     public PlayerPose Pose { get; private set; }
 
+    /// <summary>Gets what is drawn of the player now: the frame, where it sits and the mount's frame.</summary>
+    public (int Frame, Vector2 Offset, int MountFrame) Picture => (sprite.Frame, sprite.Offset, steed.Frame);
+
     /// <summary>Gets whether the player faces right.</summary>
     public bool FacingRight => Motor?.FacingRight ?? true;
 

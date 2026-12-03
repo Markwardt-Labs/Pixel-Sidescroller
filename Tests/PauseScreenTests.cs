@@ -237,6 +237,111 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
         screen.Visible.ShouldBeFalse();
     }
 
+    /// <summary>The multiplayer page opens the game to players on the port last used, and closes it again.</summary>
+    [Test]
+    public void OpensTheGameToPlayers()
+    {
+        SharedGame shared = new();
+        HostingPage page = Hosting(shared, new JoinTarget { Hosting = 4000 }, out List<JoinTarget> saved);
+        screen.ShowingMultiplayer.ShouldBeTrue();
+        page.Selected.ShouldBe("Port");
+        page.Find<LineEdit>("Port").Text.ShouldBe("4000");
+
+        Press("down");
+        Press("accept");
+
+        (shared.Role, shared.Port, saved.ShouldHaveSingleItem().Hosting).ShouldBe((CoopRole.Host, 4000, 4000));
+        page._PhysicsProcess(0.1);
+        page.Find<Label>("Status").Text.ShouldContain("Open on UDP port 4000\nPlayers: 1 of 4");
+        page.Find<Button>("Open").Text.ShouldBe("Close to players");
+        page.Find<LineEdit>("Port").Editable.ShouldBeFalse();
+
+        Press("accept");
+        (shared.Role, shared.Leaves).ShouldBe((CoopRole.Alone, 1));
+        page.Find<Button>("Open").Text.ShouldBe("Open to players");
+
+        Press("back");
+        (screen.ShowingMultiplayer, screen.Visible, screen.Selected).ShouldBe((false, true, PauseChoice.Multiplayer));
+    }
+
+    /// <summary>A port that is no port, or cannot be opened, is said so.</summary>
+    [Test]
+    public void SaysWhyItCannotOpen()
+    {
+        SharedGame shared = new() { Refuses = true };
+        HostingPage page = Hosting(shared, new JoinTarget(), out List<JoinTarget> saved);
+        page.Find<LineEdit>("Port").Text = "70000";
+        page.Find<Button>("Open").EmitSignal(BaseButton.SignalName.Pressed);
+        page.Find<Label>("Status").Text.ShouldContain("1 to 65535");
+
+        page.Find<LineEdit>("Port").Text = "80";
+        page.Find<Button>("Open").EmitSignal(BaseButton.SignalName.Pressed);
+
+        page.Find<Label>("Status").Text.ShouldContain("Could not open UDP port 80");
+        (shared.Role, saved.Count).ShouldBe((CoopRole.Alone, 0));
+        page.Find<Button>("HostingBack").EmitSignal(BaseButton.SignalName.Pressed);
+        screen.ShowingMultiplayer.ShouldBeFalse();
+    }
+
+    /// <summary>A joiner has nothing to open.</summary>
+    [Test]
+    public void OffersAJoinerNothingToOpen()
+    {
+        HostingPage page = Hosting(new SharedGame { Role = CoopRole.Guest }, new JoinTarget(), out _);
+
+        page.Find<Button>("Open").Disabled.ShouldBeTrue();
+        page.Find<LineEdit>("Port").Editable.ShouldBeFalse();
+        page.Selected.ShouldBe("HostingBack");
+        page.Find<Label>("Status").Text.ShouldContain("another player's game");
+    }
+
+    /// <summary>While the port is being typed the keys are the field's, including the press that ends it.</summary>
+    [Test]
+    public void LeavesTheKeysToAFieldBeingTypedIn()
+    {
+        HostingPage page = Hosting(new SharedGame(), new JoinTarget(), out _);
+        LineEdit port = page.Find<LineEdit>("Port");
+        Press("accept");
+        page.Typing.ShouldBeTrue();
+
+        Press("down");
+        Press("back");
+        (page.Selected, screen.ShowingMultiplayer).ShouldBe(("Port", true));
+
+        port.EmitSignal(Control.SignalName.GuiInput, new InputEventKey { Pressed = true, Keycode = Key.Escape });
+        Press("back");
+        (page.Typing, screen.ShowingMultiplayer).ShouldBe((false, true));
+
+        Press("accept");
+        Step();
+        port.EmitSignal(LineEdit.SignalName.TextSubmitted, port.Text);
+        (page.Typing, page.Selected).ShouldBe((false, "Open"));
+        Press("accept");
+        page.Find<Button>("Open").Text.ShouldBe("Open to players");
+        Press("up");
+        page.Selected.ShouldBe("Port");
+    }
+
+    private HostingPage Hosting(SharedGame shared, JoinTarget last, out List<JoinTarget> saved)
+    {
+        List<JoinTarget> kept = [];
+        saved = kept;
+        Mock<IJoinMemory> memory = new Mock<IJoinMemory>();
+        memory.Setup(m => m.Load(The<CancellationToken>.IsAnyValue)).Returns(Task.FromResult(last));
+        memory.Setup(m => m.Save(The<JoinTarget>.IsAnyValue, The<CancellationToken>.IsAnyValue))
+            .Returns<JoinTarget, CancellationToken>((target, _) =>
+            {
+                kept.Add(target);
+                return Task.CompletedTask;
+            });
+        HostingPage page = screen.Find<HostingPage>("HostingPage");
+        page.Coop = shared;
+        page.Memory = memory.Object;
+        screen.Find<Button>("Multiplayer").EmitSignal(Control.SignalName.MouseEntered);
+        Press("accept");
+        return page;
+    }
+
     private void Step() => screen._PhysicsProcess(1.0 / 60);
 
     private void Press(string name)

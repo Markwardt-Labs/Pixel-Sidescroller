@@ -12,6 +12,12 @@ of the list and not touched.
 Where there is no `saves` folder yet, the `satchel.json` and `appearance.json` of earlier versions become the
 first campaign. They are left where they are, and are not read again once the folder exists.
 
+## Visits
+
+A character played in another player's game is a campaign with `World` set to that game's id. It is saved under
+`user://joined/`, so it is never offered by Continue or Load, and is found again by the same id. The id comes
+from another machine and names a file, so only letters, digits, `-` and `_` are taken.
+
 ## Handing over
 
 The main menu puts the chosen campaign in `ICampaignSession` and opens the game scene, which takes it up.

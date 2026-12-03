@@ -8,6 +8,7 @@ internal sealed partial class Npc : Node2D
     private double elapsed;
     private bool attending;
     private bool facedLeft;
+    private double mirrored;
     private QuestBadge? badge;
 
     /// <summary>Gets or sets how fast the sheet's frames play.</summary>
@@ -63,6 +64,13 @@ internal sealed partial class Npc : Node2D
     /// <inheritdoc />
     public override void _PhysicsProcess(double delta)
     {
+        // While another machine says where it is, it does not walk of its own accord. Talking to it still stops it.
+        mirrored = Math.Max(mirrored - delta, 0);
+        if (mirrored > 0 && !attending)
+        {
+            return;
+        }
+
         bool animating = true;
         if (attending)
         {
@@ -100,6 +108,27 @@ internal sealed partial class Npc : Node2D
         int x = Math.Clamp(head.Position.X + (head.Size.X / 2) - (side / 2), 0, Math.Max(cell.X - side, 0));
         int y = Math.Clamp(used.Position.Y - 1, 0, Math.Max(cell.Y - side, 0));
         return new AtlasTexture { Atlas = sprite.Texture, Region = new Rect2(x, y, side, side), FilterClip = true };
+    }
+
+    /// <summary>Gets where it is, for those mirroring its level.</summary>
+    /// <param name="index">Its place among the level's characters.</param>
+    /// <returns>The report.</returns>
+    public NpcUpdate Capture(int index) => new() { Index = index, X = Position.X, FacingRight = !sprite.FlipH, Frame = sprite.Frame };
+
+    /// <summary>Shows itself as another machine reports it, unless it is being talked to here.</summary>
+    /// <param name="update">The report.</param>
+    public void Reflect(NpcUpdate update)
+    {
+        if (attending || !float.IsFinite(update.X))
+        {
+            return;
+        }
+
+        mirrored = 0.5;
+        Position = new Vector2(update.X, Position.Y);
+        sprite.FlipH = !update.FacingRight;
+        sprite.Frame = Math.Clamp(update.Frame, 0, sprite.Hframes - 1);
+        Patrol?.Resume(update.X - origin.X, update.FacingRight);
     }
 
     // From the feet up to the top of the first frame's art.

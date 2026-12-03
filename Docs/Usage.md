@@ -19,6 +19,12 @@ Paint `Terrain` in `Scenes/Cave.tscn` with `Assets/Terrain/CaveRock.tres`. In th
 block repeats the same stone with a different set of exposed edges: the block at column `c`, row `r` has
 edges `m = c + 4r`, adding 1 for open above, 2 below, 4 left and 8 right.
 
+## Changing what players tell each other
+
+Add the message to `Source/Network/Protocol.proto` and a case for it in `Packet`'s `oneof`; the build
+generates the code. Choose its channel and delivery in `CoopSession`, handle it in `CoopSync` (both for the
+host passing it on and for whoever receives it), and raise the session's version.
+
 ## Adding a villager
 
 Add a `Node2D` under `Npcs` with the `Npc.cs` script, placed where the feet go, and give it a child

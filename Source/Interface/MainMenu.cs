@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>The screen the game opens on: continue, start or load a campaign, change settings or quit.</summary>
+/// <summary>The screen the game opens on: continue, start, load or join a game, change settings or quit.</summary>
 internal sealed partial class MainMenu : Control
 {
     private readonly List<Button> home = [];
@@ -16,6 +16,7 @@ internal sealed partial class MainMenu : Control
     private VBoxContainer saves = null!;
     private Label note = null!;
     private ControlsPage controls = null!;
+    private JoinPage join = null!;
     private Label logo = null!;
     private HBoxContainer keys = null!;
     private MainMenuPage page;
@@ -28,6 +29,10 @@ internal sealed partial class MainMenu : Control
     /// <summary>Gets or sets where campaigns are saved.</summary>
     [Inject]
     public ICampaignStore? Campaigns { get; set; }
+
+    /// <summary>Gets or sets the connection of a shared game.</summary>
+    [Inject]
+    public ICoopSession? Coop { get; set; }
 
     /// <summary>Gets or sets where the chosen campaign is handed to the game.</summary>
     [Inject]
@@ -89,7 +94,7 @@ internal sealed partial class MainMenu : Control
     public MainMenuPage Page => page;
 
     /// <summary>Gets the name of the highlighted button.</summary>
-    public string Selected => removing ? crosses[selected].Name : Choices()[selected].Name;
+    public string Selected => page == MainMenuPage.Join ? join.Selected : removing ? crosses[selected].Name : Choices()[selected].Name;
 
     /// <inheritdoc />
     public override async void _Ready()
@@ -100,11 +105,21 @@ internal sealed partial class MainMenu : Control
         BuildHome();
         BuildLoad();
         BuildSettings();
+        join = this.Add(new JoinPage());
+        join.Closed += () => Show(MainMenuPage.Home, "Join");
+        join.Joined += OnJoined;
         controls = this.Add(new ControlsPage());
         controls.Closed += () => Show(MainMenuPage.Settings, "Controls");
         keys = this.Add(new HBoxContainer { Position = new Vector2(170, 336), Size = new Vector2(300, 12), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore });
         keys.AddThemeConstantOverride("separation", 9);
         Show(MainMenuPage.Home, "Start");
+
+        // Back from a shared game that ended: why is said where it can be joined again.
+        if (Coop?.Farewell.Length > 0)
+        {
+            Show(MainMenuPage.Join);
+        }
+
         if (Soundtrack is not null)
         {
             Soundtrack.Track = MusicTrack.Village;
@@ -130,6 +145,11 @@ internal sealed partial class MainMenu : Control
         ListSaves();
 
         // Carrying on is what is wanted most, unless something else was already picked out.
+        if (page == MainMenuPage.Join)
+        {
+            return;
+        }
+
         Show(page, page == MainMenuPage.Home && Selected == "Start" && campaigns.Count > 0 ? "Continue" : Selected);
     }
 
@@ -150,7 +170,12 @@ internal sealed partial class MainMenu : Control
 
         bool back = Back?.IsJustPressed() == true;
         bool accept = Accept?.IsJustPressed() == true || Interact?.IsJustPressed() == true;
-        if (page == MainMenuPage.Controls)
+        if (page == MainMenuPage.Join)
+        {
+            join.Press(Up?.IsJustPressed() == true, Down?.IsJustPressed() == true, accept, back);
+            join.Advance(delta);
+        }
+        else if (page == MainMenuPage.Controls)
         {
             if (back || accept)
             {
@@ -193,12 +218,13 @@ internal sealed partial class MainMenu : Control
 
     private void BuildHome()
     {
-        Control panel = Panel(MainMenuPage.Home, new Vector2(230, 112), new Vector2(180, 142));
-        VBoxContainer column = panel.Add(new VBoxContainer { Position = new Vector2(245, 122), Size = new Vector2(150, 122), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore });
+        Control panel = Panel(MainMenuPage.Home, new Vector2(230, 104), new Vector2(180, 165));
+        VBoxContainer column = panel.Add(new VBoxContainer { Position = new Vector2(245, 114), Size = new Vector2(150, 145), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore });
         column.AddThemeConstantOverride("separation", 3);
         resume = Choice(home, column, "Continue", "Continue");
         Choice(home, column, "Start", "Start");
         load = Choice(home, column, "Load", "Load");
+        Choice(home, column, "Join", "Join");
         Choice(home, column, "Settings", "Settings");
         Choice(home, column, "Quit", "Quit");
         resume.Visible = false;
@@ -310,6 +336,14 @@ internal sealed partial class MainMenu : Control
         }
 
         controls.Visible = shown == MainMenuPage.Controls;
+        if (shown == MainMenuPage.Join)
+        {
+            join.Open();
+        }
+        else
+        {
+            join.Visible = false;
+        }
 
         // The controls fill the screen, and the title would show through them.
         logo.Visible = !controls.Visible;
@@ -417,6 +451,8 @@ internal sealed partial class MainMenu : Control
         }
     }
 
+    private async void OnJoined(Campaign character) => await Play(character);
+
     private async void Choose()
     {
         if (leaving)
@@ -446,6 +482,9 @@ internal sealed partial class MainMenu : Control
             case "Load":
                 Show(MainMenuPage.Load);
                 scroll.ScrollVertical = 0;
+                break;
+            case "Join":
+                Show(MainMenuPage.Join);
                 break;
             case "Settings":
                 Show(MainMenuPage.Settings);

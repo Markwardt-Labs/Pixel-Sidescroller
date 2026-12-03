@@ -6,6 +6,7 @@ internal sealed partial class PauseScreen : Control
     private readonly List<Button> choices = [];
     private Control main = null!;
     private ControlsPage controls = null!;
+    private HostingPage hosting = null!;
     private Label note = null!;
     private int selected;
     private bool opening;
@@ -78,6 +79,9 @@ internal sealed partial class PauseScreen : Control
     /// <summary>Gets whether the page of controls is showing.</summary>
     public bool ShowingControls => controls.Visible;
 
+    /// <summary>Gets whether the multiplayer page is showing.</summary>
+    public bool ShowingMultiplayer => hosting.Visible;
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -85,6 +89,8 @@ internal sealed partial class PauseScreen : Control
         BuildMain();
         controls = this.Add(new ControlsPage());
         controls.Closed += () => ShowControls(false);
+        hosting = this.Add(new HostingPage());
+        hosting.Closed += () => main.Visible = true;
         Visible = false;
     }
 
@@ -110,7 +116,11 @@ internal sealed partial class PauseScreen : Control
 
         bool back = Back?.IsJustPressed() == true || Pause?.IsJustPressed() == true;
         bool accept = Accept?.IsJustPressed() == true || Interact?.IsJustPressed() == true;
-        if (controls.Visible)
+        if (hosting.Visible)
+        {
+            hosting.Press(Up?.IsJustPressed() == true, Down?.IsJustPressed() == true, accept, back);
+        }
+        else if (controls.Visible)
         {
             if (back || accept)
             {
@@ -148,6 +158,7 @@ internal sealed partial class PauseScreen : Control
         quitting = false;
         opening = true;
         Visible = true;
+        hosting.Visible = false;
         ShowControls(false);
         Refresh();
     }
@@ -231,6 +242,10 @@ internal sealed partial class PauseScreen : Control
                 }
 
                 break;
+            case PauseChoice.Multiplayer:
+                main.Visible = false;
+                hosting.Open();
+                break;
             case PauseChoice.MainMenu:
                 Close();
                 MainMenuChosen?.Invoke();
@@ -275,12 +290,12 @@ internal sealed partial class PauseScreen : Control
         main = this.Add(new Control { Name = "Main", MouseFilter = MouseFilterEnum.Ignore });
         main.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(220, 30), Size = new Vector2(200, 280) });
         main.Add(new Label { Text = "Paused", ThemeTypeVariation = "Title", Position = new Vector2(220, 37), Size = new Vector2(200, 20), HorizontalAlignment = HorizontalAlignment.Center });
-        string[] names = ["Resume", "Wardrobe", "Satchel", "Journal", "Controls", "Display", "Sound", "Music", "Main menu", "Quit game"];
+        string[] names = ["Resume", "Wardrobe", "Satchel", "Journal", "Controls", "Display", "Sound", "Music", "Multiplayer", "Main menu", "Quit game"];
         for (int i = 0; i < names.Length; i++)
         {
             int index = i;
-            Button button = main.Add(new Button { Name = $"{(PauseChoice)i}", Text = names[i], Position = new Vector2(240, 61 + (i * 21)), FocusMode = FocusModeEnum.None });
-            button.Size = new Vector2(160, 19);
+            Button button = main.Add(new Button { Name = $"{(PauseChoice)i}", Text = names[i], Position = new Vector2(240, 56 + (i * 20)), FocusMode = FocusModeEnum.None });
+            button.Size = new Vector2(160, 18);
             button.MouseEntered += () => Select(index);
             button.Pressed += () =>
             {
@@ -290,8 +305,8 @@ internal sealed partial class PauseScreen : Control
             choices.Add(button);
         }
 
-        note = main.Add(new Label { Name = "Note", ThemeTypeVariation = "Small", Position = new Vector2(220, 274), Size = new Vector2(200, 10), HorizontalAlignment = HorizontalAlignment.Center });
-        HBoxContainer keys = main.Add(new HBoxContainer { Position = new Vector2(220, 289), Size = new Vector2(200, 12), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore });
+        note = main.Add(new Label { Name = "Note", ThemeTypeVariation = "Small", Position = new Vector2(220, 276), Size = new Vector2(200, 10), HorizontalAlignment = HorizontalAlignment.Center });
+        HBoxContainer keys = main.Add(new HBoxContainer { Position = new Vector2(220, 290), Size = new Vector2(200, 12), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore });
         keys.AddThemeConstantOverride("separation", 9);
         keys.AddChild(new KeyHint { Cap = "W/S", Text = "Choose" });
         keys.AddChild(new KeyHint { Cap = "Enter", Text = "Select" });

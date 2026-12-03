@@ -18,11 +18,13 @@ internal sealed partial class GameServices : ServiceManager
         services.AddSingleton(new CampaignFolder
         {
             Path = Godot.ProjectSettings.GlobalizePath("user://saves"),
+            Visits = Godot.ProjectSettings.GlobalizePath("user://joined"),
             EarlierSatchel = Godot.ProjectSettings.GlobalizePath("user://satchel.json"),
             EarlierAppearance = Godot.ProjectSettings.GlobalizePath("user://appearance.json"),
         });
         services.AddSingleton(new DisplayFile { Path = Godot.ProjectSettings.GlobalizePath("user://display.txt") });
         services.AddSingleton(new LoudnessFile { Path = Godot.ProjectSettings.GlobalizePath("user://volume.txt") });
+        services.AddSingleton(new JoinFile { Path = Godot.ProjectSettings.GlobalizePath("user://network.json") });
         services.AddScene(SceneKeys.MainMenu, "res://Scenes/MainMenu.tscn");
         services.AddScene(SceneKeys.Game, "res://Scenes/Game.tscn");
         services.AddAsset<Json>(DataKeys.Dialogue, "res://Assets/Dialogue/Dialogue.json");

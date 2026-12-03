@@ -21,6 +21,21 @@ internal sealed class EnemyBrainTests(Node testScene) : TestClass(testScene)
         return steps;
     }
 
+    /// <summary>A brain that has only been mirroring takes over from where the enemy stands.</summary>
+    [Test]
+    public void AdoptsWhatAnotherReports()
+    {
+        EnemyBrain brain = Begin(EnemyKind.Skeleton);
+
+        brain.Adopt(EnemyState.Alert, 17, 700, false, 0, 1);
+
+        (brain.State, brain.Health, brain.X, brain.FacingRight, brain.Awareness).ShouldBe((EnemyState.Alert, 17, 700, false, 1));
+        brain.Step(new EnemyView(600, 0, 1), 0.05).X.ShouldBeLessThan(700);
+
+        brain.Adopt(EnemyState.Dead, 0, 700, false, 0, 0);
+        brain.Alive.ShouldBeFalse();
+    }
+
     /// <summary>An unaware enemy walks its rounds within bounds.</summary>
     [Test]
     public void Patrols()

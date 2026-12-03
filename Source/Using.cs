@@ -3,6 +3,7 @@ global using System.Reflection;
 global using System.Text.Json;
 global using System.Text.Json.Serialization;
 global using Godot;
+global using Google.Protobuf;
 global using Markwardt.GodotServices;
 global using Microsoft.Extensions.DependencyInjection;
 

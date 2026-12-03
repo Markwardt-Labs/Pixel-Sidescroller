@@ -9,6 +9,9 @@ internal enum MainMenuPage
     /// <summary>The saved campaigns.</summary>
     Load,
 
+    /// <summary>Joining another player's game.</summary>
+    Join,
+
     /// <summary>The display and sound settings.</summary>
     Settings,
 

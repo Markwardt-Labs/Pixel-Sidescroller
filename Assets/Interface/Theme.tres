@@ -78,6 +78,44 @@ corner_radius_bottom_left = 3
 corner_detail = 12
 anti_aliasing_size = 0.35
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fld01"]
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+bg_color = Color(0.05490196, 0.043137256, 0.07058824, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32156864, 0.26666668, 0.36078432, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+corner_detail = 12
+anti_aliasing_size = 0.35
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fld02"]
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+bg_color = Color(0.05490196, 0.043137256, 0.07058824, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.9490196, 0.76862746, 0.42745098, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+corner_detail = 12
+anti_aliasing_size = 0.35
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_fld03"]
+
 [sub_resource type="FontVariation" id="FontVariation_3011b"]
 base_font = ExtResource("1_iw3io")
 variation_opentype = {
@@ -544,6 +582,22 @@ Button/styles/normal = SubResource("StyleBoxFlat_sobqy")
 Button/styles/pressed = SubResource("StyleBoxFlat_pftno")
 Card/base_type = &"PanelContainer"
 Card/styles/panel = SubResource("StyleBoxFlat_0s1xi")
+Field/base_type = &"LineEdit"
+Field/colors/caret_color = Color(0.9490196, 0.76862746, 0.42745098, 1)
+Field/colors/font_color = Color(0.95686275, 0.9254902, 0.8666667, 1)
+Field/colors/font_uneditable_color = Color(0.47058824, 0.4392157, 0.42352942, 1)
+Field/colors/selection_color = Color(0.4862745, 0.39215687, 0.25882354, 0.8)
+Field/styles/focus = SubResource("StyleBoxEmpty_fld03")
+Field/styles/normal = SubResource("StyleBoxFlat_fld01")
+Field/styles/read_only = SubResource("StyleBoxFlat_fld01")
+FieldSelected/base_type = &"LineEdit"
+FieldSelected/colors/caret_color = Color(0.9490196, 0.76862746, 0.42745098, 1)
+FieldSelected/colors/font_color = Color(0.95686275, 0.9254902, 0.8666667, 1)
+FieldSelected/colors/font_uneditable_color = Color(0.47058824, 0.4392157, 0.42352942, 1)
+FieldSelected/colors/selection_color = Color(0.4862745, 0.39215687, 0.25882354, 0.8)
+FieldSelected/styles/focus = SubResource("StyleBoxEmpty_fld03")
+FieldSelected/styles/normal = SubResource("StyleBoxFlat_fld02")
+FieldSelected/styles/read_only = SubResource("StyleBoxFlat_fld01")
 Figure/base_type = &"Label"
 Figure/colors/font_color = Color(0.95686275, 0.9254902, 0.8666667, 1)
 Figure/constants/outline_size = 2

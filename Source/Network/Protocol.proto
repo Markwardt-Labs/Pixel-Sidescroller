@@ -1,0 +1,219 @@
+syntax = "proto3";
+
+package markwardt.pixelsidescroller;
+
+option csharp_namespace = "Markwardt.PixelSidescroller";
+
+// One datagram's worth. `from` is set by the host on everything it passes on; `to` names a single recipient.
+message Packet {
+  int32 from = 1;
+  int32 to = 2;
+
+  oneof body {
+    Hello hello = 10;
+    Welcome welcome = 11;
+    Refusal refusal = 12;
+    Departure departure = 13;
+    Look look = 14;
+    Moved moved = 15;
+    Owners owners = 16;
+    PlayerUpdate player = 17;
+    WorldUpdate world = 18;
+    Deed deed = 19;
+    Blow blow = 20;
+    Feedback feedback = 21;
+    Defeat defeat = 22;
+    Gathering gathering = 23;
+    Cues cues = 24;
+  }
+}
+
+// The first thing a joining player says.
+message Hello {
+  int32 version = 1;
+}
+
+// The host's answer: who the joiner is, which world this is and where to arrive.
+message Welcome {
+  int32 you = 1;
+  string world = 2;
+  int32 location = 3;
+  float x = 4;
+  float y = 5;
+  repeated Gathering gathered = 6;
+}
+
+message Refusal {
+  string reason = 1;
+}
+
+message Departure {
+  int32 player = 1;
+}
+
+// How a player looks, apart from what their style puts in their hand.
+message Look {
+  int32 outfit = 1;
+  int32 outfit_color = 2;
+  int32 trim_color = 3;
+  int32 skin = 4;
+  int32 hair = 5;
+  int32 hair_color = 6;
+  int32 hat = 7;
+  int32 weapon = 8;
+}
+
+message Moved {
+  int32 location = 1;
+}
+
+// Which player simulates each occupied level.
+message Owners {
+  repeated Ownership levels = 1;
+}
+
+message Ownership {
+  int32 location = 1;
+  int32 player = 2;
+}
+
+// Everything others need of a player this instant: what to draw and what enemies can know.
+message PlayerUpdate {
+  int32 location = 1;
+  float x = 2;
+  float y = 3;
+  float velocity_x = 4;
+  float velocity_y = 5;
+  bool facing_right = 6;
+  int32 frame = 7;
+  float offset_x = 8;
+  float offset_y = 9;
+  bool mounted = 10;
+  int32 mount = 11;
+  int32 mount_frame = 12;
+  bool galloping = 13;
+  int32 style = 14;
+  int32 weapon = 15;
+  int32 stance = 16;
+  bool concealed = 17;
+  bool down = 18;
+  bool away = 19;
+  bool evading = 20;
+  bool executing = 21;
+  float body_height = 22;
+  float body_width = 23;
+  float melee = 24;
+  float arrows = 25;
+  float spells = 26;
+  float trample_damage = 27;
+  int32 trample_hit = 28;
+}
+
+// A level as its simulating player has it.
+message WorldUpdate {
+  int32 location = 1;
+  repeated EnemyUpdate enemies = 2;
+  repeated ProjectileUpdate projectiles = 3;
+  repeated NpcUpdate npcs = 4;
+}
+
+message EnemyUpdate {
+  int32 index = 1;
+  float x = 2;
+  float y = 3;
+  bool facing_right = 4;
+  int32 frame = 5;
+  int32 state = 6;
+  float health = 7;
+  float height = 8;
+  float awareness = 9;
+  bool sleeping = 10;
+  float sway = 11;
+  bool flashing = 12;
+}
+
+message ProjectileUpdate {
+  int32 id = 1;
+  int32 kind = 2;
+  float x = 3;
+  float y = 4;
+  float velocity_x = 5;
+  float velocity_y = 6;
+  float fall = 7;
+}
+
+message NpcUpdate {
+  int32 index = 1;
+  float x = 2;
+  bool facing_right = 3;
+  int32 frame = 4;
+}
+
+// Something a player did that the simulating player has to carry out.
+message Deed {
+  int32 location = 1;
+
+  oneof what {
+    Move move = 2;
+    float flask = 3;
+    bool vanish = 4;
+    int32 parried = 5;
+  }
+}
+
+message Move {
+  int32 kind = 1;
+  float damage = 2;
+  float reach = 3;
+  float angle = 4;
+  float speed = 5;
+  int32 hit = 6;
+}
+
+// An enemy's attack landing on a player, who resolves it with their own guard and gear.
+message Blow {
+  int32 location = 1;
+  float damage = 2;
+  int32 hit = 3;
+  float from_x = 4;
+  int32 attacker = 5;
+}
+
+// The weight of a player's own blow, felt by them.
+message Feedback {
+  float stop = 1;
+  float shake = 2;
+}
+
+message Defeat {
+  int32 location = 1;
+  int32 enemy = 2;
+}
+
+message Gathering {
+  int32 location = 1;
+  string plant = 2;
+  float seconds = 3;
+}
+
+// The pictures and noises of a fight, for those watching it.
+message Cues {
+  int32 location = 1;
+  repeated Cue items = 2;
+}
+
+message Cue {
+  oneof what {
+    Picture picture = 1;
+    int32 sound = 2;
+    float shake = 3;
+  }
+}
+
+message Picture {
+  int32 kind = 1;
+  float x = 2;
+  float y = 3;
+  string text = 4;
+  uint32 color = 5;
+}

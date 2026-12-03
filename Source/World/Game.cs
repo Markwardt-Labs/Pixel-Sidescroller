@@ -52,6 +52,7 @@ internal sealed partial class Game : Node2D
     private double sinceSaved;
     private Vector2 lastStood;
     private Vector2 savedCheckpoint;
+    private CoopSync sync = null!;
 
     /// <summary>Gets or sets the cottage's scene.</summary>
     [Inject(SceneKeys.Cottage)]
@@ -84,6 +85,10 @@ internal sealed partial class Game : Node2D
     /// <summary>Gets or sets which campaign was chosen to be played.</summary>
     [Inject]
     public ICampaignSession? Session { get; set; }
+
+    /// <summary>Gets or sets the connection of a shared game.</summary>
+    [Inject]
+    public ICoopSession? Coop { get; set; }
 
     /// <summary>Gets or sets who has been talked to.</summary>
     [Inject]
@@ -254,6 +259,10 @@ internal sealed partial class Game : Node2D
         battlefield.EnemyDefeated += OnEnemyDefeated;
         battlefield.CoinsCollected += OnCoinsCollected;
         battlefield.Enter(level, player);
+        sync = GetNode<CoopSync>("Coop");
+        sync.Bind(player, battlefield, location => levels.GetValueOrDefault(location));
+        sync.Said += Notice;
+        sync.Ended += OnSharedEnded;
         lastStood = respawnPoint;
         campaign = Campaigns is null ? null : Session?.Current ?? Campaigns.Begin();
         loading = campaign is not null;
@@ -308,6 +317,13 @@ internal sealed partial class Game : Node2D
             return;
         }
 
+        // A joiner arrives by the host, not where their character last was in this world.
+        if (Coop is { Role: CoopRole.Guest, Welcome: Welcome welcome })
+        {
+            SavedPoint arrival = new() { X = welcome.X, Y = welcome.Y };
+            campaign = campaign with { Location = (Location)welcome.Location, Position = arrival, Checkpoint = arrival, Riding = false, MountLocation = null, MountPosition = null };
+        }
+
         Resume(campaign);
         loading = false;
         shade.Color = Colors.Transparent;
@@ -336,7 +352,15 @@ internal sealed partial class Game : Node2D
         }
 
         bool screened = customize.Visible || dialogue.Visible || menus.Visible || pauseMenu.Visible;
-        battlefield.Paused = screened || resuming || Fade?.Running == true;
+        bool away = screened || resuming || Fade?.Running == true;
+        sync.Step(Situation(away), delta);
+        if (leaving)
+        {
+            return;
+        }
+
+        // Others do not wait: a shared game goes on while this player is only out of the fight.
+        battlefield.Paused = away && !sync.Shared;
         hud.Visible = !screened;
         controls.Visible = !screened;
         hud.Refresh(style, player.Combat, Mount);
@@ -348,6 +372,11 @@ internal sealed partial class Game : Node2D
         AutoSave(delta);
         if (screened)
         {
+            if (sync.Shared)
+            {
+                PassTime(delta);
+            }
+
             return;
         }
 
@@ -421,6 +450,26 @@ internal sealed partial class Game : Node2D
             prompt.Say(string.Empty, notice);
             prompt.Visible = true;
         }
+    }
+
+    private Whereabouts Situation(bool away)
+        => new()
+        {
+            World = campaign?.World ?? campaign?.Id ?? string.Empty,
+            Location = location,
+            Arrival = level.Hostile ? respawnPoint : lastStood,
+            Appearance = appearance,
+            Away = away,
+        };
+
+    private void OnSharedEnded(string reason)
+    {
+        if (Coop is not null)
+        {
+            Coop.Farewell = reason;
+        }
+
+        Leave(true);
     }
 
     private void PassTime(double delta)
@@ -690,6 +739,9 @@ internal sealed partial class Game : Node2D
         leaving = true;
         player.SetPhysicsProcess(false);
         battlefield.Paused = true;
+
+        // Whoever was sharing the game hears at once that this player is gone.
+        Coop?.Leave();
         await SaveGame();
         if (!IsInstanceValid(this) || !IsInsideTree())
         {
@@ -843,6 +895,8 @@ internal sealed partial class Game : Node2D
     /// <inheritdoc />
     public override void _ExitTree()
     {
+        Coop?.Leave();
+
         if (campaign is not null)
         {
             GetTree().AutoAcceptQuit = true;
@@ -921,15 +975,6 @@ internal sealed partial class Game : Node2D
         await Dress();
     }
 
-    private Weapon Held()
-        => style switch
-        {
-            PlayStyle.Mage => Weapon.Staff,
-            PlayStyle.Ranger => Weapon.Bow,
-            PlayStyle.Rogue => Weapon.Dagger,
-            _ => appearance.Weapon,
-        };
-
     private void OnPlayerFell()
     {
         if (Fade is { Running: false })
@@ -963,11 +1008,11 @@ internal sealed partial class Game : Node2D
         // Choices can change faster than art loads; only the latest one is worn.
         int dressing = ++dressings;
         player.Weapon = appearance.Weapon;
-        Texture2D dressed = await Outfitter.Dress(appearance with { Weapon = Held() });
-        Texture2D seated = await Outfitter.DressRider(appearance with { Weapon = Held() });
+        Texture2D dressed = await Outfitter.Dress(appearance.Holding(style));
+        Texture2D seated = await Outfitter.DressRider(appearance.Holding(style));
 
         // The customization screen shows the melee weapon being chosen, whatever the style in use carries.
-        Texture2D portrait = customize.Visible && Held() != appearance.Weapon ? await Outfitter.Dress(appearance) : dressed;
+        Texture2D portrait = customize.Visible && appearance.Holding(style) != appearance ? await Outfitter.Dress(appearance) : dressed;
         if (dressing == dressings && IsInstanceValid(this) && IsInsideTree())
         {
             sheet = dressed;
@@ -1059,6 +1104,7 @@ internal sealed partial class Game : Node2D
         {
             int found = plant.Pick();
             satchel.Add(plant.Item, found);
+            sync.Gathered(location, plant);
             Sounds?.Play(Sound.Gather);
             battlefield.Announce(player.Position, $"+{found} {name}", new Color(0.75f, 0.9f, 1));
         }
@@ -1129,7 +1175,7 @@ internal sealed partial class Game : Node2D
         dialogue.Open(npc.Character, greeting?.Speaker ?? speaker, npc.Portrait());
 
         // Nobody chats with a blade pointed at them: the weapon is put away until the conversation ends.
-        if (Outfitter is not null && Held() != Weapon.None)
+        if (Outfitter is not null && appearance.Holding(style).Weapon != Weapon.None)
         {
             Texture2D unarmed = await Outfitter.Dress(appearance with { Weapon = Weapon.None });
             if (IsInstanceValid(this) && listener == npc)
@@ -1204,6 +1250,7 @@ internal sealed partial class Game : Node2D
         noticeLeft = 0;
         battlefield.Enter(level, player);
         player.ShowMount();
+        sync.Moved(Situation(true));
 
         // Anywhere without enemies is a place to rest.
         if (!level.Hostile)
@@ -1246,8 +1293,8 @@ internal sealed partial class Game : Node2D
         player.Respawn(respawnPoint);
         lastStood = respawnPoint;
         previousX = respawnPoint.X;
-        battlefield.Enter(level, player);
-
+        // Enemies others are still fighting carry on; alone, they are all put back.
+        battlefield.Enter(level, player, sync.Occupied(location));
         SaveNow();
     }
 }

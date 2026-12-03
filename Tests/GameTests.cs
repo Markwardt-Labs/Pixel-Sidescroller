@@ -28,6 +28,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private int closes;
     private int menus;
     private readonly List<Appearance> worn = [];
+    private SharedGame? coop;
 
     /// <summary>Loads a fresh game with the player's input under the test's control.</summary>
     [Setup]
@@ -48,6 +49,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         mage = false;
         ride = false;
         worn.Clear();
+        coop = null;
         await Open();
     }
 
@@ -154,6 +156,14 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Mock<IInput> back = new Mock<IInput>();
         back.Setup(i => i.IsJustPressed()).Returns(() => leave);
         box.Back = back.Object;
+        if (coop is not null)
+        {
+            game.Coop = coop;
+            CoopSync sync = game.GetNode<CoopSync>("Coop");
+            sync.Session = coop;
+            sync.Roster = new LevelRoster();
+        }
+
         TestScene.AddChild(game);
         level = game.GetNode<Level>("Level");
         await Frames(30);
@@ -162,6 +172,95 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     /// <summary>Removes the game.</summary>
     [Cleanup]
     public void Unload() => game.Free();
+
+    /// <summary>A joiner arrives by the host, and their character there is saved as a visit.</summary>
+    [Test]
+    public async Task BringsAJoinerToTheHost()
+    {
+        coop = new SharedGame { Role = CoopRole.Guest, Self = 2, Welcome = new Welcome { World = "theirs", Location = (int)Location.Cottage, X = 300, Y = 316 } };
+        kept.Clear();
+
+        await Reopen(new Campaign { Id = "theirs", World = "theirs", Location = Location.Wilds, Riding = true });
+
+        game.Level.Name.ToString().ShouldBe("Cottage");
+        player.Position.X.ShouldBe(300, 2);
+        mount.Mounted.ShouldBeFalse();
+        (kept[^1].World, kept[^1].Location).ShouldBe(("theirs", Location.Cottage));
+        coop.Of(Packet.BodyOneofCase.Moved)[^1].Moved.Location.ShouldBe((int)Location.Cottage);
+    }
+
+    /// <summary>With others in the game, a menu takes only this player out of the fight.</summary>
+    [Test]
+    public async Task GoesOnForOthersWhilePaused()
+    {
+        coop = new SharedGame { Role = CoopRole.Host, Port = 1 };
+        await Reopen(start);
+        Battlefield battlefield = game.GetNode<Battlefield>("Battlefield");
+        pausing = true;
+        await Frames(2);
+        pausing = false;
+        await Frames(2);
+        battlefield.Paused.ShouldBeTrue();
+
+        coop.Include(2);
+        coop.Happen(new CoopEvent { Kind = CoopEventKind.Arrived, Player = 3 });
+        buffs.Apply(Buff.Strength, 60);
+        double left = buffs.Remaining(Buff.Strength);
+        await Frames(10);
+
+        (battlefield.Paused, battlefield.Away, battlefield.Shared).ShouldBe((false, true, true));
+        buffs.Remaining(Buff.Strength).ShouldBeLessThan(left);
+        Welcome welcome = coop.Admitted.ShouldHaveSingleItem();
+        (welcome.World, welcome.Location).ShouldBe(("test", (int)Location.Village));
+    }
+
+    /// <summary>A plant picked in a shared game is picked for everyone.</summary>
+    [Test]
+    public async Task SharesWhatIsGathered()
+    {
+        coop = new SharedGame { Role = CoopRole.Host, Port = 1 };
+        coop.Include(2);
+        SavedPoint by = new() { X = 300, Y = 358 };
+        await Reopen(new Campaign { Id = "older", Location = Location.Wilds, Position = by, Checkpoint = by });
+
+        interact = true;
+        await Frames(2);
+        interact = false;
+
+        Gathering gathered = coop.Of(Packet.BodyOneofCase.Gathering)[0].Gathering;
+        (gathered.Location, gathered.Plant).ShouldBe(((int)Location.Wilds, "Redleaf0"));
+        gathered.Seconds.ShouldBeGreaterThan(0);
+    }
+
+    /// <summary>When the host's game ends the joiner's character is saved and the reason taken to the menu.</summary>
+    [Test]
+    public async Task ReturnsToTheMenuWhenTheSharedGameEnds()
+    {
+        coop = new SharedGame { Role = CoopRole.Guest, Self = 2, Welcome = new Welcome { World = "theirs", X = 100, Y = 358 } };
+        await Reopen(new Campaign { Id = "theirs", World = "theirs" });
+        satchel.Earn(5);
+        kept.Clear();
+
+        coop.Happen(new CoopEvent { Kind = CoopEventKind.Ended, Reason = "The host closed the game" });
+        await Frames(5);
+
+        (menus, coop.Farewell).ShouldBe((1, "The host closed the game"));
+        kept.ShouldHaveSingleItem().Satchel.Coins.ShouldBe(5);
+    }
+
+    /// <summary>Leaving the game leaves the shared one too.</summary>
+    [Test]
+    public async Task LeavesTheSharedGameWithTheGame()
+    {
+        coop = new SharedGame { Role = CoopRole.Host, Port = 1 };
+        await Reopen(start);
+        PauseScreen screen = game.GetNode<PauseScreen>("Hud/Pause");
+
+        screen.Find<Button>("MainMenu").EmitSignal(BaseButton.SignalName.Pressed);
+
+        coop.Leaves.ShouldBe(1);
+        coop.Role.ShouldBe(CoopRole.Alone);
+    }
 
     /// <summary>A campaign is saved as soon as it is taken up, so that it can be continued.</summary>
     [Test]

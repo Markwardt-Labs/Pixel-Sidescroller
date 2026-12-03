@@ -36,6 +36,22 @@ internal sealed partial class Gatherable : Node2D
         return Amount;
     }
 
+    /// <summary>Gets the seconds until it is ripe again.</summary>
+    public double Remaining => Math.Max(growing, 0);
+
+    /// <summary>Marks it picked by someone else.</summary>
+    /// <param name="seconds">How long until it is ripe again.</param>
+    public void Wither(double seconds)
+    {
+        if (!double.IsFinite(seconds) || seconds <= 0)
+        {
+            return;
+        }
+
+        growing = Math.Min(seconds, regrowTime);
+        Modulate = new Color(0.35f, 0.35f, 0.4f, 0.55f);
+    }
+
     /// <summary>Lets time pass.</summary>
     /// <param name="delta">Seconds since the previous update.</param>
     public void Grow(double delta)

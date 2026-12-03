@@ -6,6 +6,9 @@ internal sealed record CampaignFolder
     /// <summary>Gets the folder holding one file for each campaign.</summary>
     public required string Path { get; init; }
 
+    /// <summary>Gets the folder holding the characters played in other players' campaigns.</summary>
+    public required string Visits { get; init; }
+
     /// <summary>Gets the satchel file of earlier versions.</summary>
     public required string EarlierSatchel { get; init; }
 

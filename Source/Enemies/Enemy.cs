@@ -133,6 +133,48 @@ internal sealed partial class Enemy : Node2D
         return died;
     }
 
+    /// <summary>Gets how it stands, for those mirroring its level.</summary>
+    /// <param name="index">Its place among the level's enemies.</param>
+    /// <returns>The report.</returns>
+    public EnemyUpdate Capture(int index)
+        => new()
+        {
+            Index = index,
+            X = Position.X,
+            Y = Position.Y,
+            FacingRight = Brain!.FacingRight,
+            Frame = sprite.Frame,
+            State = (int)Brain.State,
+            Health = Brain.Health,
+            Height = Brain.Height,
+            Awareness = Brain.Awareness,
+            Sleeping = Sleeping,
+            Sway = sprite.Position.X,
+            Flashing = flash > 0,
+        };
+
+    /// <summary>Shows itself as another machine reports it.</summary>
+    /// <param name="update">The report.</param>
+    public void Reflect(EnemyUpdate update)
+    {
+        if (!Started || !IsNodeReady() || !Enum.IsDefined((EnemyState)update.State)
+            || !float.IsFinite(update.X + update.Y + update.Health + update.Height + update.Awareness + update.Sway))
+        {
+            return;
+        }
+
+        Brain!.Adopt((EnemyState)update.State, update.Health, update.X, update.FacingRight, update.Height, update.Awareness);
+        Position = new Vector2(update.X, update.Y);
+        sprite.Position = new Vector2(update.Sway, 0);
+        sprite.FlipH = Kind != EnemyKind.Dummy && !update.FacingRight;
+        sprite.Frame = Math.Clamp(update.Frame, 0, (sprite.Hframes * sprite.Vframes) - 1);
+        Sleeping = update.Sleeping;
+        Visible = !Sleeping;
+        Color tint = Brain.State == EnemyState.Frozen ? new Color(0.55f, 0.85f, 1.5f) : Colors.White;
+        sprite.Modulate = update.Flashing ? new Color(2.2f, 2.2f, 2.2f) : tint;
+        QueueRedraw();
+    }
+
     /// <inheritdoc />
     public override void _Draw()
     {

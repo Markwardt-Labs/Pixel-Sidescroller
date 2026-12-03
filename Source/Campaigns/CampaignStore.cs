@@ -7,7 +7,17 @@ internal interface ICampaignStore
     /// <returns>The campaign.</returns>
     Campaign Begin();
 
-    /// <summary>Reads every saved campaign that can be read.</summary>
+    /// <summary>
+    /// Gets the character this machine plays in another player's campaign, a new one the first time. Such a
+    /// character is saved like any campaign but is not among those listed.
+    /// </summary>
+    /// <param name="world">The other campaign's id.</param>
+    /// <param name="cancellation">Cancels the read.</param>
+    /// <returns>The character.</returns>
+    /// <exception cref="ArgumentException">The id is not one a campaign can have.</exception>
+    Task<Campaign> Visit(string world, CancellationToken cancellation = default);
+
+    /// <summary>Reads every saved campaign of the player's own that can be read.</summary>
     /// <param name="cancellation">Cancels the read.</param>
     /// <returns>The campaigns, the most recently saved first.</returns>
     Task<IReadOnlyList<Campaign>> List(CancellationToken cancellation = default);
@@ -34,6 +44,26 @@ internal sealed class CampaignStore(CampaignFolder folder) : ICampaignStore
     /// <inheritdoc />
     public Campaign Begin()
         => new() { Id = Guid.NewGuid().ToString("N"), Started = DateTimeOffset.Now };
+
+    /// <inheritdoc />
+    public async Task<Campaign> Visit(string world, CancellationToken cancellation = default)
+    {
+        if (!world.IsCampaignId)
+        {
+            throw new ArgumentException("Not an id a campaign can have.", nameof(world));
+        }
+
+        await access.WaitAsync(cancellation);
+        try
+        {
+            Campaign saved = await Read<Campaign>(VisitOf(world), cancellation) ?? new Campaign { Id = world, Started = DateTimeOffset.Now };
+            return saved with { Id = world, World = world };
+        }
+        finally
+        {
+            access.Release();
+        }
+    }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<Campaign>> List(CancellationToken cancellation = default)
@@ -76,8 +106,15 @@ internal sealed class CampaignStore(CampaignFolder folder) : ICampaignStore
         await access.WaitAsync(cancellation);
         try
         {
-            await Import(cancellation);
-            await Write(campaign, cancellation);
+            if (campaign.World is null)
+            {
+                await Import(cancellation);
+                await Write(FileOf(campaign.Id), campaign, cancellation);
+            }
+            else if (campaign.World.IsCampaignId)
+            {
+                await Write(VisitOf(campaign.World), campaign, cancellation);
+            }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -110,11 +147,13 @@ internal sealed class CampaignStore(CampaignFolder folder) : ICampaignStore
     private string FileOf(string id)
         => Path.Combine(folder.Path, $"{id}.json");
 
+    private string VisitOf(string world)
+        => Path.Combine(folder.Visits, $"{world}.json");
+
     // Written aside and moved into place, so that being stopped part way leaves the earlier save whole.
-    private async Task Write(Campaign campaign, CancellationToken cancellation = default)
+    private async Task Write(string file, Campaign campaign, CancellationToken cancellation = default)
     {
-        Directory.CreateDirectory(folder.Path);
-        string file = FileOf(campaign.Id);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         string draft = $"{file}.tmp";
         await File.WriteAllTextAsync(draft, JsonSerializer.Serialize(campaign, options), cancellation);
         File.Move(draft, file, true);
@@ -136,7 +175,8 @@ internal sealed class CampaignStore(CampaignFolder folder) : ICampaignStore
         }
 
         DateTimeOffset written = new[] { folder.EarlierSatchel, folder.EarlierAppearance }.Where(File.Exists).Max(File.GetLastWriteTime);
-        await Write(Begin() with { Started = written, Saved = written, Appearance = appearance ?? new(), Satchel = satchel ?? new() }, cancellation);
+        Campaign earlier = Begin() with { Started = written, Saved = written, Appearance = appearance ?? new(), Satchel = satchel ?? new() };
+        await Write(FileOf(earlier.Id), earlier, cancellation);
     }
 
     private async Task<T?> Read<T>(string file, CancellationToken cancellation = default)

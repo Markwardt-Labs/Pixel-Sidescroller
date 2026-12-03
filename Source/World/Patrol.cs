@@ -9,6 +9,11 @@ internal interface IPatrol
     /// <param name="delta">Seconds since the previous update.</param>
     /// <returns>Where the walker now is.</returns>
     PatrolStep Advance(float distance, float speed, double delta);
+
+    /// <summary>Carries on from a given spot, as after following another machine's.</summary>
+    /// <param name="at">How far from the start.</param>
+    /// <param name="rightward">Which way it was heading.</param>
+    void Resume(float at, bool rightward);
 }
 
 /// <inheritdoc cref="IPatrol" />
@@ -18,6 +23,14 @@ internal sealed class Patrol : IPatrol
     private float offset;
     private double resting;
     private bool facingRight = true;
+
+    /// <inheritdoc />
+    public void Resume(float at, bool rightward)
+    {
+        offset = at;
+        facingRight = rightward;
+        resting = 0;
+    }
 
     /// <inheritdoc />
     public PatrolStep Advance(float distance, float speed, double delta)

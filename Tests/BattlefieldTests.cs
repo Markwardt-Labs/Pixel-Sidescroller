@@ -585,6 +585,151 @@ internal sealed class BattlefieldTests(Node testScene) : TestClass(testScene)
         target.Brain.Unaware.ShouldBeTrue();
     }
 
+    /// <summary>Another player's blow is carried out here, and they are told how it felt.</summary>
+    [Test]
+    public void CarriesOutAnotherPlayersBlow()
+    {
+        Enemy target = First();
+        List<int> weighed = [];
+        List<Cue> cues = [];
+        field.Weighed += (actor, _) => weighed.Add(actor);
+        field.Cued += cues.Add;
+        field.Shared = true;
+        Fighter other = Beside(target, -24);
+
+        field.Perform(other, Struck(20));
+
+        target.Brain!.Health.ShouldBeLessThan(target.Brain.Stats.Health);
+        weighed.ShouldContain(2);
+        cues.ShouldContain(cue => cue.WhatCase == Cue.WhatOneofCase.Sound);
+        float health = target.Brain.Health;
+        field.Perform(other, new Deed { Move = new Move { Kind = 999 } });
+        field.Perform(other, new Deed { Move = new Move { Kind = (int)CombatEventKind.UseItem } });
+        target.Brain.Health.ShouldBe(health);
+    }
+
+    /// <summary>Enemies hunt whoever they notice, and their blows on another player are passed on.</summary>
+    [Test]
+    public async Task HuntsAnotherPlayer()
+    {
+        Enemy target = First();
+        List<(int Victim, Blow Blow)> struck = [];
+        field.Struck += (victim, blow) => struck.Add((victim, blow));
+        field.Shared = true;
+        field.Others = [Beside(target, -40)];
+
+        await Frames(200);
+
+        struck.ShouldNotBeEmpty();
+        (struck[0].Victim, struck[0].Blow.Attacker).ShouldBe((2, field.IndexOf(target)));
+        vitals.Health.ShouldBe(vitals.Max);
+    }
+
+    /// <summary>A mirrored level only shows what it is told, and asks for the local player's moves.</summary>
+    [Test]
+    public async Task MirrorsWhatTheSimulatorReports()
+    {
+        Enemy target = First();
+        List<Deed> asked = [];
+        field.Asked += asked.Add;
+        field.Shared = true;
+        field.Mirrored = true;
+        Vector2 before = target.Position;
+        await Approach(target, -30, right: true);
+        await Tap("attack", 75);
+        field.ThrowFlask(12);
+        field.Vanish();
+
+        target.Position.ShouldBe(before);
+        target.Brain!.Health.ShouldBe(target.Brain.Stats.Health);
+        asked.Select(deed => deed.WhatCase).Distinct().ShouldBe([Deed.WhatOneofCase.Move, Deed.WhatOneofCase.Flask, Deed.WhatOneofCase.Vanish]);
+
+        WorldUpdate world = field.Capture();
+        EnemyUpdate update = world.Enemies.First(enemy => enemy.Index == field.IndexOf(target));
+        update.X = before.X + 20;
+        update.Health = 9;
+        update.State = (int)EnemyState.Alert;
+        world.Projectiles.Add(new ProjectileUpdate { Id = 5, Kind = (int)ProjectileKind.Stone, X = 100, Y = 100 });
+        field.Reflect(world);
+
+        (target.Position.X, target.Brain.Health, target.Brain.State).ShouldBe((before.X + 20, 9, EnemyState.Alert));
+        field.GetChildren().OfType<Projectile>().Count().ShouldBe(1);
+        world.Projectiles.Clear();
+        field.Reflect(world);
+        await Frames(2);
+        field.GetChildren().OfType<Projectile>().ShouldBeEmpty();
+
+        field.Mirrored = false;
+        await Frames(60);
+        target.Position.X.ShouldNotBe(before.X + 20);
+        target.Brain.Health.ShouldBe(9);
+    }
+
+    /// <summary>A blow passed on from elsewhere lands on the local player, unless they are out of the fight.</summary>
+    [Test]
+    public async Task TakesABlowFromTheSimulator()
+    {
+        Blow blow = new() { Damage = 10, Hit = (int)HitKind.Light, FromX = player.Position.X - 20, Attacker = -1 };
+        field.Away = true;
+        field.Suffer(blow);
+        vitals.Health.ShouldBe(vitals.Max);
+
+        field.Away = false;
+        field.Suffer(blow);
+
+        vitals.Health.ShouldBe(vitals.Max - 10);
+        await Frames(30);
+        field.Feel(new Feedback { Stop = 0.1f });
+        await Frames(1);
+        player.Frozen.ShouldBeTrue();
+    }
+
+    /// <summary>A share of another's kill, and what they heard, arrive here too.</summary>
+    [Test]
+    public void RewardsAndReplays()
+    {
+        List<Enemy> fallen = [];
+        List<Sound> heard = [];
+        Sounds sounds = new();
+        sounds.Played += heard.Add;
+        field.Sounds = sounds;
+        field.EnemyDefeated += fallen.Add;
+
+        field.Reward(field.IndexOf(First()));
+        field.Reward(500);
+        field.Replay(new Cue { Sound = (int)Sound.Hit });
+        field.Replay(new Cue { Picture = new Picture { Kind = (int)EffectKind.Spark, X = 10, Y = 10 } });
+        field.Replay(new Cue { Shake = 3 });
+
+        fallen.ShouldBe([First()]);
+        heard.ShouldBe([Sound.Hit]);
+        field.GetChildren().OfType<Effect>().ShouldContain(effect => effect.Kind == EffectKind.Spark);
+    }
+
+    /// <summary>Starting over among others who are still fighting leaves the enemies as they are.</summary>
+    [Test]
+    public void KeepsTheFightForOthers()
+    {
+        Enemy target = First();
+        target.Take(new Hit(5, HitKind.Light, 0));
+        float health = target.Brain!.Health;
+
+        field.Enter(level, player, true);
+        target.Brain.Health.ShouldBe(health);
+
+        field.Enter(level, player);
+        target.Brain.Health.ShouldBe(target.Brain.Stats.Health);
+    }
+
+    private Fighter Beside(Enemy target, float offset)
+    {
+        Vector2 at = target.Position + new Vector2(offset, 0);
+        return new Fighter { Id = 2, Position = at, FacingRight = offset < 0, Stance = Stance.Walking, Body = new Rect2(at.X - 7, at.Y - 42, 14, 42) };
+    }
+
+    private Deed Struck(float damage)
+        => new() { Move = new Move { Kind = (int)CombatEventKind.Strike, Damage = damage, Reach = 40, Hit = (int)HitKind.Light } };
+
     /// <summary>Using an item raises the event the game answers.</summary>
     [Test]
     public async Task ReportsItemUse()

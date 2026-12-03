@@ -39,6 +39,10 @@ An `Npc` names its `Character`. `IDialogueLibrary` reads what each one says as a
 character has for the player, what counts and what a report gives. `JournalMenu` is the journal and
 `QuestBadge` the mark over a head.
 
+In a shared game `ICoopSession` holds the connection over `ITransport`, and the game's `CoopSync` node keeps
+the others in step: it draws them as `Companion`s, tells `Battlefield` whether to simulate the level or mirror
+it and who else is in the fight, and passes on what each side does.
+
 Sound effects are asked of `ISounds` and the music wanted is set on `ISoundtrack`; the `SoundPlayer` and
 `MusicPlayer` nodes play them at the `ILoudness` volumes.
 
@@ -48,10 +52,11 @@ Sound effects are asked of `ISounds` and the music wanted is set on `ISoundtrack
 
 ## Flow
 
-1. `Boot` restores the display choice and opens the main menu, which opens the game scene with a campaign.
+1. `Boot` restores the display choice and opens the main menu, which opens the game scene with a campaign: one
+   of the player's own, or their character in the game they have just been let into.
 2. `Game` loads the dialogue, recipes, quests and locations behind a black screen, then puts the player, the
    level and everything carried as the campaign has them.
-3. Each physics step `Player` reads the inputs into a `PlayerCommand`, asks the move set what it does, asks
+3. Each physics step `Game` first lets `CoopSync` take in and send what the others need. `Player` then reads the inputs into a `PlayerCommand`, asks the move set what it does, asks
    the motor for a velocity, moves, and asks the animator for a frame.
 4. `Battlefield` then resolves what the move did, advances enemies and projectiles, and reports a defeated
    player to `Game`, which fades out and brings them back.
@@ -62,7 +67,7 @@ Sound effects are asked of `ISounds` and the music wanted is set on `ISoundtrack
    character's quests are worked into what they say, and play resumes when the conversation ends.
 8. A player standing on their own feet can open the customization screen. The player holds still while it is open, each
    change is worn at once, and closing it saves.
-9. Pausing holds everything where it is until the menu closes. From it the player can leave for the main menu
+9. Pausing holds everything where it is until the menu closes, unless others are in the game. From it the player can leave for the main menu
    or quit, either of which saves first, as closing the window does.
 
 ## Level contract

@@ -40,6 +40,13 @@ and staggers a melee attacker. A later one costs stamina and lets a little damag
 stamina the guard breaks. Being hit cancels the action under way and shields the player for a moment.
 An execution cannot be interrupted.
 
+## Several fighters
+
+The battlefield sees everyone as a `Fighter`: the local player, and in a shared game the others in the level.
+Enemies sense, hunt and strike any of them, and a blow's weight or damage on another player is passed to their
+machine. A mirrored battlefield simulates nothing: it shows what it is told and asks for the local player's
+moves to be carried out.
+
 ## Order within a step
 
 The player moves first and queues events; the battlefield runs after it. `Game` pauses the battlefield

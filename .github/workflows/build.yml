@@ -63,7 +63,7 @@ jobs:
       - name: Test
         run: |
           dotnet tool restore
-          dotnet tool run coverlet .godot/mono/temp/bin/Debug --target godot --targetargs "--path . --headless --run-tests --coverage --quit-on-finish" --format cobertura --output coverage.cobertura.xml --exclude-by-file "**/Tests/**/*.cs" --exclude-by-file "**/Godot.SourceGenerators/**/*.cs"
+          dotnet tool run coverlet .godot/mono/temp/bin/Debug --target godot --targetargs "--path . --headless --run-tests --coverage --quit-on-finish" --format cobertura --output coverage.cobertura.xml --exclude-by-file "**/Tests/**/*.cs" --exclude-by-file "**/Godot.SourceGenerators/**/*.cs" --exclude-by-file "**/Source/Network/Protocol.cs"
 
   publish:
     needs: build-and-test
