@@ -23,6 +23,13 @@ internal sealed partial class DialogueBox : Control
     /// <summary>Raised when a conversation ends, however it ends.</summary>
     public event Action? Closed;
 
+    /// <summary>Raised when the player gives a reply.</summary>
+    public event Action<DialogueChoice>? Replied;
+
+    /// <summary>Gets or sets where sound effects are asked for.</summary>
+    [Inject]
+    public ISounds? Sounds { get; set; }
+
     /// <summary>Gets or sets the conversation's state.</summary>
     [Inject]
     public IConversation? Conversation { get; set; }
@@ -105,13 +112,10 @@ internal sealed partial class DialogueBox : Control
             return;
         }
 
-        if (Up?.IsJustPressed() == true)
+        if (Conversation.Choices.Count > 0 && (Up?.IsJustPressed() == true || Down?.IsJustPressed() == true))
         {
-            Conversation.Move(-1);
-        }
-        else if (Down?.IsJustPressed() == true)
-        {
-            Conversation.Move(1);
+            Conversation.Move(Up?.IsJustPressed() == true ? -1 : 1);
+            Sounds?.Play(Sound.MenuMove);
         }
 
         clock += delta;
@@ -131,6 +135,7 @@ internal sealed partial class DialogueBox : Control
         }
 
         Conversation.Begin(id, speaker);
+        Sounds?.Play(Sound.Talk);
         face.Texture = portrait;
         frame.Visible = portrait is not null;
         Visible = true;
@@ -153,8 +158,15 @@ internal sealed partial class DialogueBox : Control
         }
         else
         {
+            IReadOnlyList<DialogueChoice> choices = Conversation.Choices;
+            if (choices.Count > 0)
+            {
+                Replied?.Invoke(choices[Conversation.Selected]);
+            }
+
             Conversation.Advance();
             revealed = 0;
+            Sounds?.Play(Sound.Talk);
         }
 
         if (!Conversation.Active)

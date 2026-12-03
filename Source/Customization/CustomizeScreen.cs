@@ -21,6 +21,10 @@ internal sealed partial class CustomizeScreen : Control
     [Inject]
     public ICustomizer? Customizer { get; set; }
 
+    /// <summary>Gets or sets where sound effects are asked for.</summary>
+    [Inject]
+    public ISounds? Sounds { get; set; }
+
     /// <summary>Gets or sets the preview's frame picker.</summary>
     [Inject]
     public IPlayerAnimator? Animator { get; set; }
@@ -82,11 +86,13 @@ internal sealed partial class CustomizeScreen : Control
         else if (Up?.IsJustPressed() == true)
         {
             Customizer.Move(-1);
+            Sounds?.Play(Sound.MenuMove);
             Refresh();
         }
         else if (Down?.IsJustPressed() == true)
         {
             Customizer.Move(1);
+            Sounds?.Play(Sound.MenuMove);
             Refresh();
         }
         else if (Left?.IsJustPressed() == true)
@@ -126,6 +132,7 @@ internal sealed partial class CustomizeScreen : Control
 
     private void Change(int step)
     {
+        Sounds?.Play(Sound.MenuSelect);
         if (Customizer?.Change(step) == true)
         {
             Changed?.Invoke(Customizer.Appearance);
@@ -136,6 +143,7 @@ internal sealed partial class CustomizeScreen : Control
 
     private void Pick(int index)
     {
+        Sounds?.Play(Sound.MenuSelect);
         if (Customizer?.Pick(index) == true)
         {
             Changed?.Invoke(Customizer.Appearance);
@@ -151,6 +159,7 @@ internal sealed partial class CustomizeScreen : Control
             return;
         }
 
+        Sounds?.Play(Sound.MenuSelect);
         if (Customizer.Accept() == CustomizerResult.Closed)
         {
             Close();

@@ -12,11 +12,17 @@ internal enum PauseChoice
     /// <summary>Open the satchel.</summary>
     Satchel,
 
+    /// <summary>Read the quests.</summary>
+    Journal,
+
     /// <summary>See every key.</summary>
     Controls,
 
     /// <summary>Switch between fullscreen and a window.</summary>
     Display,
+
+    /// <summary>Change how loud the sound effects are.</summary>
+    Sound,
 
     /// <summary>Close the game.</summary>
     Quit,

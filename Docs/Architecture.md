@@ -55,8 +55,13 @@ not make both pale and dark colors shade well.
 
 What characters say is one JSON file rather than code or scenes, so writing and rewording need no
 rebuild of logic and every conversation can be checked together by a test. The format has only lines,
-replies and links. Nothing in it reads or changes the game, which keeps it that simple until something
-in the world needs to respond.
+replies and links, and nothing in it reads or changes the game. What depends on the game is added over it
+in code.
+
+## Quests are data
+
+Each quest's task, words and reward are one entry of another JSON file, with only three sorts of task
+(gather, defeat, visit). A new errand needs no code, and tests check that everything it names exists.
 
 ## Combat resolves in one place
 
@@ -89,6 +94,11 @@ new kind of workbench needs no new interface work.
 Items, recipes, upgrade costs and loot are one JSON file, checked as a whole by tests: nothing may refer to
 an unknown item, and everything asked for must be obtainable. What potions and upgrades do is code, chosen
 by an effect or stat named in the file.
+
+## Sounds are synthesized
+
+Effects are made by a script rather than recorded or downloaded, so there is nothing to license or credit
+and every one can be retuned. The price is a plain, retro voice.
 
 ## Generated art reduced to a pixel grid
 

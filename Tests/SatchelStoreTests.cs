@@ -23,6 +23,9 @@ internal sealed class SatchelStoreTests(Node testScene) : TestClass(testScene)
         satchel.Raise("blade");
         satchel.Discover("veil");
         satchel.Selected = "veil";
+        satchel.Track("bones", 2);
+        satchel.Track("pot", 0);
+        satchel.Complete("pot");
 
         await store.Save(satchel.Snapshot());
         SatchelState loaded = await store.Load();
@@ -31,6 +34,8 @@ internal sealed class SatchelStoreTests(Node testScene) : TestClass(testScene)
         loaded.Upgrades["blade"].ShouldBe(1);
         loaded.Discovered.ShouldBe(["veil"]);
         loaded.Selected.ShouldBe("veil");
+        loaded.Quests.ShouldBe(new Dictionary<string, int> { ["bones"] = 2 });
+        loaded.Completed.ShouldBe(["pot"]);
     }
 
     /// <summary>With no file, or an unreadable one, a new satchel is given.</summary>

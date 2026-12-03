@@ -40,6 +40,10 @@ internal sealed partial class Game : Node2D
     private bool resuming;
     private Vector2 respawnPoint;
     private float previousX;
+    private readonly HashSet<string> reportable = [];
+    private IReadOnlyList<QuestLine> trackedQuests = [];
+    private bool questsSeen;
+    private Quest? rewarded;
 
     /// <summary>Gets or sets the cottage's scene.</summary>
     [Inject(SceneKeys.Cottage)]
@@ -153,6 +157,26 @@ internal sealed partial class Game : Node2D
     [Inject(ActionKeys.NextItem)]
     public IInput? NextItem { get; set; }
 
+    /// <summary>Gets or sets where sound effects are asked for.</summary>
+    [Inject]
+    public ISounds? Sounds { get; set; }
+
+    /// <summary>Gets or sets how loud the sound effects are.</summary>
+    [Inject]
+    public ILoudness? Loudness { get; set; }
+
+    /// <summary>Gets or sets where the quests are read from.</summary>
+    [Inject]
+    public IQuestLibrary? QuestLibrary { get; set; }
+
+    /// <summary>Gets or sets the rules of the quests.</summary>
+    [Inject]
+    public IQuestLog? Quests { get; set; }
+
+    /// <summary>Gets or sets the journal's menu.</summary>
+    [Inject]
+    public IJournalMenu? JournalMenu { get; set; }
+
     /// <summary>Gets or sets the input that pauses the game.</summary>
     [Inject(ActionKeys.Pause)]
     public IInput? Pause { get; set; }
@@ -187,6 +211,8 @@ internal sealed partial class Game : Node2D
         pauseMenu.Closed += OnPauseClosed;
         pauseMenu.WardrobeChosen += OpenCustomization;
         pauseMenu.SatchelChosen += OnSatchelChosen;
+        pauseMenu.JournalChosen += OnJournalChosen;
+        dialogue.Replied += OnReply;
         waitingMount = GetNode<Sprite2D>("WaitingMount");
         menus = GetNode<MenuScreen>("Hud/Menu");
         menus.Closed += OnMenuClosed;
@@ -215,6 +241,16 @@ internal sealed partial class Game : Node2D
             savedRevision = Satchel.Revision;
         }
 
+        if (QuestLibrary is not null && Quests is not null)
+        {
+            Quests.List = await QuestLibrary.Load();
+        }
+
+        if (Loudness is not null)
+        {
+            await Loudness.Load();
+        }
+
         await Dress();
         await Load(Location.Cottage, CottageScene);
         await Load(Location.Tavern, TavernScene);
@@ -232,6 +268,7 @@ internal sealed partial class Game : Node2D
         hud.Refresh(style, player.Combat, Mount);
         ShowMounts(delta);
         ShowBelt();
+        ShowQuests();
         SaveSatchel();
         if (screened)
         {
@@ -332,6 +369,71 @@ internal sealed partial class Game : Node2D
         hud.ShowBelt(hand is null ? null : Workshop.Book.Items[hand], hand is null ? 0 : Satchel.Count(hand), Buffs);
     }
 
+    // Marks over heads, the tracker, and a word the moment something can be reported.
+    private void ShowQuests()
+    {
+        if (Quests is null)
+        {
+            return;
+        }
+
+        foreach (Npc npc in level.Npcs)
+        {
+            npc.Marker = Quests.Marker(npc.Character);
+        }
+
+        IReadOnlyList<Quest> current = Quests.Current();
+        IReadOnlyList<QuestLine> lines =
+        [
+            .. current.Select(quest => Quests.State(quest) == QuestState.Ready
+                ? new QuestLine { Name = quest.Name, Progress = quest.Report, Ready = true }
+                : new QuestLine { Name = quest.Name, Progress = $"{quest.Goal} {Quests.Progress(quest)} / {quest.Objective.Count}" }),
+        ];
+        if (!lines.SequenceEqual(trackedQuests))
+        {
+            trackedQuests = lines;
+            hud.ShowQuests(lines);
+        }
+
+        if (Quests.List.Quests.Count == 0)
+        {
+            return;
+        }
+
+        foreach (Quest quest in current)
+        {
+            // An errand to someone is ready from the start, and one already ready when the game opens is old news.
+            if (Quests.State(quest) != QuestState.Ready)
+            {
+                reportable.Remove(quest.Id);
+            }
+            else if (reportable.Add(quest.Id) && questsSeen && quest.Objective.Kind != ObjectiveKind.Visit)
+            {
+                Notice($"{quest.Name}: {quest.Report.ToLowerInvariant()[0]}{quest.Report[1..]}");
+                Sounds?.Play(Sound.QuestReady);
+            }
+        }
+
+        questsSeen = true;
+    }
+
+    private void OnReply(DialogueChoice choice)
+    {
+        if (choice.Accepts is string id && Quests?.Accept(id) is Quest quest)
+        {
+            Sounds?.Play(Sound.QuestAccept);
+            Notice($"New quest: {quest.Name}");
+        }
+    }
+
+    private void OnJournalChosen()
+    {
+        if (JournalMenu is not null)
+        {
+            Open(JournalMenu);
+        }
+    }
+
     private async void SaveSatchel()
     {
         if (Satchel is null || SatchelStore is null || Satchel.Revision == savedRevision)
@@ -350,6 +452,7 @@ internal sealed partial class Game : Node2D
         prompt.Visible = false;
         noticeLeft = 0;
         menus.Open(menu);
+        Sounds?.Play(Sound.MenuSelect);
     }
 
     private void OnMenuClosed() => resuming = true;
@@ -362,6 +465,7 @@ internal sealed partial class Game : Node2D
         }
 
         Color color = new(0.6f, 1, 0.7f);
+        Sounds?.Play(item.Effect == PotionEffect.Fire ? Sound.Swing : Sound.Drink);
         switch (item.Effect)
         {
             case PotionEffect.Heal:
@@ -393,6 +497,7 @@ internal sealed partial class Game : Node2D
 
     private void OnEnemyDefeated(Enemy enemy)
     {
+        Quests?.Record(enemy.Kind);
         if (Workshop is null)
         {
             return;
@@ -429,6 +534,10 @@ internal sealed partial class Game : Node2D
         else if (!Mount.Ride())
         {
             Notice($"Your mount has bolted: back in {Math.Ceiling(Mount.Away)}s");
+        }
+        else
+        {
+            Sounds?.Play(Sound.Whistle);
         }
 
         player.ShowMount();
@@ -495,7 +604,8 @@ internal sealed partial class Game : Node2D
         bool free = player.IsOnFloor() && player.Combat?.Busy != true;
         player.SetPhysicsProcess(false);
         prompt.Visible = false;
-        pauseMenu.Open(free && !player.Mounted, free && SatchelMenu is not null);
+        pauseMenu.Open(free && !player.Mounted, free && SatchelMenu is not null, free && JournalMenu is not null);
+        Sounds?.Play(Sound.MenuSelect);
     }
 
     private void OnPauseClosed() => resuming = true;
@@ -667,6 +777,7 @@ internal sealed partial class Game : Node2D
         {
             int found = plant.Pick();
             satchel.Add(plant.Item, found);
+            Sounds?.Play(Sound.Gather);
             battlefield.Announce(player.Position, $"+{found} {name}", new Color(0.75f, 0.9f, 1));
         }
     }
@@ -695,6 +806,7 @@ internal sealed partial class Game : Node2D
             prompt.Visible = false;
             player.SetPhysicsProcess(false);
             fade.Start();
+            Sounds?.Play(Sound.Door);
         }
     }
 
@@ -705,7 +817,14 @@ internal sealed partial class Game : Node2D
         player.StopAndFace(npc.Position.X);
         npc.Attend(player.Position.X);
         prompt.Visible = false;
-        dialogue.Open(npc.Character, speaker, npc.Portrait());
+        QuestGreeting? greeting = Quests?.Greet(npc.Character, speaker);
+        rewarded = greeting?.Completed;
+        if (rewarded is not null)
+        {
+            Sounds?.Play(Sound.QuestComplete);
+        }
+
+        dialogue.Open(npc.Character, greeting?.Speaker ?? speaker, npc.Portrait());
 
         // Nobody chats with a blade pointed at them: the weapon is put away until the conversation ends.
         if (Outfitter is not null && Held() != Weapon.None)
@@ -723,6 +842,14 @@ internal sealed partial class Game : Node2D
         resuming = true;
         listener?.Dismiss();
         listener = null;
+
+        // Shown once the talking is over, when it can be seen to float up.
+        if (rewarded is not null && Quests is not null)
+        {
+            Notice($"Reward: {Quests.Describe(rewarded)}");
+            battlefield.Announce(player.Position, "QUEST COMPLETE", new Color(1, 0.85f, 0.35f));
+            rewarded = null;
+        }
         if (sheet is not null)
         {
             player.Wear(sheet);

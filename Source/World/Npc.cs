@@ -8,6 +8,7 @@ internal sealed partial class Npc : Node2D
     private double elapsed;
     private bool attending;
     private bool facedLeft;
+    private QuestBadge? badge;
 
     /// <summary>Gets or sets how fast the sheet's frames play.</summary>
     [Export]
@@ -28,6 +29,25 @@ internal sealed partial class Npc : Node2D
     /// <summary>Gets or sets who this is in the dialogue; empty cannot be talked to.</summary>
     [Export]
     public string Character { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets what quest the character has, shown over their head.</summary>
+    public QuestState Marker
+    {
+        get => badge?.State ?? QuestState.Locked;
+        set
+        {
+            // Most characters never have anything, so the mark is only made when first needed.
+            if (badge is null && value != QuestState.Locked && IsNodeReady())
+            {
+                badge = this.Add(new QuestBadge { Name = "Badge", Position = new Vector2(0, -HeadHeight() - 3), ZIndex = 6, Visible = false });
+            }
+
+            if (badge is not null)
+            {
+                badge.State = value;
+            }
+        }
+    }
 
     /// <summary>Gets or sets the walking rules.</summary>
     [Inject]
@@ -80,6 +100,19 @@ internal sealed partial class Npc : Node2D
         int x = Math.Clamp(head.Position.X + (head.Size.X / 2) - (side / 2), 0, Math.Max(cell.X - side, 0));
         int y = Math.Clamp(used.Position.Y - 1, 0, Math.Max(cell.Y - side, 0));
         return new AtlasTexture { Atlas = sprite.Texture, Region = new Rect2(x, y, side, side), FilterClip = true };
+    }
+
+    // From the feet up to the top of the first frame's art.
+    private float HeadHeight()
+    {
+        Image? sheet = sprite.Texture?.GetImage();
+        if (sheet is null)
+        {
+            return 48;
+        }
+
+        Vector2I cell = new(sheet.GetWidth() / sprite.Hframes, sheet.GetHeight() / sprite.Vframes);
+        return -(sprite.Offset.Y + sheet.GetRegion(new Rect2I(Vector2I.Zero, cell)).GetUsedRect().Position.Y);
     }
 
     /// <summary>Gets whether the player is close enough to talk.</summary>

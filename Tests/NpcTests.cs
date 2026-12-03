@@ -62,6 +62,30 @@ internal sealed class NpcTests(Node testScene) : TestClass(testScene)
         npc.Free();
     }
 
+    /// <summary>A mark over the head shows what quest a character has, and goes when there is none.</summary>
+    [Test]
+    public void ShowsAQuestMark()
+    {
+        Level level = GD.Load<PackedScene>("res://Scenes/Level.tscn").Instantiate<Level>();
+        TestScene.AddChild(level);
+        Npc smith = level.GetNode<Npc>("Npcs/Blacksmith");
+        smith.Marker.ShouldBe(QuestState.Locked);
+        smith.GetNodeOrNull("Badge").ShouldBeNull();
+
+        smith.Marker = QuestState.Offered;
+
+        QuestBadge badge = smith.GetNode<QuestBadge>("Badge");
+        badge.Visible.ShouldBeTrue();
+        badge.Sign.ShouldBe("!");
+        badge.Position.Y.ShouldBeLessThan(-20);
+        smith.Marker = QuestState.Ready;
+        badge.Sign.ShouldBe("?");
+        smith.Marker.ShouldBe(QuestState.Ready);
+        smith.Marker = QuestState.Locked;
+        badge.Visible.ShouldBeFalse();
+        level.Free();
+    }
+
     /// <summary>A hovering character keeps flapping while its patrol rests.</summary>
     [Test]
     public void CanKeepAnimatingWhileResting()

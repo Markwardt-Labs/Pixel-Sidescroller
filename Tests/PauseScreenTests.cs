@@ -73,7 +73,7 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
     [Test]
     public void SkipsWhatCannotBeUsed()
     {
-        screen.Open(false, false);
+        screen.Open(false, false, false);
         Step();
 
         Press("down");
@@ -96,6 +96,49 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
         screen.Find<Button>("Satchel").EmitSignal(BaseButton.SignalName.Pressed);
 
         (wardrobes, satchels, closes).ShouldBe((1, 1, 2));
+    }
+
+    /// <summary>The journal line closes the menu and asks for the journal.</summary>
+    [Test]
+    public void AsksForTheJournal()
+    {
+        int journals = 0;
+        screen.JournalChosen += () => journals++;
+
+        screen.Find<Button>("Journal").EmitSignal(BaseButton.SignalName.Pressed);
+
+        (journals, closes).ShouldBe((1, 1));
+    }
+
+    /// <summary>The sound line steps the volume, says what it is now and plays at it.</summary>
+    [Test]
+    public void ChangesTheVolume()
+    {
+        float level = 0.7f;
+        Mock<ILoudness> loudness = new Mock<ILoudness>();
+        loudness.Setup(l => l.Level).Returns(() => level);
+        loudness.Setup(l => l.Next(The<CancellationToken>.IsAnyValue)).Returns(() =>
+        {
+            level = level > 0.5f ? 0.4f : 0;
+            return Task.CompletedTask;
+        });
+        List<Sound> played = [];
+        Sounds sounds = new();
+        sounds.Played += played.Add;
+        screen.Loudness = loudness.Object;
+        screen.Sounds = sounds;
+        Step();
+        screen.Find<Button>("Sound").Text.ShouldBe("Sound: 70%");
+
+        screen.Find<Button>("Sound").EmitSignal(BaseButton.SignalName.Pressed);
+        Step();
+        screen.Find<Button>("Sound").Text.ShouldBe("Sound: 40%");
+        screen.Find<Button>("Sound").EmitSignal(BaseButton.SignalName.Pressed);
+        Step();
+
+        screen.Find<Button>("Sound").Text.ShouldBe("Sound: off");
+        screen.Visible.ShouldBeTrue();
+        played.Count(sound => sound == Sound.MenuSelect).ShouldBe(4);
     }
 
     /// <summary>The controls page is shown and left again without resuming.</summary>

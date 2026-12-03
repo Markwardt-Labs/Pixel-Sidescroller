@@ -10,6 +10,8 @@ internal sealed partial class CombatHud : Control
     private readonly List<AbilitySlot> slots = [];
     private readonly int slotCount = 7;
     private readonly double tipSeconds = 7;
+    private readonly int trackedCount = 3;
+    private readonly List<(Label Name, Label Progress)> tracked = [];
     private readonly Meter health = new() { Name = "Health", Caption = "HP", Tone = "health" };
     private readonly Meter stamina = new() { Name = "Stamina", Caption = "SP", Tone = "stamina" };
     private readonly Meter mana = new() { Name = "Mana", Caption = "MP", Tone = "mana" };
@@ -18,6 +20,8 @@ internal sealed partial class CombatHud : Control
     private PanelContainer mountPanel = null!;
     private PanelContainer effectsPanel = null!;
     private PanelContainer tipPanel = null!;
+    private PanelContainer questPanel = null!;
+    private Label untracked = null!;
     private Label mountName = null!;
     private Label belt = null!;
     private Label beltCount = null!;
@@ -61,6 +65,29 @@ internal sealed partial class CombatHud : Control
         tipLeft = Math.Max(tipLeft - delta, 0);
         tipPanel.Visible = tipLeft > 0;
         tipPanel.Modulate = new Color(1, 1, 1, (float)Math.Min(tipLeft, 1));
+    }
+
+    /// <summary>Lists the quests under way beneath the styles.</summary>
+    /// <param name="quests">The quests, in the order to show; only the first few fit.</param>
+    public void ShowQuests(IReadOnlyList<QuestLine> quests)
+    {
+        questPanel.Visible = quests.Count > 0;
+        for (int i = 0; i < tracked.Count; i++)
+        {
+            (Label name, Label progress) = tracked[i];
+            name.Visible = i < quests.Count;
+            progress.Visible = i < quests.Count;
+            if (i < quests.Count)
+            {
+                name.Text = quests[i].Name;
+                progress.Text = quests[i].Progress;
+                progress.ThemeTypeVariation = quests[i].Ready ? "Strong" : "Muted";
+            }
+        }
+
+        untracked.Visible = quests.Count > tracked.Count;
+        untracked.Text = $"and {quests.Count - tracked.Count} more in the journal";
+        questPanel.ResetSize();
     }
 
     /// <summary>Shows the item at hand and the potion effects running.</summary>
@@ -234,6 +261,17 @@ internal sealed partial class CombatHud : Control
 
         tipPanel = column.Add(new PanelContainer { ThemeTypeVariation = "Pill", SizeFlagsHorizontal = SizeFlags.ShrinkEnd, MouseFilter = MouseFilterEnum.Ignore, Visible = false });
         tip = tipPanel.Add(new Label { Name = "Tip", ThemeTypeVariation = "Muted" });
+
+        questPanel = column.Add(new PanelContainer { Name = "Quests", ThemeTypeVariation = "Glass", SizeFlagsHorizontal = SizeFlags.ShrinkEnd, MouseFilter = MouseFilterEnum.Ignore, Visible = false });
+        VBoxContainer list = Stack(questPanel);
+        for (int i = 0; i < trackedCount; i++)
+        {
+            Label name = list.Add(new Label { Name = $"Quest{i}", ThemeTypeVariation = "Strong", HorizontalAlignment = HorizontalAlignment.Right });
+            name.AddThemeColorOverride("font_color", name.GetThemeColor("gold", "Palette"));
+            tracked.Add((name, list.Add(new Label { Name = $"Progress{i}", HorizontalAlignment = HorizontalAlignment.Right })));
+        }
+
+        untracked = list.Add(new Label { Name = "Untracked", ThemeTypeVariation = "Small", HorizontalAlignment = HorizontalAlignment.Right });
     }
 
     private void BuildBelt()

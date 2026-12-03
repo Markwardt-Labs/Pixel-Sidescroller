@@ -12,6 +12,7 @@ internal sealed partial class PauseScreen : Control
     private bool quitting;
     private bool canDress;
     private bool canPack;
+    private bool canRead;
 
     /// <summary>Raised when the menu closes, however it closes.</summary>
     public event Action? Closed;
@@ -21,6 +22,17 @@ internal sealed partial class PauseScreen : Control
 
     /// <summary>Raised after closing, when the player asked for the satchel.</summary>
     public event Action? SatchelChosen;
+
+    /// <summary>Raised after closing, when the player asked for the journal.</summary>
+    public event Action? JournalChosen;
+
+    /// <summary>Gets or sets how loud the sound effects are.</summary>
+    [Inject]
+    public ILoudness? Loudness { get; set; }
+
+    /// <summary>Gets or sets where sound effects are asked for.</summary>
+    [Inject]
+    public ISounds? Sounds { get; set; }
 
     /// <summary>Gets or sets the window, for switching its size and closing the game.</summary>
     [Inject]
@@ -75,6 +87,7 @@ internal sealed partial class PauseScreen : Control
 
         // F11 can change this while the menu is up.
         choices[(int)PauseChoice.Display].Text = View?.Fullscreen == true ? "Display: fullscreen" : "Display: window";
+        choices[(int)PauseChoice.Sound].Text = Loudness is null or { Level: > 0 } ? $"Sound: {Mathf.RoundToInt((Loudness?.Level ?? 1) * 100)}%" : "Sound: off";
 
         // The press that opened the menu is still "just pressed" during the step it opened in.
         if (opening)
@@ -113,10 +126,12 @@ internal sealed partial class PauseScreen : Control
     /// <summary>Shows the menu.</summary>
     /// <param name="dress">Whether the wardrobe can be opened from here and now.</param>
     /// <param name="pack">Whether the satchel can be opened from here and now.</param>
-    public void Open(bool dress = true, bool pack = true)
+    /// <param name="read">Whether the journal can be opened from here and now.</param>
+    public void Open(bool dress = true, bool pack = true, bool read = true)
     {
         canDress = dress;
         canPack = pack;
+        canRead = read;
         selected = 0;
         quitting = false;
         opening = true;
@@ -139,6 +154,7 @@ internal sealed partial class PauseScreen : Control
         }
         while (choices[selected].Disabled);
         quitting = false;
+        Sounds?.Play(Sound.MenuMove);
         Refresh();
     }
 
@@ -152,8 +168,9 @@ internal sealed partial class PauseScreen : Control
         }
     }
 
-    private void Choose()
+    private async void Choose()
     {
+        Sounds?.Play(Sound.MenuSelect);
         switch (Selected)
         {
             case PauseChoice.Resume:
@@ -167,8 +184,22 @@ internal sealed partial class PauseScreen : Control
                 Close();
                 SatchelChosen?.Invoke();
                 break;
+            case PauseChoice.Journal:
+                Close();
+                JournalChosen?.Invoke();
+                break;
             case PauseChoice.Controls:
                 ShowControls(true);
+                break;
+            case PauseChoice.Sound:
+                if (Loudness is not null)
+                {
+                    await Loudness.Next();
+
+                    // Heard at the new volume.
+                    Sounds?.Play(Sound.MenuSelect);
+                }
+
                 break;
             case PauseChoice.Display:
                 if (View is not null)
@@ -200,26 +231,27 @@ internal sealed partial class PauseScreen : Control
     {
         choices[(int)PauseChoice.Wardrobe].Disabled = !canDress;
         choices[(int)PauseChoice.Satchel].Disabled = !canPack;
+        choices[(int)PauseChoice.Journal].Disabled = !canRead;
         choices[(int)PauseChoice.Quit].Text = quitting ? "Choose again to quit" : "Quit game";
         for (int i = 0; i < choices.Count; i++)
         {
             choices[i].ThemeTypeVariation = i == selected ? "RowSelected" : "Button";
         }
 
-        note.Text = quitting ? "Your satchel, forged gear and look are saved" : string.Empty;
+        note.Text = quitting ? "Your satchel, quests, gear and look are saved" : string.Empty;
     }
 
     private void BuildMain()
     {
         main = this.Add(new Control { Name = "Main", MouseFilter = MouseFilterEnum.Ignore });
-        main.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(220, 62), Size = new Vector2(200, 236) });
-        main.Add(new Label { Text = "Paused", ThemeTypeVariation = "Title", Position = new Vector2(220, 72), Size = new Vector2(200, 20), HorizontalAlignment = HorizontalAlignment.Center });
-        string[] names = ["Resume", "Wardrobe", "Satchel", "Controls", "Display", "Quit game"];
+        main.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(220, 50), Size = new Vector2(200, 248) });
+        main.Add(new Label { Text = "Paused", ThemeTypeVariation = "Title", Position = new Vector2(220, 59), Size = new Vector2(200, 20), HorizontalAlignment = HorizontalAlignment.Center });
+        string[] names = ["Resume", "Wardrobe", "Satchel", "Journal", "Controls", "Display", "Sound", "Quit game"];
         for (int i = 0; i < names.Length; i++)
         {
             int index = i;
-            Button button = main.Add(new Button { Name = $"{(PauseChoice)i}", Text = names[i], Position = new Vector2(240, 102 + (i * 27)), FocusMode = FocusModeEnum.None });
-            button.Size = new Vector2(160, 22);
+            Button button = main.Add(new Button { Name = $"{(PauseChoice)i}", Text = names[i], Position = new Vector2(240, 85 + (i * 23)), FocusMode = FocusModeEnum.None });
+            button.Size = new Vector2(160, 20);
             button.MouseEntered += () => Select(index);
             button.Pressed += () =>
             {
@@ -229,8 +261,8 @@ internal sealed partial class PauseScreen : Control
             choices.Add(button);
         }
 
-        note = main.Add(new Label { Name = "Note", ThemeTypeVariation = "Small", Position = new Vector2(220, 268), Size = new Vector2(200, 10), HorizontalAlignment = HorizontalAlignment.Center });
-        HBoxContainer keys = main.Add(new HBoxContainer { Position = new Vector2(220, 281), Size = new Vector2(200, 12), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore });
+        note = main.Add(new Label { Name = "Note", ThemeTypeVariation = "Small", Position = new Vector2(220, 270), Size = new Vector2(200, 10), HorizontalAlignment = HorizontalAlignment.Center });
+        HBoxContainer keys = main.Add(new HBoxContainer { Position = new Vector2(220, 282), Size = new Vector2(200, 12), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore });
         keys.AddThemeConstantOverride("separation", 9);
         keys.AddChild(new KeyHint { Cap = "W/S", Text = "Choose" });
         keys.AddChild(new KeyHint { Cap = "Enter", Text = "Select" });

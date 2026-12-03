@@ -10,9 +10,9 @@ past villagers and animals, into the cottage and the tavern, and through a cave 
 Choose the adventurer's outfit, colors, skin, hair, hat and weapon at any time, talk with the people and
 animals you meet, ride a horse, dire wolf or war boar, and take the road east to the Wilds to fight as a
 warrior, mage, ranger or rogue, on foot or from the saddle. Gather materials, forge better gear and brew
-potions. Built with Godot 4.7 and C#; dependency licenses are in
+potions, and run errands for the people you meet. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The art was made with an AI image generator and then
-reduced to a true pixel grid. The interface is drawn at the screen's own resolution, in the Cinzel and
+reduced to a true pixel grid, and the sound effects are synthesized by a script. The interface is drawn at the screen's own resolution, in the Cinzel and
 Alegreya Sans fonts.
 
 ## Controls
@@ -35,12 +35,13 @@ Alegreya Sans fonts.
 ## Interface
 
 Health, stamina and mana are at the top left, with the mount's health and wind under them while you ride.
-The playstyles are at the top right, each followed by a short tip when you switch. The bottom edge holds the
+The playstyles are at the top right, each followed by a short tip when you switch, with your quests listed
+beneath. The bottom edge holds the
 item at hand, the moves of your style with their keys and cooldowns, and the keys that work anywhere. What
 you can do where you stand is offered just above.
 
-Esc pauses and offers the wardrobe, the satchel, a list of every control, fullscreen or window, and
-quitting. Every screen works with the keys or the mouse. The key caps shown are the keyboard's.
+Esc pauses and offers the wardrobe, the satchel, the journal, a list of every control, fullscreen or window,
+the sound volume (full, 70%, 40% or off, remembered) and quitting. Every screen works with the keys or the mouse. The key caps shown are the keyboard's.
 
 ## Playstyles
 
@@ -82,6 +83,20 @@ replies. Who you have already met is remembered until you quit.
 On the customization screen, W / S or Up / Down pick a line, A / D or Left / Right change it, Enter or Space
 select, and C or Esc close (gamepad: D-pad or left stick, A, B). The arrows and color swatches can also be
 clicked. Your choices are saved when you close the screen. Clothes change looks only.
+
+## Quests
+
+A gold `!` over someone's head means they have an errand for you: talk to them and take it on, or not yet.
+Errands ask you to gather materials, defeat enemies or carry word. A gold `?` marks who to report to once it
+is done, and a grey one an errand of theirs still under way. Rewards are potions, materials, free upgrades
+and a recipe. The first three quests are tracked at the top right, and the journal on the pause menu lists
+them all. Quests are saved with your satchel.
+
+| Quest giver | Where |
+|-------------|-------|
+| Gran Elsbeth | The cottage |
+| Farmer, smith, hill and forest guards | Outdoors |
+| Innkeeper, miner, wizard | Tavern, cave and the wizard's camp |
 
 ## Mounts
 
@@ -134,7 +149,7 @@ each. A mixture that makes nothing is lost.
 | Fire flask | Thrown; bursts into flame |
 
 Using a potion takes a moment and then a second before the next. You start with two healing draughts. The
-satchel, upgrades and discovered recipes are saved as you play and kept through defeat.
+satchel, upgrades, discovered recipes and quests are saved as you play and kept through defeat.
 
 ## Display
 
@@ -152,7 +167,7 @@ resized or closed, and back again.
 
 Download the `.zip` for your platform from the latest
 [Release](https://github.com/Markwardt-Labs/Pixel-Sidescroller/releases), extract it and run the executable
-inside. To run from source, run `dotnet run Scripts/Run.cs` and press F5 in the editor.
+inside. To run from source, run `dotnet run --file Scripts/Run.cs` and press F5 in the editor.
 
 ## Documentation
 

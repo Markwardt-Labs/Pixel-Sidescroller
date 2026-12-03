@@ -74,6 +74,32 @@ internal sealed class CombatHudTests(Node testScene) : TestClass(testScene)
         hud.Abilities.Single(slot => slot.Title == "Lightning").Waiting.ShouldBeEmpty();
     }
 
+    /// <summary>The quests under way are tracked, a few at a time.</summary>
+    [Test]
+    public void TracksQuests()
+    {
+        Control panel = hud.Find<Control>("Quests");
+        panel.Visible.ShouldBeFalse();
+
+        hud.ShowQuests([new QuestLine { Name = "One", Progress = "Take it back", Ready = true }]);
+
+        panel.Visible.ShouldBeTrue();
+        hud.Find<Label>("Quest0").Text.ShouldBe("One");
+        hud.Find<Label>("Progress0").ThemeTypeVariation.ToString().ShouldBe("Strong");
+        hud.Find<Label>("Quest1").Visible.ShouldBeFalse();
+        hud.Find<Label>("Untracked").Visible.ShouldBeFalse();
+
+        hud.ShowQuests([.. Enumerable.Range(1, 5).Select(i => new QuestLine { Name = $"Quest {i}", Progress = "0 / 1" })]);
+
+        hud.Find<Label>("Quest2").Text.ShouldBe("Quest 3");
+        hud.Find<Label>("Progress0").ThemeTypeVariation.ToString().ShouldBe("Muted");
+        hud.Find<Label>("Untracked").Text.ShouldBe("and 2 more in the journal");
+
+        hud.ShowQuests([]);
+
+        panel.Visible.ShouldBeFalse();
+    }
+
     /// <summary>A change of style brings a tip that fades away.</summary>
     [Test]
     public void TipsFadeAway()

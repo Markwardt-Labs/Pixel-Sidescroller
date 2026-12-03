@@ -30,6 +30,7 @@ internal sealed class ForgeMenu(IWorkshop workshop, ISatchel satchel) : MenuBase
             Detail = detail,
             Needs = cost is null ? [] : Needs(workshop, satchel, cost),
             Action = cost is null ? string.Empty : "Forge",
+            Sound = cost is null ? Sound.MenuSelect : Sound.Craft,
             Choose = () => workshop.Forge(upgrade) ? $"Forged: {upgrade.Name}, level {satchel.Level(upgrade.Id)}." : string.Empty,
         };
     }

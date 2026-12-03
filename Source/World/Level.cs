@@ -18,6 +18,9 @@ internal sealed partial class Level : Node2D
     /// <summary>Gets the enemies and practice targets placed here.</summary>
     public IEnumerable<Enemy> Enemies => GetNodeOrNull("Enemies")?.GetChildren().OfType<Enemy>() ?? [];
 
+    /// <summary>Gets the villagers and animals here.</summary>
+    public IEnumerable<Npc> Npcs => GetNodeOrNull("Npcs")?.GetChildren().OfType<Npc>() ?? [];
+
     /// <summary>Gets the mounts waiting in a paddock here.</summary>
     public IEnumerable<Steed> Steeds => GetNodeOrNull("Mounts")?.GetChildren().OfType<Steed>() ?? [];
 
@@ -59,8 +62,7 @@ internal sealed partial class Level : Node2D
     /// <param name="feet">The player's position.</param>
     /// <returns>The nearest such character, or null when there is none.</returns>
     public Npc? NpcAt(Vector2 feet)
-        => GetNodeOrNull("Npcs")?.GetChildren()
-            .OfType<Npc>()
+        => Npcs
             .Where(npc => npc.Reaches(feet))
             .MinBy(npc => Mathf.Abs(npc.Position.X - feet.X));
 

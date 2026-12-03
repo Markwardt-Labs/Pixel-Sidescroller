@@ -12,6 +12,12 @@ internal sealed record SatchelState
     /// <summary>Gets the potions whose recipes have been discovered.</summary>
     public List<string> Discovered { get; init; } = [];
 
+    /// <summary>Gets the quests under way, each with what has been counted towards it.</summary>
+    public Dictionary<string, int> Quests { get; init; } = new();
+
+    /// <summary>Gets the quests finished.</summary>
+    public List<string> Completed { get; init; } = [];
+
     /// <summary>Gets the item kept at hand.</summary>
     public string Selected { get; init; } = "healing";
 }

@@ -14,6 +14,12 @@ blow is brought up, held wound, lands, holds its follow-through and recovers, in
 during a swing queues the next one, which takes over from the recovery so that blows flow into each other;
 the finisher is recovered from in full. The combo is kept for a short while after a swing.
 
+## Weight
+
+A landed melee blow freezes the player for an instant, longer for heavy ones and executions, as does a parry;
+the heaviest also jolt the camera. While it lasts only effects move, and presses are kept and acted on
+afterwards, so a combo is not dropped. Deaths leave a puff, and jumping, landing and sprinting raise dust.
+
 ## Boons
 
 Forged gear and potions reach the fight as `Boons`: factors on damage dealt by melee, arrows and spells, on

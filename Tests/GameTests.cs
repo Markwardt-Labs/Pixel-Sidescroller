@@ -354,6 +354,100 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.GetNode<CanvasItem>("Hud/Controls").Visible.ShouldBeTrue();
     }
 
+    /// <summary>A quest is taken on in conversation, tracked, reported and rewarded, with marks and sounds.</summary>
+    [Test]
+    public async Task RunsAQuestFromStartToFinish()
+    {
+        List<Sound> heard = UseQuests();
+        Npc smith = level.GetNode<Npc>("Npcs/Blacksmith");
+        DialogueBox box = game.GetNode<DialogueBox>("Hud/Dialogue");
+        CombatHud hud = game.GetNode<CombatHud>("Hud/Combat");
+        await Frames(3);
+        smith.Marker.ShouldBe(QuestState.Offered);
+        hud.Find<Control>("Quests").Visible.ShouldBeFalse();
+        player.Position = smith.Position + new Vector2(24, 0);
+        await Frames(10);
+
+        await Use();
+        box.Visible.ShouldBeTrue();
+        await Reply(box, 0);
+        await Finish(box);
+
+        satchel.Tracked("herbs").ShouldBe(0);
+        heard.ShouldContain(Sound.QuestAccept);
+        Offered().ShouldBe("New quest: The herbs");
+        smith.Marker.ShouldBe(QuestState.Active);
+        HudText("Quest0").ShouldBe("The herbs");
+        HudText("Progress0").ShouldBe("Count herbs 0 / 3");
+
+        satchel.Add("redleaf", 3);
+        await Frames(3);
+
+        heard.ShouldContain(Sound.QuestReady);
+        smith.Marker.ShouldBe(QuestState.Ready);
+        HudText("Progress0").ShouldBe("Return the herbs");
+        Offered().ShouldBe("The herbs: return the herbs");
+
+        await Frames(150);
+        int healing = satchel.Count("healing");
+        await Use();
+        box.Visible.ShouldBeTrue();
+        heard.ShouldContain(Sound.QuestComplete);
+        await Finish(box);
+
+        satchel.Completed("herbs").ShouldBeTrue();
+        satchel.Count("healing").ShouldBe(healing + 2);
+        Offered().ShouldBe("Reward: 2 x Healing draught");
+        hud.Find<Control>("Quests").Visible.ShouldBeFalse();
+        stored[^1].Completed.ShouldBe(["herbs"]);
+    }
+
+    /// <summary>Fallen enemies count towards a quest.</summary>
+    [Test]
+    public async Task CountsTheFallenTowardsAQuest()
+    {
+        UseQuests();
+        satchel.Complete("herbs");
+        satchel.Track("bones", 0);
+        ArmPlayer();
+        player.Position = level.Door("Wilds").Position;
+        await Frames(10);
+        await Use();
+        Enemy target = game.Level.Enemies.First(enemy => enemy.Kind == EnemyKind.Skeleton);
+        foreach (Enemy enemy in game.Level.Enemies)
+        {
+            enemy.Brain = new EnemyBrain();
+        }
+
+        await Frames(5);
+        target.Take(new Hit(target.Brain!.Health - 1, HitKind.Light, 0));
+        player.Position = target.Position + new Vector2(-60, 0);
+        player.Motor!.Face(true);
+        await Frames(2);
+
+        game.GetNode<Battlefield>("Battlefield").ThrowFlask(40);
+        await Frames(60);
+
+        satchel.Tracked("bones").ShouldBe(1);
+        HudText("Progress0").ShouldBe("Count bones 1 / 2");
+    }
+
+    /// <summary>The journal opens from the pause menu.</summary>
+    [Test]
+    public async Task OpensTheJournal()
+    {
+        UseQuests();
+        pausing = true;
+        await Frames(1);
+        pausing = false;
+        await Frames(2);
+
+        game.GetNode<PauseScreen>("Hud/Pause").FindChild("Journal", true, false).EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(3);
+
+        HudMenuTitle().ShouldBe("Journal");
+    }
+
     /// <summary>A doorway is offered ahead of a character standing by it.</summary>
     [Test]
     public async Task PrefersADoorToACharacter()
@@ -780,6 +874,45 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         {
             terrain.GetCellSourceId(terrain.LocalToMap(point)).ShouldBe(0);
         }
+    }
+
+    // Gives the game the sample quests and a record of what it asks to be heard.
+    private List<Sound> UseQuests()
+    {
+        QuestLog log = new(satchel, game.Workshop!) { List = SampleQuests.All };
+        game.Quests = log;
+        game.JournalMenu = new JournalMenu(log, game.Workshop!);
+        List<Sound> heard = [];
+        Sounds sounds = new();
+        sounds.Played += heard.Add;
+        game.Sounds = sounds;
+        return heard;
+    }
+
+    private async Task Reply(DialogueBox box, int index)
+    {
+        // The reply is only on offer once the line is written out.
+        Button reply = (Button)box.FindChild($"Reply{index}", true, false);
+        for (int i = 0; i < 120 && !reply.Visible; i++)
+        {
+            await Frames(1);
+        }
+
+        reply.EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(2);
+    }
+
+    private async Task Finish(DialogueBox box)
+    {
+        InputEventMouseButton release = new() { ButtonIndex = MouseButton.Left, Pressed = false };
+        for (int i = 0; i < 10 && box.Visible; i++)
+        {
+            ((Control)box.FindChild("Panel", true, false)).EmitSignal(Control.SignalName.GuiInput, release);
+            await Frames(1);
+        }
+
+        box.Visible.ShouldBeFalse();
+        await Frames(5);
     }
 
     private DialogueScript Script(params string[] characters)

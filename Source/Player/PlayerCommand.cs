@@ -36,4 +36,19 @@ internal readonly record struct PlayerCommand(float Move, bool JumpPressed, bool
 
     /// <summary>Gets whether aim up is being held.</summary>
     public bool AimUp { get; init; }
+
+    /// <summary>Adds the presses of an earlier step that could not be acted on, keeping what is held now.</summary>
+    /// <param name="earlier">The earlier command.</param>
+    /// <returns>This command with those presses.</returns>
+    public PlayerCommand Remembering(PlayerCommand earlier)
+        => this with
+        {
+            JumpPressed = JumpPressed || earlier.JumpPressed,
+            AttackPressed = AttackPressed || earlier.AttackPressed,
+            SecondaryPressed = SecondaryPressed || earlier.SecondaryPressed,
+            SpecialPressed = SpecialPressed || earlier.SpecialPressed,
+            ExtraPressed = ExtraPressed || earlier.ExtraPressed,
+            MountAttackPressed = MountAttackPressed || earlier.MountAttackPressed,
+            UsePressed = UsePressed || earlier.UsePressed,
+        };
 }

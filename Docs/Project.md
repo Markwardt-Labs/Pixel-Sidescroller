@@ -4,12 +4,13 @@ Documentation for this repository's own tooling and workflow.
 
 ## Scripts
 
-`Scripts/` holds file-based C# apps (`dotnet run Scripts/<Name>.cs`, from the root) for automated
+`Scripts/` holds file-based C# apps (`dotnet run --file Scripts/<Name>.cs`, from the root) for automated
 repository actions. Only what a developer runs by hand is in the folder.
 
 - `Scripts/Publish.cs` - cuts a release (see Publishing below). A manual, human-only action.
 - `Scripts/Run.cs` - builds, imports assets and opens the editor.
 - `Scripts/Reimport.cs` - clears the imported-asset and shader caches and reimports everything.
+- `Scripts/MakeSounds.cs` - rebuilds the sound effects in `Assets/Sounds/`.
 
 ## Publishing
 

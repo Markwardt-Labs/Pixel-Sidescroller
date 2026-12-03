@@ -1,0 +1,187 @@
+{
+  "quests": [
+    {
+      "id": "pot",
+      "name": "Something for the pot",
+      "giver": "grandmother",
+      "objective": { "kind": "Collect", "target": "redleaf", "count": 3 },
+      "summary": "Bring Gran Elsbeth three redleaf from the fields.",
+      "goal": "Redleaf",
+      "report": "Take them to Gran",
+      "offer": [
+        "Before you rush off, dear: my knees won't take me to the fields today.",
+        "Three redleaf is all I need. They grow out among the grass."
+      ],
+      "accept": "I'll fetch them.",
+      "accepted": ["Bless you. Mind the water on your way."],
+      "waiting": ["Three redleaf, dear. Red as a robin, you can't miss them."],
+      "thanks": [
+        "Oh, lovely ones. There, I'd already boiled these up for you."
+      ],
+      "reward": { "items": { "healing": 3 } }
+    },
+    {
+      "id": "fence",
+      "name": "Mending fences",
+      "giver": "farmer",
+      "objective": { "kind": "Collect", "target": "timber", "count": 3 },
+      "summary": "Osric needs three loads of timber to mend his fences.",
+      "goal": "Timber",
+      "report": "Take it to Osric",
+      "offer": [
+        "The fence is down again. Something big leaned on it. I'd rather not know what.",
+        "If you came across three loads of timber, I'd make it worth your while."
+      ],
+      "accept": "I'll bring you timber.",
+      "accepted": ["Good of you. The log piles are the place to look."],
+      "waiting": ["Three loads of timber. I've counted: it can't be two."],
+      "thanks": [
+        "Three! Exactly three. Here, I dug these up with the turnips."
+      ],
+      "reward": { "items": { "iron": 2, "redleaf": 2 } }
+    },
+    {
+      "id": "word",
+      "name": "Brotherly word",
+      "giver": "smith",
+      "receiver": "smith_brother",
+      "objective": { "kind": "Visit" },
+      "summary": "Tell Tobb, in the tavern, that Bram has not forgotten the hammer.",
+      "goal": "Find Tobb",
+      "report": "Tobb is in the tavern",
+      "offer": [
+        "You'll be passing the tavern, I expect. Everybody does.",
+        "Tell my brother I haven't forgotten he still has my good hammer."
+      ],
+      "accept": "I'll tell him.",
+      "accepted": ["Say it exactly like that. With the eyebrows, if you can."],
+      "waiting": ["He's in the tavern. Looks like me, only less so."],
+      "thanks": [
+        "The good hammer? He said that? With the eyebrows?",
+        "Fine. Take him this iron and let him think I paid him in it."
+      ],
+      "reward": { "items": { "iron": 2, "timber": 1 } }
+    },
+    {
+      "id": "lamp",
+      "name": "Light in the dark",
+      "giver": "miner",
+      "objective": { "kind": "Collect", "target": "glowcap", "count": 2 },
+      "summary": "Old Garrick's lamp is low. Find him two glowcaps down in the cave.",
+      "goal": "Glowcap",
+      "report": "Take them to Garrick",
+      "offer": [
+        "Lamp oil's gone. I've been mining by memory since breakfast.",
+        "Pluck me two glowcaps and you can have what shines out of this wall."
+      ],
+      "accept": "I'll find two.",
+      "accepted": ["Look low, in the damp places. They won't hide: they glow."],
+      "waiting": ["Two glowcaps. I'd go myself, but I'd only fall down something."],
+      "thanks": [
+        "Ahh, now I can see. Is that what my hands look like? Here, take these."
+      ],
+      "reward": { "items": { "crystal": 2 } }
+    },
+    {
+      "id": "bones",
+      "name": "Restless bones",
+      "giver": "forest_guard",
+      "objective": { "kind": "Defeat", "target": "Skeleton", "count": 3 },
+      "summary": "Put down three of the skeletons that walk the Wilds, east of the village.",
+      "goal": "Skeletons",
+      "report": "Report to Corporal Hale",
+      "offer": [
+        "The dead are up and walking out in the Wilds. That is against several rules.",
+        "Put three of them back down, and the watch will see you provisioned."
+      ],
+      "accept": "Consider them rested.",
+      "accepted": ["Take the road east. And don't let them surround you."],
+      "waiting": ["Three skeletons. Bring me no bones, I've nowhere to put them."],
+      "thanks": [
+        "Three fewer. I'll write it down in the good ink. Your provisions."
+      ],
+      "reward": { "items": { "healing": 2, "firepot": 2 } }
+    },
+    {
+      "id": "brute",
+      "name": "The big one",
+      "giver": "forest_guard",
+      "after": "bones",
+      "objective": { "kind": "Defeat", "target": "Brute", "count": 1 },
+      "summary": "A brute holds the far end of the Wilds. Bring it down.",
+      "goal": "Brute",
+      "report": "Report to Corporal Hale",
+      "offer": [
+        "There's worse than bones out there. A brute, big as a cart.",
+        "The watch would deal with it, but the watch is me, and I'm guarding this."
+      ],
+      "accept": "I'll deal with it.",
+      "accepted": ["Brave. Guard against its swing, or better, don't be there."],
+      "waiting": ["Still breathing, is it? The brute, I mean. I see that you are."],
+      "thanks": [
+        "You felled it! The armoury owes you. I've had your gear seen to."
+      ],
+      "reward": { "upgrades": ["blade", "bow", "focus"] }
+    },
+    {
+      "id": "road",
+      "name": "Clearing the road",
+      "giver": "hill_guard",
+      "objective": { "kind": "Defeat", "target": "Bandit", "count": 2 },
+      "summary": "Drive off two of the bandit archers in the Wilds.",
+      "goal": "Bandits",
+      "report": "Report to Sentry Ivo",
+      "offer": [
+        "Bandits have taken to the ruins. They shoot at the post. My post.",
+        "See off two of them and I'll lend you the spare plates. Keep them."
+      ],
+      "accept": "I'll clear them out.",
+      "accepted": ["Thank you! Come at them from below the arrows."],
+      "waiting": ["Two bandits. I'd help, but someone has to be up here."],
+      "thanks": [
+        "Not one arrow all morning. The plates are yours, as promised."
+      ],
+      "reward": { "upgrades": ["armor"] }
+    },
+    {
+      "id": "hides",
+      "name": "Seats for the house",
+      "giver": "innkeeper",
+      "objective": { "kind": "Collect", "target": "leather", "count": 2 },
+      "summary": "Dunmore wants two lots of leather for his stools. Bandits carry it.",
+      "goal": "Leather",
+      "report": "Take it to Dunmore",
+      "offer": [
+        "My stools are more splinter than seat, and the regulars have noticed.",
+        "Two lots of good leather. I hear the bandits out east are wearing some."
+      ],
+      "accept": "I'll get your leather.",
+      "accepted": ["Splendid. No need to tell the stools where it came from."],
+      "waiting": ["Two lots of leather. The regulars are standing in protest."],
+      "thanks": [
+        "Soft as butter. Something from behind the bar, for your trouble."
+      ],
+      "reward": { "items": { "stamina": 2, "strength": 2 } }
+    },
+    {
+      "id": "focus",
+      "name": "A matter of resonance",
+      "giver": "wizard",
+      "objective": { "kind": "Collect", "target": "crystal", "count": 2 },
+      "summary": "Aldous needs two crystal shards. The cave has them.",
+      "goal": "Crystal shards",
+      "report": "Take them to Aldous",
+      "offer": [
+        "I foresaw you would fetch me two crystal shards.",
+        "I did not foresee what you would say, so do say yes."
+      ],
+      "accept": "Yes, then.",
+      "accepted": ["Just as foreseen. The cave under the river hums with them."],
+      "waiting": ["Two shards. I have foreseen you not having them yet."],
+      "thanks": [
+        "Hear that hum? In return: how to brew a veil, and one I made earlier."
+      ],
+      "reward": { "items": { "veil": 1 }, "recipe": "veil" }
+    }
+  ]
+}

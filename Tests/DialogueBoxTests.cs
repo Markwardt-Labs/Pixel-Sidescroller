@@ -81,6 +81,26 @@ internal sealed class DialogueBoxTests(Node testScene) : TestClass(testScene)
         closes.ShouldBe(1);
     }
 
+    /// <summary>The reply given is reported, and talking and choosing are heard.</summary>
+    [Test]
+    public void ReportsTheReplyGiven()
+    {
+        List<DialogueChoice> given = [];
+        List<Sound> heard = [];
+        Sounds sounds = new();
+        sounds.Played += heard.Add;
+        box.Sounds = sounds;
+        box.Replied += given.Add;
+
+        Press("accept");
+        Press("down");
+        given.ShouldBeEmpty();
+        Press("accept");
+
+        given.Select(choice => choice.Text).ShouldBe(["Bye"]);
+        heard.ShouldBe([Sound.MenuMove, Sound.Talk]);
+    }
+
     /// <summary>Walking away closes the panel at once.</summary>
     [Test]
     public void LeavesOnRequest()

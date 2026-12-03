@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>What the player carries, has forged and has learned.</summary>
+/// <summary>What the player carries, has forged, has learned and has been asked to do.</summary>
 internal interface ISatchel
 {
     /// <summary>Gets a number that changes whenever the contents do, so that they can be saved.</summary>
@@ -46,6 +46,25 @@ internal interface ISatchel
     /// <summary>Records a discovered recipe.</summary>
     /// <param name="result">The potion it makes.</param>
     void Discover(string result);
+
+    /// <summary>Gets the count kept for a quest under way.</summary>
+    /// <param name="id">The quest.</param>
+    /// <returns>The count, or null when the quest is not under way.</returns>
+    int? Tracked(string id);
+
+    /// <summary>Records a quest as under way, with its count.</summary>
+    /// <param name="id">The quest.</param>
+    /// <param name="count">What has been counted towards it.</param>
+    void Track(string id, int count);
+
+    /// <summary>Gets whether a quest has been finished.</summary>
+    /// <param name="id">The quest.</param>
+    /// <returns>Whether it has.</returns>
+    bool Completed(string id);
+
+    /// <summary>Records a quest as finished.</summary>
+    /// <param name="id">The quest.</param>
+    void Complete(string id);
 
     /// <summary>Gets a copy of the contents to save.</summary>
     /// <returns>The copy.</returns>
@@ -131,8 +150,35 @@ internal sealed class Satchel : ISatchel
     }
 
     /// <inheritdoc />
+    public int? Tracked(string id) => state.Quests.TryGetValue(id, out int count) ? count : null;
+
+    /// <inheritdoc />
+    public void Track(string id, int count)
+    {
+        if (Tracked(id) != count)
+        {
+            state.Quests[id] = count;
+            Revision++;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Completed(string id) => state.Completed.Contains(id);
+
+    /// <inheritdoc />
+    public void Complete(string id)
+    {
+        if (!Completed(id))
+        {
+            state.Quests.Remove(id);
+            state.Completed.Add(id);
+            Revision++;
+        }
+    }
+
+    /// <inheritdoc />
     public SatchelState Snapshot()
-        => state with { Items = new(state.Items), Upgrades = new(state.Upgrades), Discovered = [.. state.Discovered] };
+        => state with { Items = new(state.Items), Upgrades = new(state.Upgrades), Discovered = [.. state.Discovered], Quests = new(state.Quests), Completed = [.. state.Completed] };
 
     /// <inheritdoc />
     public void Restore(SatchelState state)
@@ -143,6 +189,8 @@ internal sealed class Satchel : ISatchel
             Items = new(state.Items ?? new()),
             Upgrades = new(state.Upgrades ?? new()),
             Discovered = [.. state.Discovered ?? []],
+            Quests = new(state.Quests ?? new()),
+            Completed = [.. state.Completed ?? []],
             Selected = state.Selected ?? string.Empty,
         };
         Revision++;

@@ -22,7 +22,8 @@ materials it calls for and what its button on the item card does.
 
 ## Saving
 
-The satchel counts a revision on every change and `Game` saves when it moves on. A missing or unreadable file
+The satchel counts a revision on every change and `Game` saves when it moves on. It holds quest progress too,
+so a reward and the quest it finishes are saved together. A missing or unreadable file
 gives a new satchel with two healing draughts. Chosen appearance and satchel are separate files.
 
 ## Regrowth

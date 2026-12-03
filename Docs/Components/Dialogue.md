@@ -19,6 +19,11 @@ weapon is put away for the length of the conversation.
 The panel ignores input in the step it opens, and the game releases the player a step after it closes. The
 mouse acts on release, because its press is also the attack input.
 
+## Replies that do something
+
+A reply may name a quest to take on. The panel only reports the reply given and `Game` acts on it, so the
+panel knows nothing of quests.
+
 ## Memory
 
 `Conversation` remembers who has been met for as long as the game runs. It is not saved.

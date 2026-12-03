@@ -29,4 +29,10 @@ internal enum EffectKind
 
     /// <summary>A flash across the screen.</summary>
     Flash,
+
+    /// <summary>Dust kicked up by feet.</summary>
+    Dust,
+
+    /// <summary>The puff and scraps a fallen enemy leaves.</summary>
+    Poof,
 }

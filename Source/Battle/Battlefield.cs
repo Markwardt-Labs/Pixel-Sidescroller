@@ -14,6 +14,10 @@ internal sealed partial class Battlefield : Node2D
     private readonly Dictionary<Enemy, double> trampled = new();
     private readonly float saddleHeight = 22;
     private readonly float gallopImpact = 220;
+    private readonly float strideSpeed = 170;
+    private bool grounded = true;
+    private float falling;
+    private double stride;
     private Level? level;
     private Player? player;
     private Enemy? doomed;
@@ -36,6 +40,10 @@ internal sealed partial class Battlefield : Node2D
     /// <summary>Gets or sets the enemies' senses.</summary>
     [Inject]
     public IPerception? Perception { get; set; }
+
+    /// <summary>Gets or sets where sound effects are asked for.</summary>
+    [Inject]
+    public ISounds? Sounds { get; set; }
 
     /// <summary>Gets or sets the arrow's art.</summary>
     [Inject(EffectKeys.Arrow)]
@@ -89,6 +97,9 @@ internal sealed partial class Battlefield : Node2D
         smoke = 0;
         fallen = 0;
         reported = false;
+        grounded = true;
+        falling = 0;
+        stride = 0;
         player.CanExecute = false;
         player.Concealed = false;
         level.DrawCover(false);
@@ -106,6 +117,14 @@ internal sealed partial class Battlefield : Node2D
             return;
         }
 
+        // The instant a blow lands, only the pictures of it move.
+        if (player.Frozen)
+        {
+            AdvanceEffects(delta);
+            return;
+        }
+
+        Footwork(delta);
         smoke = Math.Max(smoke - delta, 0);
         player.Concealed = Boons.Veiled || (!player.Mounted && (smoke > 0 || (combat.Crouching && level.CoversAt(player.Position))));
         level.DrawCover(combat.Crouching);
@@ -169,6 +188,7 @@ internal sealed partial class Battlefield : Node2D
         }
 
         Show(EffectKind.Smoke, player.Position);
+        Sounds?.Play(Sound.Smoke);
         foreach (Enemy enemy in Living.Where(enemy => enemy.Position.DistanceTo(player.Position) < 260))
         {
             enemy.Brain!.Forget();
@@ -183,6 +203,46 @@ internal sealed partial class Battlefield : Node2D
 
     private float Direction() => player!.FacingRight ? 1 : -1;
 
+    // Dust and thumps for leaving the ground, coming down and running flat out.
+    private void Footwork(double delta)
+    {
+        bool down = player!.IsOnFloor();
+        if (!down)
+        {
+            falling = Math.Max(falling, player.Velocity.Y);
+        }
+
+        if (down != grounded)
+        {
+            // Walking off a ledge is silent, and so is the settling of someone just put down.
+            if (down ? falling > 200 : player.Velocity.Y < -100)
+            {
+                Show(EffectKind.Dust, player.Position);
+                Sounds?.Play(down ? Sound.Land : Sound.Jump);
+            }
+
+            grounded = down;
+            falling = 0;
+        }
+
+        stride = Math.Max(stride - delta, 0);
+        if (down && stride <= 0 && Math.Abs(player.Velocity.X) > strideSpeed)
+        {
+            Show(EffectKind.Dust, player.Position + new Vector2(-8 * Math.Sign(player.Velocity.X), 0));
+            stride = 0.18;
+        }
+    }
+
+    // The weight of a blow: an instant's stop, and for the heavier ones a jolt.
+    private void Weigh(double stop, float shake = 0)
+    {
+        player!.Stop(stop);
+        if (shake > 0)
+        {
+            player.Shake(shake, 0.18);
+        }
+    }
+
     private void Apply(CombatEvent move)
     {
         Vector2 feet = player!.Position;
@@ -196,18 +256,22 @@ internal sealed partial class Battlefield : Node2D
                 Strike(move with { Damage = move.Damage * Boons.Melee });
                 break;
             case CombatEventKind.Arrow:
+                Sounds?.Play(Sound.Bow);
                 float angle = Mathf.DegToRad(move.Angle);
                 Launch(ProjectileKind.Arrow, feet + new Vector2(14 * direction, -31 - (lift * 0.8f)), new Vector2(Mathf.Cos(angle) * direction, -Mathf.Sin(angle)) * move.Speed, 230, move.Damage * Boons.Arrows);
                 break;
             case CombatEventKind.Firebolt:
+                Sounds?.Play(Sound.Fire);
                 Launch(ProjectileKind.Firebolt, feet + new Vector2(24 * direction, -30 - (lift * 0.5f)), new Vector2(move.Speed * direction, 0), 0, move.Damage * Boons.Spells);
                 break;
             case CombatEventKind.Stone:
+                Sounds?.Play(Sound.Swing);
                 float lob = Mathf.DegToRad(move.Angle);
                 Launch(ProjectileKind.Stone, feet + new Vector2(8 * direction, -30 - lift), new Vector2(Mathf.Cos(lob) * direction, -Mathf.Sin(lob)) * move.Speed, 600, 0);
                 break;
             case CombatEventKind.FrostNova:
                 Show(EffectKind.Frost, feet + new Vector2(0, -24));
+                Sounds?.Play(Sound.Frost);
                 foreach (Enemy enemy in Living.Where(enemy => Math.Abs(enemy.Position.X - feet.X) <= move.Reach && Math.Abs(enemy.Position.Y - feet.Y) <= 60).ToList())
                 {
                     Wound(enemy, new Hit(move.Damage * Boons.Spells, HitKind.Frost, feet.X));
@@ -217,6 +281,8 @@ internal sealed partial class Battlefield : Node2D
             case CombatEventKind.Lightning:
                 Enemy? struck = Ahead(move.Reach, 100);
                 Show(EffectKind.Lightning, struck?.Position ?? feet + new Vector2(110 * direction, 0));
+                Sounds?.Play(Sound.Lightning);
+                player.Shake(2, 0.18);
                 if (struck is not null)
                 {
                     Wound(struck, new Hit(move.Damage * Boons.Spells, HitKind.Lightning, feet.X));
@@ -225,13 +291,16 @@ internal sealed partial class Battlefield : Node2D
                 break;
             case CombatEventKind.Heal:
                 Show(EffectKind.Heal, feet);
+                Sounds?.Play(Sound.Heal);
                 break;
             case CombatEventKind.Volley:
+                Sounds?.Play(Sound.Bow);
                 Volley(move with { Damage = move.Damage * Boons.Arrows });
                 break;
             case CombatEventKind.Smoke:
                 smoke = 3;
                 Show(EffectKind.Smoke, feet);
+                Sounds?.Play(Sound.Smoke);
                 foreach (Enemy enemy in Living.Where(enemy => enemy.Position.DistanceTo(feet) < 220))
                 {
                     enemy.Brain!.Forget();
@@ -254,9 +323,17 @@ internal sealed partial class Battlefield : Node2D
     {
         Vector2 feet = player!.Position;
         Rect2 front = new Rect2(feet.X, feet.Y - 62, (move.Reach + 10) * Direction(), 64).Abs();
-        foreach (Enemy enemy in Living.Where(enemy => enemy.Body.Intersects(front)).ToList())
+        List<Enemy> struck = [.. Living.Where(enemy => enemy.Body.Intersects(front))];
+        Sounds?.Play(Sound.HeavySwing);
+        foreach (Enemy enemy in struck)
         {
             Wound(enemy, new Hit(move.Damage, move.Hit, feet.X, 18));
+        }
+
+        if (struck.Count > 0)
+        {
+            Sounds?.Play(Sound.HeavyHit);
+            Weigh(0.08, 2);
         }
 
         MakeNoise(feet, 130);
@@ -287,6 +364,8 @@ internal sealed partial class Battlefield : Node2D
             trampled[enemy] = 1;
             Say(enemy.Position + new Vector2(0, -28), "TRAMPLED", new Color(1, 0.75f, 0.4f));
             Wound(enemy, new Hit(mount.Stats.TrampleDamage, mount.Stats.TrampleHit, feet.X, 22));
+            Sounds?.Play(Sound.HeavyHit);
+            player.Shake(2, 0.18);
         }
     }
 
@@ -297,6 +376,8 @@ internal sealed partial class Battlefield : Node2D
         float top = player.Mounted ? 66 : 50;
         Rect2 swing = new Rect2(feet.X - (6 * direction), feet.Y - top, (move.Reach + 6) * direction, top + 2).Abs();
         bool landed = false;
+        bool heavy = move.Hit is HitKind.Heavy or HitKind.Finisher;
+        Sounds?.Play(heavy ? Sound.HeavySwing : Sound.Swing);
 
         // A warrior's blow carries the weight of a gallop, and a spear couched like a lance carries most.
         bool charging = player.Mounted && player.Style == PlayStyle.Warrior && Math.Abs(player.Velocity.X) >= gallopImpact;
@@ -331,13 +412,21 @@ internal sealed partial class Battlefield : Node2D
 
             float knockback = kind switch { HitKind.Heavy => 22, HitKind.Finisher => 14, _ => 5 };
             Wound(enemy, new Hit(damage, kind, feet.X, knockback));
+            heavy |= kind == HitKind.Heavy;
             landed = true;
+        }
+
+        if (landed)
+        {
+            Sounds?.Play(heavy ? Sound.HeavyHit : Sound.Hit);
+            Weigh(heavy ? 0.09 : 0.05, heavy ? 2 : 0);
         }
 
         // A blade also knocks arrows out of the air.
         foreach (Projectile arrow in projectiles.Where(p => p.Kind == ProjectileKind.EnemyArrow && swing.HasPoint(p.Position)).ToList())
         {
             Show(EffectKind.Spark, arrow.Position);
+            Sounds?.Play(Sound.Block);
             Remove(arrow);
         }
 
@@ -356,6 +445,9 @@ internal sealed partial class Battlefield : Node2D
         Say(enemy.Position + new Vector2(0, 16), amount, died ? new Color(1, 0.8f, 0.3f) : Colors.White);
         if (died)
         {
+            Color scraps = enemy.Kind == EnemyKind.Skeleton ? new Color(0.92f, 0.89f, 0.78f) : new Color(0.55f, 0.36f, 0.25f);
+            Show(EffectKind.Poof, enemy.Position + new Vector2(0, -20), scraps);
+            Sounds?.Play(Sound.EnemyDeath);
             EnemyDefeated?.Invoke(enemy);
         }
     }
@@ -372,6 +464,8 @@ internal sealed partial class Battlefield : Node2D
         Show(EffectKind.Flash, target.Position);
         Say(target.Position + new Vector2(0, -14), "EXECUTED", new Color(1, 0.3f, 0.3f));
         Wound(target, new Hit(damage, HitKind.Execution, player!.Position.X));
+        Sounds?.Play(Sound.HeavyHit);
+        Weigh(0.12, 3);
         doomed = null;
     }
 
@@ -528,6 +622,8 @@ internal sealed partial class Battlefield : Node2D
         switch (projectile.Kind)
         {
             case ProjectileKind.Flask:
+                Sounds?.Play(Sound.Explosion);
+                player!.Shake(3, 0.25);
                 Show(EffectKind.Burst, point);
                 Show(EffectKind.Burst, point + new Vector2(18, -8));
                 Show(EffectKind.Burst, point + new Vector2(-18, -6));
@@ -539,10 +635,12 @@ internal sealed partial class Battlefield : Node2D
                 MakeNoise(point, 170);
                 break;
             case ProjectileKind.Stone:
+                Sounds?.Play(Sound.ArrowHit);
                 Show(EffectKind.Spark, point);
                 MakeNoise(point, 170);
                 break;
             case ProjectileKind.Firebolt:
+                Sounds?.Play(Sound.Explosion);
                 Show(EffectKind.Burst, point);
                 foreach (Enemy enemy in Living.Where(enemy => enemy == target || enemy.Body.Grow(18).HasPoint(point)).ToList())
                 {
@@ -551,6 +649,7 @@ internal sealed partial class Battlefield : Node2D
 
                 break;
             default:
+                Sounds?.Play(Sound.ArrowHit);
                 if (target is not null)
                 {
                     float damage = projectile.Damage * (target.Brain!.Unaware ? 1.5f : 1);
@@ -598,6 +697,11 @@ internal sealed partial class Battlefield : Node2D
 
             // The mount's bulk can be reached from further off.
             float bulk = player.Mounted ? 24 : 10;
+            if (step.Strikes)
+            {
+                Sounds?.Play(enemy.Kind == EnemyKind.Brute ? Sound.HeavySwing : Sound.Swing);
+            }
+
             if (step.Strikes && Math.Abs(player.Position.X - enemy.Position.X) <= brain.Stats.Range + bulk
                 && (player.Position.X >= enemy.Position.X) == step.FacingRight && Math.Abs(offset.Y) < 40)
             {
@@ -619,6 +723,7 @@ internal sealed partial class Battlefield : Node2D
         float speed = 300;
         float fall = 160;
         float time = Math.Max(Math.Abs(offset.X) / speed, 0.05f);
+        Sounds?.Play(Sound.Bow);
         Launch(ProjectileKind.EnemyArrow, from, new Vector2(facingRight ? speed : -speed, (offset.Y / time) - (fall * time / 2)), fall, enemy.Brain!.Stats.Damage);
     }
 
@@ -640,19 +745,26 @@ internal sealed partial class Battlefield : Node2D
         {
             case HitOutcome.Parried:
                 attacker?.Stagger(1.4);
+                Sounds?.Play(Sound.Parry);
+                Weigh(0.1, 1);
                 Show(EffectKind.Spark, at, new Color(1, 0.95f, 0.5f));
                 Say(player.Position, "PARRY!", new Color(1, 0.9f, 0.4f));
                 break;
             case HitOutcome.Blocked:
+                Sounds?.Play(Sound.Block);
                 Show(EffectKind.Spark, at);
                 player.Shove(hit.FromX >= player.Position.X ? -90 : 90);
                 break;
             case HitOutcome.GuardBroken:
+                Sounds?.Play(Sound.Hurt);
+                Weigh(0.06, 3);
                 Say(player.Position, "GUARD BROKEN", new Color(1, 0.5f, 0.3f));
                 player.Shove(hit.FromX >= player.Position.X ? -160 : 160);
                 break;
             case HitOutcome.Hurt:
             case HitOutcome.Died:
+                Sounds?.Play(outcome == HitOutcome.Died ? Sound.Defeat : Sound.Hurt);
+                Weigh(0.06, 3);
                 Show(EffectKind.Spark, at, new Color(1, 0.3f, 0.3f));
                 player.Shove(hit.FromX >= player.Position.X ? -150 : 150);
                 break;

@@ -74,6 +74,27 @@ internal sealed class MenuScreenTests(Node testScene) : TestClass(testScene)
         closes.ShouldBe(2);
     }
 
+    /// <summary>Moving and choosing are heard, and forging sounds of the anvil.</summary>
+    [Test]
+    public async Task IsHeard()
+    {
+        List<Sound> heard = [];
+        Sounds sounds = new();
+        sounds.Played += heard.Add;
+        screen.Sounds = sounds;
+        Press("down");
+        Press("accept");
+        Workshop workshop = new(satchel, new Buffs()) { Book = await Books.Load() };
+        satchel.Add("iron", 9);
+        satchel.Add("timber", 9);
+        screen.Open(new ForgeMenu(workshop, satchel));
+        Step();
+
+        Press("accept");
+
+        heard.ShouldBe([Sound.MenuMove, Sound.MenuSelect, Sound.Craft]);
+    }
+
     /// <summary>The card's button does what the line does, and the corner closes.</summary>
     [Test]
     public void ActsFromTheCard()

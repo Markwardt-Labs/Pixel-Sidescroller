@@ -10,15 +10,17 @@ internal sealed partial class GameServices : ServiceManager
     private static bool testsStarted;
 #endif
 
-    /// <summary>Registers the player's tuning values and save file, and this project's scenes, textures, data and inputs.</summary>
+    /// <summary>Registers the player's tuning values and save files, and this project's scenes, textures, sounds, data and inputs.</summary>
     /// <param name="services">The service collection to register into.</param>
     protected override void Configure(IServiceCollection services)
     {
         services.AddSingleton(new PlayerSettings());
         services.AddSingleton(new AppearanceFile { Path = Godot.ProjectSettings.GlobalizePath("user://appearance.json") });
         services.AddSingleton(new SatchelFile { Path = Godot.ProjectSettings.GlobalizePath("user://satchel.json") });
+        services.AddSingleton(new LoudnessFile { Path = Godot.ProjectSettings.GlobalizePath("user://volume.txt") });
         services.AddScene(SceneKeys.Game, "res://Scenes/Game.tscn");
         services.AddAsset<Json>(DataKeys.Dialogue, "res://Assets/Dialogue/Dialogue.json");
+        services.AddAsset<Json>(DataKeys.Quests, "res://Assets/Quests/Quests.json");
         services.AddScene(SceneKeys.Cottage, "res://Scenes/Cottage.tscn");
         services.AddScene(SceneKeys.Tavern, "res://Scenes/Tavern.tscn");
         services.AddScene(SceneKeys.Cave, "res://Scenes/Cave.tscn");
@@ -90,6 +92,37 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<Texture2D>(TextureKeys.WeaponHammer, "res://Assets/Hero/WeaponHammer.png");
         services.AddAsset<Texture2D>(TextureKeys.WeaponStaff, "res://Assets/Hero/WeaponStaff.png");
         services.AddAsset<Texture2D>(TextureKeys.WeaponDagger, "res://Assets/Hero/WeaponDagger.png");
+        services.AddAsset<AudioStream>(SoundKeys.Swing, "res://Assets/Sounds/Swing.wav");
+        services.AddAsset<AudioStream>(SoundKeys.HeavySwing, "res://Assets/Sounds/HeavySwing.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Hit, "res://Assets/Sounds/Hit.wav");
+        services.AddAsset<AudioStream>(SoundKeys.HeavyHit, "res://Assets/Sounds/HeavyHit.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Block, "res://Assets/Sounds/Block.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Parry, "res://Assets/Sounds/Parry.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Hurt, "res://Assets/Sounds/Hurt.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Defeat, "res://Assets/Sounds/Defeat.wav");
+        services.AddAsset<AudioStream>(SoundKeys.EnemyDeath, "res://Assets/Sounds/EnemyDeath.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Bow, "res://Assets/Sounds/Bow.wav");
+        services.AddAsset<AudioStream>(SoundKeys.ArrowHit, "res://Assets/Sounds/ArrowHit.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Fire, "res://Assets/Sounds/Fire.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Explosion, "res://Assets/Sounds/Explosion.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Frost, "res://Assets/Sounds/Frost.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Lightning, "res://Assets/Sounds/Lightning.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Heal, "res://Assets/Sounds/Heal.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Smoke, "res://Assets/Sounds/Smoke.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Jump, "res://Assets/Sounds/Jump.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Land, "res://Assets/Sounds/Land.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Door, "res://Assets/Sounds/Door.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Whistle, "res://Assets/Sounds/Whistle.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Gather, "res://Assets/Sounds/Gather.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Craft, "res://Assets/Sounds/Craft.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Brew, "res://Assets/Sounds/Brew.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Drink, "res://Assets/Sounds/Drink.wav");
+        services.AddAsset<AudioStream>(SoundKeys.MenuMove, "res://Assets/Sounds/MenuMove.wav");
+        services.AddAsset<AudioStream>(SoundKeys.MenuSelect, "res://Assets/Sounds/MenuSelect.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Talk, "res://Assets/Sounds/Talk.wav");
+        services.AddAsset<AudioStream>(SoundKeys.QuestAccept, "res://Assets/Sounds/QuestAccept.wav");
+        services.AddAsset<AudioStream>(SoundKeys.QuestReady, "res://Assets/Sounds/QuestReady.wav");
+        services.AddAsset<AudioStream>(SoundKeys.QuestComplete, "res://Assets/Sounds/QuestComplete.wav");
     }
 
 #if DEBUG

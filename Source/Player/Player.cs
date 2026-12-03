@@ -12,6 +12,13 @@ internal sealed partial class Player : CharacterBody2D
     private Camera2D camera = null!;
     private double clock;
     private double watching;
+    private double stopLeft;
+    private double shakeLeft;
+    private double shakeLength;
+    private float shakeSize;
+    private float lookAhead;
+    private int shakeStep;
+    private PlayerCommand remembered;
 
     /// <summary>Gets or sets the horizontal movement input.</summary>
     [Inject(ActionKeys.Move)]
@@ -95,6 +102,9 @@ internal sealed partial class Player : CharacterBody2D
     /// <summary>Gets whether the player is in the saddle.</summary>
     public bool Mounted => Mount?.Mounted == true;
 
+    /// <summary>Gets whether the latest step was held still by a blow landing.</summary>
+    public bool Frozen { get; private set; }
+
     /// <summary>Gets or sets whether the player ignores the controls, standing where they are.</summary>
     public bool Held { get; set; }
 
@@ -152,6 +162,19 @@ internal sealed partial class Player : CharacterBody2D
         }
 
         PlayerCommand command = Held ? default : Read(Move, Jump);
+
+        // A blow landing holds everything for an instant; what is pressed meanwhile is acted on afterwards.
+        Frozen = stopLeft > 0;
+        if (Frozen)
+        {
+            stopLeft -= delta;
+            remembered = command.Remembering(remembered);
+            Frame();
+            return;
+        }
+
+        command = Held ? default : command.Remembering(remembered);
+        remembered = default;
         bool mounted = Mounted;
         CombatStep? step = Combat?.Step(command, new CombatSituation(Style, Weapon, IsOnFloor(), Math.Abs(Velocity.X) > 20, CanExecute, mounted, Quick), delta);
         events.AddRange(step?.Events ?? []);
@@ -179,8 +202,27 @@ internal sealed partial class Player : CharacterBody2D
         // Drawing the bow looks ahead, so that distant targets come into view, and a volley is watched until it lands.
         watching = Pose.Kind == PoseKind.Loose && Pose.Variant == 1 ? 1.2 : Math.Max(watching - delta, 0);
         float ahead = Pose.Kind == PoseKind.Draw || watching > 0 ? (Motor.FacingRight ? 150 : -150) : 0;
-        camera.Offset = new Vector2(Mathf.MoveToward(camera.Offset.X, ahead, 420 * (float)delta), 0);
+        lookAhead = Mathf.MoveToward(lookAhead, ahead, 420 * (float)delta);
+        shakeLeft = Math.Max(shakeLeft - delta, 0);
+        Frame();
         Tint(delta);
+    }
+
+    /// <summary>Holds the player still for an instant, as a blow lands.</summary>
+    /// <param name="seconds">For how long.</param>
+    public void Stop(double seconds) => stopLeft = Math.Max(stopLeft, seconds);
+
+    /// <summary>Jolts the view.</summary>
+    /// <param name="pixels">How far at first.</param>
+    /// <param name="seconds">How long it takes to settle.</param>
+    public void Shake(float pixels, double seconds)
+    {
+        if (pixels >= shakeSize || shakeLeft <= 0)
+        {
+            shakeSize = pixels;
+            shakeLength = seconds;
+            shakeLeft = seconds;
+        }
     }
 
     /// <summary>Hands over what the player's moves have done since last asked.</summary>
@@ -266,11 +308,35 @@ internal sealed partial class Player : CharacterBody2D
         Velocity = Vector2.Zero;
         events.Clear();
         watching = 0;
+        stopLeft = 0;
+        shakeLeft = 0;
+        lookAhead = 0;
+        remembered = default;
+        Frozen = false;
         Motor?.Reset();
         ResetPhysicsInterpolation();
         camera.Offset = Vector2.Zero;
         camera.ResetSmoothing();
         camera.ResetPhysicsInterpolation();
+    }
+
+    // Whole pixels, so that a shake never puts the world between them.
+    private void Frame()
+    {
+        Vector2 jolt = Vector2.Zero;
+        if (shakeLeft > 0)
+        {
+            float reach = Mathf.Ceil(shakeSize * (float)(shakeLeft / shakeLength));
+            jolt = (shakeStep++ % 4) switch
+            {
+                0 => new Vector2(reach, 0),
+                1 => new Vector2(-reach, 1),
+                2 => new Vector2(0, -reach),
+                _ => new Vector2(-1, reach),
+            };
+        }
+
+        camera.Offset = new Vector2(lookAhead, 0) + jolt;
     }
 
     private async Task Load(MountKind kind, IAsset<Texture2D>? asset)

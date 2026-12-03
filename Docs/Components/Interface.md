@@ -19,12 +19,14 @@ stray marks in a distance field. An outline wider than the field's range is cut 
 
 The heads-up display and the quick keys are hidden while any screen is open. It never takes the mouse, so
 clicking on it still attacks. Only what changes with the moment is on the display (the moves of the style, a
-tip after switching, what is on offer where the player stands); the full list of keys is on the pause menu.
+tip after switching, the quests under way, what is on offer where the player stands); the full list of keys
+is on the pause menu.
 
 ## Pausing
 
 `Game` pauses as it does for any screen, without stopping the player dead, so a jump carries on afterwards.
-The wardrobe and satchel lines are only enabled where their keys would work. Quitting takes two choices.
+The wardrobe, satchel and journal lines are only enabled for a player standing still on the floor, and the
+wardrobe only on foot. The sound line changes the volume without leaving the menu. Quitting takes two choices.
 Closing a screen with Esc does not also pause: `Game` skips the step in which a screen closes.
 
 ## Pixel art inside the interface

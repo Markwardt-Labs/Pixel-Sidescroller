@@ -103,6 +103,40 @@ conversation moves to `goto`, or ends when there is none. A choice without `goto
 is optional and starts every conversation after the first. Keep a line within two rows of the panel and a
 node within four choices. Give an `Npc` the entry's key as its `Character`: every entry must be used.
 
+## Writing quests
+
+Add an entry to `Assets/Quests/Quests.json`:
+
+```json
+{
+  "id": "nets",
+  "name": "Mending nets",
+  "giver": "ferryman",
+  "after": "pot",
+  "objective": { "kind": "Collect", "target": "timber", "count": 2 },
+  "summary": "The ferryman wants timber for the net frames.",
+  "goal": "Timber",
+  "report": "Take it to the ferryman",
+  "offer": ["The frames have rotted."],
+  "accept": "I'll find timber.",
+  "accepted": ["Two loads will do."],
+  "waiting": ["Two loads."],
+  "thanks": ["Good wood."],
+  "reward": { "items": { "healing": 1 } }
+}
+```
+
+`kind` is `Collect` (an item), `Defeat` (an enemy kind's name) or `Visit` (no target; set `receiver` to who
+is to be found). `after` and `receiver` are optional. `goal` is what the tracker counts under and `report`
+what it says when done. A reward may give `items`, `upgrades` (raised one level) and a `recipe`. `giver`
+and `receiver` are dialogue keys. The `id` is what saved games remember.
+
+## Adding a sound
+
+Add a recipe to `Scripts/MakeSounds.cs` and run it with `dotnet run --file Scripts/MakeSounds.cs`. Add the
+`Sound` value of the same name, a key in `SoundKeys` and its registration in `GameServices.Configure`, then
+call `ISounds.Play` where it happens.
+
 ## Tuning movement
 
 ```csharp

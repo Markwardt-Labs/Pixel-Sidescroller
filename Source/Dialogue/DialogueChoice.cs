@@ -8,4 +8,7 @@ internal sealed record DialogueChoice
 
     /// <summary>Gets the node the reply leads to, or null to end the conversation.</summary>
     public string? Goto { get; init; }
+
+    /// <summary>Gets the quest the reply takes on, or null.</summary>
+    public string? Accepts { get; init; }
 }

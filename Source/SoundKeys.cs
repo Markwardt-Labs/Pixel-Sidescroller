@@ -1,0 +1,98 @@
+namespace Markwardt.PixelSidescroller;
+
+/// <summary>Keys of the sound effects registered by <see cref="GameServices"/>, each named as its <see cref="Sound"/>.</summary>
+internal static class SoundKeys
+{
+    /// <summary>The <see cref="Sound.Swing"/> effect.</summary>
+    internal const string Swing = nameof(Swing);
+
+    /// <summary>The <see cref="Sound.HeavySwing"/> effect.</summary>
+    internal const string HeavySwing = nameof(HeavySwing);
+
+    /// <summary>The <see cref="Sound.Hit"/> effect.</summary>
+    internal const string Hit = nameof(Hit);
+
+    /// <summary>The <see cref="Sound.HeavyHit"/> effect.</summary>
+    internal const string HeavyHit = nameof(HeavyHit);
+
+    /// <summary>The <see cref="Sound.Block"/> effect.</summary>
+    internal const string Block = nameof(Block);
+
+    /// <summary>The <see cref="Sound.Parry"/> effect.</summary>
+    internal const string Parry = nameof(Parry);
+
+    /// <summary>The <see cref="Sound.Hurt"/> effect.</summary>
+    internal const string Hurt = nameof(Hurt);
+
+    /// <summary>The <see cref="Sound.Defeat"/> effect.</summary>
+    internal const string Defeat = nameof(Defeat);
+
+    /// <summary>The <see cref="Sound.EnemyDeath"/> effect.</summary>
+    internal const string EnemyDeath = nameof(EnemyDeath);
+
+    /// <summary>The <see cref="Sound.Bow"/> effect.</summary>
+    internal const string Bow = nameof(Bow);
+
+    /// <summary>The <see cref="Sound.ArrowHit"/> effect.</summary>
+    internal const string ArrowHit = nameof(ArrowHit);
+
+    /// <summary>The <see cref="Sound.Fire"/> effect.</summary>
+    internal const string Fire = nameof(Fire);
+
+    /// <summary>The <see cref="Sound.Explosion"/> effect.</summary>
+    internal const string Explosion = nameof(Explosion);
+
+    /// <summary>The <see cref="Sound.Frost"/> effect.</summary>
+    internal const string Frost = nameof(Frost);
+
+    /// <summary>The <see cref="Sound.Lightning"/> effect.</summary>
+    internal const string Lightning = nameof(Lightning);
+
+    /// <summary>The <see cref="Sound.Heal"/> effect.</summary>
+    internal const string Heal = nameof(Heal);
+
+    /// <summary>The <see cref="Sound.Smoke"/> effect.</summary>
+    internal const string Smoke = nameof(Smoke);
+
+    /// <summary>The <see cref="Sound.Jump"/> effect.</summary>
+    internal const string Jump = nameof(Jump);
+
+    /// <summary>The <see cref="Sound.Land"/> effect.</summary>
+    internal const string Land = nameof(Land);
+
+    /// <summary>The <see cref="Sound.Door"/> effect.</summary>
+    internal const string Door = nameof(Door);
+
+    /// <summary>The <see cref="Sound.Whistle"/> effect.</summary>
+    internal const string Whistle = nameof(Whistle);
+
+    /// <summary>The <see cref="Sound.Gather"/> effect.</summary>
+    internal const string Gather = nameof(Gather);
+
+    /// <summary>The <see cref="Sound.Craft"/> effect.</summary>
+    internal const string Craft = nameof(Craft);
+
+    /// <summary>The <see cref="Sound.Brew"/> effect.</summary>
+    internal const string Brew = nameof(Brew);
+
+    /// <summary>The <see cref="Sound.Drink"/> effect.</summary>
+    internal const string Drink = nameof(Drink);
+
+    /// <summary>The <see cref="Sound.MenuMove"/> effect.</summary>
+    internal const string MenuMove = nameof(MenuMove);
+
+    /// <summary>The <see cref="Sound.MenuSelect"/> effect.</summary>
+    internal const string MenuSelect = nameof(MenuSelect);
+
+    /// <summary>The <see cref="Sound.Talk"/> effect.</summary>
+    internal const string Talk = nameof(Talk);
+
+    /// <summary>The <see cref="Sound.QuestAccept"/> effect.</summary>
+    internal const string QuestAccept = nameof(QuestAccept);
+
+    /// <summary>The <see cref="Sound.QuestReady"/> effect.</summary>
+    internal const string QuestReady = nameof(QuestReady);
+
+    /// <summary>The <see cref="Sound.QuestComplete"/> effect.</summary>
+    internal const string QuestComplete = nameof(QuestComplete);
+}

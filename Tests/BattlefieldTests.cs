@@ -300,6 +300,86 @@ internal sealed class BattlefieldTests(Node testScene) : TestClass(testScene)
         target.Brain!.Alive.ShouldBeTrue();
     }
 
+    /// <summary>A blow that lands is heard, stops everything for an instant, and a death leaves a puff.</summary>
+    [Test]
+    public async Task GivesBlowsWeight()
+    {
+        List<Sound> heard = [];
+        Sounds sounds = new();
+        sounds.Played += heard.Add;
+        field.Sounds = sounds;
+        Enemy target = First();
+        await Approach(target, -30, right: true);
+        target.Take(new Hit(target.Brain!.Health - 1, HitKind.Light, 0));
+        heard.Clear();
+
+        tapped.Add("attack");
+        bool froze = false;
+        for (int i = 0; i < 30; i++)
+        {
+            await Frames(1);
+            tapped.Clear();
+            froze |= player.Frozen;
+        }
+
+        froze.ShouldBeTrue();
+        heard.ShouldContain(Sound.Swing);
+        heard.ShouldContain(Sound.Hit);
+        heard.ShouldContain(Sound.EnemyDeath);
+        field.GetChildren().OfType<Effect>().ShouldContain(effect => effect.Kind == EffectKind.Poof);
+    }
+
+    /// <summary>Jumping and coming down are heard and kick up dust.</summary>
+    [Test]
+    public async Task KicksUpDust()
+    {
+        List<Sound> heard = [];
+        Sounds sounds = new();
+        sounds.Played += heard.Add;
+        field.Sounds = sounds;
+
+        down.Add("jump");
+        tapped.Add("jump");
+        HashSet<Effect> dust = [];
+        for (int i = 0; i < 80; i++)
+        {
+            await Frames(1);
+            tapped.Clear();
+            if (i == 20)
+            {
+                down.Clear();
+            }
+
+            dust.UnionWith(field.GetChildren().OfType<Effect>().Where(effect => effect.Kind == EffectKind.Dust));
+        }
+
+        heard.ShouldBe([Sound.Jump, Sound.Land]);
+        dust.Count.ShouldBe(2);
+    }
+
+    /// <summary>Spells, arrows and smoke each have their own sound.</summary>
+    [Test]
+    public async Task SoundsEachMove()
+    {
+        List<Sound> heard = [];
+        Sounds sounds = new();
+        sounds.Played += heard.Add;
+        field.Sounds = sounds;
+        player.Style = PlayStyle.Mage;
+        foreach (string key in new[] { "attack", "secondary", "special", "extra" })
+        {
+            vitals.Restore();
+            await Tap(key, 60);
+        }
+
+        heard.ShouldContain(Sound.Fire);
+        heard.ShouldContain(Sound.Frost);
+        heard.ShouldContain(Sound.Lightning);
+        heard.ShouldContain(Sound.Heal);
+        field.Vanish();
+        heard.ShouldContain(Sound.Smoke);
+    }
+
     /// <summary>Nothing moves while the fight is paused.</summary>
     [Test]
     public async Task StandsStillWhenPaused()

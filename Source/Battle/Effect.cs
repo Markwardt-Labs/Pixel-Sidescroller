@@ -23,6 +23,8 @@ internal sealed partial class Effect : Node2D
             EffectKind.Target => 1.4,
             EffectKind.Heal => 0.8,
             EffectKind.Frost => 0.5,
+            EffectKind.Dust => 0.35,
+            EffectKind.Poof => 0.6,
             _ => 0.25,
         };
 
@@ -92,6 +94,29 @@ internal sealed partial class Effect : Node2D
                 break;
             case EffectKind.Flash:
                 DrawRect(new Rect2(-700, -500, 1400, 1000), new Color(1, 1, 1, 0.55f * (1 - t)));
+                break;
+            case EffectKind.Dust:
+                for (int i = 0; i < 6; i++)
+                {
+                    float side = i % 2 == 0 ? -1 : 1;
+                    Vector2 puff = new(side * (3 + (i * 2) + (9 * t)), -2 - (i % 3) - (4 * t));
+                    Disc(puff.Round(), 3 - (2 * t), new Color(0.86f, 0.8f, 0.66f, 0.8f * (1 - t)));
+                }
+
+                break;
+            case EffectKind.Poof:
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector2 puff = Vector2.FromAngle(i * Mathf.Tau / 8) * (4 + (18 * t));
+                    Disc(puff.Round(), 6 * (1 - t), new Color(0.78f, 0.76f, 0.8f, 0.85f * (1 - t)));
+                }
+
+                // Scraps thrown up and falling back.
+                for (int i = 0; i < 7; i++)
+                {
+                    Dot(new Vector2((((i * 29) % 41) - 20) * 1.6f * t, (-(30 + ((i * 13) % 22)) * t) + (62 * t * t)), 2, new Color(Color, 1 - (t * t)));
+                }
+
                 break;
         }
     }

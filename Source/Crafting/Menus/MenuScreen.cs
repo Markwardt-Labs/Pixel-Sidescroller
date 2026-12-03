@@ -26,6 +26,10 @@ internal sealed partial class MenuScreen : Control
     /// <summary>Raised when the menu closes, however it closes.</summary>
     public event Action? Closed;
 
+    /// <summary>Gets or sets where sound effects are asked for.</summary>
+    [Inject]
+    public ISounds? Sounds { get; set; }
+
     /// <summary>Gets or sets the item icons.</summary>
     [Inject(ItemKeys.Icons)]
     public IAsset<Texture2D>? IconArt { get; set; }
@@ -88,13 +92,11 @@ internal sealed partial class MenuScreen : Control
         }
         else if (Up?.IsJustPressed() == true)
         {
-            menu.Move(-1);
-            Refresh();
+            Move(-1);
         }
         else if (Down?.IsJustPressed() == true)
         {
-            menu.Move(1);
-            Refresh();
+            Move(1);
         }
         else if (Accept?.IsJustPressed() == true || Interact?.IsJustPressed() == true)
         {
@@ -114,6 +116,13 @@ internal sealed partial class MenuScreen : Control
         Refresh();
     }
 
+    private void Move(int step)
+    {
+        menu!.Move(step);
+        Sounds?.Play(Sound.MenuMove);
+        Refresh();
+    }
+
     private void Close()
     {
         Visible = false;
@@ -127,7 +136,11 @@ internal sealed partial class MenuScreen : Control
             return;
         }
 
-        if (!menu.Accept())
+        // Read before choosing, which can change what the line is.
+        MenuRow row = menu.Rows[Math.Min(menu.Selected, menu.Rows.Count - 1)];
+        bool open = menu.Accept();
+        Sounds?.Play(row.Enabled ? row.Sound : Sound.MenuMove);
+        if (!open)
         {
             Close();
             return;
