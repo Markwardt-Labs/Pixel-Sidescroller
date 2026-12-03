@@ -8,6 +8,9 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private Level level = null!;
     private float move;
     private bool interact;
+    private bool customize;
+    private readonly List<Appearance> saved = [];
+    private readonly List<Appearance> worn = [];
 
     /// <summary>Loads a fresh game with the player's input under the test's control.</summary>
     [Setup]
@@ -15,6 +18,9 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     {
         move = 0;
         interact = false;
+        customize = false;
+        saved.Clear();
+        worn.Clear();
         game = GD.Load<PackedScene>("res://Scenes/Game.tscn").Instantiate<Game>();
         player = game.GetNode<Player>("Player");
         Mock<IInputAxis> axis = new Mock<IInputAxis>();
@@ -31,6 +37,28 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.CottageScene = Scene("Cottage");
         game.TavernScene = Scene("Tavern");
         game.CaveScene = Scene("Cave");
+        Mock<IInput> open = new Mock<IInput>();
+        open.Setup(i => i.IsJustPressed()).Returns(() => customize);
+        game.Customize = open.Object;
+        Mock<IAppearanceStore> store = new Mock<IAppearanceStore>();
+        store.Setup(s => s.Load(The<CancellationToken>.IsAnyValue)).Returns(Task.FromResult(new Appearance { Hat = Hat.Straw }));
+        store.Setup(s => s.Save(The<Appearance>.IsAnyValue, The<CancellationToken>.IsAnyValue))
+            .Returns<Appearance, CancellationToken>((appearance, _) =>
+            {
+                saved.Add(appearance);
+                return Task.CompletedTask;
+            });
+        game.Store = store.Object;
+        Mock<IOutfitter> outfitter = new Mock<IOutfitter>();
+        outfitter.Setup(o => o.Dress(The<Appearance>.IsAnyValue, The<CancellationToken>.IsAnyValue))
+            .Returns<Appearance, CancellationToken>((appearance, _) =>
+            {
+                worn.Add(appearance);
+                return Task.FromResult<Texture2D>(new PlaceholderTexture2D());
+            });
+        game.Outfitter = outfitter.Object;
+        CustomizeScreen screen = game.GetNode<CustomizeScreen>("Hud/Customize");
+        screen.Customizer = new Customizer(new Palette());
         TestScene.AddChild(game);
         level = game.GetNode<Level>("Level");
         await Frames(30);
@@ -170,6 +198,40 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
 
         player.Position.X.ShouldBe(pool.Position.X, 1);
         player.IsOnFloor().ShouldBeTrue();
+    }
+
+    /// <summary>The saved appearance is worn from the start.</summary>
+    [Test]
+    public void WearsTheSavedAppearance()
+    {
+        worn.ShouldBe([new Appearance { Hat = Hat.Straw }]);
+        player.GetNode<Sprite2D>("Sprite").Texture.ShouldNotBeNull();
+    }
+
+    /// <summary>Customizing holds the player still, wears each change and saves on closing.</summary>
+    [Test]
+    public async Task CustomizesAndSaves()
+    {
+        CustomizeScreen screen = game.GetNode<CustomizeScreen>("Hud/Customize");
+        customize = true;
+        await Frames(1);
+        await Frames(1);
+        customize = false;
+        screen.Visible.ShouldBeTrue();
+        Vector2 before = player.Position;
+        move = 1;
+        await Frames(10);
+        player.Position.ShouldBe(before);
+
+        screen.FindChild("WeaponForward", true, false).EmitSignal(Button.SignalName.Pressed);
+        screen.FindChild("DoneForward", true, false).EmitSignal(Button.SignalName.Pressed);
+        await Frames(10);
+
+        Appearance chosen = new() { Hat = Hat.Straw, Weapon = Weapon.Axe };
+        worn[^1].ShouldBe(chosen);
+        saved.ShouldBe([chosen]);
+        screen.Visible.ShouldBeFalse();
+        player.Position.X.ShouldBeGreaterThan(before.X);
     }
 
     /// <summary>The spawn point and every checkpoint have ground under them.</summary>

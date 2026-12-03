@@ -1,0 +1,106 @@
+namespace Markwardt.PixelSidescroller.Tests;
+
+/// <summary>Checks the real character art against the code that puts it together.</summary>
+internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
+{
+    /// <summary>Every choice of every part composes into a sheet with a figure in each frame and no markers left over.</summary>
+    [Test]
+    public async Task ComposesEveryChoice()
+    {
+        Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
+        List<Appearance> looks = [.. Enum.GetValues<Outfit>().Select(outfit => new Appearance { Outfit = outfit })];
+        looks.AddRange(Enum.GetValues<HairStyle>().Select(hair => new Appearance { Hair = hair }));
+        looks.AddRange(Enum.GetValues<Hat>().Select(hat => new Appearance { Hat = hat }));
+        looks.AddRange(Enum.GetValues<Weapon>().Select(weapon => new Appearance { Weapon = weapon }));
+
+        foreach (Appearance look in looks)
+        {
+            Image image = (await outfitter.Dress(look)).GetImage();
+
+            image.GetSize().ShouldBe(new Vector2I(768, 384));
+            byte[] pixels = image.GetData();
+            Enumerable.Range(0, pixels.Length / 4).Any(i => pixels[(i * 4) + 3] is not (0 or 255)).ShouldBeFalse(look.ToString());
+            for (int frame = 0; frame < 24; frame++)
+            {
+                Rect2I cell = new((frame % 6) * 128, (frame / 6) * 96, 128, 96);
+                image.GetRegion(cell).GetUsedRect().Size.Y.ShouldBeGreaterThan(24, look.ToString());
+            }
+        }
+    }
+
+    /// <summary>Each part makes a visible difference.</summary>
+    [Test]
+    public async Task ShowsEachChoiceDifferently()
+    {
+        Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
+        Appearance plain = new();
+        byte[] before = (await outfitter.Dress(plain)).GetImage().GetData();
+        Appearance[] changes =
+        [
+            plain with { Outfit = Outfit.Robe }, plain with { OutfitColor = ClothColor.Green }, plain with { TrimColor = ClothColor.Blue },
+            plain with { Skin = SkinTone.Deep }, plain with { Hair = HairStyle.Bald }, plain with { HairColor = HairColor.Blue },
+            plain with { Hat = Hat.Crown }, plain with { Weapon = Weapon.Spear },
+        ];
+
+        foreach (Appearance change in changes)
+        {
+            (await outfitter.Dress(change)).GetImage().GetData().ShouldNotBe(before, change.ToString());
+        }
+    }
+
+    /// <summary>The recorded hand position of every frame lies on that frame's hand.</summary>
+    [Test]
+    public void AnchorsMatchTheBodySheets()
+    {
+        (string Name, IReadOnlyList<FrameAnchor> Anchors)[] bodies =
+        [
+            ("Tunic", BodyAnchors.Tunic), ("Armor", BodyAnchors.Armor), ("Robe", BodyAnchors.Robe), ("Dress", BodyAnchors.Dress),
+        ];
+
+        foreach ((string name, IReadOnlyList<FrameAnchor> anchors) in bodies)
+        {
+            Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{name}.png").GetImage();
+            anchors.Count.ShouldBe(24);
+            for (int frame = 0; frame < 24; frame++)
+            {
+                Vector2I at = new(((frame % 6) * 128) + anchors[frame].HandX, ((frame / 6) * 96) + anchors[frame].HandY);
+                bool onHand = Enumerable.Range(-2, 5).Any(dx => Enumerable.Range(-2, 5).Any(dy => IsHand(image.GetPixelv(at + new Vector2I(dx, dy)))));
+                onHand.ShouldBeTrue($"{name} frame {frame}");
+            }
+        }
+    }
+
+    /// <summary>Every pose is a single figure, and grounded ones reach the bottom of the frame.</summary>
+    [Test]
+    public void KeepsEveryPoseWholeAndGrounded()
+    {
+        foreach (Outfit outfit in Enum.GetValues<Outfit>())
+        {
+            Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{outfit}.png").GetImage();
+            for (int frame = 0; frame < 24; frame++)
+            {
+                Image cell = image.GetRegion(new Rect2I((frame % 6) * 128, (frame / 6) * 96, 128, 96));
+                int[] rows = [.. Enumerable.Range(0, 96).Where(y => Enumerable.Range(0, 128).Any(x => cell.GetPixel(x, y).A8 > 0))];
+
+                rows.Length.ShouldBe(rows[^1] - rows[0] + 1, $"{outfit} frame {frame} has a detached piece");
+                rows[^1].ShouldBeGreaterThanOrEqualTo(frame / 6 == PlayerSheet.RunRow ? 89 : 95, $"{outfit} frame {frame} floats");
+            }
+        }
+    }
+
+    private bool IsHand(Color color) => color.A8 == 254 && color.R8 == 160;
+
+    private IServiceProvider Services()
+    {
+        ServiceCollection services = new();
+        foreach (FieldInfo field in typeof(TextureKeys).GetFields(BindingFlags.NonPublic | BindingFlags.Static))
+        {
+            string key = (string)field.GetRawConstantValue()!;
+            Mock<IAsset<Texture2D>> asset = new Mock<IAsset<Texture2D>>();
+            asset.Setup(a => a.Load()).Returns(Task.FromResult(GD.Load<Texture2D>($"res://Assets/Hero/{key}.png")));
+            services.AddKeyedSingleton(key, asset.Object);
+        }
+
+        return services.BuildServiceProvider();
+    }
+}

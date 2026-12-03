@@ -28,6 +28,19 @@ The game renders at 640x360 and is scaled up by whole numbers, with nearest filt
 to pixels. Larger windows letterbox rather than stretch pixels unevenly. Physics interpolation is on so
 that motion stays smooth on displays faster than the physics rate.
 
+## The character is composed into one sheet
+
+Outfit, hair, hat and weapon are separate art, stacked and colored into a single texture when a choice
+changes. The player stays one sprite with one frame index, so layers cannot fall out of step, mirroring
+and physics interpolation need no care, and drawing costs the same whatever is worn. Composing takes a
+moment per change, which only happens on the customization screen and at startup.
+
+## Colors are markers, not tints
+
+Skin, hair and clothes are stored as pixels naming a color zone and a shade level, and the composer writes
+the chosen color at that shade. Tinting a grey layer would need one image per zone per outfit and could
+not make both pale and dark colors shade well.
+
 ## Generated art reduced to a pixel grid
 
 Images from a generator only imitate pixel art: edges drift off the grid and details change between

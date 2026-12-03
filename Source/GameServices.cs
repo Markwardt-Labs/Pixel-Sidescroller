@@ -10,11 +10,12 @@ internal sealed partial class GameServices : ServiceManager
     private static bool testsStarted;
 #endif
 
-    /// <summary>Registers the player's tuning values and this project's scenes and inputs.</summary>
+    /// <summary>Registers the player's tuning values and save file, and this project's scenes, textures and inputs.</summary>
     /// <param name="services">The service collection to register into.</param>
     protected override void Configure(IServiceCollection services)
     {
         services.AddSingleton(new PlayerSettings());
+        services.AddSingleton(new AppearanceFile { Path = Godot.ProjectSettings.GlobalizePath("user://appearance.json") });
         services.AddScene(SceneKeys.Game, "res://Scenes/Game.tscn");
         services.AddScene(SceneKeys.Cottage, "res://Scenes/Cottage.tscn");
         services.AddScene(SceneKeys.Tavern, "res://Scenes/Tavern.tscn");
@@ -23,6 +24,37 @@ internal sealed partial class GameServices : ServiceManager
         services.AddInput(ActionKeys.Jump, "jump");
         services.AddInput(ActionKeys.Attack, "attack");
         services.AddInput(ActionKeys.Interact, "interact");
+        services.AddInput(ActionKeys.Customize, "customize");
+        services.AddInput(ActionKeys.MenuUp, "menu_up");
+        services.AddInput(ActionKeys.MenuDown, "menu_down");
+        services.AddInput(ActionKeys.MenuLeft, "menu_left");
+        services.AddInput(ActionKeys.MenuRight, "menu_right");
+        services.AddInput(ActionKeys.MenuAccept, "menu_accept");
+        services.AddInput(ActionKeys.MenuClose, "menu_close");
+        services.AddAsset<Texture2D>(TextureKeys.BodyTunic, "res://Assets/Hero/BodyTunic.png");
+        services.AddAsset<Texture2D>(TextureKeys.BodyArmor, "res://Assets/Hero/BodyArmor.png");
+        services.AddAsset<Texture2D>(TextureKeys.BodyRobe, "res://Assets/Hero/BodyRobe.png");
+        services.AddAsset<Texture2D>(TextureKeys.BodyDress, "res://Assets/Hero/BodyDress.png");
+        services.AddAsset<Texture2D>(TextureKeys.HairShort, "res://Assets/Hero/HairShort.png");
+        services.AddAsset<Texture2D>(TextureKeys.HairLong, "res://Assets/Hero/HairLong.png");
+        services.AddAsset<Texture2D>(TextureKeys.HairPonytail, "res://Assets/Hero/HairPonytail.png");
+        services.AddAsset<Texture2D>(TextureKeys.HairBun, "res://Assets/Hero/HairBun.png");
+        services.AddAsset<Texture2D>(TextureKeys.HairMohawk, "res://Assets/Hero/HairMohawk.png");
+        services.AddAsset<Texture2D>(TextureKeys.HairCurly, "res://Assets/Hero/HairCurly.png");
+        services.AddAsset<Texture2D>(TextureKeys.HairBob, "res://Assets/Hero/HairBob.png");
+        services.AddAsset<Texture2D>(TextureKeys.HairBraid, "res://Assets/Hero/HairBraid.png");
+        services.AddAsset<Texture2D>(TextureKeys.HatWizard, "res://Assets/Hero/HatWizard.png");
+        services.AddAsset<Texture2D>(TextureKeys.HatHelmet, "res://Assets/Hero/HatHelmet.png");
+        services.AddAsset<Texture2D>(TextureKeys.HatStraw, "res://Assets/Hero/HatStraw.png");
+        services.AddAsset<Texture2D>(TextureKeys.HatFeather, "res://Assets/Hero/HatFeather.png");
+        services.AddAsset<Texture2D>(TextureKeys.HatCrown, "res://Assets/Hero/HatCrown.png");
+        services.AddAsset<Texture2D>(TextureKeys.HatBandana, "res://Assets/Hero/HatBandana.png");
+        services.AddAsset<Texture2D>(TextureKeys.WeaponSword, "res://Assets/Hero/WeaponSword.png");
+        services.AddAsset<Texture2D>(TextureKeys.WeaponAxe, "res://Assets/Hero/WeaponAxe.png");
+        services.AddAsset<Texture2D>(TextureKeys.WeaponSpear, "res://Assets/Hero/WeaponSpear.png");
+        services.AddAsset<Texture2D>(TextureKeys.WeaponHammer, "res://Assets/Hero/WeaponHammer.png");
+        services.AddAsset<Texture2D>(TextureKeys.WeaponStaff, "res://Assets/Hero/WeaponStaff.png");
+        services.AddAsset<Texture2D>(TextureKeys.WeaponDagger, "res://Assets/Hero/WeaponDagger.png");
     }
 
 #if DEBUG

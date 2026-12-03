@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dlvkidbnl16dx"
-path="res://.godot/imported/Adventurer.png-899db6f6ca1527fb9968c5c527a57d13.ctex"
+uid="uid://bs4qph4ikww8w"
+path="res://.godot/imported/HairBob.png-58f407c8389193bb9c7dd83522854bcc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Characters/Adventurer.png"
-dest_files=["res://.godot/imported/Adventurer.png-899db6f6ca1527fb9968c5c527a57d13.ctex"]
+source_file="res://Assets/Hero/HairBob.png"
+dest_files=["res://.godot/imported/HairBob.png-58f407c8389193bb9c7dd83522854bcc.ctex"]
 
 [params]
 

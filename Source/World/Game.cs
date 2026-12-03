@@ -1,7 +1,8 @@
 namespace Markwardt.PixelSidescroller;
 
 /// <summary>
-/// The playable scene: moves the player between locations through their doors and brings them back after a fall.
+/// The playable scene: moves the player between locations through their doors, brings them back after a fall and
+/// dresses them as they choose.
 /// Locations stay loaded once visited, so they are as the player left them.
 /// </summary>
 internal sealed partial class Game : Node2D
@@ -12,7 +13,12 @@ internal sealed partial class Game : Node2D
     private CanvasItem background = null!;
     private ColorRect shade = null!;
     private Label prompt = null!;
+    private CustomizeScreen customize = null!;
     private Door? entering;
+    private Appearance appearance = new();
+    private Texture2D? sheet;
+    private int dressings;
+    private bool resuming;
     private Vector2 respawnPoint;
     private float previousX;
 
@@ -36,6 +42,18 @@ internal sealed partial class Game : Node2D
     [Inject]
     public IFade? Fade { get; set; }
 
+    /// <summary>Gets or sets the input that opens the customization screen.</summary>
+    [Inject(ActionKeys.Customize)]
+    public IInput? Customize { get; set; }
+
+    /// <summary>Gets or sets where the player's appearance is kept.</summary>
+    [Inject]
+    public IAppearanceStore? Store { get; set; }
+
+    /// <summary>Gets or sets what turns an appearance into the player's art.</summary>
+    [Inject]
+    public IOutfitter? Outfitter { get; set; }
+
     /// <summary>Gets the location the player is in.</summary>
     public Level Level => level;
 
@@ -52,7 +70,16 @@ internal sealed partial class Game : Node2D
         previousX = respawnPoint.X;
         player.LimitCamera(level.Size);
         player.Respawn(respawnPoint);
+        customize = GetNode<CustomizeScreen>("Hud/Customize");
+        customize.Changed += OnAppearanceChanged;
+        customize.Closed += OnCustomizeClosed;
 
+        if (Store is not null)
+        {
+            appearance = await Store.Load();
+        }
+
+        await Dress();
         await Load(Location.Cottage, CottageScene);
         await Load(Location.Tavern, TavernScene);
         await Load(Location.Cave, CaveScene);
@@ -61,6 +88,19 @@ internal sealed partial class Game : Node2D
     /// <inheritdoc />
     public override void _PhysicsProcess(double delta)
     {
+        if (customize.Visible)
+        {
+            return;
+        }
+
+        // One step late, so the press that closed the screen is not also read as a jump or a swing.
+        if (resuming)
+        {
+            resuming = false;
+            player.SetPhysicsProcess(true);
+            return;
+        }
+
         if (Fade is { Running: true })
         {
             AdvanceFade(Fade, delta);
@@ -76,6 +116,10 @@ internal sealed partial class Game : Node2D
         }
 
         UseDoors();
+        if (Fade is not { Running: true } && player.IsOnFloor() && Customize?.IsJustPressed() == true)
+        {
+            OpenCustomization();
+        }
     }
 
     /// <inheritdoc />
@@ -100,6 +144,51 @@ internal sealed partial class Game : Node2D
         if (IsInstanceValid(this) && IsInsideTree())
         {
             levels[location] = packed.Instantiate<Level>();
+        }
+    }
+
+    private void OpenCustomization()
+    {
+        player.Velocity = Vector2.Zero;
+        player.SetPhysicsProcess(false);
+        prompt.Visible = false;
+        customize.Open(appearance);
+        if (sheet is not null)
+        {
+            customize.Preview(sheet);
+        }
+    }
+
+    private async void OnAppearanceChanged(Appearance chosen)
+    {
+        appearance = chosen;
+        await Dress();
+    }
+
+    private async void OnCustomizeClosed()
+    {
+        resuming = true;
+        if (Store is not null)
+        {
+            await Store.Save(appearance);
+        }
+    }
+
+    private async Task Dress()
+    {
+        if (Outfitter is null)
+        {
+            return;
+        }
+
+        // Choices can change faster than art loads; only the latest one is worn.
+        int dressing = ++dressings;
+        Texture2D dressed = await Outfitter.Dress(appearance);
+        if (dressing == dressings && IsInstanceValid(this) && IsInsideTree())
+        {
+            sheet = dressed;
+            player.Wear(dressed);
+            customize.Preview(dressed);
         }
     }
 

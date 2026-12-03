@@ -26,6 +26,23 @@ Add a `Node2D` under `Npcs` with the `Npc.cs` script, placed where the feet go, 
 `(-cell width / 2, -cell height)`. Set `PatrolDistance` to make it walk; the sheet must face right.
 Set `AnimatesWhileResting` for one that never holds still, like a bat.
 
+## Adding a color
+
+Add a value to `SkinTone`, `HairColor` or `ClothColor` and its color to `Palette`. Saved files hold the
+names, so renaming a value resets saved appearances.
+
+## Adding a hairstyle, hat or weapon
+
+Draw it in `Assets/Hero/`, add its enum value (`HairStyle`, `Hat` or `Weapon`), a key in `TextureKeys`
+registered in `GameServices.Configure`, and its case in `Outfitter`. A hat that covers the head also needs
+a case in `HeroComposer.HairCut`.
+
+## Adding an outfit
+
+An outfit is a body sheet drawn with color markers and bald, plus the head and hand position of each of its
+24 frames in `BodyAnchors`. Add the `Outfit` value, the texture key, and its cases in `Outfitter` and
+`HeroComposer`.
+
 ## Tuning movement
 
 ```csharp

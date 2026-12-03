@@ -15,5 +15,5 @@ so frames cannot drift out of step with it.
 
 ## Sheet anchor
 
-Frames are 80x64 with the feet at the middle of the bottom edge, which is the body's origin. The sprite is
+Frames are 128x96 with the feet at the middle of the bottom edge, which is the body's origin. The sprite is
 mirrored around that point to face left.

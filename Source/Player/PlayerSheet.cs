@@ -1,10 +1,31 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>Layout of <c>Assets/Characters/Adventurer.png</c>.</summary>
+/// <summary>Layout of the player's animation sheet and of the art it is put together from.</summary>
 internal static class PlayerSheet
 {
     /// <summary>Gets the number of frames in each row.</summary>
     public static int Columns { get; } = 6;
+
+    /// <summary>Gets the number of rows.</summary>
+    public static int Rows { get; } = 4;
+
+    /// <summary>Gets the width of a frame.</summary>
+    public static int CellWidth { get; } = 128;
+
+    /// <summary>Gets the height of a frame.</summary>
+    public static int CellHeight { get; } = 96;
+
+    /// <summary>Gets where the feet are in a frame.</summary>
+    public static Vector2 Feet { get; } = new(64, 96);
+
+    /// <summary>Gets the point of a hair or hat image that sits on the crown of the head.</summary>
+    public static Vector2I PartAnchor { get; } = new(24, 16);
+
+    /// <summary>Gets the width and height of a frame of a weapon sheet.</summary>
+    public static int WeaponCell { get; } = 96;
+
+    /// <summary>Gets the point of a weapon frame that sits in the hand.</summary>
+    public static Vector2I WeaponGrip { get; } = new(48, 48);
 
     /// <summary>Gets the row of the standing loop.</summary>
     public static int IdleRow { get; } = 0;
@@ -15,6 +36,6 @@ internal static class PlayerSheet
     /// <summary>Gets the row of crouch, take-off, rise, apex, fall and landing poses.</summary>
     public static int JumpRow { get; } = 2;
 
-    /// <summary>Gets the row of the sword swing.</summary>
+    /// <summary>Gets the row of the weapon swing.</summary>
     public static int AttackRow { get; } = 3;
 }

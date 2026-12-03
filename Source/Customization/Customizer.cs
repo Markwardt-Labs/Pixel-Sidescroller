@@ -1,0 +1,142 @@
+namespace Markwardt.PixelSidescroller;
+
+/// <summary>The customization screen's choices: which line is selected and what each is set to.</summary>
+internal interface ICustomizer
+{
+    /// <summary>Gets the appearance as currently chosen.</summary>
+    Appearance Appearance { get; }
+
+    /// <summary>Gets the selected line.</summary>
+    CustomizerField Selected { get; }
+
+    /// <summary>Gets every line, in order.</summary>
+    IReadOnlyList<CustomizerRow> Rows { get; }
+
+    /// <summary>Starts choosing from an appearance, with the first line selected.</summary>
+    /// <param name="appearance">The appearance now worn.</param>
+    void Open(Appearance appearance);
+
+    /// <summary>Selects a line.</summary>
+    /// <param name="field">The line.</param>
+    void Select(CustomizerField field);
+
+    /// <summary>Moves the selection up or down, wrapping at the ends.</summary>
+    /// <param name="step">Lines to move; negative is up.</param>
+    void Move(int step);
+
+    /// <summary>Moves the selected line to another choice, wrapping at the ends.</summary>
+    /// <param name="step">Choices to move; negative goes back.</param>
+    /// <returns>Whether the appearance changed.</returns>
+    bool Change(int step);
+
+    /// <summary>Acts on the selected line.</summary>
+    /// <returns>What happened.</returns>
+    CustomizerResult Accept();
+}
+
+/// <inheritdoc cref="ICustomizer" />
+internal sealed class Customizer(IPalette palette) : ICustomizer
+{
+    private readonly Random random = new();
+
+    /// <inheritdoc />
+    public Appearance Appearance { get; private set; } = new();
+
+    /// <inheritdoc />
+    public CustomizerField Selected { get; private set; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<CustomizerRow> Rows =>
+    [
+        Row(CustomizerField.Outfit, "Outfit", Appearance.Outfit),
+        Row(CustomizerField.OutfitColor, "Outfit color", Appearance.OutfitColor, palette.Of(Appearance.OutfitColor)),
+        Row(CustomizerField.TrimColor, "Trim color", Appearance.TrimColor, palette.Of(Appearance.TrimColor)),
+        Row(CustomizerField.Skin, "Skin", Appearance.Skin, palette.Of(Appearance.Skin)),
+        Row(CustomizerField.Hair, "Hairstyle", Appearance.Hair),
+        Row(CustomizerField.HairColor, "Hair color", Appearance.HairColor, palette.Of(Appearance.HairColor)),
+        Row(CustomizerField.Hat, "Hat", Appearance.Hat),
+        Row(CustomizerField.Weapon, "Weapon", Appearance.Weapon),
+        new CustomizerRow { Field = CustomizerField.Randomize, Label = "Randomize" },
+        new CustomizerRow { Field = CustomizerField.Done, Label = "Done" },
+    ];
+
+    /// <inheritdoc />
+    public void Open(Appearance appearance)
+    {
+        Appearance = appearance;
+        Selected = CustomizerField.Outfit;
+    }
+
+    /// <inheritdoc />
+    public void Select(CustomizerField field) => Selected = field;
+
+    /// <inheritdoc />
+    public void Move(int step) => Selected = Cycle(Selected, step);
+
+    /// <inheritdoc />
+    public bool Change(int step)
+    {
+        Appearance before = Appearance;
+        Appearance = Selected switch
+        {
+            CustomizerField.Outfit => before with { Outfit = Cycle(before.Outfit, step) },
+            CustomizerField.OutfitColor => before with { OutfitColor = Cycle(before.OutfitColor, step) },
+            CustomizerField.TrimColor => before with { TrimColor = Cycle(before.TrimColor, step) },
+            CustomizerField.Skin => before with { Skin = Cycle(before.Skin, step) },
+            CustomizerField.Hair => before with { Hair = Cycle(before.Hair, step) },
+            CustomizerField.HairColor => before with { HairColor = Cycle(before.HairColor, step) },
+            CustomizerField.Hat => before with { Hat = Cycle(before.Hat, step) },
+            CustomizerField.Weapon => before with { Weapon = Cycle(before.Weapon, step) },
+            _ => before,
+        };
+        return Appearance != before;
+    }
+
+    /// <inheritdoc />
+    public CustomizerResult Accept()
+    {
+        if (Selected == CustomizerField.Done)
+        {
+            return CustomizerResult.Closed;
+        }
+
+        if (Selected == CustomizerField.Randomize)
+        {
+            Appearance = new Appearance
+            {
+                Outfit = Pick<Outfit>(),
+                OutfitColor = Pick<ClothColor>(),
+                TrimColor = Pick<ClothColor>(),
+                Skin = Pick<SkinTone>(),
+                Hair = Pick<HairStyle>(),
+                HairColor = Pick<HairColor>(),
+                Hat = Pick<Hat>(),
+                Weapon = Pick<Weapon>(),
+            };
+        }
+        else
+        {
+            Change(1);
+        }
+
+        return CustomizerResult.Changed;
+    }
+
+    private CustomizerRow Row<T>(CustomizerField field, string label, T value, Color? swatch = null)
+        where T : struct, Enum
+        => new() { Field = field, Label = label, Value = value.ToString(), Swatch = swatch };
+
+    private T Cycle<T>(T value, int step)
+        where T : struct, Enum
+    {
+        T[] values = Enum.GetValues<T>();
+        return values[Mathf.PosMod(Array.IndexOf(values, value) + step, values.Length)];
+    }
+
+    private T Pick<T>()
+        where T : struct, Enum
+    {
+        T[] values = Enum.GetValues<T>();
+        return values[random.Next(values.Length)];
+    }
+}

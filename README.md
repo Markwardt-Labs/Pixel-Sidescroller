@@ -6,7 +6,8 @@
 [![Coverage](https://raw.githubusercontent.com/Markwardt-Labs/Pixel-Sidescroller/main/.github/badges/badge_linecoverage.svg)](https://github.com/Markwardt-Labs/Pixel-Sidescroller/actions/workflows/build.yml)
 
 A pixel art side-scrolling game: guide an adventurer through a village, a forest and a river crossing,
-past villagers and animals, into the cottage and the tavern, and through a cave that runs under the river. Built with Godot 4.7 and C#; dependency licenses are in
+past villagers and animals, into the cottage and the tavern, and through a cave that runs under the river.
+Choose the adventurer's outfit, colors, skin, hair, hat and weapon at any time. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The art was made with an AI image generator and then
 reduced to a true pixel grid.
 
@@ -16,8 +17,13 @@ reduced to a true pixel grid.
 |--------|------------------|---------|
 | Move | A / D or Left / Right | Left stick or D-pad |
 | Jump (hold for higher) | Space, W or Up | A |
-| Sword swing | J or left click | X |
+| Weapon swing | J or left click | X |
 | Go through a door or cave mouth | E | Y |
+| Customize your character (while standing) | C | Start |
+
+On the customization screen, W / S or Up / Down pick a line, A / D or Left / Right change it, Enter or Space
+select, and C or Esc close (gamepad: D-pad or left stick, A, B). The arrows can also be clicked. Your choices
+are saved when you close the screen. Weapons and clothes change looks only.
 
 ## Requirements
 

@@ -48,6 +48,10 @@ internal sealed partial class Player : CharacterBody2D
         sprite.Frame = Animator.Update(Velocity, IsOnFloor(), Motor.AttackProgress, delta);
     }
 
+    /// <summary>Changes how the character looks.</summary>
+    /// <param name="sheet">An animation sheet laid out as <see cref="PlayerSheet"/> describes.</param>
+    public void Wear(Texture2D sheet) => sprite.Texture = sheet;
+
     /// <summary>Keeps the camera inside the level.</summary>
     /// <param name="size">The level's size in pixels.</param>
     public void LimitCamera(Vector2I size)
