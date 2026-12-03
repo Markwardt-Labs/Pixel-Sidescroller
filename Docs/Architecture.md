@@ -2,8 +2,8 @@
 
 ## Rules apart from nodes
 
-Movement, animation choice and patrolling are plain classes fed with values, so they can be tested
-without a scene. Nodes only read input, call them and apply the result.
+Movement, move sets, vitals, enemy senses and wits, animation choice and patrolling are plain classes fed
+with values, so they can be tested without a scene. Nodes only read input, call them and apply the result.
 
 ## Levels are authored scenes
 
@@ -47,6 +47,19 @@ What characters say is one JSON file rather than code or scenes, so writing and 
 rebuild of logic and every conversation can be checked together by a test. The format has only lines,
 replies and links. Nothing in it reads or changes the game, which keeps it that simple until something
 in the world needs to respond.
+
+## Combat resolves in one place
+
+Moves do not touch the world. The move set returns events, and `Battlefield` is the only thing that applies
+them, so what a blow does to whom (sneak bonuses, parries, noise) is written once. Hits are rectangle tests
+in code rather than physics areas: there are few combatants, the rules need to run in a known order within
+a step, and tests can place things exactly.
+
+## Enemies are not physics bodies
+
+An enemy walks a stretch of flat ground worked out from the tile map when it is placed, never jumps and
+does not block the player. That avoids pathfinding and bodies pushing each other, at the cost of enemies
+that cannot follow the player across ledges.
 
 ## Generated art reduced to a pixel grid
 

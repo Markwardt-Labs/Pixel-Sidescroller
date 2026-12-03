@@ -35,4 +35,37 @@ internal static class ActionKeys
 
     /// <summary>Closing a menu.</summary>
     internal const string MenuClose = nameof(MenuClose);
+
+    /// <summary>The style's second action.</summary>
+    internal const string Secondary = nameof(Secondary);
+
+    /// <summary>The style's special action.</summary>
+    internal const string Special = nameof(Special);
+
+    /// <summary>The style's extra action.</summary>
+    internal const string Extra = nameof(Extra);
+
+    /// <summary>Running faster.</summary>
+    internal const string Sprint = nameof(Sprint);
+
+    /// <summary>Keeping low, and aiming down.</summary>
+    internal const string Crouch = nameof(Crouch);
+
+    /// <summary>Aiming up.</summary>
+    internal const string AimUp = nameof(AimUp);
+
+    /// <summary>Fighting as a warrior.</summary>
+    internal const string StyleWarrior = nameof(StyleWarrior);
+
+    /// <summary>Fighting as a mage.</summary>
+    internal const string StyleMage = nameof(StyleMage);
+
+    /// <summary>Fighting as a ranger.</summary>
+    internal const string StyleRanger = nameof(StyleRanger);
+
+    /// <summary>Fighting as a rogue.</summary>
+    internal const string StyleRogue = nameof(StyleRogue);
+
+    /// <summary>Changing to the next style.</summary>
+    internal const string StyleNext = nameof(StyleNext);
 }

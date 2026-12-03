@@ -1,0 +1,29 @@
+namespace Markwardt.PixelSidescroller;
+
+/// <summary>The sort of blow, which decides how a target reacts.</summary>
+internal enum HitKind
+{
+    /// <summary>A quick blow.</summary>
+    Light,
+
+    /// <summary>The last blow of a combo.</summary>
+    Finisher,
+
+    /// <summary>A guard-breaking blow.</summary>
+    Heavy,
+
+    /// <summary>An arrow.</summary>
+    Arrow,
+
+    /// <summary>Fire.</summary>
+    Fire,
+
+    /// <summary>Frost, which freezes.</summary>
+    Frost,
+
+    /// <summary>Lightning, which staggers.</summary>
+    Lightning,
+
+    /// <summary>A killing blow on an open enemy.</summary>
+    Execution,
+}

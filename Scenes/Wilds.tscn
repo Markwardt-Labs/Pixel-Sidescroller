@@ -1,0 +1,557 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://Source/World/Level.cs" id="1_ny42d"]
+[ext_resource type="Texture2D" path="res://Assets/Props/DeadTree.png" id="2_8cgat"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Pine.png" id="3_aedjq"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Pillar.png" id="4_ds5ys"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Tent.png" id="5_41skh"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Arch.png" id="6_jbreq"]
+[ext_resource type="TileSet" path="res://Assets/Terrain/Terrain.tres" id="7_cs107"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Signpost.png" id="8_h37tp"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Bones.png" id="9_qkbow"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Gravestone.png" id="10_17wus"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Rock.png" id="11_pt5ed"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Banner.png" id="12_hdpeu"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Crate.png" id="13_r512y"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Barrel.png" id="14_xqxj6"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Chest.png" id="15_xbkoc"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Campfire.png" id="16_wgyor"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Torch.png" id="17_sh1qf"]
+[ext_resource type="Script" path="res://Source/Enemies/Enemy.cs" id="18_gvnmn"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Skeleton.png" id="19_h0uxn"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Bandit.png" id="20_7aibg"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Brute.png" id="21_kitfx"]
+[ext_resource type="Texture2D" path="res://Assets/Props/TallGrass.png" id="22_xje3h"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Bush.png" id="23_ddeg7"]
+[ext_resource type="Texture2D" path="res://Assets/Terrain/Water.png" id="24_jhe1y"]
+[ext_resource type="Script" path="res://Source/World/Door.cs" id="25_of4vu"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cou5c"]
+atlas = ExtResource("16_wgyor")
+region = Rect2(0, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xebrp"]
+atlas = ExtResource("16_wgyor")
+region = Rect2(32, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c4rla"]
+atlas = ExtResource("16_wgyor")
+region = Rect2(64, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mq88g"]
+atlas = ExtResource("16_wgyor")
+region = Rect2(96, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_57o0r"]
+atlas = ExtResource("16_wgyor")
+region = Rect2(128, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ydusf"]
+atlas = ExtResource("16_wgyor")
+region = Rect2(160, 0, 32, 40)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_pxs3s"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cou5c")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xebrp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_c4rla")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mq88g")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_57o0r")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ydusf")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 9.0
+}]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_b8qnf"]
+atlas = ExtResource("17_sh1qf")
+region = Rect2(0, 0, 24, 60)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4uxy8"]
+atlas = ExtResource("17_sh1qf")
+region = Rect2(24, 0, 24, 60)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xd7yw"]
+atlas = ExtResource("17_sh1qf")
+region = Rect2(48, 0, 24, 60)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ywe4r"]
+atlas = ExtResource("17_sh1qf")
+region = Rect2(72, 0, 24, 60)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pbd5b"]
+atlas = ExtResource("17_sh1qf")
+region = Rect2(96, 0, 24, 60)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5i1w1"]
+atlas = ExtResource("17_sh1qf")
+region = Rect2(120, 0, 24, 60)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_gvv3l"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_b8qnf")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4uxy8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xd7yw")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ywe4r")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pbd5b")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5i1w1")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 9.0
+}]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3vpef"]
+atlas = ExtResource("24_jhe1y")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vdm51"]
+atlas = ExtResource("24_jhe1y")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_777ga"]
+atlas = ExtResource("24_jhe1y")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_2kem6"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3vpef")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vdm51")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_777ga")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 4.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_aksbj"]
+size = Vector2(16, 1248)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_qid3n"]
+size = Vector2(16, 1248)
+
+[node name="Wilds" type="Node2D" unique_id=600631364]
+script = ExtResource("1_ny42d")
+Size = Vector2i(3520, 416)
+Outdoors = true
+Hostile = true
+
+[node name="Dusk" type="CanvasModulate" parent="." unique_id=673239661]
+color = Color(0.86, 0.8, 0.9, 1)
+
+[node name="Scenery" type="Node2D" parent="." unique_id=196277959]
+modulate = Color(0.82, 0.8, 0.86, 1)
+
+[node name="DeadTree" type="Sprite2D" parent="Scenery" unique_id=551307656]
+position = Vector2(288, 359)
+texture = ExtResource("2_8cgat")
+centered = false
+offset = Vector2(-47, -105)
+
+[node name="Pine" type="Sprite2D" parent="Scenery" unique_id=449997283]
+position = Vector2(608, 359)
+texture = ExtResource("3_aedjq")
+centered = false
+offset = Vector2(-46, -141)
+
+[node name="DeadTree2" type="Sprite2D" parent="Scenery" unique_id=713135425]
+position = Vector2(864, 359)
+texture = ExtResource("2_8cgat")
+centered = false
+offset = Vector2(-47, -105)
+
+[node name="Pillar" type="Sprite2D" parent="Scenery" unique_id=461005015]
+position = Vector2(1248, 359)
+texture = ExtResource("4_ds5ys")
+centered = false
+offset = Vector2(-18, -73)
+
+[node name="DeadTree3" type="Sprite2D" parent="Scenery" unique_id=1313249772]
+position = Vector2(1504, 295)
+texture = ExtResource("2_8cgat")
+centered = false
+offset = Vector2(-47, -105)
+
+[node name="Tent" type="Sprite2D" parent="Scenery" unique_id=1681108375]
+position = Vector2(2144, 359)
+texture = ExtResource("5_41skh")
+centered = false
+offset = Vector2(-48, -73)
+
+[node name="Tent2" type="Sprite2D" parent="Scenery" unique_id=1130916848]
+position = Vector2(2496, 359)
+texture = ExtResource("5_41skh")
+centered = false
+offset = Vector2(-48, -73)
+
+[node name="DeadTree4" type="Sprite2D" parent="Scenery" unique_id=34268667]
+position = Vector2(2656, 327)
+texture = ExtResource("2_8cgat")
+centered = false
+offset = Vector2(-47, -105)
+
+[node name="Pillar2" type="Sprite2D" parent="Scenery" unique_id=1242118543]
+position = Vector2(2848, 359)
+texture = ExtResource("4_ds5ys")
+centered = false
+offset = Vector2(-18, -73)
+
+[node name="Arch" type="Sprite2D" parent="Scenery" unique_id=1203140170]
+position = Vector2(3232, 359)
+texture = ExtResource("6_jbreq")
+centered = false
+offset = Vector2(-74, -113)
+
+[node name="Pillar3" type="Sprite2D" parent="Scenery" unique_id=522283685]
+position = Vector2(3456, 359)
+texture = ExtResource("4_ds5ys")
+centered = false
+offset = Vector2(-18, -73)
+
+[node name="Terrain" type="TileMapLayer" parent="." unique_id=350476332]
+tile_map_data = PackedByteArray("AAAAAAsAAAABAAAAAAAAAAwAAAAAAAIAAAABAAsAAAAEAAAAAAABAAwAAAABAAIAAAACAAsAAAABAAAAAAACAAwAAAAAAAIAAAADAAsAAAAEAAAAAAADAAwAAAABAAIAAAAEAAsAAAABAAAAAAAEAAwAAAAAAAIAAAAFAAsAAAAEAAAAAAAFAAwAAAABAAIAAAAGAAsAAAABAAAAAAAGAAwAAAAAAAIAAAAHAAsAAAAEAAAAAAAHAAwAAAABAAIAAAAIAAsAAAABAAAAAAAIAAwAAAAAAAIAAAAJAAsAAAAEAAAAAAAJAAwAAAABAAIAAAAKAAsAAAABAAAAAAAKAAwAAAAAAAIAAAALAAsAAAAEAAAAAAALAAwAAAABAAIAAAAMAAsAAAABAAAAAAAMAAwAAAAAAAIAAAANAAsAAAAEAAAAAAANAAwAAAABAAIAAAAOAAsAAAABAAAAAAAOAAwAAAAAAAIAAAAPAAsAAAAEAAAAAAAPAAwAAAABAAIAAAAQAAsAAAABAAAAAAAQAAwAAAAAAAIAAAARAAsAAAAEAAAAAAARAAwAAAABAAIAAAASAAsAAAABAAAAAAASAAwAAAAAAAIAAAATAAsAAAAEAAAAAAATAAwAAAABAAIAAAAUAAsAAAABAAAAAAAUAAwAAAAAAAIAAAAVAAsAAAAEAAAAAAAVAAwAAAABAAIAAAAWAAsAAAABAAAAAAAWAAwAAAAAAAIAAAAXAAsAAAAEAAAAAAAXAAwAAAABAAIAAAAYAAsAAAABAAAAAAAYAAwAAAAAAAIAAAAZAAsAAAAEAAAAAAAZAAwAAAABAAIAAAAaAAsAAAABAAAAAAAaAAwAAAAAAAIAAAAbAAsAAAAEAAAAAAAbAAwAAAABAAIAAAAcAAsAAAABAAAAAAAcAAwAAAAAAAIAAAAdAAsAAAAEAAAAAAAdAAwAAAABAAIAAAAeAAsAAAABAAAAAAAeAAwAAAAAAAIAAAAfAAsAAAAEAAAAAAAfAAwAAAABAAIAAAAgAAsAAAABAAAAAAAgAAwAAAAAAAIAAAAhAAsAAAAEAAAAAAAhAAwAAAABAAIAAAAiAAoAAAAAAAAAAAAiAAsAAAAAAAMAAAAiAAwAAAAAAAIAAAAjAAoAAAAEAAAAAAAjAAsAAAABAAMAAAAjAAwAAAABAAIAAAAkAAoAAAACAAAAAAAkAAsAAAAAAAMAAAAkAAwAAAAAAAIAAAAlAAsAAAAEAAAAAAAlAAwAAAABAAIAAAAmAAsAAAABAAAAAAAmAAwAAAAAAAIAAAAnAAsAAAAEAAAAAAAnAAwAAAABAAIAAAAoAAsAAAABAAAAAAAoAAwAAAAAAAIAAAApAAsAAAAEAAAAAAApAAwAAAABAAIAAAAqAAsAAAABAAAAAAAqAAwAAAAAAAIAAAArAAsAAAAEAAAAAAArAAwAAAABAAIAAAAsAAkAAAAAAAAAAAAsAAoAAAAAAAEAAAAsAAsAAAAAAAMAAAAsAAwAAAAAAAIAAAAtAAkAAAAEAAAAAAAtAAoAAAABAAIAAAAtAAsAAAABAAMAAAAtAAwAAAABAAIAAAAuAAkAAAABAAAAAAAuAAoAAAAAAAIAAAAuAAsAAAAAAAMAAAAuAAwAAAAAAAIAAAAvAAkAAAAEAAAAAAAvAAoAAAABAAIAAAAvAAsAAAABAAMAAAAvAAwAAAABAAIAAAAwAAkAAAABAAAAAAAwAAoAAAAAAAIAAAAwAAsAAAAAAAMAAAAwAAwAAAAAAAIAAAAxAAkAAAAEAAAAAAAxAAoAAAABAAIAAAAxAAsAAAABAAMAAAAxAAwAAAABAAIAAAAyAAkAAAABAAAAAAAyAAoAAAAAAAIAAAAyAAsAAAAAAAMAAAAyAAwAAAAAAAIAAAAzAAkAAAAEAAAAAAAzAAoAAAABAAIAAAAzAAsAAAABAAMAAAAzAAwAAAABAAIAAAA0AAkAAAACAAAAAAA0AAoAAAACAAEAAAA0AAsAAAAFAAEAAAA0AAwAAAACAAEAAAA3AAsAAAADAAAAAAA3AAwAAAAAAAEAAAA4AAsAAAABAAAAAAA4AAwAAAAAAAIAAAA5AAsAAAAEAAAAAAA5AAwAAAABAAIAAAA6AAsAAAABAAAAAAA6AAwAAAAAAAIAAAA7AAsAAAAEAAAAAAA7AAwAAAABAAIAAAA8AAsAAAABAAAAAAA8AAwAAAAAAAIAAAA9AAsAAAAEAAAAAAA9AAwAAAABAAIAAAA+AAsAAAABAAAAAAA+AAwAAAAAAAIAAAA/AAsAAAAEAAAAAAA/AAwAAAABAAIAAABAAAsAAAABAAAAAABAAAwAAAAAAAIAAABBAAsAAAAEAAAAAABBAAwAAAABAAIAAABCAAsAAAABAAAAAABCAAwAAAAAAAIAAABDAAsAAAAEAAAAAABDAAwAAAABAAIAAABEAAsAAAABAAAAAABEAAwAAAAAAAIAAABFAAsAAAAEAAAAAABFAAwAAAABAAIAAABGAAsAAAABAAAAAABGAAwAAAAAAAIAAABHAAsAAAAEAAAAAABHAAwAAAABAAIAAABIAAsAAAABAAAAAABIAAwAAAAAAAIAAABJAAsAAAAEAAAAAABJAAwAAAABAAIAAABKAAsAAAABAAAAAABKAAwAAAAAAAIAAABLAAsAAAAEAAAAAABLAAwAAAABAAIAAABMAAsAAAABAAAAAABMAAwAAAAAAAIAAABNAAsAAAAEAAAAAABNAAwAAAABAAIAAABOAAsAAAABAAAAAABOAAwAAAAAAAIAAABPAAsAAAAEAAAAAABPAAwAAAABAAIAAABQAAsAAAABAAAAAABQAAwAAAAAAAIAAABRAAoAAAADAAAAAABRAAsAAAABAAMAAABRAAwAAAABAAIAAABSAAoAAAABAAAAAABSAAsAAAAAAAMAAABSAAwAAAAAAAIAAABTAAoAAAAEAAAAAABTAAsAAAABAAMAAABTAAwAAAABAAIAAABUAAoAAAACAAAAAABUAAsAAAAAAAMAAABUAAwAAAAAAAIAAABVAAsAAAAEAAAAAABVAAwAAAABAAIAAABWAAsAAAABAAAAAABWAAwAAAAAAAIAAABXAAsAAAAEAAAAAABXAAwAAAABAAIAAABYAAsAAAABAAAAAABYAAwAAAAAAAIAAABZAAsAAAAEAAAAAABZAAwAAAABAAIAAABaAAsAAAABAAAAAABaAAwAAAAAAAIAAABbAAsAAAAEAAAAAABbAAwAAAABAAIAAABcAAsAAAABAAAAAABcAAwAAAAAAAIAAABdAAsAAAAEAAAAAABdAAwAAAABAAIAAABeAAsAAAABAAAAAABeAAwAAAAAAAIAAABfAAsAAAAEAAAAAABfAAwAAAABAAIAAABgAAsAAAABAAAAAABgAAwAAAAAAAIAAABhAAsAAAAEAAAAAABhAAwAAAABAAIAAABiAAsAAAABAAAAAABiAAwAAAAAAAIAAABjAAsAAAAEAAAAAABjAAwAAAABAAIAAABkAAsAAAABAAAAAABkAAwAAAAAAAIAAABlAAsAAAAEAAAAAABlAAwAAAABAAIAAABmAAsAAAABAAAAAABmAAwAAAAAAAIAAABnAAsAAAAEAAAAAABnAAwAAAABAAIAAABoAAsAAAABAAAAAABoAAwAAAAAAAIAAABpAAsAAAAEAAAAAABpAAwAAAABAAIAAABqAAsAAAABAAAAAABqAAwAAAAAAAIAAABrAAsAAAAEAAAAAABrAAwAAAABAAIAAABsAAsAAAABAAAAAABsAAwAAAAAAAIAAABtAAsAAAAEAAAAAABtAAwAAAABAAIAAAAXAAkAAAAAAAQAAAAYAAkAAAABAAQAAAAZAAkAAAACAAQAAAAoAAoAAAAAAAQAAAApAAoAAAABAAQAAAAqAAoAAAACAAQAAAA+AAgAAAAAAAQAAAA/AAgAAAABAAQAAABAAAgAAAABAAQAAABBAAgAAAACAAQAAAA7AAoAAAAAAAQAAAA8AAoAAAACAAQAAABKAAkAAAAAAAQAAABLAAkAAAABAAQAAABMAAkAAAACAAQAAABaAAkAAAAAAAQAAABbAAkAAAABAAQAAABcAAkAAAACAAQAAABdAAcAAAAAAAQAAABeAAcAAAABAAQAAABfAAcAAAACAAQAAAA=")
+tile_set = ExtResource("7_cs107")
+
+[node name="Decor" type="Node2D" parent="." unique_id=1308898043]
+
+[node name="Signpost" type="Sprite2D" parent="Decor" unique_id=432956028]
+position = Vector2(134.4, 359)
+texture = ExtResource("8_h37tp")
+centered = false
+offset = Vector2(-16, -41)
+
+[node name="Bones" type="Sprite2D" parent="Decor" unique_id=933433512]
+position = Vector2(416, 359)
+texture = ExtResource("9_qkbow")
+centered = false
+offset = Vector2(-21, -25)
+
+[node name="Gravestone" type="Sprite2D" parent="Decor" unique_id=839211544]
+position = Vector2(672, 359)
+texture = ExtResource("10_17wus")
+centered = false
+offset = Vector2(-13, -31)
+
+[node name="Gravestone2" type="Sprite2D" parent="Decor" unique_id=2086190026]
+position = Vector2(1056, 359)
+texture = ExtResource("10_17wus")
+centered = false
+offset = Vector2(-13, -31)
+
+[node name="Rock" type="Sprite2D" parent="Decor" unique_id=66379052]
+position = Vector2(1232, 359)
+texture = ExtResource("11_pt5ed")
+centered = false
+offset = Vector2(-13, -16)
+
+[node name="Bones2" type="Sprite2D" parent="Decor" unique_id=730085034]
+position = Vector2(1472, 295)
+texture = ExtResource("9_qkbow")
+centered = false
+offset = Vector2(-21, -25)
+
+[node name="Banner" type="Sprite2D" parent="Decor" unique_id=1162590232]
+position = Vector2(1824, 359)
+texture = ExtResource("12_hdpeu")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Crate" type="Sprite2D" parent="Decor" unique_id=786751492]
+position = Vector2(2112, 359)
+texture = ExtResource("13_r512y")
+centered = false
+offset = Vector2(-14, -27)
+
+[node name="Barrel" type="Sprite2D" parent="Decor" unique_id=1048900176]
+position = Vector2(2256, 359)
+texture = ExtResource("14_xqxj6")
+centered = false
+offset = Vector2(-13, -29)
+
+[node name="Banner2" type="Sprite2D" parent="Decor" unique_id=1599692865]
+position = Vector2(2528, 359)
+texture = ExtResource("12_hdpeu")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Gravestone3" type="Sprite2D" parent="Decor" unique_id=1570580301]
+position = Vector2(2752, 359)
+texture = ExtResource("10_17wus")
+centered = false
+offset = Vector2(-13, -31)
+
+[node name="Bones3" type="Sprite2D" parent="Decor" unique_id=575096348]
+position = Vector2(3104, 359)
+texture = ExtResource("9_qkbow")
+centered = false
+offset = Vector2(-21, -25)
+
+[node name="Chest" type="Sprite2D" parent="Decor" unique_id=308090500]
+position = Vector2(3408, 359)
+texture = ExtResource("15_xbkoc")
+centered = false
+offset = Vector2(-20, -31)
+
+[node name="Campfire" type="AnimatedSprite2D" parent="Decor" unique_id=1814267788]
+position = Vector2(208, 359)
+sprite_frames = SubResource("SpriteFrames_pxs3s")
+autoplay = "default"
+centered = false
+offset = Vector2(-16, -40)
+
+[node name="Campfire2" type="AnimatedSprite2D" parent="Decor" unique_id=2044202945]
+position = Vector2(2192, 359)
+sprite_frames = SubResource("SpriteFrames_pxs3s")
+autoplay = "default"
+centered = false
+offset = Vector2(-16, -40)
+
+[node name="Torch" type="AnimatedSprite2D" parent="Decor" unique_id=1939090402]
+position = Vector2(3168, 359)
+sprite_frames = SubResource("SpriteFrames_gvv3l")
+autoplay = "default"
+centered = false
+offset = Vector2(-12, -60)
+
+[node name="Torch2" type="AnimatedSprite2D" parent="Decor" unique_id=1550847191]
+position = Vector2(3296, 359)
+sprite_frames = SubResource("SpriteFrames_gvv3l")
+autoplay = "default"
+centered = false
+offset = Vector2(-12, -60)
+
+[node name="Enemies" type="Node2D" parent="." unique_id=1924313142]
+z_index = 1
+
+[node name="Skeleton" type="Node2D" parent="Enemies" unique_id=416170674]
+position = Vector2(512, 358)
+script = ExtResource("18_gvnmn")
+PatrolRange = 80.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Skeleton" unique_id=1570172442]
+texture = ExtResource("19_h0uxn")
+centered = false
+offset = Vector2(-48, -80)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="Skeleton2" type="Node2D" parent="Enemies" unique_id=1613869986]
+position = Vector2(928, 358)
+script = ExtResource("18_gvnmn")
+PatrolRange = 90.0
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Skeleton2" unique_id=1175981693]
+texture = ExtResource("19_h0uxn")
+centered = false
+offset = Vector2(-48, -80)
+hframes = 6
+vframes = 4
+
+[node name="Bandit" type="Node2D" parent="Enemies" unique_id=1046307060]
+position = Vector2(1568, 294)
+script = ExtResource("18_gvnmn")
+Kind = 1
+PatrolRange = 40.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Bandit" unique_id=506483558]
+texture = ExtResource("20_7aibg")
+centered = false
+offset = Vector2(-48, -80)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="Skeleton3" type="Node2D" parent="Enemies" unique_id=603292656]
+position = Vector2(1952, 358)
+script = ExtResource("18_gvnmn")
+PatrolRange = 60.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Skeleton3" unique_id=341227267]
+texture = ExtResource("19_h0uxn")
+centered = false
+offset = Vector2(-48, -80)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="Bandit2" type="Node2D" parent="Enemies" unique_id=218976270]
+position = Vector2(2048, 259)
+script = ExtResource("18_gvnmn")
+Kind = 1
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Bandit2" unique_id=463740408]
+texture = ExtResource("20_7aibg")
+centered = false
+offset = Vector2(-48, -80)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="Skeleton4" type="Node2D" parent="Enemies" unique_id=2029156597]
+position = Vector2(2368, 358)
+script = ExtResource("18_gvnmn")
+PatrolRange = 100.0
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Skeleton4" unique_id=116258277]
+texture = ExtResource("19_h0uxn")
+centered = false
+offset = Vector2(-48, -80)
+hframes = 6
+vframes = 4
+
+[node name="Brute" type="Node2D" parent="Enemies" unique_id=1601213134]
+position = Vector2(3136, 358)
+script = ExtResource("18_gvnmn")
+Kind = 2
+PatrolRange = 90.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Brute" unique_id=202863659]
+texture = ExtResource("21_kitfx")
+centered = false
+offset = Vector2(-64, -96)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="Bandit3" type="Node2D" parent="Enemies" unique_id=607340134]
+position = Vector2(3360, 358)
+script = ExtResource("18_gvnmn")
+Kind = 1
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Bandit3" unique_id=1921035106]
+texture = ExtResource("20_7aibg")
+centered = false
+offset = Vector2(-48, -80)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="Cover" type="Node2D" parent="." unique_id=684343076]
+z_index = 4
+
+[node name="TallGrass" type="Sprite2D" parent="Cover" unique_id=1768613000]
+position = Vector2(384, 359)
+texture = ExtResource("22_xje3h")
+centered = false
+offset = Vector2(-31, -45)
+
+[node name="TallGrass2" type="Sprite2D" parent="Cover" unique_id=840857535]
+position = Vector2(697.6, 359)
+texture = ExtResource("22_xje3h")
+centered = false
+offset = Vector2(-31, -45)
+
+[node name="Bush" type="Sprite2D" parent="Cover" unique_id=135992177]
+position = Vector2(1024, 359)
+texture = ExtResource("23_ddeg7")
+centered = false
+offset = Vector2(-28, -33)
+
+[node name="TallGrass3" type="Sprite2D" parent="Cover" unique_id=274317986]
+position = Vector2(1792, 359)
+texture = ExtResource("22_xje3h")
+centered = false
+offset = Vector2(-31, -45)
+
+[node name="TallGrass4" type="Sprite2D" parent="Cover" unique_id=1377669680]
+position = Vector2(2288, 359)
+texture = ExtResource("22_xje3h")
+centered = false
+offset = Vector2(-31, -45)
+
+[node name="TallGrass5" type="Sprite2D" parent="Cover" unique_id=1168440320]
+position = Vector2(2784, 359)
+texture = ExtResource("22_xje3h")
+centered = false
+offset = Vector2(-31, -45)
+
+[node name="TallGrass6" type="Sprite2D" parent="Cover" unique_id=1557985288]
+position = Vector2(3040, 359)
+texture = ExtResource("22_xje3h")
+centered = false
+offset = Vector2(-31, -45)
+
+[node name="Water" type="Node2D" parent="." unique_id=44767064]
+z_index = 5
+
+[node name="Water" type="AnimatedSprite2D" parent="Water" unique_id=1292508351]
+position = Vector2(1696, 386)
+sprite_frames = SubResource("SpriteFrames_2kem6")
+autoplay = "default"
+centered = false
+
+[node name="Water2" type="AnimatedSprite2D" parent="Water" unique_id=1718879025]
+position = Vector2(1728, 386)
+sprite_frames = SubResource("SpriteFrames_2kem6")
+autoplay = "default"
+centered = false
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=384474852]
+
+[node name="Wall" type="CollisionShape2D" parent="Walls" unique_id=923607220]
+position = Vector2(-8, 0)
+shape = SubResource("RectangleShape2D_aksbj")
+
+[node name="Wall2" type="CollisionShape2D" parent="Walls" unique_id=772004180]
+position = Vector2(3528, 0)
+shape = SubResource("RectangleShape2D_qid3n")
+
+[node name="Doors" type="Node2D" parent="." unique_id=508487701]
+
+[node name="West" type="Marker2D" parent="Doors" unique_id=968567369]
+position = Vector2(72, 358)
+script = ExtResource("25_of4vu")
+DestinationDoor = "Wilds"
+Prompt = "Return to the village"
+
+[node name="Checkpoints" type="Node2D" parent="." unique_id=1110906888]
+
+[node name="Entry" type="Marker2D" parent="Checkpoints" unique_id=1189480569]
+position = Vector2(80, 358)
+
+[node name="Mound" type="Marker2D" parent="Checkpoints" unique_id=86573708]
+position = Vector2(1216, 358)
+
+[node name="Camp" type="Marker2D" parent="Checkpoints" unique_id=694160042]
+position = Vector2(1785.6, 358)
+
+[node name="Ruins" type="Marker2D" parent="Checkpoints" unique_id=108739368]
+position = Vector2(2745.6, 358)

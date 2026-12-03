@@ -7,7 +7,7 @@ internal static class PlayerSheet
     public static int Columns { get; } = 6;
 
     /// <summary>Gets the number of rows.</summary>
-    public static int Rows { get; } = 4;
+    public static int Rows { get; } = 8;
 
     /// <summary>Gets the width of a frame.</summary>
     public static int CellWidth { get; } = 128;
@@ -36,6 +36,18 @@ internal static class PlayerSheet
     /// <summary>Gets the row of crouch, take-off, rise, apex, fall and landing poses.</summary>
     public static int JumpRow { get; } = 2;
 
-    /// <summary>Gets the row of the weapon swing.</summary>
+    /// <summary>Gets the row of the weapon swing: ready, raise, wind up, strike, follow through, recover.</summary>
     public static int AttackRow { get; } = 3;
+
+    /// <summary>Gets the row of keeping low: two still frames, then four of creeping.</summary>
+    public static int CrouchRow { get; } = 4;
+
+    /// <summary>Gets the row of raising guard, guarding, taking a blow, flinching, falling to a knee and slumping.</summary>
+    public static int GuardRow { get; } = 5;
+
+    /// <summary>Gets the row of the bow: lift, half draw, full draw, loose, then drawn and loosed upward.</summary>
+    public static int BowRow { get; } = 6;
+
+    /// <summary>Gets the row of casting (gather, raise, thrust, both hands) and finishing (lunge, stab).</summary>
+    public static int CastRow { get; } = 7;
 }

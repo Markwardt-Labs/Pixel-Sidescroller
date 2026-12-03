@@ -1,0 +1,9 @@
+namespace Markwardt.PixelSidescroller;
+
+/// <summary>What the move set needs to know about the player each step.</summary>
+/// <param name="Style">The way of fighting in use.</param>
+/// <param name="Weapon">The melee weapon a warrior carries.</param>
+/// <param name="OnFloor">Whether the player is standing on something.</param>
+/// <param name="Moving">Whether the player is moving across the ground.</param>
+/// <param name="CanExecute">Whether an enemy is open to execution.</param>
+internal readonly record struct CombatSituation(PlayStyle Style, Weapon Weapon, bool OnFloor, bool Moving = false, bool CanExecute = false);

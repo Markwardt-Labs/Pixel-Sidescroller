@@ -84,6 +84,7 @@ internal sealed class Outfitter(IHeroComposer composer, IServiceProvider service
             Weapon.Hammer => TextureKeys.WeaponHammer,
             Weapon.Staff => TextureKeys.WeaponStaff,
             Weapon.Dagger => TextureKeys.WeaponDagger,
+            Weapon.Bow => TextureKeys.WeaponBow,
             _ => null,
         };
 }

@@ -1,0 +1,263 @@
+namespace Markwardt.PixelSidescroller.Tests;
+
+/// <summary>Checks each style's move set and the player's defences.</summary>
+internal sealed class PlayerCombatTests(Node testScene) : TestClass(testScene)
+{
+    private readonly double step = 1.0 / 60;
+    private Vitals vitals = null!;
+    private PlayerCombat combat = null!;
+
+    /// <summary>Starts rested.</summary>
+    [Setup]
+    public void Rest()
+    {
+        vitals = new Vitals();
+        combat = new PlayerCombat(vitals);
+    }
+
+    /// <summary>Pressing again during a swing chains three blows, the last one harder.</summary>
+    [Test]
+    public void ChainsAThreeHitCombo()
+    {
+        List<CombatEvent> blows = [];
+        List<int> forms = [];
+        for (int i = 0; i < 80; i++)
+        {
+            CombatStep result = Run(PlayStyle.Warrior, new PlayerCommand(0, false, false, i % 6 == 0));
+            blows.AddRange(result.Events);
+            if (result.Pose.Kind == PoseKind.Strike && !forms.Contains(result.Pose.Variant))
+            {
+                forms.Add(result.Pose.Variant);
+            }
+        }
+
+        forms.ShouldBe([0, 1, 2]);
+        blows.Take(3).Select(blow => blow.Hit).ShouldBe([HitKind.Light, HitKind.Light, HitKind.Finisher]);
+        blows[2].Damage.ShouldBeGreaterThan(blows[1].Damage);
+        blows[1].Damage.ShouldBeGreaterThan(blows[0].Damage);
+    }
+
+    /// <summary>A combo left too long starts over.</summary>
+    [Test]
+    public void DropsAComboAfterAPause()
+    {
+        Press(PlayStyle.Warrior, attack: true);
+        Wait(PlayStyle.Warrior, 1.2);
+
+        Press(PlayStyle.Warrior, attack: true).Pose.Variant.ShouldBe(0);
+    }
+
+    /// <summary>Heavier weapons hit harder and slower, and longer ones reach further.</summary>
+    [Test]
+    public void FollowsTheMeleeWeapon()
+    {
+        CombatEvent Blow(Weapon weapon)
+        {
+            Rest();
+            List<CombatEvent> events = [.. combat.Step(new PlayerCommand(0, false, false, true), new CombatSituation(PlayStyle.Warrior, weapon, true), step).Events];
+            for (int i = 0; i < 60; i++)
+            {
+                events.AddRange(combat.Step(default, new CombatSituation(PlayStyle.Warrior, weapon, true), step).Events);
+            }
+
+            return events.Single();
+        }
+
+        Blow(Weapon.Hammer).Damage.ShouldBeGreaterThan(Blow(Weapon.Sword).Damage);
+        Blow(Weapon.Spear).Reach.ShouldBeGreaterThan(Blow(Weapon.Sword).Reach);
+        Blow(Weapon.Dagger).Damage.ShouldBeLessThan(Blow(Weapon.Sword).Damage);
+        Blow(Weapon.Axe).Damage.ShouldBeGreaterThan(Blow(Weapon.None).Damage);
+    }
+
+    /// <summary>The heavy, sprinting and airborne attacks are their own moves.</summary>
+    [Test]
+    public void HasHeavyLungeAndAirAttacks()
+    {
+        Press(PlayStyle.Warrior, special: true).Pose.Kind.ShouldBe(PoseKind.Heavy);
+        vitals.Stamina.ShouldBe(70);
+        Wait(PlayStyle.Warrior, 1).Single().Hit.ShouldBe(HitKind.Heavy);
+
+        CombatStep run = Run(PlayStyle.Warrior, new PlayerCommand(1, false, false, false) { Sprint = true });
+        combat.Sprinting.ShouldBeTrue();
+        run.Movement.SpeedFactor.ShouldBeGreaterThan(1);
+        CombatStep lunge = Run(PlayStyle.Warrior, new PlayerCommand(1, false, false, true) { Sprint = true });
+        lunge.Pose.Kind.ShouldBe(PoseKind.DashStrike);
+        lunge.Movement.Push.ShouldBeGreaterThan(0);
+        Wait(PlayStyle.Warrior, 1);
+
+        combat.Step(new PlayerCommand(0, false, false, true), new CombatSituation(PlayStyle.Warrior, Weapon.Sword, false), step).Pose.Kind.ShouldBe(PoseKind.AirStrike);
+    }
+
+    /// <summary>Sprinting drains stamina and stops when it is gone.</summary>
+    [Test]
+    public void RunsOutOfBreath()
+    {
+        for (int i = 0; i < 420; i++)
+        {
+            Run(PlayStyle.Warrior, new PlayerCommand(1, false, false, false) { Sprint = true });
+        }
+
+        vitals.Stamina.ShouldBeLessThan(2);
+    }
+
+    /// <summary>A block raised in time parries; a held block soaks most of a blow for stamina; behind, it does nothing.</summary>
+    [Test]
+    public void ParriesAndBlocks()
+    {
+        Hit blow = new(20, HitKind.Light, 0);
+        Guard(0.05);
+        combat.Receive(blow, true).ShouldBe(HitOutcome.Parried);
+        vitals.Health.ShouldBe(100);
+
+        Rest();
+        Guard(0.5);
+        combat.Receive(blow, true).ShouldBe(HitOutcome.Blocked);
+        vitals.Health.ShouldBe(97);
+        vitals.Stamina.ShouldBe(70);
+
+        Rest();
+        Guard(0.5);
+        combat.Receive(blow, false).ShouldBe(HitOutcome.Hurt);
+        vitals.Health.ShouldBe(80);
+    }
+
+    /// <summary>Blocking without the stamina for it breaks the guard.</summary>
+    [Test]
+    public void BreaksAnExhaustedGuard()
+    {
+        Guard(0.5);
+        vitals.DrainStamina(95);
+
+        combat.Receive(new Hit(20, HitKind.Heavy, 0), true).ShouldBe(HitOutcome.GuardBroken);
+
+        vitals.Health.ShouldBe(90);
+    }
+
+    /// <summary>A hit shields the player briefly; running out of health lays them down until reset.</summary>
+    [Test]
+    public void FallsWhenOutOfHealth()
+    {
+        combat.Receive(new Hit(60, HitKind.Light, 0), true).ShouldBe(HitOutcome.Hurt);
+        combat.Shielded.ShouldBeTrue();
+        combat.Receive(new Hit(60, HitKind.Light, 0), true).ShouldBe(HitOutcome.Ignored);
+        Wait(PlayStyle.Warrior, 1);
+
+        combat.Receive(new Hit(60, HitKind.Light, 0), true).ShouldBe(HitOutcome.Died);
+
+        combat.Defeated.ShouldBeTrue();
+        Press(PlayStyle.Warrior, attack: true).Pose.Kind.ShouldBe(PoseKind.Down);
+        combat.Reset();
+        combat.Defeated.ShouldBeFalse();
+    }
+
+    /// <summary>The mage's four spells cost mana, wait on cooldowns and do their own things.</summary>
+    [Test]
+    public void CastsFourSpells()
+    {
+        Press(PlayStyle.Mage, attack: true).Pose.Kind.ShouldBe(PoseKind.Cast);
+        Wait(PlayStyle.Mage, 0.6).Single().Kind.ShouldBe(CombatEventKind.Firebolt);
+        Press(PlayStyle.Mage, secondary: true);
+        Wait(PlayStyle.Mage, 0.8).Single().Kind.ShouldBe(CombatEventKind.FrostNova);
+        Press(PlayStyle.Mage, special: true);
+        Wait(PlayStyle.Mage, 0.8).Single().Kind.ShouldBe(CombatEventKind.Lightning);
+
+        combat.Remaining(Cooldown.FrostNova).ShouldBeGreaterThan(0);
+        Press(PlayStyle.Mage, secondary: true).Pose.Kind.ShouldBe(PoseKind.None);
+
+        vitals.Restore();
+        vitals.Damage(60);
+        Press(PlayStyle.Mage, extra: true);
+        Wait(PlayStyle.Mage, 1).Single().Kind.ShouldBe(CombatEventKind.Heal);
+        vitals.Health.ShouldBe(85);
+
+        vitals.SpendMana(vitals.Mana);
+        Press(PlayStyle.Mage, attack: true).Pose.Kind.ShouldBe(PoseKind.None);
+    }
+
+    /// <summary>A bow drawn longer shoots harder and faster, aim turns it, and a tap shoots nothing.</summary>
+    [Test]
+    public void DrawsAndAimsTheBow()
+    {
+        CombatEvent Shot(int frames, bool up = false)
+        {
+            Rest();
+            Run(PlayStyle.Ranger, new PlayerCommand(0, false, false, true) { AttackHeld = true });
+            for (int i = 0; i < frames; i++)
+            {
+                Run(PlayStyle.Ranger, new PlayerCommand(0, false, false, false) { AttackHeld = true, AimUp = up });
+            }
+
+            return Run(PlayStyle.Ranger, default).Events.SingleOrDefault();
+        }
+
+        CombatEvent weak = Shot(14);
+        CombatEvent strong = Shot(60);
+        strong.Damage.ShouldBeGreaterThan(weak.Damage);
+        strong.Speed.ShouldBeGreaterThan(weak.Speed);
+        strong.Angle.ShouldBe(0);
+        Shot(40, up: true).Angle.ShouldBeGreaterThan(30);
+        Shot(2).Kind.ShouldBe(default);
+        Shot(2).Damage.ShouldBe(0);
+    }
+
+    /// <summary>The ranger fans three arrows and calls down a volley.</summary>
+    [Test]
+    public void FansAndVolleys()
+    {
+        Press(PlayStyle.Ranger, secondary: true);
+        List<CombatEvent> fan = Wait(PlayStyle.Ranger, 0.6);
+        fan.Count.ShouldBe(3);
+        fan.Select(arrow => arrow.Angle).Distinct().Count().ShouldBe(3);
+
+        Press(PlayStyle.Ranger, special: true);
+        Wait(PlayStyle.Ranger, 1).Single().Kind.ShouldBe(CombatEventKind.Volley);
+        combat.Remaining(Cooldown.Volley).ShouldBeGreaterThan(5);
+    }
+
+    /// <summary>The rogue creeps, stabs, throws, smokes and, when the chance is there, executes.</summary>
+    [Test]
+    public void SneaksStabsAndExecutes()
+    {
+        CombatStep creeping = Run(PlayStyle.Rogue, new PlayerCommand(1, false, false, false) { Crouch = true, Sprint = true });
+        creeping.Pose.Kind.ShouldBe(PoseKind.Crouch);
+        creeping.Movement.SpeedFactor.ShouldBeLessThan(1);
+        combat.Crouching.ShouldBeTrue();
+        combat.Sprinting.ShouldBeFalse();
+
+        Press(PlayStyle.Rogue, attack: true);
+        Wait(PlayStyle.Rogue, 0.4).Single().Kind.ShouldBe(CombatEventKind.Strike);
+        Press(PlayStyle.Rogue, secondary: true);
+        Wait(PlayStyle.Rogue, 0.6).Single().Kind.ShouldBe(CombatEventKind.Stone);
+        Press(PlayStyle.Rogue, extra: true);
+        Wait(PlayStyle.Rogue, 0.6).Single().Kind.ShouldBe(CombatEventKind.Smoke);
+
+        Press(PlayStyle.Rogue, special: true).Pose.Kind.ShouldBe(PoseKind.None);
+        combat.Step(new PlayerCommand { SpecialPressed = true }, new CombatSituation(PlayStyle.Rogue, Weapon.Sword, true, CanExecute: true), step).Pose.Kind.ShouldBe(PoseKind.Execute);
+        combat.Receive(new Hit(50, HitKind.Light, 0), true).ShouldBe(HitOutcome.Ignored);
+        Wait(PlayStyle.Rogue, 1).Single().Kind.ShouldBe(CombatEventKind.Execute);
+    }
+
+    private CombatStep Run(PlayStyle style, PlayerCommand command) => combat.Step(command, new CombatSituation(style, Weapon.Sword, true), step);
+
+    private CombatStep Press(PlayStyle style, bool attack = false, bool secondary = false, bool special = false, bool extra = false)
+        => Run(style, new PlayerCommand(0, false, false, attack) { SecondaryPressed = secondary, SpecialPressed = special, ExtraPressed = extra });
+
+    private List<CombatEvent> Wait(PlayStyle style, double seconds)
+    {
+        List<CombatEvent> events = [];
+        for (double t = 0; t < seconds; t += step)
+        {
+            events.AddRange(Run(style, default).Events);
+        }
+
+        return events;
+    }
+
+    private void Guard(double seconds)
+    {
+        for (double t = 0; t <= seconds; t += step)
+        {
+            Run(PlayStyle.Warrior, new PlayerCommand { SecondaryHeld = true });
+        }
+    }
+}

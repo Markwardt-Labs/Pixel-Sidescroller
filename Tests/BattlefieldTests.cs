@@ -1,0 +1,351 @@
+namespace Markwardt.PixelSidescroller.Tests;
+
+/// <summary>Fights in the real Wilds scene with scripted input.</summary>
+internal sealed class BattlefieldTests(Node testScene) : TestClass(testScene)
+{
+    private readonly HashSet<string> down = [];
+    private readonly HashSet<string> tapped = [];
+    private Level level = null!;
+    private Player player = null!;
+    private Battlefield field = null!;
+    private Vitals vitals = null!;
+    private float move;
+    private int falls;
+
+    /// <summary>Loads the Wilds with the player's input under the test's control.</summary>
+    [Setup]
+    public async Task Load()
+    {
+        down.Clear();
+        tapped.Clear();
+        move = 0;
+        falls = 0;
+        vitals = new Vitals();
+        level = GD.Load<PackedScene>("res://Scenes/Wilds.tscn").Instantiate<Level>();
+        foreach (Enemy enemy in level.Enemies)
+        {
+            enemy.Brain = new EnemyBrain();
+        }
+
+        player = GD.Load<PackedScene>("res://Scenes/Player.tscn").Instantiate<Player>();
+        Mock<IInputAxis> axis = new Mock<IInputAxis>();
+        axis.Setup(a => a.Value).Returns(() => move);
+        player.Move = axis.Object;
+        player.Jump = Input("jump");
+        player.Attack = Input("attack");
+        player.Secondary = Input("secondary");
+        player.Special = Input("special");
+        player.Extra = Input("extra");
+        player.Sprint = Input("sprint");
+        player.Crouch = Input("crouch");
+        player.AimUp = Input("up");
+        player.Motor = new PlayerMotor(new PlayerSettings());
+        player.Animator = new PlayerAnimator();
+        player.Combat = new PlayerCombat(vitals);
+        field = new Battlefield { Perception = new Perception() };
+        field.PlayerFell += () => falls++;
+        TestScene.AddChild(level);
+        TestScene.AddChild(player);
+        TestScene.AddChild(field);
+        field.Enter(level, player);
+        player.Respawn(level.GetNode<Marker2D>("Checkpoints/Entry").Position);
+        await Frames(20);
+    }
+
+    /// <summary>Removes the scene.</summary>
+    [Cleanup]
+    public void Unload()
+    {
+        field.Free();
+        player.Free();
+        level.Free();
+    }
+
+    /// <summary>Every enemy starts at its post on ground it can walk, and bushes and grass give cover.</summary>
+    [Test]
+    public async Task PlacesEnemiesOnGroundAndKeepsThemThere()
+    {
+        List<Enemy> enemies = [.. level.Enemies];
+        enemies.Count.ShouldBe(8);
+        await Frames(240);
+
+        foreach (Enemy enemy in enemies)
+        {
+            (float minimum, float maximum) = level.GroundSpan(enemy.Position);
+            maximum.ShouldBeGreaterThan(minimum, enemy.Name);
+            enemy.Position.X.ShouldBeInRange(minimum, maximum, enemy.Name);
+            TileMapLayer terrain = level.GetNode<TileMapLayer>("Terrain");
+            terrain.GetCellSourceId(terrain.LocalToMap(enemy.Position + new Vector2(0, 8))).ShouldBeGreaterThanOrEqualTo(0, enemy.Name);
+        }
+
+        Sprite2D grass = level.GetNode<Node>("Cover").GetChildren().Cast<Sprite2D>().First();
+        level.CoversAt(grass.Position).ShouldBeTrue();
+        level.CoversAt(grass.Position + new Vector2(200, 0)).ShouldBeFalse();
+        level.Solid(new Vector2(100, 100)).ShouldBeFalse();
+        level.Solid(new Vector2(100, 380)).ShouldBeTrue();
+    }
+
+    /// <summary>A warrior's blows wound the enemy in front.</summary>
+    [Test]
+    public async Task WoundsWithASword()
+    {
+        Enemy target = First();
+        await Approach(target, -30, right: true);
+        for (int i = 0; i < 3; i++)
+        {
+            await Tap("attack", 22);
+        }
+
+        target.Brain!.Health.ShouldBeLessThan(target.Brain.Stats.Health - 20);
+    }
+
+    /// <summary>Stabbing the unaware is a sneak attack worth several stabs.</summary>
+    [Test]
+    public async Task SneakAttacksTheUnaware()
+    {
+        Enemy target = First();
+        player.Style = PlayStyle.Rogue;
+        down.Add("crouch");
+        await Approach(target, 26, right: false);
+
+        await Tap("attack", 20);
+
+        target.Brain!.Health.ShouldBe(target.Brain.Stats.Health - 36);
+    }
+
+    /// <summary>From behind an unaware enemy the rogue is offered an execution, which kills.</summary>
+    [Test]
+    public async Task ExecutesFromBehind()
+    {
+        Enemy target = First();
+        player.Style = PlayStyle.Rogue;
+        down.Add("crouch");
+        await Approach(target, 30, right: false);
+        player.CanExecute.ShouldBeTrue();
+        target.Marked.ShouldBeTrue();
+        down.Clear();
+
+        await Tap("special", 70);
+
+        target.Brain!.Alive.ShouldBeFalse();
+        player.CanExecute.ShouldBeFalse();
+    }
+
+    /// <summary>Face to face there is no execution and no backstab.</summary>
+    [Test]
+    public async Task OffersNoExecutionFromTheFront()
+    {
+        Enemy target = First();
+        player.Style = PlayStyle.Rogue;
+        down.Add("crouch");
+
+        await Approach(target, -34, right: true);
+
+        player.CanExecute.ShouldBeFalse();
+    }
+
+    /// <summary>Skeletons walk up and hit an idle player; a player who blocks loses far less.</summary>
+    [Test]
+    public async Task IsAttackedAndCanBlock()
+    {
+        Enemy target = First();
+        await Approach(target, -60, right: true);
+        await Frames(150);
+        float hurt = vitals.Max - vitals.Health;
+        hurt.ShouldBeGreaterThan(0);
+
+        vitals.Restore();
+        player.Combat!.Reset();
+        field.Enter(level, player);
+        await Approach(target, -40, right: true);
+        down.Add("secondary");
+        await Frames(150);
+
+        (vitals.Max - vitals.Health).ShouldBeLessThan(hurt);
+    }
+
+    /// <summary>Crouching in tall grass goes unnoticed where standing would not.</summary>
+    [Test]
+    public async Task HidesInTallGrass()
+    {
+        Enemy target = First();
+        Sprite2D grass = level.GetNode<Node>("Cover").GetChildren().Cast<Sprite2D>().First();
+        player.Style = PlayStyle.Rogue;
+        down.Add("crouch");
+        player.Respawn(new Vector2(grass.Position.X, target.Position.Y));
+        await Frames(180);
+
+        player.Concealed.ShouldBeTrue();
+        target.Brain!.Unaware.ShouldBeTrue();
+        level.GetNode<Node2D>("Cover").ZIndex.ShouldBeGreaterThan(player.ZIndex);
+        down.Clear();
+        player.Respawn(new Vector2(target.Position.X - 70, target.Position.Y));
+        await Frames(90);
+        level.GetNode<Node2D>("Cover").ZIndex.ShouldBe(0);
+        target.Brain.Unaware.ShouldBeFalse();
+    }
+
+    /// <summary>Smoke makes hunters lose the player.</summary>
+    [Test]
+    public async Task VanishesInSmoke()
+    {
+        Enemy target = First();
+        player.Style = PlayStyle.Rogue;
+        await Approach(target, -90, right: true);
+        await Frames(60);
+        target.Brain!.Unaware.ShouldBeFalse();
+
+        await Tap("extra", 30);
+
+        player.Concealed.ShouldBeTrue();
+        target.Brain.Unaware.ShouldBeTrue();
+    }
+
+    /// <summary>A thrown stone draws an enemy toward where it lands.</summary>
+    [Test]
+    public async Task LuresWithAStone()
+    {
+        Enemy target = First();
+        player.Style = PlayStyle.Rogue;
+        down.Add("crouch");
+        await Approach(target, 150, right: false);
+
+        await Tap("secondary", 70);
+
+        target.Brain!.State.ShouldBe(EnemyState.Suspicious);
+    }
+
+    /// <summary>Fire bolts and lightning strike at a distance, and frost freezes what is near.</summary>
+    [Test]
+    public async Task HurtsWithMagic()
+    {
+        Enemy target = First();
+        player.Style = PlayStyle.Mage;
+        await Approach(target, -110, right: true);
+        await Tap("attack", 40);
+        float afterFire = target.Brain!.Health;
+        afterFire.ShouldBeLessThan(target.Brain.Stats.Health);
+
+        await Tap("special", 45);
+        target.Brain.Health.ShouldBeLessThan(afterFire);
+
+        field.Enter(level, player);
+        player.Respawn(target.Position + new Vector2(-60, 0));
+        await Frames(10);
+        await Tap("secondary", 30);
+        target.Brain.State.ShouldBe(EnemyState.Frozen);
+    }
+
+    /// <summary>A drawn arrow flies across the distance and lands.</summary>
+    [Test]
+    public async Task ShootsFromAfar()
+    {
+        Enemy target = First();
+        player.Style = PlayStyle.Ranger;
+        await Approach(target, -150, right: true);
+        down.Add("attack");
+        tapped.Add("attack");
+        await Frames(2);
+        tapped.Clear();
+        await Frames(55);
+        down.Clear();
+        await Frames(45);
+
+        target.Brain!.Health.ShouldBeLessThan(target.Brain.Stats.Health);
+    }
+
+    /// <summary>A volley rains on the enemy ahead.</summary>
+    [Test]
+    public async Task RainsAVolley()
+    {
+        Enemy target = First();
+        player.Style = PlayStyle.Ranger;
+        await Approach(target, -200, right: true);
+
+        await Tap("special", 150);
+
+        target.Brain!.Health.ShouldBeLessThan(target.Brain.Stats.Health - 15);
+    }
+
+    /// <summary>A bandit's arrows reach the player.</summary>
+    [Test]
+    public async Task IsShotByBandits()
+    {
+        Enemy bandit = level.Enemies.First(enemy => enemy.Kind == EnemyKind.Bandit);
+        player.Respawn(bandit.Position + new Vector2(-150, 0));
+
+        await Frames(240);
+
+        vitals.Health.ShouldBeLessThan(vitals.Max);
+    }
+
+    /// <summary>A defeated player is reported once, and entering again revives the enemies.</summary>
+    [Test]
+    public async Task ReportsDefeatAndRevives()
+    {
+        Enemy target = First();
+        target.Take(new Hit(1000, HitKind.Light, 0));
+        vitals.Damage(99);
+        player.Combat!.Receive(new Hit(50, HitKind.Light, 0), true);
+
+        await Frames(150);
+
+        falls.ShouldBe(1);
+        field.Enter(level, player);
+        target.Brain!.Alive.ShouldBeTrue();
+    }
+
+    /// <summary>Nothing moves while the fight is paused.</summary>
+    [Test]
+    public async Task StandsStillWhenPaused()
+    {
+        Enemy target = First();
+        field.Paused = true;
+        float before = target.Position.X;
+
+        await Frames(60);
+
+        target.Position.X.ShouldBe(before);
+    }
+
+    private Enemy First() => level.Enemies.First();
+
+    private IInput Input(string name)
+    {
+        Mock<IInput> input = new Mock<IInput>();
+        input.Setup(i => i.IsPressed()).Returns(() => down.Contains(name));
+        input.Setup(i => i.IsJustPressed()).Returns(() => tapped.Contains(name));
+        return input.Object;
+    }
+
+    // Puts the player beside an enemy, facing as asked, once they have landed.
+    private async Task Approach(Enemy target, float offset, bool right)
+    {
+        player.Respawn(target.Position + new Vector2(offset, 0));
+        player.Motor!.Face(right);
+        await Frames(12);
+    }
+
+    private async Task Tap(string name, int then)
+    {
+        tapped.Add(name);
+        down.Add(name);
+        await Frames(1);
+        await Frames(1);
+        tapped.Remove(name);
+        if (name != "crouch")
+        {
+            down.Remove(name);
+        }
+
+        await Frames(then);
+    }
+
+    private async Task Frames(int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            await TestScene.ToSignal(TestScene.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        }
+    }
+}

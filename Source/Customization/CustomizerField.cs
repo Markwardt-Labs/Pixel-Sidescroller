@@ -24,7 +24,7 @@ internal enum CustomizerField
     /// <summary>The hat.</summary>
     Hat,
 
-    /// <summary>The weapon.</summary>
+    /// <summary>The melee weapon.</summary>
     Weapon,
 
     /// <summary>Picks everything at random.</summary>

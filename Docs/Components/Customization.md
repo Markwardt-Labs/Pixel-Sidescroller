@@ -13,13 +13,16 @@ The weapon hand takes the skin color, or gauntlet grey in armor.
 ## Layer order
 
 Body, hair, hat, weapon, then the weapon hand again so that it wraps the grip. In the wound-up frame of a
-swing the weapon is drawn first, behind everything. A hat hides the rows of hair above its brim.
+swing the weapon is drawn first, behind everything. The bow is a weapon sheet like any other, but belongs to
+the ranger and is not offered on the screen. `Game` composes the sheet with whatever the style carries; the
+screen's preview shows the chosen melee weapon. A hat hides the rows of hair above its brim.
 
 ## Anchors
 
 Each body frame records where its head and weapon hand are, because they move with the pose. Hair and hats
 attach at one point of their image, and weapon sheets hold one frame per body frame, already turned to that
-frame's angle, so nothing is rotated at run time.
+frame's angle, so nothing is rotated at run time. The bow's frames are drawn bent and strung to match the
+archery poses.
 
 ## Screen input
 

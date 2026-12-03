@@ -1,0 +1,32 @@
+namespace Markwardt.PixelSidescroller;
+
+/// <summary>The short-lived pictures of a fight.</summary>
+internal enum EffectKind
+{
+    /// <summary>A word that floats up.</summary>
+    Text,
+
+    /// <summary>Sparks where a blow lands.</summary>
+    Spark,
+
+    /// <summary>A burst of fire.</summary>
+    Burst,
+
+    /// <summary>A ring of frost.</summary>
+    Frost,
+
+    /// <summary>A bolt of lightning from above.</summary>
+    Lightning,
+
+    /// <summary>Rising motes of healing.</summary>
+    Heal,
+
+    /// <summary>A cloud of smoke.</summary>
+    Smoke,
+
+    /// <summary>The ground a volley is about to fall on.</summary>
+    Target,
+
+    /// <summary>A flash across the screen.</summary>
+    Flash,
+}

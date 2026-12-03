@@ -10,6 +10,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private bool interact;
     private bool customize;
     private bool leave;
+    private bool mage;
     private readonly List<Appearance> saved = [];
     private readonly List<Appearance> worn = [];
 
@@ -21,6 +22,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         interact = false;
         customize = false;
         leave = false;
+        mage = false;
         saved.Clear();
         worn.Clear();
         game = GD.Load<PackedScene>("res://Scenes/Game.tscn").Instantiate<Game>();
@@ -61,6 +63,10 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.Outfitter = outfitter.Object;
         CustomizeScreen screen = game.GetNode<CustomizeScreen>("Hud/Customize");
         screen.Customizer = new Customizer(new Palette());
+        game.WildsScene = Scene("Wilds");
+        Mock<IInput> choose = new Mock<IInput>();
+        choose.Setup(i => i.IsJustPressed()).Returns(() => mage);
+        game.StyleMage = choose.Object;
         Mock<IDialogueLibrary> library = new Mock<IDialogueLibrary>();
         library.Setup(l => l.Load(The<CancellationToken>.IsAnyValue)).Returns(Task.FromResult(Script("smith", "village_cat", "farmer", "miner")));
         game.Dialogue = library.Object;
@@ -305,6 +311,81 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
 
         game.GetNode<Label>("Hud/Prompt").Visible.ShouldBeFalse();
         game.GetNode<CanvasItem>("Hud/Dialogue").Visible.ShouldBeFalse();
+    }
+
+    /// <summary>Choosing a style changes what is carried, while the warrior's weapon is remembered.</summary>
+    [Test]
+    public async Task ChangesStyleAndWeapon()
+    {
+        mage = true;
+        await Frames(2);
+        mage = false;
+        await Frames(5);
+
+        player.Style.ShouldBe(PlayStyle.Mage);
+        game.GetNode<Label>("Hud/Combat/Hint").Text.ShouldStartWith("J: firebolt");
+        worn[^1].Weapon.ShouldBe(Weapon.Staff);
+        player.Weapon.ShouldBe(Weapon.Sword);
+    }
+
+    /// <summary>Changing style does not shorten the wait for a spell already used.</summary>
+    [Test]
+    public async Task KeepsCooldownsThroughAStyleChange()
+    {
+        PlayerCombat combat = new(new Vitals());
+        player.Combat = combat;
+        combat.Step(new PlayerCommand { SpecialPressed = true }, new CombatSituation(PlayStyle.Mage, Weapon.Sword, true), 0.016);
+        await Frames(60);
+        double waiting = combat.Remaining(Cooldown.Lightning);
+        waiting.ShouldBeGreaterThan(0);
+
+        mage = true;
+        await Frames(2);
+        mage = false;
+
+        player.Style.ShouldBe(PlayStyle.Mage);
+        combat.Remaining(Cooldown.Lightning).ShouldBeGreaterThan(waiting - 0.2);
+    }
+
+    /// <summary>The road east leads to the Wilds and back.</summary>
+    [Test]
+    public async Task TravelsToTheWildsAndBack()
+    {
+        player.Position = level.Door("Wilds").Position;
+        await Frames(10);
+        await Use();
+
+        game.Level.Name.ToString().ShouldBe("Wilds");
+        game.Level.Hostile.ShouldBeTrue();
+        player.IsOnFloor().ShouldBeTrue();
+        await Use();
+
+        game.Level.ShouldBeSameAs(level);
+    }
+
+    /// <summary>A defeated player is brought back to the last checkpoint on their feet.</summary>
+    [Test]
+    public async Task BringsADefeatedPlayerBack()
+    {
+        Vitals vitals = new();
+        player.Combat = new PlayerCombat(vitals);
+        game.Vitals = vitals;
+        game.GetNode<Battlefield>("Battlefield").Perception = new Perception();
+        await Frames(5);
+        player.Position = level.SpawnPoint + new Vector2(200, 0);
+        await Frames(5);
+        vitals.Damage(99);
+        player.Combat.Receive(new Hit(50, HitKind.Light, 0), true);
+
+        await Frames(80);
+        player.Combat.Defeated.ShouldBeTrue();
+        await Frames(60);
+
+        player.Combat.Defeated.ShouldBeFalse();
+        await Frames(30);
+        player.Held.ShouldBeFalse();
+        vitals.Health.ShouldBe(vitals.Max);
+        player.Position.X.ShouldBe(level.SpawnPoint.X, 1);
     }
 
     /// <summary>The spawn point and every checkpoint have ground under them.</summary>

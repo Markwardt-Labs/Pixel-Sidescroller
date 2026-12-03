@@ -7,7 +7,7 @@ internal sealed class PlayerMotorTests(Node testScene) : TestClass(testScene)
 
     private PlayerMotor Motor() => new(settings);
 
-    private PlayerCommand Command(float move = 0, bool jump = false, bool held = false, bool attack = false) => new(move, jump, held, attack);
+    private PlayerCommand Command(float move = 0, bool jump = false, bool held = false) => new(move, jump, held, false);
 
     /// <summary>Holding a direction speeds up to the run speed and no further.</summary>
     [Test]
@@ -68,20 +68,23 @@ internal sealed class PlayerMotorTests(Node testScene) : TestClass(testScene)
     public void CapsFallSpeed()
         => Motor().Step(Command(), new Vector2(0, 5000), false, 0.016).Y.ShouldBe(settings.MaxFallSpeed);
 
-    /// <summary>A swing stops the player on the ground, blocks jumping and then ends.</summary>
+    /// <summary>An action can slow, hold, push or turn-lock the player and forbid jumping.</summary>
     [Test]
-    public void SwingRootsThePlayerAndEnds()
+    public void ObeysTheLimitsOfAnAction()
     {
         PlayerMotor motor = Motor();
-        Vector2 velocity = motor.Step(Command(1, jump: true, attack: true), new Vector2(100, 0), true, 0.016);
+        Vector2 slowed = Vector2.Zero;
+        for (int i = 0; i < 60; i++)
+        {
+            slowed = motor.Step(Command(1), slowed, true, 1.0 / 60, new Movement { SpeedFactor = 0.5f });
+        }
 
-        motor.AttackProgress.ShouldBe(0);
-        velocity.X.ShouldBeLessThan(100);
-        velocity.Y.ShouldBeGreaterThanOrEqualTo(0);
-
-        motor.Step(Command(), velocity, true, settings.AttackDuration);
-
-        motor.AttackProgress.ShouldBeNull();
+        slowed.X.ShouldBe(settings.RunSpeed / 2);
+        Vector2 held = motor.Step(Command(-1, jump: true), slowed, true, 1, new Movement { Rooted = true, CanJump = false, CanTurn = false });
+        held.X.ShouldBe(0);
+        held.Y.ShouldBeGreaterThanOrEqualTo(0);
+        motor.FacingRight.ShouldBeTrue();
+        motor.Step(Command(), Vector2.Zero, true, 0.016, new Movement { Push = 200 }).X.ShouldBe(200);
     }
 
     /// <summary>The player can be turned without moving.</summary>
@@ -108,6 +111,5 @@ internal sealed class PlayerMotorTests(Node testScene) : TestClass(testScene)
         motor.Reset();
 
         motor.FacingRight.ShouldBeTrue();
-        motor.AttackProgress.ShouldBeNull();
     }
 }

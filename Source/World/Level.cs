@@ -11,6 +11,13 @@ internal sealed partial class Level : Node2D
     [Export]
     public bool Outdoors { get; set; }
 
+    /// <summary>Gets or sets whether enemies live here, so that nothing is restored on arriving.</summary>
+    [Export]
+    public bool Hostile { get; set; }
+
+    /// <summary>Gets the enemies and practice targets placed here.</summary>
+    public IEnumerable<Enemy> Enemies => GetNodeOrNull("Enemies")?.GetChildren().OfType<Enemy>() ?? [];
+
     /// <summary>Gets the height below which the player has fallen out of the level.</summary>
     public float KillHeight => Size.Y + 44;
 
@@ -35,6 +42,79 @@ internal sealed partial class Level : Node2D
             .OfType<Npc>()
             .Where(npc => npc.Reaches(feet))
             .MinBy(npc => Mathf.Abs(npc.Position.X - feet.X));
+
+    /// <summary>Gets whether something here is tall enough to hide behind.</summary>
+    /// <param name="feet">The position to hide at.</param>
+    /// <returns>Whether a bush or tall grass covers it.</returns>
+    public bool CoversAt(Vector2 feet)
+        => GetNodeOrNull("Cover")?.GetChildren()
+            .OfType<Sprite2D>()
+            .Any(cover => Math.Abs(feet.X - cover.Position.X) <= (cover.Texture.GetWidth() / 2f) - 6 && Math.Abs(feet.Y - cover.Position.Y) <= 14) == true;
+
+    /// <summary>Draws the bushes and grass around someone crouching into them, or behind someone standing.</summary>
+    /// <param name="around">Whether to draw them in front.</param>
+    public void DrawCover(bool around)
+    {
+        if (GetNodeOrNull<Node2D>("Cover") is Node2D cover)
+        {
+            cover.ZIndex = around ? 4 : 0;
+            cover.Modulate = new Color(1, 1, 1, around ? 0.62f : 1);
+        }
+    }
+
+    /// <summary>Gets whether a point is inside the ground; thin platforms do not count.</summary>
+    /// <param name="point">The point.</param>
+    /// <returns>Whether something flying would stop there.</returns>
+    public bool Solid(Vector2 point)
+    {
+        if (GetNodeOrNull<TileMapLayer>("Terrain") is not TileMapLayer terrain)
+        {
+            return point.Y >= Size.Y - 44 || point.X < 0 || point.X > Size.X;
+        }
+
+        Vector2I cell = terrain.LocalToMap(point);
+        if (terrain.GetCellSourceId(cell) < 0)
+        {
+            return point.X < 0 || point.X > Size.X;
+        }
+
+        int row = terrain.GetCellAtlasCoords(cell).Y;
+        bool platform = row == 4 && terrain.TileSet.GetSource(terrain.GetCellSourceId(cell)) is TileSetAtlasSource source && source.GetAtlasGridSize().X < 8;
+        bool turf = row == 0 && point.Y - (cell.Y * 32) < 6;
+        return !platform && !turf;
+    }
+
+    /// <summary>Gets how far along flat ground something standing somewhere could walk.</summary>
+    /// <param name="feet">Where it stands.</param>
+    /// <returns>The leftmost and rightmost positions, stopping short of drops and walls.</returns>
+    public (float Minimum, float Maximum) GroundSpan(Vector2 feet)
+    {
+        if (GetNodeOrNull<TileMapLayer>("Terrain") is not TileMapLayer terrain)
+        {
+            return (12, Size.X - 12);
+        }
+
+        Vector2I under = terrain.LocalToMap(feet + new Vector2(0, 8));
+        bool Walkable(int x) => terrain.GetCellSourceId(new Vector2I(x, under.Y)) >= 0 && terrain.GetCellSourceId(new Vector2I(x, under.Y - 1)) < 0;
+        if (!Walkable(under.X))
+        {
+            return (feet.X, feet.X);
+        }
+
+        int left = under.X;
+        while (Walkable(left - 1))
+        {
+            left--;
+        }
+
+        int right = under.X;
+        while (Walkable(right + 1))
+        {
+            right++;
+        }
+
+        return ((left * 32) + 12, ((right + 1) * 32) - 12);
+    }
 
     /// <summary>Gets the point to come back to after moving past checkpoints, in either direction.</summary>
     /// <param name="from">The player's previous horizontal position.</param>

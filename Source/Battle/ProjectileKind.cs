@@ -1,0 +1,17 @@
+namespace Markwardt.PixelSidescroller;
+
+/// <summary>The things that fly.</summary>
+internal enum ProjectileKind
+{
+    /// <summary>The player's arrow.</summary>
+    Arrow,
+
+    /// <summary>An enemy's arrow.</summary>
+    EnemyArrow,
+
+    /// <summary>A bolt of fire, which bursts.</summary>
+    Firebolt,
+
+    /// <summary>A thrown stone, which makes a noise where it lands.</summary>
+    Stone,
+}

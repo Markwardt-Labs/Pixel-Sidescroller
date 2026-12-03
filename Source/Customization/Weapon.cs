@@ -23,4 +23,7 @@ internal enum Weapon
 
     /// <summary>A dagger.</summary>
     Dagger,
+
+    /// <summary>A bow, carried by the ranger and not a choice of melee weapon.</summary>
+    Bow,
 }

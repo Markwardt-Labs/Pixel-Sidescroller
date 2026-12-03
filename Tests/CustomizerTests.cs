@@ -53,6 +53,23 @@ internal sealed class CustomizerTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>The bow belongs to the ranger, so it is never offered as a melee weapon.</summary>
+    [Test]
+    public void NeverOffersTheBow()
+    {
+        Customizer customizer = Opened();
+        customizer.Select(CustomizerField.Weapon);
+        List<Weapon> offered = [];
+        for (int i = 0; i < 14; i++)
+        {
+            customizer.Change(1);
+            offered.Add(customizer.Appearance.Weapon);
+        }
+
+        offered.Distinct().Count().ShouldBe(7);
+        offered.ShouldNotContain(Weapon.Bow);
+    }
+
     /// <summary>The last lines pick at random and close.</summary>
     [Test]
     public void RandomizesAndCloses()

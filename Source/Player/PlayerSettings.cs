@@ -29,7 +29,4 @@ internal sealed record PlayerSettings
 
     /// <summary>Gets how long a jump pressed just before landing is remembered.</summary>
     public double JumpBufferTime { get; init; } = 0.12;
-
-    /// <summary>Gets how long a sword swing lasts.</summary>
-    public double AttackDuration { get; init; } = 0.42;
 }

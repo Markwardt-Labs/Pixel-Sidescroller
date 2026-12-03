@@ -16,6 +16,10 @@ The player's look is an `Appearance`. `CustomizeScreen` shows the choices held b
 `IOutfitter` turns an appearance into an animation sheet using `IHeroComposer`, and `IAppearanceStore`
 keeps it between runs.
 
+How the player fights is `IPlayerCombat`: given a command and the `PlayStyle`, it returns a pose, limits on
+movement and the `CombatEvent`s that happen. `Battlefield` turns those events into hits, projectiles and
+effects, lets each `Enemy` sense (`IPerception`) and act (`IEnemyBrain`), and `CombatHud` shows `IVitals`.
+
 An `Npc` names its `Character`. `IDialogueLibrary` reads what each one says as a `DialogueScript`,
 `IConversation` follows one speaker's part of it, and `DialogueBox` shows it.
 
@@ -24,19 +28,22 @@ An `Npc` names its `Character`. `IDialogueLibrary` reads what each one says as a
 1. `Boot` opens the game scene, which starts in the village, loads the dialogue, dresses the player as
    last saved and loads the other locations.
 2. `Game` limits the camera to the level and puts the player on the spawn point.
-3. Each physics step `Player` reads the inputs into a `PlayerCommand`, asks the motor for a velocity,
-   moves, and asks the animator for a frame.
-4. `Game` remembers the last checkpoint passed, and returns the player to it after a fall below the level.
-5. A player standing in a doorway is shown its prompt. Using it fades to black, swaps the level, places
+3. Each physics step `Player` reads the inputs into a `PlayerCommand`, asks the move set what it does, asks
+   the motor for a velocity, moves, and asks the animator for a frame.
+4. `Battlefield` then resolves what the move did, advances enemies and projectiles, and reports a defeated
+   player to `Game`, which fades out and brings them back.
+5. `Game` remembers the last checkpoint passed, and returns the player to it after a fall below the level.
+6. A player standing in a doorway is shown its prompt. Using it fades to black, swaps the level, places
    the player in the destination door and fades back.
-6. Otherwise a player standing by a character is offered a talk. Both stop and face each other, and play
+7. Otherwise a player standing by a character is offered a talk. Both stop and face each other, and play
    resumes when the conversation ends.
-7. A standing player can open the customization screen. The player holds still while it is open, each
+8. A standing player can open the customization screen. The player holds still while it is open, each
    change is worn at once, and closing it saves.
 
 ## Level contract
 
-A level is a scene whose root is a `Level` with its pixel size, whether it is outdoors, and a `Doors` node
-of `Door` markers. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
+A level is a scene whose root is a `Level` with its pixel size, whether it is outdoors or hostile, and a
+`Doors` node of `Door` markers. It may have an `Enemies` node of `Enemy` nodes and a `Cover` node of
+sprites to hide in. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
 marker. Doors and markers sit on the ground, because they are where the player's feet are placed. A level
 must cover the 640x360 view.

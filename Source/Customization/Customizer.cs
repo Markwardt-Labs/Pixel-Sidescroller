@@ -38,6 +38,7 @@ internal interface ICustomizer
 internal sealed class Customizer(IPalette palette) : ICustomizer
 {
     private readonly Random random = new();
+    private readonly Weapon[] melee = [.. Enum.GetValues<Weapon>().Where(weapon => weapon != Weapon.Bow)];
 
     /// <inheritdoc />
     public Appearance Appearance { get; private set; } = new();
@@ -55,7 +56,7 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
         Row(CustomizerField.Hair, "Hairstyle", Appearance.Hair),
         Row(CustomizerField.HairColor, "Hair color", Appearance.HairColor, palette.Of(Appearance.HairColor)),
         Row(CustomizerField.Hat, "Hat", Appearance.Hat),
-        Row(CustomizerField.Weapon, "Weapon", Appearance.Weapon),
+        Row(CustomizerField.Weapon, "Melee weapon", Appearance.Weapon),
         new CustomizerRow { Field = CustomizerField.Randomize, Label = "Randomize" },
         new CustomizerRow { Field = CustomizerField.Done, Label = "Done" },
     ];
@@ -86,7 +87,7 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
             CustomizerField.Hair => before with { Hair = Cycle(before.Hair, step) },
             CustomizerField.HairColor => before with { HairColor = Cycle(before.HairColor, step) },
             CustomizerField.Hat => before with { Hat = Cycle(before.Hat, step) },
-            CustomizerField.Weapon => before with { Weapon = Cycle(before.Weapon, step) },
+            CustomizerField.Weapon => before with { Weapon = melee[Mathf.PosMod(Array.IndexOf(melee, before.Weapon) + step, melee.Length)] },
             _ => before,
         };
         return Appearance != before;
@@ -111,7 +112,7 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
                 Hair = Pick<HairStyle>(),
                 HairColor = Pick<HairColor>(),
                 Hat = Pick<Hat>(),
-                Weapon = Pick<Weapon>(),
+                Weapon = melee[random.Next(melee.Length)],
             };
         }
         else

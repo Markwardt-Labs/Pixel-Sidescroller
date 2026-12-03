@@ -5,4 +5,29 @@ namespace Markwardt.PixelSidescroller;
 /// <param name="JumpPressed">Whether jump was pressed during this step.</param>
 /// <param name="JumpHeld">Whether jump is being held.</param>
 /// <param name="AttackPressed">Whether attack was pressed during this step.</param>
-internal readonly record struct PlayerCommand(float Move, bool JumpPressed, bool JumpHeld, bool AttackPressed);
+internal readonly record struct PlayerCommand(float Move, bool JumpPressed, bool JumpHeld, bool AttackPressed)
+{
+    /// <summary>Gets whether attack is being held.</summary>
+    public bool AttackHeld { get; init; }
+
+    /// <summary>Gets whether the secondary action was pressed during this step.</summary>
+    public bool SecondaryPressed { get; init; }
+
+    /// <summary>Gets whether the secondary action is being held.</summary>
+    public bool SecondaryHeld { get; init; }
+
+    /// <summary>Gets whether the special action was pressed during this step.</summary>
+    public bool SpecialPressed { get; init; }
+
+    /// <summary>Gets whether the extra action was pressed during this step.</summary>
+    public bool ExtraPressed { get; init; }
+
+    /// <summary>Gets whether sprint is being held.</summary>
+    public bool Sprint { get; init; }
+
+    /// <summary>Gets whether crouch, which also aims down, is being held.</summary>
+    public bool Crouch { get; init; }
+
+    /// <summary>Gets whether aim up is being held.</summary>
+    public bool AimUp { get; init; }
+}

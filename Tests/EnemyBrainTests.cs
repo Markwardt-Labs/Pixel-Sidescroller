@@ -1,0 +1,153 @@
+namespace Markwardt.PixelSidescroller.Tests;
+
+/// <summary>Checks how enemies think and take blows.</summary>
+internal sealed class EnemyBrainTests(Node testScene) : TestClass(testScene)
+{
+    private EnemyBrain Begin(EnemyKind kind, float patrol = 0, bool right = true)
+    {
+        EnemyBrain brain = new();
+        brain.Begin(kind, 500, patrol, 100, 900, right);
+        return brain;
+    }
+
+    private List<EnemyStep> Run(EnemyBrain brain, float playerX, float notice, double seconds)
+    {
+        List<EnemyStep> steps = [];
+        for (double t = 0; t < seconds; t += 0.05)
+        {
+            steps.Add(brain.Step(new EnemyView(playerX, 0, notice), 0.05));
+        }
+
+        return steps;
+    }
+
+    /// <summary>An unaware enemy walks its rounds within bounds.</summary>
+    [Test]
+    public void Patrols()
+    {
+        EnemyBrain brain = Begin(EnemyKind.Skeleton, 60);
+        List<float> positions = Run(brain, 0, 0, 12).Select(step => step.X).ToList();
+
+        positions.Max().ShouldBe(560, 1);
+        positions.Min().ShouldBe(440, 1);
+        brain.Unaware.ShouldBeTrue();
+    }
+
+    /// <summary>Noticing builds to suspicion, then to a hunt that closes in and attacks.</summary>
+    [Test]
+    public void NoticesThenAttacks()
+    {
+        EnemyBrain brain = Begin(EnemyKind.Skeleton);
+        Run(brain, 600, 1, 0.5);
+        brain.State.ShouldBe(EnemyState.Suspicious);
+
+        List<EnemyStep> steps = Run(brain, 600, 1, 4);
+
+        brain.Unaware.ShouldBeFalse();
+        brain.X.ShouldBeGreaterThan(540);
+        steps.ShouldContain(step => step.Strikes);
+        steps.ShouldNotContain(step => step.Shoots);
+    }
+
+    /// <summary>An archer shoots from range and backs away from a close player.</summary>
+    [Test]
+    public void ShootsFromRange()
+    {
+        EnemyBrain brain = Begin(EnemyKind.Bandit);
+        Run(brain, 700, 2, 3).ShouldContain(step => step.Shoots);
+
+        float before = brain.X;
+        Run(brain, before + 30, 2, 3);
+
+        brain.X.ShouldBeLessThan(before);
+    }
+
+    /// <summary>A hunter that loses sight searches and then gives up.</summary>
+    [Test]
+    public void GivesUpTheSearch()
+    {
+        EnemyBrain brain = Begin(EnemyKind.Skeleton);
+        Run(brain, 600, 4, 1);
+        Run(brain, 600, 0, 3.5);
+        brain.State.ShouldBe(EnemyState.Suspicious);
+
+        Run(brain, 600, 0, 8);
+
+        brain.State.ShouldBe(EnemyState.Patrol);
+    }
+
+    /// <summary>A noise draws an unaware enemy to look.</summary>
+    [Test]
+    public void InvestigatesNoise()
+    {
+        EnemyBrain brain = Begin(EnemyKind.Skeleton);
+        brain.Hear(400);
+
+        brain.FacingRight.ShouldBeFalse();
+        Run(brain, 0, 0, 2);
+
+        brain.X.ShouldBeLessThan(500);
+        brain.State.ShouldBe(EnemyState.Suspicious);
+    }
+
+    /// <summary>Different blows flinch, stagger, freeze or kill, and a dead enemy takes nothing more.</summary>
+    [Test]
+    public void ReactsToBlows()
+    {
+        EnemyBrain brain = Begin(EnemyKind.Skeleton);
+        brain.Take(new Hit(5, HitKind.Light, 450, 10)).ShouldBeFalse();
+        brain.State.ShouldBe(EnemyState.Hurt);
+        brain.X.ShouldBe(510);
+        brain.Take(new Hit(5, HitKind.Heavy, 450));
+        brain.Helpless.ShouldBeTrue();
+        brain.Take(new Hit(5, HitKind.Frost, 450));
+        brain.State.ShouldBe(EnemyState.Frozen);
+        Run(brain, 450, 0, 3);
+        brain.Helpless.ShouldBeFalse();
+
+        brain.Take(new Hit(100, HitKind.Light, 450)).ShouldBeTrue();
+
+        brain.Alive.ShouldBeFalse();
+        brain.Take(new Hit(100, HitKind.Light, 450)).ShouldBeFalse();
+        Run(brain, 450, 2, 1)[^1].Row.ShouldBe(3);
+    }
+
+    /// <summary>A brute shrugs off light blows.</summary>
+    [Test]
+    public void KeepsABruteOnItsFeet()
+    {
+        EnemyBrain brain = Begin(EnemyKind.Brute);
+
+        brain.Take(new Hit(20, HitKind.Light, 450));
+
+        brain.State.ShouldBe(EnemyState.Alert);
+        brain.Health.ShouldBe(brain.Stats.Health - 20);
+    }
+
+    /// <summary>The practice dummy never moves, dies or counts as someone to sneak up on.</summary>
+    [Test]
+    public void LeavesTheDummyStanding()
+    {
+        EnemyBrain brain = Begin(EnemyKind.Dummy);
+
+        brain.Take(new Hit(5000, HitKind.Heavy, 450)).ShouldBeFalse();
+        Run(brain, 500, 4, 1);
+
+        brain.Alive.ShouldBeTrue();
+        brain.X.ShouldBe(500);
+        brain.Unaware.ShouldBeFalse();
+        brain.Helpless.ShouldBeFalse();
+    }
+
+    /// <summary>Forgetting sends a hunter back to searching.</summary>
+    [Test]
+    public void Forgets()
+    {
+        EnemyBrain brain = Begin(EnemyKind.Skeleton);
+        Run(brain, 600, 4, 1);
+
+        brain.Forget();
+
+        brain.Unaware.ShouldBeTrue();
+    }
+}

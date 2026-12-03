@@ -6,10 +6,10 @@ internal interface IPlayerAnimator
     /// <summary>Advances the animation.</summary>
     /// <param name="velocity">How the player is moving.</param>
     /// <param name="onFloor">Whether the player is standing on something.</param>
-    /// <param name="attackProgress">How far through a sword swing the player is, or null when not attacking.</param>
+    /// <param name="pose">What the player's body is doing beyond ordinary movement.</param>
     /// <param name="delta">Seconds since the previous update.</param>
     /// <returns>The frame index in a sheet of <see cref="PlayerSheet.Columns"/> columns.</returns>
-    int Update(Vector2 velocity, bool onFloor, float? attackProgress, double delta);
+    int Update(Vector2 velocity, bool onFloor, PlayerPose pose, double delta);
 }
 
 /// <inheritdoc cref="IPlayerAnimator" />
@@ -22,35 +22,42 @@ internal sealed class PlayerAnimator : IPlayerAnimator
     private bool airborne;
 
     /// <inheritdoc />
-    public int Update(Vector2 velocity, bool onFloor, float? attackProgress, double delta)
+    public int Update(Vector2 velocity, bool onFloor, PlayerPose pose, double delta)
     {
         landing = airborne && onFloor ? 0.08 : landing - delta;
         airborne = !onFloor;
         bool running = Mathf.Abs(velocity.X) > 5;
 
-        if (attackProgress is float progress)
+        if (pose.Kind == PoseKind.Crouch)
         {
-            Enter(PlayerSheet.AttackRow, delta);
-            return Frame(PlayerSheet.AttackRow, Mathf.Clamp((int)(progress * PlayerSheet.Columns), 0, PlayerSheet.Columns - 1));
+            Enter(PlayerSheet.CrouchRow, delta);
+            return Frame(PlayerSheet.CrouchRow, running ? 2 + ((int)(elapsed * 7) % 4) : (int)(elapsed * 2) % 2);
+        }
+
+        if (pose.Kind != PoseKind.None)
+        {
+            (int sheetRow, int column) = Act(pose);
+            Enter(sheetRow, delta);
+            return Frame(sheetRow, column);
         }
 
         if (!onFloor)
         {
             Enter(PlayerSheet.JumpRow, delta);
-            int pose = velocity.Y switch
+            int jump = velocity.Y switch
             {
                 < -150 => 1,
                 < -40 => 2,
                 < 60 => 3,
                 _ => 4,
             };
-            return Frame(PlayerSheet.JumpRow, pose);
+            return Frame(PlayerSheet.JumpRow, jump);
         }
 
         if (running)
         {
             Enter(PlayerSheet.RunRow, delta);
-            return Frame(PlayerSheet.RunRow, (int)(elapsed * 11) % PlayerSheet.Columns);
+            return Frame(PlayerSheet.RunRow, (int)(elapsed * (Mathf.Abs(velocity.X) > 160 ? 16 : 11)) % PlayerSheet.Columns);
         }
 
         if (landing > 0)
@@ -62,6 +69,37 @@ internal sealed class PlayerAnimator : IPlayerAnimator
         Enter(PlayerSheet.IdleRow, delta);
         return Frame(PlayerSheet.IdleRow, (int)(elapsed * 5) % PlayerSheet.Columns);
     }
+
+    private (int Row, int Column) Act(PlayerPose pose)
+    {
+        int swing = PlayerSheet.AttackRow;
+        int guard = PlayerSheet.GuardRow;
+        int bow = PlayerSheet.BowRow;
+        int cast = PlayerSheet.CastRow;
+        return pose.Kind switch
+        {
+            // The three blows of a combo play the swing forward, backward and wound further.
+            PoseKind.Strike when pose.Variant == 1 => (swing, Pick(pose, 4, 4, 3, 1, 0)),
+            PoseKind.Strike when pose.Variant == 2 => (swing, Pick(pose, 1, 2, 2, 3, 4, 4)),
+            PoseKind.Strike => (swing, Pick(pose, 0, 1, 2, 3, 4, 5)),
+            PoseKind.Heavy => pose.Progress < 0.55f ? (cast, 1) : pose.Progress < 0.7f ? (swing, 3) : (cast, 5),
+            PoseKind.DashStrike => (cast, pose.Progress < 0.35f ? 4 : 2),
+            PoseKind.AirStrike => (swing, Pick(pose, 2, 3, 4)),
+            PoseKind.Guard => (guard, pose.Progress < 0.5f ? 0 : 1),
+            PoseKind.GuardImpact => (guard, 2),
+            PoseKind.Hurt => (guard, 3),
+            PoseKind.Down => (guard, pose.Progress < 0.5f ? 4 : 5),
+            PoseKind.Draw when pose.Variant == 1 => (bow, 4),
+            PoseKind.Draw => (bow, pose.Progress < 0.25f ? 0 : pose.Progress < 0.9f ? 1 : 2),
+            PoseKind.Loose when pose.Variant == 1 => (bow, pose.Progress < 0.4f ? 4 : 5),
+            PoseKind.Loose => (bow, 3),
+            PoseKind.Cast => (cast, pose.Progress < 0.4f ? (pose.Variant is 0 ? 0 : 1) : pose.Variant is 1 or 3 ? 3 : 2),
+            PoseKind.Execute => (cast, pose.Progress < 0.5f ? 4 : 5),
+            _ => (PlayerSheet.IdleRow, 0),
+        };
+    }
+
+    private int Pick(PlayerPose pose, params int[] columns) => columns[Math.Clamp((int)(pose.Progress * columns.Length), 0, columns.Length - 1)];
 
     private void Enter(int next, double delta)
     {

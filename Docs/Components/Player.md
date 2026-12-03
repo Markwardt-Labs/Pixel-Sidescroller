@@ -7,11 +7,19 @@
 A jump is honoured for a short time after walking off a ledge, and a press made just before landing is
 remembered. Releasing the button while rising cuts the remaining upward speed once.
 
-## Swings
+## Limits from actions
 
-A swing on the ground stops the player and blocks jumping; in the air it leaves movement alone. The
-facing direction is locked until the swing ends. The animator takes the swing's progress from the motor,
-so frames cannot drift out of step with it.
+The motor knows nothing of moves. The move set hands it a `Movement` each step saying how fast, whether
+rooted, jumping or turning is allowed, and any forward push, as for a lunge.
+
+## Poses
+
+The animator is given the move set's pose and how far through it is, so frames cannot drift out of step
+with the move. Combo blows reuse the swing's frames in different orders.
+
+## Camera
+
+Drawing the bow or calling a volley slides the view forward, because both reach past half a screen.
 
 ## Sheet anchor
 

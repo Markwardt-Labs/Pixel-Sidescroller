@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://Source/World/Game.cs" id="1"]
 [ext_resource type="PackedScene" path="res://Scenes/Background.tscn" id="2"]
@@ -6,6 +6,8 @@
 [ext_resource type="PackedScene" path="res://Scenes/Player.tscn" id="4"]
 [ext_resource type="Script" path="res://Source/Customization/CustomizeScreen.cs" id="5"]
 [ext_resource type="Script" path="res://Source/Dialogue/DialogueBox.cs" id="6"]
+[ext_resource type="Script" path="res://Source/Battle/Battlefield.cs" id="7"]
+[ext_resource type="Script" path="res://Source/Battle/CombatHud.cs" id="8"]
 
 [node name="Game" type="Node2D"]
 script = ExtResource("1")
@@ -17,29 +19,40 @@ script = ExtResource("1")
 [node name="Player" parent="." instance=ExtResource("4")]
 z_index = 2
 
+[node name="Battlefield" type="Node2D" parent="."]
+z_index = 3
+script = ExtResource("7")
+
 [node name="Hud" type="CanvasLayer" parent="."]
 
 [node name="Controls" type="Label" parent="Hud"]
-offset_left = 8.0
-offset_top = 6.0
-offset_right = 632.0
-offset_bottom = 22.0
+offset_left = 0.0
+offset_top = 346.0
+offset_right = 640.0
+offset_bottom = 360.0
+horizontal_alignment = 1
 theme_override_colors/font_outline_color = Color(0.09, 0.07, 0.09, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 10
-text = "Move: A / D or arrows     Jump: Space / W     Attack: J / left click     Talk / doors: E     Customize: C"
+text = "A / D: move     Space: jump     E: talk / doors     C: customize     1-4 / Tab: playstyle"
 
 [node name="Prompt" type="Label" parent="Hud"]
 visible = false
 offset_left = 0.0
-offset_top = 336.0
+offset_top = 318.0
 offset_right = 640.0
-offset_bottom = 352.0
+offset_bottom = 334.0
 theme_override_colors/font_color = Color(1, 0.92, 0.62, 1)
 theme_override_colors/font_outline_color = Color(0.09, 0.07, 0.09, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 10
 horizontal_alignment = 1
+
+[node name="Combat" type="Control" parent="Hud"]
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+script = ExtResource("8")
 
 [node name="Dialogue" type="Control" parent="Hud"]
 visible = false
@@ -59,3 +72,13 @@ offset_right = 640.0
 offset_bottom = 360.0
 mouse_filter = 2
 color = Color(0, 0, 0, 0)
+
+[node name="Fallen" type="Label" parent="Hud"]
+visible = false
+offset_top = 170.0
+offset_right = 640.0
+offset_bottom = 190.0
+theme_override_colors/font_color = Color(0.92, 0.36, 0.32, 1)
+theme_override_font_sizes/font_size = 16
+text = "You were defeated"
+horizontal_alignment = 1

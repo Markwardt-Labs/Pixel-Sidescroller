@@ -14,4 +14,7 @@ internal enum Location
 
     /// <summary>The cavern under the river crossing.</summary>
     Cave,
+
+    /// <summary>The ruins east of the village, where enemies are.</summary>
+    Wilds,
 }

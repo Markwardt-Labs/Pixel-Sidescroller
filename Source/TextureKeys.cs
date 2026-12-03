@@ -72,6 +72,9 @@ internal static class TextureKeys
     /// <summary>The staff weapon sheet.</summary>
     internal const string WeaponStaff = nameof(WeaponStaff);
 
+    /// <summary>The bow sheet.</summary>
+    internal const string WeaponBow = nameof(WeaponBow);
+
     /// <summary>The dagger weapon sheet.</summary>
     internal const string WeaponDagger = nameof(WeaponDagger);
 }

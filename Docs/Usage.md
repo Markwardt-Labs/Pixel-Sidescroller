@@ -27,6 +27,18 @@ Add a `Node2D` under `Npcs` with the `Npc.cs` script, placed where the feet go, 
 Set `AnimatesWhileResting` for one that never holds still, like a bat.
 Set `Character` to a key of the dialogue file to let the player talk to it.
 
+## Placing enemies
+
+Add a `Node2D` with `Enemy.cs` under a level's `Enemies` node, where its feet go, with a child `Sprite2D`
+named `Sprite` using a sheet of `Assets/Enemies/` (6 columns, 4 rows, `Centered` off, offset
+`(-cell width / 2, -cell height)`). Set `Kind`, `PatrolRange` and `FacesLeft`, and set the level's `Hostile`.
+Bushes or tall grass under a `Cover` node become hiding places.
+
+## Tuning combat
+
+Moves, costs, damage and cooldowns are in `PlayerCombat`; weapon differences in its weapon profiles; each
+enemy's health, damage, speed, reach, timing and sight in `EnemyBrain.Begin`.
+
 ## Adding a color
 
 Add a value to `SkinTone`, `HairColor` or `ClothColor` and its color to `Palette`. Saved files hold the
@@ -41,7 +53,7 @@ a case in `HeroComposer.HairCut`.
 ## Adding an outfit
 
 An outfit is a body sheet drawn with color markers and bald, plus the head and hand position of each of its
-24 frames in `BodyAnchors`. Add the `Outfit` value, the texture key, and its cases in `Outfitter` and
+48 frames in `BodyAnchors`. Add the `Outfit` value, the texture key, and its cases in `Outfitter` and
 `HeroComposer`.
 
 ## Writing dialogue

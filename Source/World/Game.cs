@@ -1,8 +1,8 @@
 namespace Markwardt.PixelSidescroller;
 
 /// <summary>
-/// The playable scene: moves the player between locations through their doors, lets them talk to characters, brings
-/// them back after a fall and dresses them as they choose.
+/// The playable scene: moves the player between locations through their doors, lets them talk to characters and
+/// change how they fight and look, and brings them back after a fall or a defeat.
 /// Locations stay loaded once visited, so they are as the player left them.
 /// </summary>
 internal sealed partial class Game : Node2D
@@ -19,6 +19,11 @@ internal sealed partial class Game : Node2D
     private DialogueScript? script;
     private Npc? listener;
     private Door? entering;
+    private Battlefield battlefield = null!;
+    private CombatHud hud = null!;
+    private Label fallenNotice = null!;
+    private PlayStyle style;
+    private bool dying;
     private Appearance appearance = new();
     private Texture2D? sheet;
     private int dressings;
@@ -62,6 +67,34 @@ internal sealed partial class Game : Node2D
     [Inject]
     public IDialogueLibrary? Dialogue { get; set; }
 
+    /// <summary>Gets or sets the ruins' scene.</summary>
+    [Inject(SceneKeys.Wilds)]
+    public IAsset<PackedScene>? WildsScene { get; set; }
+
+    /// <summary>Gets or sets the player's health, stamina and mana.</summary>
+    [Inject]
+    public IVitals? Vitals { get; set; }
+
+    /// <summary>Gets or sets the input that chooses the warrior.</summary>
+    [Inject(ActionKeys.StyleWarrior)]
+    public IInput? StyleWarrior { get; set; }
+
+    /// <summary>Gets or sets the input that chooses the mage.</summary>
+    [Inject(ActionKeys.StyleMage)]
+    public IInput? StyleMage { get; set; }
+
+    /// <summary>Gets or sets the input that chooses the ranger.</summary>
+    [Inject(ActionKeys.StyleRanger)]
+    public IInput? StyleRanger { get; set; }
+
+    /// <summary>Gets or sets the input that chooses the rogue.</summary>
+    [Inject(ActionKeys.StyleRogue)]
+    public IInput? StyleRogue { get; set; }
+
+    /// <summary>Gets or sets the input that changes to the next style.</summary>
+    [Inject(ActionKeys.StyleNext)]
+    public IInput? StyleNext { get; set; }
+
     /// <summary>Gets the location the player is in.</summary>
     public Level Level => level;
 
@@ -84,6 +117,11 @@ internal sealed partial class Game : Node2D
         dialogue = GetNode<DialogueBox>("Hud/Dialogue");
         dialogue.Closed += OnDialogueClosed;
         controls = GetNode<CanvasItem>("Hud/Controls");
+        battlefield = GetNode<Battlefield>("Battlefield");
+        battlefield.PlayerFell += OnPlayerFell;
+        hud = GetNode<CombatHud>("Hud/Combat");
+        fallenNotice = GetNode<Label>("Hud/Fallen");
+        battlefield.Enter(level, player);
 
         if (Dialogue is not null)
         {
@@ -99,12 +137,17 @@ internal sealed partial class Game : Node2D
         await Load(Location.Cottage, CottageScene);
         await Load(Location.Tavern, TavernScene);
         await Load(Location.Cave, CaveScene);
+        await Load(Location.Wilds, WildsScene);
     }
 
     /// <inheritdoc />
     public override void _PhysicsProcess(double delta)
     {
-        if (customize.Visible || dialogue.Visible)
+        bool screened = customize.Visible || dialogue.Visible;
+        battlefield.Paused = screened || resuming || Fade?.Running == true;
+        hud.Visible = !screened;
+        hud.Refresh(style, player.Combat);
+        if (screened)
         {
             return;
         }
@@ -132,6 +175,14 @@ internal sealed partial class Game : Node2D
             previousX = respawnPoint.X;
         }
 
+        // Nothing else can be done mid-swing or while defeated.
+        if (player.Combat?.Busy == true)
+        {
+            prompt.Visible = false;
+            return;
+        }
+
+        ChooseStyle();
         Offer();
         if (Fade is not { Running: true } && !dialogue.Visible && player.IsOnFloor() && Customize?.IsJustPressed() == true)
         {
@@ -164,15 +215,53 @@ internal sealed partial class Game : Node2D
         }
     }
 
-    private void OpenCustomization()
+    private async void OpenCustomization()
     {
         player.Velocity = Vector2.Zero;
         player.SetPhysicsProcess(false);
         prompt.Visible = false;
         customize.Open(appearance);
-        if (sheet is not null)
+        await Dress();
+    }
+
+    private void ChooseStyle()
+    {
+        PlayStyle? chosen = StyleWarrior?.IsJustPressed() == true ? PlayStyle.Warrior
+            : StyleMage?.IsJustPressed() == true ? PlayStyle.Mage
+            : StyleRanger?.IsJustPressed() == true ? PlayStyle.Ranger
+            : StyleRogue?.IsJustPressed() == true ? PlayStyle.Rogue
+            : StyleNext?.IsJustPressed() == true ? (PlayStyle)(((int)style + 1) % Enum.GetValues<PlayStyle>().Length)
+            : null;
+        if (chosen is PlayStyle next && next != style)
         {
-            customize.Preview(sheet);
+            SetStyle(next);
+        }
+    }
+
+    private async void SetStyle(PlayStyle next)
+    {
+        style = next;
+        player.Style = next;
+        await Dress();
+    }
+
+    private Weapon Held()
+        => style switch
+        {
+            PlayStyle.Mage => Weapon.Staff,
+            PlayStyle.Ranger => Weapon.Bow,
+            PlayStyle.Rogue => Weapon.Dagger,
+            _ => appearance.Weapon,
+        };
+
+    private void OnPlayerFell()
+    {
+        if (Fade is { Running: false })
+        {
+            dying = true;
+            entering = null;
+            prompt.Visible = false;
+            Fade.Start();
         }
     }
 
@@ -200,12 +289,16 @@ internal sealed partial class Game : Node2D
 
         // Choices can change faster than art loads; only the latest one is worn.
         int dressing = ++dressings;
-        Texture2D dressed = await Outfitter.Dress(appearance);
+        player.Weapon = appearance.Weapon;
+        Texture2D dressed = await Outfitter.Dress(appearance with { Weapon = Held() });
+
+        // The customization screen shows the melee weapon being chosen, whatever the style in use carries.
+        Texture2D portrait = customize.Visible && Held() != appearance.Weapon ? await Outfitter.Dress(appearance) : dressed;
         if (dressing == dressings && IsInstanceValid(this) && IsInsideTree())
         {
             sheet = dressed;
             player.Wear(dressed);
-            customize.Preview(dressed);
+            customize.Preview(portrait);
         }
     }
 
@@ -264,7 +357,7 @@ internal sealed partial class Game : Node2D
         dialogue.Open(npc.Character, speaker);
 
         // Nobody chats with a blade pointed at them: the weapon is put away until the conversation ends.
-        if (Outfitter is not null && appearance.Weapon != Weapon.None)
+        if (Outfitter is not null && Held() != Weapon.None)
         {
             Texture2D unarmed = await Outfitter.Dress(appearance with { Weapon = Weapon.None });
             if (IsInstanceValid(this) && listener == npc)
@@ -288,15 +381,25 @@ internal sealed partial class Game : Node2D
 
     private void AdvanceFade(IFade fade, double delta)
     {
-        if (fade.Advance(delta) && entering is not null)
+        if (fade.Advance(delta))
         {
-            Enter(entering);
-            entering = null;
+            if (dying)
+            {
+                Revive();
+            }
+            else if (entering is not null)
+            {
+                Enter(entering);
+                entering = null;
+            }
         }
 
         shade.Color = new Color(0, 0, 0, fade.Opacity);
+        fallenNotice.Visible = dying && fade.Running;
         if (!fade.Running)
         {
+            player.Held = false;
+            dying = false;
             player.SetPhysicsProcess(true);
         }
     }
@@ -314,5 +417,23 @@ internal sealed partial class Game : Node2D
         previousX = respawnPoint.X;
         player.LimitCamera(level.Size);
         player.Respawn(respawnPoint);
+        battlefield.Enter(level, player);
+
+        // Anywhere without enemies is a place to rest.
+        if (!level.Hostile)
+        {
+            Vitals?.Restore();
+            player.Combat?.Reset();
+        }
+    }
+
+    private void Revive()
+    {
+        Vitals?.Restore();
+        player.Combat?.Reset();
+        player.Held = true;
+        player.Respawn(respawnPoint);
+        previousX = respawnPoint.X;
+        battlefield.Enter(level, player);
     }
 }

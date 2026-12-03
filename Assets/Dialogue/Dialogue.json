@@ -84,8 +84,8 @@
         },
         "road": {
           "lines": [
-            "East past the tavern the ground breaks up. Jump the water, don't wade it.",
-            "Further on there are plank crossings over the river. They look worse than they are."
+            "East past the river it turns wild. Bandits in the ruins, and worse.",
+            "Try your moves on my dummy first. It doesn't hit back."
           ],
           "goto": "menu"
         },
@@ -453,7 +453,8 @@
         },
         "trouble": {
           "lines": [
-            "A cat stared at me for an hour. I've filed a report."
+            "Plenty, out in the Wilds to the far east. Here, a cat stared at me for an hour.",
+            "I've filed a report."
           ],
           "goto": "menu"
         },
@@ -653,8 +654,8 @@
         },
         "guarding": {
           "lines": [
-            "The road. It ends just past me, so it's mostly a formality.",
-            "Somebody has to stop it going any further."
+            "The road to the Wilds. It starts just past me, by the signpost.",
+            "Skeletons, bandits, and something big in the ruins. I guard it from over here."
           ],
           "goto": "menu"
         },
