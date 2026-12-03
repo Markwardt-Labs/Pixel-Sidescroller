@@ -19,6 +19,25 @@ internal sealed class VitalsTests(Node testScene) : TestClass(testScene)
         vitals.Mana.ShouldBe(0);
     }
 
+    /// <summary>Raising the most adds what it grew by to all three, but does not raise the fallen.</summary>
+    [Test]
+    public void GrowsWithVigor()
+    {
+        Vitals vitals = new();
+        vitals.Damage(60);
+
+        vitals.Strengthen(20);
+        vitals.Strengthen(20);
+
+        (vitals.Max, vitals.Health, vitals.Stamina, vitals.Mana).ShouldBe((120, 60, 120, 120));
+        vitals.Strengthen(0);
+        (vitals.Max, vitals.Health, vitals.Mana).ShouldBe((100, 40, 100));
+
+        vitals.Damage(100);
+        vitals.Strengthen(30);
+        vitals.Health.ShouldBe(0);
+    }
+
     /// <summary>A tonic refills stamina and mana, but not past full.</summary>
     [Test]
     public void Refills()

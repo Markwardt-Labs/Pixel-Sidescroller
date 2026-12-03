@@ -93,6 +93,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     private readonly float swoopFrom = 90;
     private readonly float swoopSpeed = 190;
     private readonly float slamReach = 240;
+    private readonly double hopRate = 8;
     private EnemyKind kind;
     private float home;
     private float patrol;
@@ -161,6 +162,7 @@ internal sealed class EnemyBrain : IEnemyBrain
             EnemyKind.Brute => new EnemyStats(200, 30, 34, 48, 0.85, 0.9, 160, Sturdy: true),
             EnemyKind.Bat => new EnemyStats(22, 8, 70, 18, 0.4, 0.8, 190, Flies: true),
             EnemyKind.BarrowKing => new EnemyStats(520, 26, 42, 60, 0.8, 1, 300, Sturdy: true),
+            EnemyKind.Slime => new EnemyStats(34, 7, 40, 40, 0.5, 0.9, 140),
             _ => new EnemyStats(1000, 0, 0, 0, 0, 0, 0, Sturdy: true),
         };
         Health = Stats.Health;
@@ -431,7 +433,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         }
         if (Stats.Ranged && distance < 70 && unseen <= 0 && Move(X - (Math.Sign(target - X) * 100), Stats.Speed, delta))
         {
-            return Pose(1, Cycle(8, 6));
+            return Pose(1, Gait(8));
         }
 
         if (unseen <= 0 && level && distance <= Stats.Range)
@@ -451,7 +453,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         }
 
         bool moved = distance > 8 && Move(target, Stats.Speed, delta);
-        return moved ? Pose(1, Cycle(8, 6)) : Pose(0, Cycle(5, 6));
+        return moved ? Pose(1, Gait(8)) : Pose(0, Cycle(5, 6));
     }
 
     private void BeginAttack(bool slam)
@@ -561,7 +563,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         }
 
         bool moved = timer > 0.7 && Math.Abs(lastSeen - X) >= 6 && Move(lastSeen, Stats.Speed * 0.7f, delta);
-        return moved ? Pose(1, Cycle(6, 6)) : Pose(0, Cycle(5, 6));
+        return moved ? Pose(1, Gait(6)) : Pose(0, Cycle(5, 6));
     }
 
     private EnemyStep Walk(double delta)
@@ -588,7 +590,7 @@ internal sealed class EnemyBrain : IEnemyBrain
 
         FacingRight = target > X;
         Move(target, Stats.Speed * 0.5f, delta);
-        return Pose(1, Cycle(5, 6));
+        return Pose(1, Gait(5));
     }
 
     private EnemyStep Reel(EnemyView view, double delta)
@@ -624,9 +626,28 @@ internal sealed class EnemyBrain : IEnemyBrain
     private bool Move(float target, float speed, double delta)
     {
         float before = X;
+        if (kind == EnemyKind.Slime)
+        {
+            // A slime only gets anywhere while it is off the ground, so it covers twice as much while it is.
+            if (Math.Abs(Math.Clamp(target, minimum, maximum) - X) < 0.001f)
+            {
+                return false;
+            }
+
+            if (Gait(hopRate) is >= 1 and <= 3)
+            {
+                X = Math.Clamp(Mathf.MoveToward(X, target, speed * 2 * (float)delta), minimum, maximum);
+            }
+
+            return true;
+        }
+
         X = Math.Clamp(Mathf.MoveToward(X, target, speed * (float)delta), minimum, maximum);
         return Math.Abs(X - before) > 0.001f;
     }
+
+    // The frame of the walk. A slime hops at one rate however it is moving, so that its frames and its travel agree.
+    private int Gait(double framesPerSecond) => Cycle(kind == EnemyKind.Slime ? hopRate : framesPerSecond, 6);
 
     private int Cycle(double framesPerSecond, int frames) => (int)(clock * framesPerSecond) % frames;
 

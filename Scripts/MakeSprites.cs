@@ -1,0 +1,994 @@
+#:property TreatWarningsAsErrors=true
+using System.Buffers.Binary;
+using System.IO.Compression;
+
+// Makes generated sprite sheets hold still where they should. Running it again changes nothing. File-based app -
+// run from the repo root, e.g. `dotnet run --file Scripts/MakeSprites.cs`, then reimport.
+//
+// Enemies and mounts: the standing and walking loops are rebuilt from each sheet's first frame, so that only what
+// moves changes between frames (the upper body is one rigid picture that dips a pixel, and the legs are cut from
+// the same frame and swung from the hip), and floating feet are put back on the ground. A mount's saddle points
+// for the two loops are printed.
+//
+// Walking villagers and animals: the first frame's head is carried by all the others.
+//
+// Slime and the newest item icons: drawn from scratch here.
+//
+// Hero: the same head is put on every pose of every body, and the head anchors are rewritten to match it, so that
+// the face does not change from frame to frame and hair and hats sit on it exactly.
+
+int columns = 6;
+int[] idleDip = [0, 0, 0, 1, 1, 1];
+int[] walkDip = [1, 0, 0, 1, 0, 0];
+
+// Two legs: both strides are cut from the front leg, and the far one is shaded so that they can be told apart.
+Creature Biped(string name, int width, int height, int cut, int ankle, Span back, Span front, int farHip, int nearHip, int stride, int lift)
+    => new(
+        $"Assets/Enemies/{name}.png",
+        width,
+        height,
+        cut,
+        ankle,
+        stride,
+        lift,
+        [back, front],
+        [new Gait(1, 0.5, farHip, 0.62), new Gait(1, 0, nearHip, 1)],
+        null);
+
+// Four legs, each swinging about where it stands: near hind, near fore, far hind, far fore a quarter apart.
+Creature Mount(string name, int cut, int ankle, Span[] legs, int stride, int lift, (int X, int Y) saddle)
+    => new(
+        $"Assets/Mounts/{name}.png",
+        128,
+        96,
+        cut,
+        ankle,
+        stride,
+        lift,
+        legs,
+        [new Gait(1, 0.5, null, 1), new Gait(3, 0.75, null, 1), new Gait(0, 0, null, 1), new Gait(2, 0.25, null, 1)],
+        saddle);
+
+Creature[] creatures =
+[
+    Biped("Skeleton", 96, 80, 66, 74, new(34, 45), new(50, 63), 45, 51, 8, 4),
+    Biped("Bandit", 96, 80, 70, 76, new(37, 47), new(47, 60), 44, 50, 7, 3),
+    Biped("Brute", 128, 96, 86, 91, new(42, 60), new(71, 86), 56, 68, 7, 3),
+    Biped("BarrowKing", 144, 96, 86, 91, new(52, 69), new(75, 90), 64, 75, 8, 4),
+    Mount("Horse", 78, 91, [new(38, 45), new(45, 53), new(68, 75), new(75, 83)], 5, 4, (61, 55)),
+    Mount("Wolf", 84, 91, [new(40, 49), new(49, 62), new(68, 78), new(78, 88)], 4, 3, (62, 59)),
+    Mount("Boar", 87, 92, [new(33, 43), new(43, 54), new(60, 70), new(70, 80)], 4, 3, (54, 59)),
+];
+
+foreach (Creature creature in creatures)
+{
+    Image sheet = Png.Read(creature.Path);
+    Image master = sheet.Crop(0, 0, creature.Width, creature.Height);
+    for (int column = 0; column < columns; column++)
+    {
+        sheet.Paste(Stand(creature, master, idleDip[column]), column * creature.Width, 0);
+        sheet.Paste(Walk(creature, master, column), column * creature.Width, creature.Height);
+    }
+
+    if (creature.Saddle is null)
+    {
+        // Only the frames of a creature on its feet: the attack row and the two of being hurt.
+        for (int column = 0; column < columns; column++)
+        {
+            Ground(sheet, creature, column, 2);
+        }
+
+        Ground(sheet, creature, 0, 3);
+        Ground(sheet, creature, 1, 3);
+
+        // The skeleton's wind-up opened with the sword jumping to its other hand; it now sinks into the blow.
+        if (creature.Path.EndsWith("Skeleton.png", StringComparison.Ordinal))
+        {
+            sheet.Paste(Stand(creature, master, 1), 0, 2 * creature.Height);
+        }
+    }
+
+    Png.Write(creature.Path, sheet);
+    if (creature.Saddle is (int x, int y))
+    {
+        Console.WriteLine($"{Path.GetFileNameWithoutExtension(creature.Path)} idle: {Points(x, y, idleDip)}");
+        Console.WriteLine($"{Path.GetFileNameWithoutExtension(creature.Path)} walk: {Points(x, y, walkDip)}");
+    }
+}
+
+Heads.Make(columns);
+Drawn.Slime("Assets/Enemies/Slime.png");
+Drawn.Icons("Assets/Items/Icons.png");
+
+// Villagers and animals that walk: the head of the first frame rides on every other one.
+HoldHead("Assets/Characters/Farmer.png", 6, 10, 40, 16, 31);
+HoldHead("Assets/Characters/Dog.png", 6, 23, 38, 9, 19);
+
+void HoldHead(string path, int frames, int left, int right, int top, int bottom)
+{
+    Image sheet = Png.Read(path);
+    int width = sheet.Width / frames;
+    Image first = sheet.Crop(0, 0, width, sheet.Height);
+    for (int frame = 1; frame < frames; frame++)
+    {
+        Image cell = sheet.Crop(frame * width, 0, width, sheet.Height);
+
+        // Where the first frame's head agrees with this one the most.
+        (int X, int Y) at = (0, 0);
+        double most = double.MinValue;
+        for (int dy = -3; dy <= 3; dy++)
+        {
+            for (int dx = -8; dx <= 8; dx++)
+            {
+                double score = -0.01 * (Math.Abs(dx) + Math.Abs(dy));
+                for (int y = top; y < bottom; y++)
+                {
+                    for (int x = left; x < right; x++)
+                    {
+                        bool inside = x + dx >= 0 && x + dx < width && y + dy >= 0 && y + dy < sheet.Height;
+                        uint mine = first.Get(x, y);
+                        uint theirs = inside ? cell.Get(x + dx, y + dy) : 0;
+                        if (mine != 0 || theirs != 0)
+                        {
+                            score += mine == 0 || theirs == 0 ? -1 : Near(mine, theirs) ? 1 : -0.25;
+                        }
+                    }
+                }
+
+                if (score > most)
+                {
+                    most = score;
+                    at = (dx, dy);
+                }
+            }
+        }
+
+        for (int y = Math.Max(top + at.Y - 2, 0); y < bottom + at.Y; y++)
+        {
+            for (int x = Math.Max(left + at.X, 0); x < Math.Min(right + at.X, width); x++)
+            {
+                cell.Set(x, y, 0);
+            }
+        }
+
+        for (int y = top; y < bottom; y++)
+        {
+            for (int x = left; x < right; x++)
+            {
+                if (first.Get(x, y) != 0 && x + at.X >= 0 && x + at.X < width && y + at.Y >= 0)
+                {
+                    cell.Set(x + at.X, y + at.Y, first.Get(x, y));
+                }
+            }
+        }
+
+        // The head stays put across the loop, so that nothing jumps when it starts over.
+        Image centered = new(width, sheet.Height);
+        for (int y = 0; y < sheet.Height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                if (cell.Alpha(x + at.X, y) != 0)
+                {
+                    centered.Set(x, y, cell.Get(x + at.X, y));
+                }
+            }
+        }
+
+        Console.WriteLine($"{Path.GetFileNameWithoutExtension(path)} frame {frame}: head moved by {at.X}, {at.Y}");
+        sheet.Paste(centered, frame * width, 0);
+    }
+
+    Png.Write(path, sheet);
+}
+
+bool Near(uint a, uint b)
+    => Math.Abs((int)((a >> 16) & 0xFF) - (int)((b >> 16) & 0xFF))
+        + Math.Abs((int)((a >> 8) & 0xFF) - (int)((b >> 8) & 0xFF))
+        + Math.Abs((int)(a & 0xFF) - (int)(b & 0xFF)) < 60;
+
+string Points(int x, int y, int[] dips) => string.Join(", ", dips.Select(dip => $"new({x}, {y + dip})"));
+
+bool InLeg(Creature creature, int x, int y) => y >= creature.Cut && creature.Legs.Any(leg => x >= leg.From && x < leg.To);
+
+// Everything that is not a leg, drawn a little lower while it breathes or lands.
+void Body(Image frame, Creature creature, Image master, int dip)
+{
+    for (int y = 0; y < creature.Height - dip; y++)
+    {
+        for (int x = 0; x < creature.Width; x++)
+        {
+            if (!InLeg(creature, x, y) && master.Alpha(x, y) != 0)
+            {
+                frame.Set(x, y + dip, master.Get(x, y));
+            }
+        }
+    }
+}
+
+Image Stand(Creature creature, Image master, int dip)
+{
+    Image frame = new(creature.Width, creature.Height);
+    for (int y = creature.Cut; y < creature.Height; y++)
+    {
+        for (int x = 0; x < creature.Width; x++)
+        {
+            if (InLeg(creature, x, y) && master.Alpha(x, y) != 0)
+            {
+                frame.Set(x, y, master.Get(x, y));
+            }
+        }
+    }
+
+    Body(frame, creature, master, dip);
+    return frame;
+}
+
+Image Walk(Creature creature, Image master, int column)
+{
+    Image frame = new(creature.Width, creature.Height);
+    foreach (Gait gait in creature.Gaits)
+    {
+        Stride(frame, creature, master, gait, ((double)column / columns) + gait.Phase);
+    }
+
+    int dip = walkDip[column];
+    Body(frame, creature, master, dip);
+    Outline(frame, creature, creature.Cut - 1 + dip);
+    Sweep(frame);
+    return frame;
+}
+
+// Where a leg has swung out from under the body, the body's lower edge needs an outline of its own.
+void Outline(Image frame, Creature creature, int y)
+{
+    for (int x = 0; x < creature.Width; x++)
+    {
+        if (frame.Alpha(x, y) != 0 && frame.Alpha(x, y + 1) == 0)
+        {
+            frame.Set(x, y, Shade(frame.Get(x, y), 0.4));
+        }
+    }
+}
+
+// Moving a leg can strand a pixel or two of its edge, which would flicker.
+void Sweep(Image frame)
+{
+    HashSet<(int X, int Y)> seen = [];
+    for (int y = 0; y < frame.Height; y++)
+    {
+        for (int x = 0; x < frame.Width; x++)
+        {
+            if (frame.Alpha(x, y) == 0 || !seen.Add((x, y)))
+            {
+                continue;
+            }
+
+            List<(int X, int Y)> island = [(x, y)];
+            for (int i = 0; i < island.Count; i++)
+            {
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        (int X, int Y) next = (island[i].X + dx, island[i].Y + dy);
+                        if (frame.Alpha(next.X, next.Y) != 0 && seen.Add(next))
+                        {
+                            island.Add(next);
+                        }
+                    }
+                }
+            }
+
+            if (island.Count <= 8)
+            {
+                island.ForEach(point => frame.Set(point.X, point.Y, 0));
+            }
+        }
+    }
+}
+
+// One leg at a point in its cycle: planted and travelling back for the first half, lifted forward for the second.
+void Stride(Image frame, Creature creature, Image master, Gait gait, double phase)
+{
+    double turn = phase - Math.Floor(phase);
+    double reach = turn < 0.5 ? creature.Stride * (1 - (4 * turn)) : creature.Stride * ((4 * (turn - 0.5)) - 1);
+    int lift = turn > 0.5 ? (int)Math.Round(creature.Lift * Math.Sin(Math.PI * (turn - 0.5) / 0.5)) : 0;
+    Span leg = creature.Legs[gait.Leg];
+    double topShift = 0;
+    double footShift = reach;
+    if (gait.Hip is int hip)
+    {
+        topShift = hip - Middle(master, leg, creature.Cut, creature.Cut + 2);
+        footShift = hip + 1 - Middle(master, leg, creature.Ankle, creature.Height) + reach;
+    }
+
+    // A leg drawn short of the bottom edge is lowered by what it lacks, so that its planted foot touches ground.
+    int bottom = creature.Height - 1;
+    while (!Enumerable.Range(leg.From, leg.To - leg.From).Any(x => master.Alpha(x, bottom) != 0))
+    {
+        bottom--;
+    }
+
+    lift -= creature.Height - 1 - bottom;
+    int ankle = creature.Ankle - lift;
+    for (int y = creature.Cut; y < Math.Min(creature.Height, creature.Height - lift); y++)
+    {
+        // The foot keeps its shape; the shin above it shortens to make room for the lift.
+        int from = y >= ankle ? y + lift : creature.Cut + (int)Math.Round((y - creature.Cut) * (double)(creature.Ankle - creature.Cut) / (ankle - creature.Cut));
+        double down = Math.Clamp((double)(y - creature.Cut) / (ankle - creature.Cut), 0, 1);
+        int shift = (int)Math.Round(topShift + ((footShift - topShift) * down), MidpointRounding.AwayFromZero);
+        for (int x = leg.From; x < leg.To; x++)
+        {
+            int to = x + shift;
+            if (master.Alpha(x, from) == 0 || to < 0 || to >= creature.Width)
+            {
+                continue;
+            }
+
+            // Where two legs touched there is no outline of their own, so the cut edge gets one.
+            bool severed = (x == leg.From && x > 0 && InLeg(creature, x - 1, from) && master.Alpha(x - 1, from) != 0)
+                || (x == leg.To - 1 && InLeg(creature, x + 1, from) && master.Alpha(x + 1, from) != 0);
+            frame.Set(to, y, Shade(master.Get(x, from), severed ? gait.Light * 0.45 : gait.Light));
+        }
+    }
+}
+
+double Middle(Image master, Span leg, int top, int bottom)
+{
+    int least = int.MaxValue;
+    int most = int.MinValue;
+    for (int y = top; y < bottom; y++)
+    {
+        for (int x = leg.From; x < leg.To; x++)
+        {
+            if (master.Alpha(x, y) != 0)
+            {
+                least = Math.Min(least, x);
+                most = Math.Max(most, x);
+            }
+        }
+    }
+
+    return (least + most) / 2.0;
+}
+
+uint Shade(uint pixel, double light)
+    => (pixel & 0xFF000000)
+        | ((uint)(((pixel >> 16) & 0xFF) * light) << 16)
+        | ((uint)(((pixel >> 8) & 0xFF) * light) << 8)
+        | (uint)((pixel & 0xFF) * light);
+
+// Lowers a frame whose feet hang above the bottom edge. Feet are looked for left of centre, so that a weapon
+// resting on the ground in front does not count as standing on it.
+void Ground(Image sheet, Creature creature, int column, int row)
+{
+    Image frame = sheet.Crop(column * creature.Width, row * creature.Height, creature.Width, creature.Height);
+    int gap = 0;
+    while (gap < creature.Height && !Enumerable.Range(0, creature.Width / 2).Any(x => frame.Alpha(x, creature.Height - 1 - gap) != 0))
+    {
+        gap++;
+    }
+
+    if (gap is 0 or > 3)
+    {
+        return;
+    }
+
+    Image lowered = new(creature.Width, creature.Height);
+    lowered.Paste(frame.Crop(0, 0, creature.Width, creature.Height - gap), 0, gap);
+    sheet.Paste(lowered, column * creature.Width, row * creature.Height);
+}
+
+/// <summary>The columns of a frame that one leg occupies below the cut.</summary>
+internal readonly record struct Span(int From, int To);
+
+/// <summary>One leg of a walk: which cut leg, where in the cycle, the hip it hangs from and how lit it is.</summary>
+internal sealed record Gait(int Leg, double Phase, int? Hip, double Light);
+
+/// <summary>A sheet to rebuild and how its creature is put together.</summary>
+internal sealed record Creature(string Path, int Width, int Height, int Cut, int Ankle, int Stride, int Lift, Span[] Legs, Gait[] Gaits, (int X, int Y)? Saddle);
+
+/// <summary>
+/// Puts one head on every frame of the body sheets. Their marker pixels have alpha 254, red naming the zone (40 is
+/// skin) and green the shade; everything else is drawn as it is.
+/// </summary>
+internal static class Heads
+{
+    // Rows from one above the crown; columns from four left of the anchor. c skin, b shaded skin, # outline.
+    private static readonly string[] Head =
+    [
+        "...#####..",
+        ".#cccccc#.",
+        "#cccccccc#",
+        "#cccccccc#",
+        "#ccccc##c#",
+        "##ccccW#c#",
+        ".#ccccccc#",
+        "..#cccccc#",
+        "..#cccccc#",
+        ".#bccccc#.",
+        "..bcc###..",
+    ];
+
+    // The rows from here down are neck, which gives way to a collar.
+    private static readonly int Neck = 9;
+
+    private static readonly uint Outline = 0xFF0A0705;
+    private static readonly uint White = 0xFFF0F0F0;
+    private static readonly uint Skin = 0xFE2802FF;
+    private static readonly uint Shaded = 0xFE2801FF;
+
+    // Poses whose heads are tipped too far over for an upright one: flinching back and slumped.
+    private static readonly HashSet<(int Row, int Column)> Tipped = [(5, 3), (5, 5)];
+
+    public static void Make(int columns)
+    {
+        string anchorsPath = Path.Combine("Source", "Customization", "BodyAnchors.cs");
+        string anchors = File.ReadAllText(anchorsPath);
+        foreach (string outfit in new[] { "Tunic", "Armor", "Robe", "Dress" })
+        {
+            string path = $"Assets/Hero/Body{outfit}.png";
+            Image sheet = Png.Read(path);
+            int start = anchors.IndexOf($"> {outfit} {{ get; }}", StringComparison.Ordinal);
+            int end = anchors.IndexOf("];", start, StringComparison.Ordinal);
+            string block = anchors[start..end];
+            System.Text.RegularExpressions.Match[] found = System.Text.RegularExpressions.Regex.Matches(block, @"new\((\d+), (\d+), (\d+), (\d+)\)").ToArray();
+            (int X, int Y)[] heads = new (int, int)[found.Length];
+            for (int frame = 0; frame < found.Length; frame++)
+            {
+                int x = int.Parse(found[frame].Groups[1].Value);
+                int y = int.Parse(found[frame].Groups[2].Value);
+                heads[frame] = (x, y);
+                if (!Tipped.Contains((frame / columns, frame % columns)))
+                {
+                    Image cell = sheet.Crop(frame % columns * 128, frame / columns * 96, 128, 96);
+                    heads[frame] = Find(cell, x, y);
+
+                    // Taking away what bordered an outline frees it too, so a second pass settles the head.
+                    Replace(cell, heads[frame].X, heads[frame].Y);
+                    Replace(cell, heads[frame].X, heads[frame].Y);
+                    sheet.Paste(cell, frame % columns * 128, frame / columns * 96);
+                }
+            }
+
+            Ink(sheet);
+            Png.Write(path, sheet);
+            int next = 0;
+            string moved = System.Text.RegularExpressions.Regex.Replace(block, @"new\((\d+), (\d+), (\d+), (\d+)\)", match =>
+            {
+                (int x, int y) = heads[next++];
+                return $"new({x}, {y}, {match.Groups[3].Value}, {match.Groups[4].Value})";
+            });
+            anchors = anchors[..start] + moved + anchors[end..];
+        }
+
+        File.WriteAllText(anchorsPath, anchors);
+    }
+
+    // Closes gaps in the outline: colored pixels that met open air get a line around them.
+    private static void Ink(Image sheet)
+    {
+        List<(int X, int Y)> bare = [];
+        for (int y = 0; y < sheet.Height; y++)
+        {
+            for (int x = 0; x < sheet.Width; x++)
+            {
+                // Not across the edge of a frame, which belongs to the next pose.
+                if (sheet.Alpha(x, y) == 0
+                    && new[] { (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1) }.Any(next =>
+                        next.Item1 / 128 == x / 128 && next.Item2 / 96 == y / 96 && sheet.Alpha(next.Item1, next.Item2) == 254))
+                {
+                    bare.Add((x, y));
+                }
+            }
+        }
+
+        bare.ForEach(point => sheet.Set(point.X, point.Y, Outline));
+    }
+
+    private static bool IsSkin(uint pixel) => pixel >> 24 == 254 && ((pixel >> 16) & 0xFF) / 40 == 1;
+
+    private static bool IsDark(uint pixel)
+        => pixel >> 24 == 255 && ((pixel >> 16) & 0xFF) + ((pixel >> 8) & 0xFF) + (pixel & 0xFF) < 80;
+
+    // An outline that also borders clothing or armor belongs to that, and is left alone.
+    private static bool Borders(Image cell, int x, int y)
+        => IsDark(cell.Get(x, y))
+            && new[] { (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1) }.Any(next =>
+                cell.Alpha(next.Item1, next.Item2) != 0
+                && cell.Get(next.Item1, next.Item2) != White
+                && !IsSkin(cell.Get(next.Item1, next.Item2))
+                && !IsDark(cell.Get(next.Item1, next.Item2)));
+
+    // Where the drawn head best agrees with the one to be put there.
+    private static (int X, int Y) Find(Image cell, int x, int y)
+    {
+        (int X, int Y) best = (x, y);
+        double most = double.MinValue;
+        for (int dy = -4; dy <= 4; dy++)
+        {
+            for (int dx = -4; dx <= 4; dx++)
+            {
+                double score = -0.01 * (Math.Abs(dx) + Math.Abs(dy));
+                for (int row = 0; row < Neck; row++)
+                {
+                    for (int column = 0; column < Head[row].Length; column++)
+                    {
+                        uint pixel = cell.Get(x + dx - 4 + column, y + dy - 1 + row);
+                        score += Head[row][column] switch
+                        {
+                            '.' => IsSkin(pixel) ? -1 : 0,
+                            '#' => IsDark(pixel) ? 1 : 0,
+                            _ => IsSkin(pixel) ? 1 : -0.5,
+                        };
+                    }
+                }
+
+                if (score > most)
+                {
+                    most = score;
+                    best = (x + dx, y + dy);
+                }
+            }
+        }
+
+        return best;
+    }
+
+    private static char At(int column, int row)
+        => row >= 0 && row < Head.Length && column >= 0 && column < Head[row].Length ? Head[row][column] : '.';
+
+    private static void Replace(Image cell, int x, int y)
+    {
+        HashSet<(int X, int Y)> kept = [];
+        for (int py = y - 3; py <= y + 10; py++)
+        {
+            for (int px = x - 6; px <= x + 7; px++)
+            {
+                if (Borders(cell, px, py))
+                {
+                    kept.Add((px, py));
+                }
+            }
+        }
+
+        for (int py = y - 2; py < y - 1 + Neck; py++)
+        {
+            for (int px = x - 5; px <= x + 6; px++)
+            {
+                uint pixel = cell.Get(px, py);
+                if (IsSkin(pixel) || pixel == White || (IsDark(pixel) && !kept.Contains((px, py)) && At(px - x + 4, py - y + 1) != '#'))
+                {
+                    cell.Set(px, py, 0);
+                }
+            }
+        }
+
+        for (int row = 0; row < Head.Length; row++)
+        {
+            for (int column = 0; column < Head[row].Length; column++)
+            {
+                (int px, int py) = (x - 4 + column, y - 1 + row);
+                uint pixel = cell.Get(px, py);
+                bool free = pixel >> 24 == 0 || IsSkin(pixel) || pixel == White || (row < Neck && IsDark(pixel) && !kept.Contains((px, py)));
+
+                // Nothing else belongs on a face, so the eye and what is around it are always the same.
+                free |= row is >= 2 and < 8 && column is >= 3 and <= 8 && pixel >> 24 != 254;
+                // An outline already there stays as it is.
+                if (Head[row][column] != '.' && free && !(Head[row][column] == '#' && IsDark(pixel)))
+                {
+                    cell.Set(px, py, Head[row][column] switch
+                    {
+                        '#' => Outline,
+                        'W' => White,
+                        'b' => Shaded,
+                        _ => Skin,
+                    });
+                }
+            }
+        }
+    }
+}
+
+/// <summary>Art that is simple enough to be drawn here, which keeps every frame of it exactly consistent.</summary>
+internal static class Drawn
+{
+    private static readonly uint Line = 0xFF0C1F14;
+    private static readonly uint Deep = 0xFF1F6B3A;
+    private static readonly uint Body = 0xFF37A04A;
+    private static readonly uint Light = 0xFF6FD05A;
+    private static readonly uint Shine = 0xFFD8F7B0;
+    private static readonly uint Eye = 0xFF10180F;
+    private static readonly uint Glint = 0xFFF4FFE8;
+
+    // Rows are standing, hopping, attacking, and being hurt then dying, as for every enemy. Each frame is a width,
+    // a height, how far forward it has moved, how far off the ground it is and what its face is doing.
+    public static void Slime(string path)
+    {
+        (int Wide, int High, int Forward, int Lift, Face Face)[][] frames =
+        [
+            [(30, 24, 0, 0, Face.Open), (30, 24, 0, 0, Face.Open), (31, 23, 0, 0, Face.Open), (32, 22, 0, 0, Face.Open), (32, 22, 0, 0, Face.Open), (31, 23, 0, 0, Face.Open)],
+            [(34, 19, 0, 0, Face.Open), (26, 29, 0, 4, Face.Open), (30, 24, 0, 10, Face.Open), (28, 27, 0, 6, Face.Open), (38, 17, 0, 0, Face.Open), (32, 22, 0, 0, Face.Open)],
+            [(32, 22, -1, 0, Face.Open), (36, 19, -2, 0, Face.Shut), (39, 17, -3, 0, Face.Shut), (40, 22, 8, 0, Face.Bite), (35, 20, 5, 0, Face.Bite), (31, 23, 1, 0, Face.Open)],
+            [(37, 18, -2, 0, Face.Shut), (27, 28, -1, 0, Face.Shut), (37, 18, 0, 0, Face.Shut), (42, 13, 0, 0, Face.Shut), (45, 8, 0, 0, Face.None), (48, 4, 0, 0, Face.None)],
+        ];
+        Image sheet = new(64 * 6, 48 * 4);
+        for (int row = 0; row < frames.Length; row++)
+        {
+            for (int column = 0; column < frames[row].Length; column++)
+            {
+                (int wide, int high, int forward, int lift, Face face) = frames[row][column];
+                sheet.Paste(Blob(wide, high, 32 + forward, 47 - lift, face), column * 64, row * 48);
+            }
+        }
+
+        Png.Write(path, sheet);
+    }
+
+    // Slime gel and the antidote go after the icons already there.
+    public static void Icons(string path)
+    {
+        Image old = Png.Read(path);
+        Image sheet = new(18 * 18, 18);
+        sheet.Paste(old.Crop(0, 0, 16 * 18, 18), 0, 0);
+        Dictionary<char, uint> colors = new() { ['#'] = Line, ['d'] = Deep, ['g'] = Body, ['l'] = Light, ['s'] = Shine, ['c'] = 0xFF8A5A2E, ['k'] = 0xFFB9D6DE, ['t'] = 0xFF2FC1B0, ['u'] = 0xFF15796F, ['w'] = 0xFFF4FFFF };
+        Stamp(
+            sheet,
+            16 * 18,
+            colors,
+            [
+                "..................",
+                "..................",
+                "........##........",
+                ".......#ll#.......",
+                "......#lssg#......",
+                "......#lsgg#......",
+                ".....#llgggg#.....",
+                "....#lsgggggg#....",
+                "...#lsggggggdg#...",
+                "...#lgggggggdd#...",
+                "...#gggggggddd#...",
+                "...#ggggggdddd#...",
+                "....#ggddddddd#...",
+                "..##.#ddddddd##...",
+                ".#lg#.#######.....",
+                ".#gd#.............",
+                "..##..............",
+                "..................",
+            ]);
+        Stamp(
+            sheet,
+            17 * 18,
+            colors,
+            [
+                "..................",
+                "......######......",
+                "......#cccc#......",
+                "......######......",
+                ".......#kk#.......",
+                ".......#kk#.......",
+                "......#kkkk#......",
+                ".....#kk..kk#.....",
+                "....#kwtttttk#....",
+                "....#wttwwtttk#...",
+                "....#wtwwwwttu#...",
+                "....#ttwwwwtuu#...",
+                "....#tttwwttuu#...",
+                "....#ttttttuuu#...",
+                ".....#uuuuuuu#....",
+                "......#######.....",
+                "..................",
+                "..................",
+            ]);
+        Png.Write(path, sheet);
+    }
+
+    private static void Stamp(Image sheet, int left, Dictionary<char, uint> colors, string[] rows)
+    {
+        for (int y = 0; y < rows.Length; y++)
+        {
+            for (int x = 0; x < rows[y].Length; x++)
+            {
+                if (colors.TryGetValue(rows[y][x], out uint color))
+                {
+                    sheet.Set(left + x, y, color);
+                }
+            }
+        }
+    }
+
+    // A dome that spreads at its foot, lit from above and in front.
+    private static Image Blob(int wide, int high, int middle, int ground, Face face)
+    {
+        Image cell = new(64, 48);
+        bool Inside(int x, int y)
+        {
+            double up = (ground - y + 0.5) / high;
+            if (up < 0 || up > 1)
+            {
+                return false;
+            }
+
+            double half = wide / 2.0 * Math.Sqrt(1 - Math.Pow(Math.Max(up - 0.18, 0) / 0.82, 2));
+            if (up < 0.1)
+            {
+                half -= 1;
+            }
+
+            return Math.Abs(x + 0.5 - middle) < Math.Floor(half + 0.1);
+        }
+
+        for (int y = 0; y < 48; y++)
+        {
+            for (int x = 0; x < 64; x++)
+            {
+                if (!Inside(x, y))
+                {
+                    continue;
+                }
+
+                bool edge = !Inside(x - 1, y) || !Inside(x + 1, y) || !Inside(x, y - 1) || y == ground;
+                double across = (x + 0.5 - middle) / (wide / 2.0);
+                double up = (double)(ground - y) / high;
+                uint color = up - (across * 0.25) < 0.22 || across < -0.7 ? Deep : up + (across * 0.35) > 0.72 && up > 0.6 ? Light : Body;
+                cell.Set(x, y, edge ? Line : color);
+            }
+        }
+
+        // Marks sit at the same share of the body in every frame, so they ride with it.
+        (int X, int Y) At(double across, double up) => (middle + (int)Math.Round(across * wide / 2), ground - (int)Math.Round(up * high));
+        void Dot((int X, int Y) at, int dx, int dy, uint color)
+        {
+            if (cell.Alpha(at.X + dx, at.Y + dy) != 0 && cell.Get(at.X + dx, at.Y + dy) != Line)
+            {
+                cell.Set(at.X + dx, at.Y + dy, color);
+            }
+        }
+
+        if (high >= 8)
+        {
+            (int X, int Y) gleam = At(-0.35, 0.72);
+            Dot(gleam, 0, 0, Shine);
+            Dot(gleam, 1, 0, Shine);
+            Dot(gleam, 0, 1, Shine);
+        }
+
+        foreach (double across in new[] { 0.12, 0.55 })
+        {
+            (int X, int Y) eye = At(across, 0.5);
+            switch (face)
+            {
+                case Face.Open:
+                case Face.Bite:
+                    Dot(eye, 0, -1, Glint);
+                    Dot(eye, 1, -1, Eye);
+                    Dot(eye, 0, 0, Eye);
+                    Dot(eye, 1, 0, Eye);
+                    Dot(eye, 0, 1, Eye);
+                    Dot(eye, 1, 1, Eye);
+                    Dot(eye, 0, 2, Eye);
+                    Dot(eye, 1, 2, Eye);
+                    break;
+                case Face.Shut:
+                    Dot(eye, 0, 0, Eye);
+                    Dot(eye, 1, 0, Eye);
+                    break;
+            }
+        }
+
+        if (face == Face.Bite)
+        {
+            (int X, int Y) mouth = At(0.35, 0.22);
+            for (int dx = -2; dx <= 3; dx++)
+            {
+                Dot(mouth, dx, 0, Eye);
+                Dot(mouth, dx, 1, dx is -2 or 3 ? Eye : Deep);
+            }
+
+            Dot(mouth, -1, 1, Glint);
+            Dot(mouth, 2, 1, Glint);
+        }
+
+        return cell;
+    }
+
+    private enum Face
+    {
+        None,
+        Open,
+        Shut,
+        Bite,
+    }
+}
+
+/// <summary>Pixels as 0xAARRGGBB.</summary>
+internal sealed class Image(int width, int height)
+{
+    private readonly uint[] pixels = new uint[width * height];
+
+    public int Width => width;
+
+    public int Height => height;
+
+    public uint Get(int x, int y) => pixels[(y * width) + x];
+
+    public void Set(int x, int y, uint pixel) => pixels[(y * width) + x] = pixel;
+
+    public int Alpha(int x, int y) => x < 0 || y < 0 || x >= width || y >= height ? 0 : (int)(Get(x, y) >> 24);
+
+    public Image Crop(int left, int top, int cropWidth, int cropHeight)
+    {
+        Image result = new(cropWidth, cropHeight);
+        for (int y = 0; y < cropHeight; y++)
+        {
+            for (int x = 0; x < cropWidth; x++)
+            {
+                result.Set(x, y, Get(left + x, top + y));
+            }
+        }
+
+        return result;
+    }
+
+    public void Paste(Image image, int left, int top)
+    {
+        for (int y = 0; y < image.Height; y++)
+        {
+            for (int x = 0; x < image.Width; x++)
+            {
+                Set(left + x, top + y, image.Get(x, y));
+            }
+        }
+    }
+}
+
+/// <summary>Just enough PNG for eight-bit art: reads RGB, RGBA and palette images and writes RGBA.</summary>
+internal static class Png
+{
+    public static Image Read(string path)
+    {
+        byte[] file = File.ReadAllBytes(path);
+        int width = 0;
+        int height = 0;
+        int kind = 0;
+        byte[] palette = [];
+        byte[] alphas = [];
+        using MemoryStream packed = new();
+        for (int at = 8; at < file.Length;)
+        {
+            int length = BinaryPrimitives.ReadInt32BigEndian(file.AsSpan(at));
+            string name = System.Text.Encoding.ASCII.GetString(file, at + 4, 4);
+            ReadOnlySpan<byte> data = file.AsSpan(at + 8, length);
+            switch (name)
+            {
+                case "IHDR":
+                    width = BinaryPrimitives.ReadInt32BigEndian(data);
+                    height = BinaryPrimitives.ReadInt32BigEndian(data[4..]);
+                    kind = data[9];
+                    if (data[8] != 8 || data[12] != 0 || kind is not (2 or 3 or 6))
+                    {
+                        throw new InvalidDataException($"{path} is not an eight-bit, non-interlaced color PNG.");
+                    }
+
+                    break;
+                case "PLTE":
+                    palette = data.ToArray();
+                    break;
+                case "tRNS":
+                    alphas = data.ToArray();
+                    break;
+                case "IDAT":
+                    packed.Write(data);
+                    break;
+            }
+
+            at += length + 12;
+        }
+
+        packed.Position = 0;
+        using ZLibStream inflate = new(packed, CompressionMode.Decompress);
+        int size = kind == 6 ? 4 : kind == 2 ? 3 : 1;
+        byte[] previous = new byte[width * size];
+        byte[] line = new byte[width * size];
+        Image image = new(width, height);
+        for (int y = 0; y < height; y++)
+        {
+            int filter = inflate.ReadByte();
+            inflate.ReadExactly(line);
+            for (int i = 0; i < line.Length; i++)
+            {
+                int left = i >= size ? line[i - size] : 0;
+                int up = previous[i];
+                int corner = i >= size ? previous[i - size] : 0;
+                line[i] += (byte)(filter switch
+                {
+                    1 => left,
+                    2 => up,
+                    3 => (left + up) / 2,
+                    4 => Paeth(left, up, corner),
+                    _ => 0,
+                });
+            }
+
+            for (int x = 0; x < width; x++)
+            {
+                int i = x * size;
+                (byte r, byte g, byte b, byte a) = kind switch
+                {
+                    3 => (palette[line[i] * 3], palette[(line[i] * 3) + 1], palette[(line[i] * 3) + 2], line[i] < alphas.Length ? alphas[line[i]] : (byte)255),
+                    2 => (line[i], line[i + 1], line[i + 2], (byte)255),
+                    _ => (line[i], line[i + 1], line[i + 2], line[i + 3]),
+                };
+                image.Set(x, y, a == 0 ? 0 : ((uint)a << 24) | ((uint)r << 16) | ((uint)g << 8) | b);
+            }
+
+            (previous, line) = (line, previous);
+        }
+
+        return image;
+    }
+
+    public static void Write(string path, Image image)
+    {
+        using MemoryStream packed = new();
+        using (ZLibStream deflate = new(packed, CompressionLevel.SmallestSize, true))
+        {
+            byte[] line = new byte[1 + (image.Width * 4)];
+            for (int y = 0; y < image.Height; y++)
+            {
+                for (int x = 0; x < image.Width; x++)
+                {
+                    uint pixel = image.Get(x, y);
+                    line[1 + (x * 4)] = (byte)(pixel >> 16);
+                    line[2 + (x * 4)] = (byte)(pixel >> 8);
+                    line[3 + (x * 4)] = (byte)pixel;
+                    line[4 + (x * 4)] = (byte)(pixel >> 24);
+                }
+
+                deflate.Write(line);
+            }
+        }
+
+        byte[] header = new byte[13];
+        BinaryPrimitives.WriteInt32BigEndian(header, image.Width);
+        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), image.Height);
+        header[8] = 8;
+        header[9] = 6;
+        using FileStream file = File.Create(path);
+        file.Write([137, 80, 78, 71, 13, 10, 26, 10]);
+        Chunk(file, "IHDR", header);
+        Chunk(file, "IDAT", packed.ToArray());
+        Chunk(file, "IEND", []);
+    }
+
+    private static int Paeth(int left, int up, int corner)
+    {
+        int guess = left + up - corner;
+        int a = Math.Abs(guess - left);
+        int b = Math.Abs(guess - up);
+        int c = Math.Abs(guess - corner);
+        return a <= b && a <= c ? left : b <= c ? up : corner;
+    }
+
+    private static void Chunk(Stream stream, string name, byte[] data)
+    {
+        byte[] body = [.. System.Text.Encoding.ASCII.GetBytes(name), .. data];
+        byte[] number = new byte[4];
+        BinaryPrimitives.WriteInt32BigEndian(number, data.Length);
+        stream.Write(number);
+        stream.Write(body);
+        uint crc = 0xFFFFFFFF;
+        foreach (byte value in body)
+        {
+            crc ^= value;
+            for (int bit = 0; bit < 8; bit++)
+            {
+                crc = (crc >> 1) ^ (0xEDB88320 & (uint)-(int)(crc & 1));
+            }
+        }
+
+        BinaryPrimitives.WriteUInt32BigEndian(number, ~crc);
+        stream.Write(number);
+    }
+}

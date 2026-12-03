@@ -42,6 +42,9 @@ internal sealed partial class Battlefield : Node2D
     /// <summary>Raised when the player's move uses the item at hand.</summary>
     public event Action? ItemUsed;
 
+    /// <summary>Raised when a blow that poisons gets through to the local player.</summary>
+    public event Action? Poisoned;
+
     /// <summary>Raised when an enemy falls.</summary>
     public event Action<Enemy>? EnemyDefeated;
 
@@ -944,6 +947,7 @@ internal sealed partial class Battlefield : Node2D
                 EnemyKind.Skeleton => new Color(0.92f, 0.89f, 0.78f),
                 EnemyKind.Bat => new Color(0.55f, 0.35f, 0.65f),
                 EnemyKind.BarrowKing => new Color(0.95f, 0.75f, 0.3f),
+                EnemyKind.Slime => new Color(0.44f, 0.82f, 0.35f),
                 _ => new Color(0.55f, 0.36f, 0.25f),
             };
             Display(EffectKind.Poof, enemy.Position + new Vector2(0, -20), scraps);
@@ -1274,7 +1278,8 @@ internal sealed partial class Battlefield : Node2D
                 Noise(brain.Stats.Flies ? Sound.Screech : heavy ? Sound.HeavySwing : Sound.Swing);
                 foreach (Fighter struck in fighters.Where(fighter => !fighter.Away && Reaches(enemy, step, fighter)))
                 {
-                    Harm(struck, new Hit(brain.Stats.Damage, heavy ? HitKind.Heavy : HitKind.Light, enemy.Position.X), enemy);
+                    HitKind blow = heavy ? HitKind.Heavy : enemy.Kind == EnemyKind.Slime ? HitKind.Venom : HitKind.Light;
+                    Harm(struck, new Hit(brain.Stats.Damage, blow, enemy.Position.X), enemy);
                 }
             }
 
@@ -1422,6 +1427,12 @@ internal sealed partial class Battlefield : Node2D
                 Weigh(Local(), 0.06f, 3);
                 Show(EffectKind.Spark, at, new Color(1, 0.3f, 0.3f));
                 player.Shove(hit.FromX >= player.Position.X ? -150 : 150);
+                if (outcome == HitOutcome.Hurt && hit.Kind == HitKind.Venom)
+                {
+                    Say(player.Position + new Vector2(0, -14), "POISONED", new Color(0.6f, 0.95f, 0.4f));
+                    Poisoned?.Invoke();
+                }
+
                 break;
         }
     }

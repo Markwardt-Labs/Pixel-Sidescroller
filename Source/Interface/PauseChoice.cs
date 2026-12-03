@@ -15,6 +15,9 @@ internal enum PauseChoice
     /// <summary>Read the quests.</summary>
     Journal,
 
+    /// <summary>Spend talent points.</summary>
+    Talents,
+
     /// <summary>See every key.</summary>
     Controls,
 

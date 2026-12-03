@@ -18,7 +18,11 @@ internal sealed partial class CombatHud : Control
     private readonly Meter mana = new() { Name = "Mana", Caption = "MP", Tone = "mana" };
     private readonly Meter mountHealth = new() { Name = "MountHealth", Caption = "HP", Tone = "mount" };
     private readonly Meter mountWind = new() { Name = "MountWind", Caption = "Run", Tone = "wind" };
+    private readonly Meter experience = new() { Name = "Experience", Caption = "XP", Tone = "experience", Trailing = false };
     private readonly Meter bossHealth = new() { Name = "BossHealth", Tone = "health", CustomMinimumSize = new Vector2(164, 9) };
+    private VBoxContainer progress = null!;
+    private Label rank = null!;
+    private KeyHint points = null!;
     private PanelContainer bossPanel = null!;
     private Label bossName = null!;
     private PanelContainer pursePanel = null!;
@@ -101,6 +105,25 @@ internal sealed partial class CombatHud : Control
             bossName.Text = name;
             bossHealth.Measure(health, max);
         }
+    }
+
+    /// <summary>Shows the level reached, how far the next is and whether talent points are waiting.</summary>
+    /// <param name="level">The level.</param>
+    /// <param name="into">Experience earned towards the next level.</param>
+    /// <param name="needed">Experience the next level takes, or 0 at the top level.</param>
+    /// <param name="unspent">Talent points not yet spent.</param>
+    public void ShowLevel(int level, int into, int needed, int unspent)
+    {
+        progress.Visible = true;
+        rank.Text = needed > 0 ? $"Level {level}" : $"Level {level}, the highest";
+        experience.Visible = needed > 0;
+        if (needed > 0)
+        {
+            experience.Measure(into, needed);
+        }
+
+        points.Visible = unspent > 0;
+        points.Text = unspent == 1 ? "1 talent point" : $"{unspent} talent points";
     }
 
     /// <summary>Shows the coins carried, once there are any.</summary>
@@ -299,6 +322,15 @@ internal sealed partial class CombatHud : Control
         bars.AddChild(health);
         bars.AddChild(stamina);
         bars.AddChild(mana);
+
+        progress = bars.Add(new VBoxContainer { Name = "Progress", MouseFilter = MouseFilterEnum.Ignore, Visible = false });
+        progress.AddThemeConstantOverride("separation", 2);
+        HBoxContainer standing = progress.Add(new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore });
+        standing.AddThemeConstantOverride("separation", 6);
+        rank = standing.Add(new Label { Name = "Level", ThemeTypeVariation = "Strong" });
+        rank.AddThemeColorOverride("font_color", rank.GetThemeColor("gold", "Palette"));
+        points = standing.Add(new KeyHint { Name = "Points", Cap = "T", Visible = false });
+        progress.AddChild(experience);
 
         mountPanel = column.Add(Glass());
         mountPanel.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;

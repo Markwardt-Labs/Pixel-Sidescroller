@@ -44,6 +44,14 @@ flat ground, so a one-tile step is enough to keep one to its own stretch; `Warde
 attacked from beyond such a step. The boss bar, boss music and the
 call are written for the one boss, `BarrowKing`.
 
+## Redrawing generated frames
+
+`Scripts/MakeSprites.cs` writes some of the art: the stand and walk rows of enemy and mount sheets (from each
+sheet's first frame), the head on every hero body pose (with `BodyAnchors`), the head of the walking farmer and
+dog, the slime and the last two item icons. Edits to those pixels are lost when it next runs, so change the
+source frame or the script instead, run `dotnet run --file Scripts/MakeSprites.cs` and reimport. A mount's
+saddle points for the two loops are printed, to be copied into `MountAnchors`.
+
 ## Adding a mount
 
 Draw a sheet of 6 columns by 4 rows (stand, walk, gallop, attack), 128x96 per frame, facing right with
@@ -76,10 +84,16 @@ is 3 pixels higher than turf in the same row.
 
 Add a `Node2D` with `Ambience.cs` before a level's `Terrain` and choose its `Kind`.
 
+## Adding a talent
+
+Add a value to `Talent`, say what its ranks do in `Progression` and describe it in `TalentMenu`. Saved games
+remember talents by name.
+
 ## Tuning combat
 
 Moves, costs, damage and cooldowns are in `PlayerCombat`; weapon differences in its weapon profiles; each
-enemy's health, damage, speed, reach, timing and sight in `EnemyBrain.Begin`; each mount's in `Mount`.
+enemy's health, damage, speed, reach, timing and sight in `EnemyBrain.Begin`; each mount's in `Mount`; what
+enemies and quests are worth, the levels and the talents in `Progression`.
 
 ## Adding a color
 
@@ -96,7 +110,7 @@ a case in `HeroComposer.HairCut`.
 
 An outfit is a body sheet drawn with color markers and bald, plus the head and hand position of each of its
 48 frames in `BodyAnchors`. Add the `Outfit` value, the texture key, and its cases in `Outfitter` and
-`HeroComposer`.
+`HeroComposer`. Add its name to the bodies in `Scripts/MakeSprites.cs` so that its head matches the others.
 
 ## Writing dialogue
 

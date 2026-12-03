@@ -15,6 +15,10 @@ internal interface IVitals
     /// <summary>Gets the most health, stamina and mana, which all share one scale.</summary>
     float Max { get; }
 
+    /// <summary>Sets what talents add to the most of all three, adding to each what the most grows by. The fallen stay fallen.</summary>
+    /// <param name="bonus">What is added to the most everyone starts with.</param>
+    void Strengthen(float bonus);
+
     /// <summary>Spends stamina if there is enough.</summary>
     /// <param name="amount">How much.</param>
     /// <returns>Whether it was spent.</returns>
@@ -53,6 +57,7 @@ internal interface IVitals
 /// <inheritdoc cref="IVitals" />
 internal sealed class Vitals : IVitals
 {
+    private readonly float baseMax = 100;
     private readonly float staminaPerSecond = 28;
     private readonly float manaPerSecond = 7;
     private readonly double staminaDelay = 0.6;
@@ -68,7 +73,18 @@ internal sealed class Vitals : IVitals
     public float Mana { get; private set; } = 100;
 
     /// <inheritdoc />
-    public float Max { get; } = 100;
+    public float Max { get; private set; } = 100;
+
+    /// <inheritdoc />
+    public void Strengthen(float bonus)
+    {
+        float max = baseMax + bonus;
+        float grown = max - Max;
+        Max = max;
+        Health = Health > 0 ? Math.Clamp(Health + grown, 1, max) : 0;
+        Stamina = Math.Clamp(Stamina + grown, 0, max);
+        Mana = Math.Clamp(Mana + grown, 0, max);
+    }
 
     /// <inheritdoc />
     public bool SpendStamina(float amount)

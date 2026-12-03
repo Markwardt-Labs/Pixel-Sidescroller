@@ -43,9 +43,9 @@ level, plants by name, so players need the same version of the game.
 
 ## What is shared
 
-The fight, where everyone is and what has been picked are shared. Coins, loot and quest credit for a kill go
-to every player in the level, so nobody competes for them. Chests, satchel, coins, upgrades, quests, talks and
-shops are each player's own.
+The fight, where everyone is and what has been picked are shared. Coins, loot, experience and quest credit for a
+kill go to every player in the level, so nobody competes for them. Chests, satchel, coins, upgrades, talents,
+quests, talks and shops are each player's own.
 
 ## No pausing
 

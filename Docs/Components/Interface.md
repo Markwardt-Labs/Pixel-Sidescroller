@@ -29,7 +29,8 @@ clicking on it still attacks. Only what changes with the moment is on the displa
 tip after switching, the quests under way, a fighting boss's health, what is on offer where the player
 stands); the full list of keys is on the pause menu. The purse appears with the first coin. Below a quarter
 health the edges of the view pulse red, behind the rest of the display, so that danger is seen without
-looking away from the fight.
+looking away from the fight. Experience leaves no draining trail on its bar, as it is never lost. Word of a new
+level waits for any notice already up, so as not to cover the reward that brought it.
 
 ## Main menu
 
@@ -46,7 +47,7 @@ the typing still counts as just pressed.
 ## Pausing
 
 `Game` pauses as it does for any screen, without stopping the player dead, so a jump carries on afterwards.
-The wardrobe, satchel and journal lines are only enabled for a player standing still on the floor, and the
+The wardrobe, satchel, journal and talents lines are only enabled for a player standing still on the floor, and the
 wardrobe only on foot. The sound and music lines change their volumes without leaving the menu. Quitting takes two choices; going to the
 main menu takes one, as Continue undoes it. The choice between fullscreen and a window is remembered however
 it is made.

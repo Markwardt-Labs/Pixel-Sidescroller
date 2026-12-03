@@ -131,9 +131,10 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
     private int HairCut(Hat hat)
         => hat switch
         {
-            Hat.Wizard or Hat.Straw or Hat.Bandana => PlayerSheet.PartAnchor.Y + 4,
-            Hat.Feather => PlayerSheet.PartAnchor.Y + 3,
-            Hat.Helmet => PlayerSheet.PartAnchor.Y + 12,
+            Hat.Wizard => PlayerSheet.PartAnchor.Y + 4,
+            Hat.Bandana => PlayerSheet.PartAnchor.Y + 3,
+            Hat.Straw or Hat.Feather => PlayerSheet.PartAnchor.Y + 1,
+            Hat.Helmet => PlayerSheet.PartAnchor.Y + 4,
             _ => 0,
         };
 

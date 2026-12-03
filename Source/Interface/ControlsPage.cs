@@ -17,7 +17,7 @@ internal sealed partial class ControlsPage : Control
         Column(
             56,
             ("Moving", [("A/D", "Move"), ("Space", "Jump, hold for higher"), ("Shift", "Sprint or gallop"), ("S", "Sneak or crouch")]),
-            ("World", [("E", "Talk, enter, gather, use"), ("R", "Ride or dismount"), ("B", "Satchel"), ("X/Z", "Use item, next item"), ("C", "Wardrobe")]));
+            ("World", [("E", "Talk, enter, gather, use"), ("R", "Ride or dismount"), ("B", "Satchel"), ("T", "Talents"), ("X/Z", "Use item, next item"), ("C", "Wardrobe")]));
         Column(
             238,
             ("Fighting", [("LMB", "Attack"), ("RMB", "Second move"), ("Q", "Special move"), ("V", "Heal or smoke"), ("F", "Dodge; mount attacks"), ("W/S", "Aim the bow")]),

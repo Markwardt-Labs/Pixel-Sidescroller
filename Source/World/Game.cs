@@ -43,6 +43,10 @@ internal sealed partial class Game : Node2D
     private readonly HashSet<string> reportable = [];
     private IReadOnlyList<QuestLine> trackedQuests = [];
     private bool questsSeen;
+    private int? seenLevel;
+    private string? levelWord;
+    private readonly float poisonPerSecond = 3;
+    private readonly double poisonSeconds = 4;
     private Quest? rewarded;
     private Location location;
     private readonly double autosaveSeconds = 15;
@@ -218,6 +222,18 @@ internal sealed partial class Game : Node2D
     [Inject(ActionKeys.Pause)]
     public IInput? Pause { get; set; }
 
+    /// <summary>Gets or sets what experience adds up to.</summary>
+    [Inject]
+    public IProgression? Progression { get; set; }
+
+    /// <summary>Gets or sets the talents' menu.</summary>
+    [Inject]
+    public ITalentMenu? TalentMenu { get; set; }
+
+    /// <summary>Gets or sets the input that opens the talents.</summary>
+    [Inject(ActionKeys.Talents)]
+    public IInput? OpenTalents { get; set; }
+
     /// <summary>Gets the location the player is in.</summary>
     public Level Level => level;
 
@@ -249,6 +265,7 @@ internal sealed partial class Game : Node2D
         pauseMenu.WardrobeChosen += OpenCustomization;
         pauseMenu.SatchelChosen += OnSatchelChosen;
         pauseMenu.JournalChosen += OnJournalChosen;
+        pauseMenu.TalentsChosen += OnTalentsChosen;
         pauseMenu.MainMenuChosen += OnMainMenuChosen;
         pauseMenu.QuitChosen += OnQuitChosen;
         dialogue.Replied += OnReply;
@@ -257,6 +274,7 @@ internal sealed partial class Game : Node2D
         menus.Closed += OnMenuClosed;
         battlefield.ItemUsed += OnItemUsed;
         battlefield.EnemyDefeated += OnEnemyDefeated;
+        battlefield.Poisoned += OnPoisoned;
         battlefield.CoinsCollected += OnCoinsCollected;
         battlefield.Enter(level, player);
         sync = GetNode<CoopSync>("Coop");
@@ -294,6 +312,8 @@ internal sealed partial class Game : Node2D
         if (campaign is not null)
         {
             Satchel?.Restore(campaign.Satchel);
+            seenLevel = null;
+            levelWord = null;
         }
 
         if (QuestLibrary is not null && Quests is not null)
@@ -366,6 +386,7 @@ internal sealed partial class Game : Node2D
         hud.Refresh(style, player.Combat, Mount);
         ShowBoss();
         ShowMounts(delta);
+        ShowProgress(screened);
         ShowBelt();
         ShowChests();
         ShowQuests();
@@ -431,6 +452,11 @@ internal sealed partial class Game : Node2D
             Open(SatchelMenu);
         }
 
+        if (Fade is not { Running: true } && !dialogue.Visible && !menus.Visible && player.IsOnFloor() && TalentMenu is not null && OpenTalents?.IsJustPressed() == true)
+        {
+            Open(TalentMenu);
+        }
+
         if (Fade is not { Running: true } && !dialogue.Visible && !menus.Visible && player.IsOnFloor() && Customize?.IsJustPressed() == true)
         {
             if (player.Mounted)
@@ -445,6 +471,14 @@ internal sealed partial class Game : Node2D
 
         // A notice outranks whatever is on offer for as long as it lasts.
         noticeLeft = Math.Max(noticeLeft - delta, 0);
+
+        // Word of a new level waits its turn, so as not to cover what brought it.
+        if (noticeLeft <= 0 && levelWord is string word)
+        {
+            levelWord = null;
+            Notice(word);
+        }
+
         if (noticeLeft > 0 && Fade is not { Running: true } && !dialogue.Visible && !customize.Visible && !menus.Visible)
         {
             prompt.Say(string.Empty, notice);
@@ -475,6 +509,13 @@ internal sealed partial class Game : Node2D
     private void PassTime(double delta)
     {
         Buffs?.Tick(delta);
+
+        // Poison wears at health, but never takes the last of it.
+        if (Buffs?.Remaining(Buff.Poison) > 0 && Vitals is { Health: > 1 })
+        {
+            Vitals.Damage(Math.Min(poisonPerSecond * (float)delta, Vitals.Health - 1));
+        }
+
         foreach (Gatherable plant in levels.Values.SelectMany(place => place.Gatherables))
         {
             plant.Grow(delta);
@@ -532,8 +573,31 @@ internal sealed partial class Game : Node2D
 
         string? hand = Workshop.Hand;
         player.Quick = Workshop.HandKind;
-        battlefield.Boons = Workshop.Boons;
+        battlefield.Boons = Progression?.Enhance(Workshop.Boons) ?? Workshop.Boons;
         hud.ShowBelt(hand is null ? null : Workshop.Book.Items[hand], hand is null ? 0 : Satchel.Count(hand), Buffs);
+    }
+
+    // Keeps what talents add in force, and says when a level is reached, once there is nothing in the way of seeing it.
+    private void ShowProgress(bool screened)
+    {
+        if (Progression is null)
+        {
+            return;
+        }
+
+        Vitals?.Strengthen(Progression.Vigor);
+        hud.ShowLevel(Progression.Level, Progression.Into, Progression.Needed, Progression.Points);
+        if (seenLevel is null)
+        {
+            seenLevel = Progression.Level;
+        }
+        else if (Progression.Level > seenLevel && !screened)
+        {
+            seenLevel = Progression.Level;
+            Sounds?.Play(Sound.QuestReady);
+            battlefield.Announce(player.Position + new Vector2(0, -14), "LEVEL UP", new Color(0.65f, 1, 0.55f));
+            levelWord = Progression.Points > 0 ? $"Level {Progression.Level}: press T to choose a talent" : $"Level {Progression.Level}";
+        }
     }
 
     // Marks over heads, the tracker, and a word the moment something can be reported.
@@ -686,6 +750,7 @@ internal sealed partial class Game : Node2D
         player.Combat?.Reset();
         if (Vitals is not null)
         {
+            Vitals.Strengthen(Progression?.Vigor ?? 0);
             Vitals.Restore();
             Vitals.Damage(Vitals.Max - Math.Clamp(saved.Health, 1, Vitals.Max));
             Vitals.DrainStamina(Vitals.Max - Math.Clamp(saved.Stamina, 0, Vitals.Max));
@@ -758,6 +823,14 @@ internal sealed partial class Game : Node2D
         }
     }
 
+    private void OnTalentsChosen()
+    {
+        if (TalentMenu is not null)
+        {
+            Open(TalentMenu);
+        }
+    }
+
     private void Open(IMenu menu)
     {
         player.Velocity = Vector2.Zero;
@@ -770,12 +843,16 @@ internal sealed partial class Game : Node2D
 
     private void OnMenuClosed() => resuming = true;
 
+    private void OnPoisoned() => Buffs?.Apply(Buff.Poison, poisonSeconds);
+
     private void OnItemUsed()
     {
-        if (Workshop?.Consume() is not ItemInfo item)
+        if (Workshop?.Consume() is not ItemInfo consumed)
         {
             return;
         }
+
+        ItemInfo item = Progression?.Brewed(consumed) ?? consumed;
 
         Color color = new(0.6f, 1, 0.7f);
         Sounds?.Play(item.Effect == PotionEffect.Fire ? Sound.Swing : Sound.Drink);
@@ -800,6 +877,10 @@ internal sealed partial class Game : Node2D
                 Buffs?.Apply(Buff.Veil, item.Seconds);
                 battlefield.Vanish();
                 break;
+            case PotionEffect.Cure:
+                Buffs?.End(Buff.Poison);
+                Vitals?.Heal(item.Amount);
+                break;
             case PotionEffect.Fire:
                 battlefield.ThrowFlask(item.Amount);
                 return;
@@ -816,13 +897,19 @@ internal sealed partial class Game : Node2D
             Notice("The Barrow King has fallen");
         }
 
+        int line = 0;
+        if (Progression?.Defeated(enemy.Kind) is int earned and > 0)
+        {
+            battlefield.Announce(enemy.Position + new Vector2(0, -26 - (12 * line++)), $"+{earned} XP", new Color(0.65f, 1, 0.55f));
+        }
+
         if (Workshop is null)
         {
             return;
         }
 
-        battlefield.Scatter(enemy.Position + new Vector2(0, -20), Workshop.Bounty(enemy.Kind));
-        int line = 0;
+        int bounty = Workshop.Bounty(enemy.Kind);
+        battlefield.Scatter(enemy.Position + new Vector2(0, -20), Progression?.Fortunate(bounty) ?? bounty);
         foreach ((string item, int amount) in Workshop.Loot(enemy.Kind))
         {
             battlefield.Announce(enemy.Position + new Vector2(0, -26 - (12 * line++)), $"+{amount} {Workshop.Book.Items[item].Name}", new Color(0.75f, 0.9f, 1));
@@ -930,7 +1017,7 @@ internal sealed partial class Game : Node2D
         bool free = player.IsOnFloor() && player.Combat?.Busy != true;
         player.SetPhysicsProcess(false);
         prompt.Visible = false;
-        pauseMenu.Open(free && !player.Mounted, free && SatchelMenu is not null, free && JournalMenu is not null);
+        pauseMenu.Open(free && !player.Mounted, free && SatchelMenu is not null, free && JournalMenu is not null, free && TalentMenu is not null);
         Sounds?.Play(Sound.MenuSelect);
         SaveNow();
     }
@@ -1170,6 +1257,7 @@ internal sealed partial class Game : Node2D
         if (rewarded is not null)
         {
             Sounds?.Play(Sound.QuestComplete);
+            Progression?.Completed();
         }
 
         dialogue.Open(npc.Character, greeting?.Speaker ?? speaker, npc.Portrait());
@@ -1256,6 +1344,7 @@ internal sealed partial class Game : Node2D
         if (!level.Hostile)
         {
             Vitals?.Restore();
+            Buffs?.End(Buff.Poison);
             Mount?.Rest();
             player.Combat?.Reset();
         }

@@ -21,6 +21,13 @@ A bat is anchored on the ground like any enemy and hangs above it. It holds a li
 through where the player was, biting once if it comes low enough. Frozen, staggered or dead, it drops to the
 ground, which is when a melee fighter has it.
 
+## Slimes
+
+A slime moves only during the airborne frames of its walk, at twice its average speed, so what is seen and
+where it is agree; for the same reason its walk has one frame rate whatever it is doing. Its blow is venom:
+guarded like a light one, it poisons only if it gets through. Its hit box is taller than its art, because
+arrows and bolts leave the hand above where a low creature would otherwise be.
+
 ## The Barrow King
 
 The boss cleaves up close and, from further off, strikes the floor to send a wave along it that a jump

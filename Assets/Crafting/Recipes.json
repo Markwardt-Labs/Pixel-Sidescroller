@@ -49,6 +49,13 @@
       "effect": "Fire",
       "amount": 40
     },
+    "antidote": {
+      "name": "Antidote",
+      "description": "Ends poison and restores 15 health.",
+      "icon": 17,
+      "effect": "Cure",
+      "amount": 15
+    },
     "redleaf": {
       "name": "Redleaf",
       "description": "A warm red herb that closes wounds. Grows in fields.",
@@ -93,6 +100,11 @@
       "name": "Orc tusk",
       "description": "Proof you felled a brute.",
       "icon": 8
+    },
+    "gel": {
+      "name": "Slime gel",
+      "description": "Still wobbling. Draws poison out when brewed.",
+      "icon": 16
     }
   },
   "brews": [
@@ -115,6 +127,14 @@
       "ingredients": {
         "redleaf": 1,
         "glowcap": 1
+      },
+      "known": true
+    },
+    {
+      "result": "antidote",
+      "ingredients": {
+        "gel": 1,
+        "redleaf": 1
       },
       "known": true
     },
@@ -269,6 +289,9 @@
     "Bat": {
       "leather": 1
     },
+    "Slime": {
+      "gel": 1
+    },
     "BarrowKing": {
       "iron": 3,
       "crystal": 2,
@@ -281,6 +304,7 @@
     "Bandit": 8,
     "Brute": 25,
     "Bat": 3,
+    "Slime": 2,
     "BarrowKing": 120
   },
   "market": {
@@ -288,6 +312,7 @@
       "healing": 18,
       "mana": 18,
       "stamina": 14,
+      "antidote": 12,
       "firepot": 24,
       "timber": 7,
       "iron": 14,
@@ -295,6 +320,7 @@
     },
     "wanted": {
       "redleaf": 2,
+      "gel": 3,
       "glowcap": 3,
       "moonflower": 3,
       "timber": 3,

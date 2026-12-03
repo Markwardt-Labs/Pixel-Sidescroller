@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>The lasting potion effects now on the player.</summary>
+/// <summary>The lasting effects now on the player.</summary>
 internal interface IBuffs
 {
     /// <summary>Gets the seconds an effect has left.</summary>
@@ -12,6 +12,10 @@ internal interface IBuffs
     /// <param name="buff">The effect.</param>
     /// <param name="seconds">For how long.</param>
     void Apply(Buff buff, double seconds);
+
+    /// <summary>Ends one effect.</summary>
+    /// <param name="buff">The effect.</param>
+    void End(Buff buff);
 
     /// <summary>Counts effects down.</summary>
     /// <param name="delta">Seconds since the previous update.</param>
@@ -31,6 +35,9 @@ internal sealed class Buffs : IBuffs
 
     /// <inheritdoc />
     public void Apply(Buff buff, double seconds) => left[buff] = Math.Max(Remaining(buff), seconds);
+
+    /// <inheritdoc />
+    public void End(Buff buff) => left.Remove(buff);
 
     /// <inheritdoc />
     public void Tick(double delta)

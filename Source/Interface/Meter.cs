@@ -36,6 +36,9 @@ internal sealed partial class Meter : Control
     /// <summary>Gets or sets the name of the theme's palette color that fills the bar.</summary>
     public string Tone { get; set; } = "health";
 
+    /// <summary>Gets or sets whether what drains from the bar leaves a trail, as suits what can be lost.</summary>
+    public bool Trailing { get; set; } = true;
+
     /// <summary>Gets the reading shown over the bar.</summary>
     public string Reading => reading.Text;
 
@@ -48,7 +51,7 @@ internal sealed partial class Meter : Control
     public void Measure(float value, float max)
     {
         share = max > 0 ? Math.Clamp(value / max, 0, 1) : 0;
-        trail = Math.Max(trail, share);
+        trail = Trailing ? Math.Max(trail, share) : share;
         reading.Text = $"{Mathf.CeilToInt(Math.Max(value, 0))} / {Mathf.RoundToInt(max)}";
         QueueRedraw();
     }

@@ -83,6 +83,27 @@
       "reward": { "coins": 15, "items": { "crystal": 2 } }
     },
     {
+      "id": "slimes",
+      "name": "Something in the drip",
+      "giver": "miner",
+      "after": "lamp",
+      "objective": { "kind": "Defeat", "target": "Slime", "count": 3 },
+      "summary": "Slimes are creeping about Old Garrick's workings. Clear out three.",
+      "goal": "Cave slimes",
+      "report": "Report to Old Garrick",
+      "offer": [
+        "Now I can see them: green things, hopping about my seams. One ate a boot.",
+        "Squash three for me. Mind they don't land on you, they're not wholesome."
+      ],
+      "accept": "I'll squash three.",
+      "accepted": ["Block or hop clear. If one gets you, you'll want an antidote."],
+      "waiting": ["Three slimes. You'll find them down here: follow the squelching."],
+      "thanks": [
+        "Peace at last, and not a boot in sight. Here, I brew these for myself."
+      ],
+      "reward": { "coins": 25, "items": { "antidote": 3, "crystal": 1 } }
+    },
+    {
       "id": "bats",
       "name": "Wings in the dark",
       "giver": "miner",

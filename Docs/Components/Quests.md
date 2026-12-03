@@ -20,7 +20,8 @@ fell waits for the next visit, which brings every enemy back. A visit is ready a
 Quests are worked into a copy of the speaker's script each time a talk starts, so the dialogue file knows
 nothing about them. A report is thanked for first and leads into the speaker's next offer, if there is one.
 An offer can be put off, and always leaves a way back to ordinary talk (the `menu` node where one is
-written). The reward is given as the talk starts, so walking away cannot lose it.
+written). The reward, and the experience every finished quest is worth, is given as the talk starts, so walking
+away cannot lose it.
 
 ## Showing them
 

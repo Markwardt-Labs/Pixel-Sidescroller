@@ -30,8 +30,14 @@ afterwards, so a combo is not dropped. Deaths leave a puff, and jumping, landing
 
 ## Boons
 
-Forged gear and potions reach the fight as `Boons`: factors on damage dealt by melee, arrows and spells, on
+Forged gear, potions and talents reach the fight as `Boons`: factors on damage dealt by melee, arrows and spells, on
 damage taken by player and mount, and whether the player is veiled.
+
+## Poison
+
+The battlefield only reports that venom got through to the local player; `Game` keeps the effect with the other
+timed ones and applies its damage as time passes, stopping short of the last point of health so that it
+pressures without ever ending a fight by itself. A mount is not affected.
 
 ## Defence
 

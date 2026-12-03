@@ -26,4 +26,7 @@ internal enum HitKind
 
     /// <summary>A killing blow on an open enemy.</summary>
     Execution,
+
+    /// <summary>A poisoning blow.</summary>
+    Venom,
 }

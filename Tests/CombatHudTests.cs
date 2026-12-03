@@ -34,6 +34,26 @@ internal sealed class CombatHudTests(Node testScene) : TestClass(testScene)
         health._Process(5);
     }
 
+    /// <summary>The level shows once there is one to show, with how far the next is and any points waiting.</summary>
+    [Test]
+    public void ShowsTheLevel()
+    {
+        VBoxContainer progress = hud.Find<VBoxContainer>("Progress");
+        progress.Visible.ShouldBeFalse();
+
+        hud.ShowLevel(3, 30, 180, 2);
+        Meter experience = hud.Find<Meter>("Experience");
+        (progress.Visible, hud.Find<Label>("Level").Text, experience.Reading).ShouldBe((true, "Level 3", "30 / 180"));
+        hud.Find<KeyHint>("Points").Text.ShouldBe("2 talent points");
+
+        hud.ShowLevel(3, 30, 180, 1);
+        hud.Find<KeyHint>("Points").Text.ShouldBe("1 talent point");
+
+        hud.ShowLevel(12, 0, 0, 0);
+        hud.Find<Label>("Level").Text.ShouldBe("Level 12, the highest");
+        (experience.Visible, hud.Find<KeyHint>("Points").Visible).ShouldBe((false, false));
+    }
+
     /// <summary>The ability bar follows the style and the saddle.</summary>
     [Test]
     public void ListsTheMovesAtHand()

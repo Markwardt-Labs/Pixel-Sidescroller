@@ -20,6 +20,8 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private bool next;
     private bool drinking;
     private bool pausing;
+    private bool training;
+    private Progression progression = null!;
     private readonly List<Campaign> kept = [];
     private CraftingBook book = null!;
     private Campaign start = null!;
@@ -39,6 +41,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         next = false;
         drinking = false;
         pausing = false;
+        training = false;
         kept.Clear();
         closes = menus = 0;
         start = new Campaign { Id = "test", Appearance = new Appearance { Hat = Hat.Straw } };
@@ -124,6 +127,12 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
             return Task.CompletedTask;
         });
         game.MenuScene = menu.Object;
+        progression = new Progression(satchel);
+        game.Progression = progression;
+        game.TalentMenu = new TalentMenu(progression);
+        Mock<IInput> learn = new Mock<IInput>();
+        learn.Setup(i => i.IsJustPressed()).Returns(() => training);
+        game.OpenTalents = learn.Object;
         game.ForgeMenu = new ForgeMenu(workshop, satchel);
         game.AlchemyMenu = new AlchemyMenu(workshop, satchel);
         game.ShopMenu = new ShopMenu(workshop, satchel);
@@ -737,6 +746,93 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
 
         satchel.Tracked("bones").ShouldBe(1);
         HudText("Progress0").ShouldBe("Count bones 1 / 2");
+    }
+
+    /// <summary>Enough experience is a new level, announced with its talent point, and talents take effect at once.</summary>
+    [Test]
+    public async Task LevelsUpAndTakesATalent()
+    {
+        await Frames(3);
+        satchel.Train(60);
+        await Frames(3);
+        HudText("Level").ShouldBe("Level 2");
+        Offered().ShouldBe("Level 2: press T to choose a talent");
+
+        training = true;
+        await Frames(1);
+        training = false;
+        await Frames(3);
+        HudMenuTitle().ShouldBe("Talents");
+        progression.Learn(Talent.Vigor).ShouldBeTrue();
+        await Frames(3);
+
+        (vitals.Max, vitals.Health).ShouldBe((110, 110));
+    }
+
+    /// <summary>The talents open from the pause menu too.</summary>
+    [Test]
+    public async Task OpensTheTalentsFromThePauseMenu()
+    {
+        pausing = true;
+        await Frames(1);
+        pausing = false;
+        await Frames(2);
+
+        game.GetNode<PauseScreen>("Hud/Pause").FindChild("Talents", true, false).EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(3);
+
+        HudMenuTitle().ShouldBe("Talents");
+    }
+
+    /// <summary>A campaign resumes with what its talents add, so that health above the usual most is kept.</summary>
+    [Test]
+    public async Task ResumesWithItsTalents()
+    {
+        await Reopen(new Campaign { Id = "older", Health = 115, Satchel = new SatchelState { Experience = 1000, Upgrades = new() { ["talent:Vigor"] = 2 } } });
+        await Frames(3);
+
+        (vitals.Max, vitals.Health).ShouldBe((120, 115));
+        HudText("Level").ShouldBe("Level 6");
+    }
+
+    /// <summary>A felled foe is worth experience.</summary>
+    [Test]
+    public async Task EarnsExperienceFromTheFallen()
+    {
+        ArmPlayer();
+        player.Position = level.Door("Wilds").Position;
+        await Frames(10);
+        await Use();
+        Battlefield battlefield = game.GetNode<Battlefield>("Battlefield");
+        Enemy target = game.Level.Enemies.First(enemy => enemy.Kind == EnemyKind.Skeleton);
+
+        battlefield.Reward(battlefield.IndexOf(target));
+
+        satchel.Experience.ShouldBe(20);
+    }
+
+    /// <summary>Poison wears health down to the last point but no further, and an antidote ends it.</summary>
+    [Test]
+    public async Task SuffersPoisonUntilCured()
+    {
+        ArmPlayer();
+        await Frames(5);
+        vitals.Damage(98.5f);
+        buffs.Apply(Buff.Poison, 60);
+
+        await Frames(90);
+
+        vitals.Health.ShouldBe(1, 0.001);
+        HudText("Effects").ShouldContain("Poison");
+
+        satchel.Restore(new SatchelState { Items = new() { ["antidote"] = 1 }, Selected = "antidote" });
+        drinking = true;
+        await Frames(1);
+        drinking = false;
+        await Frames(36);
+
+        buffs.Remaining(Buff.Poison).ShouldBe(0);
+        vitals.Health.ShouldBe(16, 0.001);
     }
 
     /// <summary>The journal opens from the pause menu.</summary>

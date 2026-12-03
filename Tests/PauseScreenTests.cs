@@ -81,7 +81,7 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
     [Test]
     public void SkipsWhatCannotBeUsed()
     {
-        screen.Open(false, false, false);
+        screen.Open(false, false, false, false);
         Step();
 
         Press("down");
@@ -116,6 +116,18 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
         screen.Find<Button>("Journal").EmitSignal(BaseButton.SignalName.Pressed);
 
         (journals, closes).ShouldBe((1, 1));
+    }
+
+    /// <summary>The talents line closes the menu and asks for the talents.</summary>
+    [Test]
+    public void AsksForTheTalents()
+    {
+        int talents = 0;
+        screen.TalentsChosen += () => talents++;
+
+        screen.Find<Button>("Talents").EmitSignal(BaseButton.SignalName.Pressed);
+
+        (talents, closes).ShouldBe((1, 1));
     }
 
     /// <summary>The sound line steps the volume, says what it is now and plays at it.</summary>

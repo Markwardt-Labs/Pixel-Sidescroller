@@ -24,7 +24,8 @@ The main menu puts the chosen campaign in `ICampaignSession` and opens the game 
 Without one, as when the game scene is run by itself, a new campaign is begun.
 
 Services outlive the scene, so `Game` sets every one holding progress from the campaign (satchel, vitals,
-buffs, mount, who has been met), including to empty. A service that comes to hold progress must be set there
+buffs, mount, who has been met), including to empty. Talents raise the most health can be, so that is set
+before the saved health is. A service that comes to hold progress must be set there
 too, or it carries from one campaign into the next.
 
 ## When it saves
@@ -42,5 +43,5 @@ because every enemy is back on resuming and the saved spot could be among them; 
 not a way to heal. A defeated player is saved as already returned and restored. A spot or level that no
 longer exists gives way to the starting one.
 
-Coins still lying about are counted into the save. Not saved: what has been picked, potion effects, cooldowns,
+Coins still lying about are counted into the save. Not saved: what has been picked, potion and poison effects, cooldowns,
 the mount's health and wind, and the enemies.

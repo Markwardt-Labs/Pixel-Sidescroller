@@ -6,7 +6,7 @@ internal sealed record SatchelState
     /// <summary>Gets how many of each item are carried.</summary>
     public Dictionary<string, int> Items { get; init; } = new() { ["healing"] = 2 };
 
-    /// <summary>Gets the level of each upgrade.</summary>
+    /// <summary>Gets the level of each upgrade, and of each talent learned.</summary>
     public Dictionary<string, int> Upgrades { get; init; } = new();
 
     /// <summary>Gets the potions whose recipes have been discovered.</summary>
@@ -17,6 +17,9 @@ internal sealed record SatchelState
 
     /// <summary>Gets the quests finished.</summary>
     public List<string> Completed { get; init; } = [];
+
+    /// <summary>Gets all the experience ever earned.</summary>
+    public int Experience { get; init; }
 
     /// <summary>Gets how many coins are carried.</summary>
     public int Coins { get; init; }

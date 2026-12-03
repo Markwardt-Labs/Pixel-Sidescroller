@@ -20,4 +20,7 @@ internal enum EnemyKind
 
     /// <summary>The boss of the barrow: sword blows, a wave along the ground, and a brood to call.</summary>
     BarrowKing,
+
+    /// <summary>A cave ooze that gets about in hops, and poisons what it lands on.</summary>
+    Slime,
 }

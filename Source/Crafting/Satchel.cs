@@ -12,6 +12,13 @@ internal interface ISatchel
     /// <summary>Gets how many coins are carried.</summary>
     int Coins { get; }
 
+    /// <summary>Gets all the experience ever earned.</summary>
+    int Experience { get; }
+
+    /// <summary>Adds experience.</summary>
+    /// <param name="experience">How much.</param>
+    void Train(int experience);
+
     /// <summary>Puts coins in.</summary>
     /// <param name="coins">How many.</param>
     void Earn(int coins);
@@ -120,6 +127,16 @@ internal sealed class Satchel : ISatchel
 
     /// <inheritdoc />
     public int Coins => state.Coins;
+
+    /// <inheritdoc />
+    public int Experience => state.Experience;
+
+    /// <inheritdoc />
+    public void Train(int experience)
+    {
+        state = state with { Experience = Math.Max(state.Experience + experience, 0) };
+        Revision++;
+    }
 
     /// <inheritdoc />
     public void Earn(int coins)
@@ -249,6 +266,7 @@ internal sealed class Satchel : ISatchel
             Completed = [.. state.Completed ?? []],
             Selected = state.Selected ?? string.Empty,
             Coins = Math.Max(state.Coins, 0),
+            Experience = Math.Max(state.Experience, 0),
             Looted = [.. state.Looted ?? []],
         };
         Revision++;

@@ -6,11 +6,11 @@
 [![Coverage](https://raw.githubusercontent.com/Markwardt-Labs/Pixel-Sidescroller/main/.github/badges/badge_linecoverage.svg)](https://github.com/Markwardt-Labs/Pixel-Sidescroller/actions/workflows/build.yml)
 
 A pixel art side-scrolling game: guide an adventurer through a village, a forest and a river crossing,
-past villagers and animals, into the cottage and the tavern, and through a cave that runs under the river.
+past villagers and animals, into the cottage and the tavern, and through a slime-ridden cave that runs under the river.
 Choose the adventurer's outfit, colors, skin, hair, hat and weapon at any time, talk with the people and
 animals you meet, ride a horse, dire wolf or war boar, and take the road east to the Wilds to fight as a
 warrior, mage, ranger or rogue, on foot or from the saddle. Beyond the ruins lies a barrow, with great bats
-and a dead king to unseat. Gather materials, forge better gear and brew
+and a dead king to unseat. Gain levels and choose talents, gather materials, forge better gear and brew
 potions, trade at the village stall, hunt for treasure and run errands for the people you meet, alone or with
 up to three friends joining over the network. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). Most of the art was made with an AI image generator and then
@@ -33,7 +33,7 @@ The game opens on a menu:
 The game saves by itself as you play (when you gain or spend anything, reach a checkpoint, go through a door
 or pause, and every few seconds besides) and again when you leave for the menu, quit or close the window.
 It keeps where you are, your health, stamina and mana, style, mount, look, satchel, coins, opened chests,
-upgrades, recipes, quests and who you have met. Where there are enemies you resume at your last checkpoint,
+upgrades, recipes, quests, experience, talents and who you have met. Where there are enemies you resume at your last checkpoint,
 with the enemies restored. Plants and ore regrow and potion effects end when a game is taken up.
 
 A game played before saved games had a menu appears as the first one.
@@ -52,8 +52,8 @@ port on their router to their machine and allow it through any firewall. There i
 is not encrypted: anyone who can reach an open port can join, so open it for people you trust.
 
 You can go your separate ways or fight side by side. Everyone in a place where an enemy falls gets their own
-coins, loot and quest credit. A plant or ore picked by one is picked for all; chests, satchels, upgrades and
-quests are each player's own. While others are in the game, menus and conversations do not stop the world,
+coins, loot, experience and quest credit. A plant or ore picked by one is picked for all; chests, satchels,
+upgrades, talents and quests are each player's own. While others are in the game, menus and conversations do not stop the world,
 though you cannot be hurt while in one. As a joiner you arrive beside the host, and your character for that
 host's game is saved on your own machine, to be taken up when you join it again. Everyone needs the same
 version of the game.
@@ -71,20 +71,21 @@ version of the game.
 | Gather, open a chest, or use an anvil, cauldron or stall | E | Y |
 | Use the item at hand / put the next one at hand | X / Z | Right stick up / right |
 | Open the satchel | B | Right stick down |
+| Open the talents | T | Through the pause menu |
 | Customize your character (while standing) | C | Through the pause menu |
 | Pause | Esc | Start |
 | Switch between fullscreen and a window | F11 | - |
 
 ## Interface
 
-Health, stamina and mana are at the top left, with the mount's health and wind under them while you ride,
-and then your coins. The edges of the view pulse red when your health is low.
+Health, stamina and mana are at the top left, with your level and the way to the next under them, then the
+mount's health and wind while you ride, and then your coins. The edges of the view pulse red when your health is low.
 The playstyles are at the top right, each followed by a short tip when you switch, with your quests listed
 beneath. The bottom edge holds the
 item at hand, the moves of your style with their keys and cooldowns, and the keys that work anywhere. What
 you can do where you stand is offered just above.
 
-Esc pauses and offers the wardrobe, the satchel, the journal, a list of every control, fullscreen or window,
+Esc pauses and offers the wardrobe, the satchel, the journal, the talents, a list of every control, fullscreen or window,
 the sound and music volumes (full, 70%, 40% or off, remembered), multiplayer, the main menu and quitting. Every screen works
 with the keys or the mouse. The key caps shown are the keyboard's.
 
@@ -123,8 +124,8 @@ for a moment. It costs stamina and needs a moment before the next.
 The warrior uses the melee weapon chosen on the customization screen (axes and hammers hit harder and
 slower, spears reach further). The other styles carry their own staff, bow or dagger.
 
-Practise on the dummy by the smithy; it never hits back. The Wilds hold skeletons, bandit archers and a
-brute. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
+Practise on the dummy by the smithy; it never hits back. Slimes hop about the cave, and the Wilds hold
+skeletons, bandit archers and a brute. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
 without enemies restores your health, stamina and mana.
 
 In a conversation, E, Enter or Space finish the line and then continue, W / S or Up / Down pick a reply, and
@@ -134,6 +135,25 @@ replies. Who you have already met is remembered in your saved game.
 On the customization screen, W / S or Up / Down pick a line, A / D or Left / Right change it, Enter or Space
 select, and C or Esc close (gamepad: D-pad or left stick, A, B). The arrows and color swatches can also be
 clicked. Your choices are saved when you close the screen. Clothes change looks only.
+
+## Slimes and poison
+
+A slime only gets anywhere by hopping, and pounces once close. A pounce that gets through your guard poisons
+you: poison wears at your health for a few seconds but never takes the last of it. An antidote ends it, as does
+resting somewhere without enemies. Block the pounce, or get out of its way.
+
+## Levels and talents
+
+Felled enemies and finished quests give experience, and each level (up to 12) takes more than the last and
+brings a talent point. Press T, or choose Talents on the pause menu, to spend it. Each talent has three ranks:
+
+| Talent | Each rank |
+|--------|-----------|
+| Vigor | 10 more health, stamina and mana |
+| Might | Blows, arrows and spells hurt 8% more |
+| Warding | Enemies hurt you 7% less |
+| Fortune | Enemies scatter 25% more coins |
+| Alchemy | Potions and flasks are 20% stronger and last longer |
 
 ## The Barrow
 
@@ -163,7 +183,8 @@ them all. Quests are saved with your game.
 | Farmer, smith, hill and forest guards | Outdoors |
 | Innkeeper, miner, wizard | Tavern, cave and the wizard's camp |
 
-The forest guard and the miner have further errands in the Barrow once their first ones are done.
+The forest guard has further errands once their first one is done, and so has the miner: one in the cave and
+one in the Barrow.
 
 ## Mounts
 
@@ -194,20 +215,20 @@ You cannot talk or customize from the saddle. Resting anywhere without enemies r
 
 Press E beside a plant, ore vein, log pile or crystal to gather it; it grows back after two minutes.
 Enemies leave materials behind when they fall: bones from skeletons, leather and timber from bandits, a
-tusk and iron from the brute, leather from great bats, and a hoard from the Barrow King.
+tusk and iron from the brute, leather from great bats, gel from slimes, and a hoard from the Barrow King.
 
 | Material | Where |
 |----------|-------|
 | Redleaf, timber, iron ore, moonflower | Village fields and the Wilds |
 | Glowcap, crystal shard, iron ore | The cave (crystal also grows in the Wilds) |
 | Crystal shard, iron ore | The Barrow |
-| Bone, leather, orc tusk | Fallen enemies |
+| Bone, leather, orc tusk, slime gel | Fallen enemies |
 
 **Forge** at the anvil in Bram's smithy. Upgrades are permanent: weapon edge, bodkin arrows, crystal focus
 (spells), reinforced armor and mount barding. Most have three levels, and the last of those needs a tusk.
 
 **Brew** at the cauldron in Gran's cottage or at the wizard's camp. Put up to three ingredients in the pot
-and boil them. Three recipes are in the book from the start; the others you discover, helped by a clue for
+and boil them. Four recipes are in the book from the start; the others you discover, helped by a clue for
 each. A mixture that makes nothing is lost.
 
 | Potion | Effect |
@@ -215,15 +236,17 @@ each. A mixture that makes nothing is lost.
 | Healing, mana, stamina | Restore health, mana or stamina |
 | Strength, stoneskin | Hit harder, or be hurt less, for 20 seconds |
 | Veil | Enemies lose sight of you for 7 seconds |
+| Antidote | Ends poison and restores a little health |
 | Fire flask | Thrown; bursts into flame |
 
 Using a potion takes a moment and then a second before the next. You start with two healing draughts. The
-satchel, coins, opened chests, upgrades, discovered recipes and quests are kept through defeat.
+satchel, coins, opened chests, upgrades, discovered recipes, quests, experience and talents are kept through
+defeat.
 
 ## Coins, trade and treasure
 
 Fallen enemies scatter coins, which fly to you when you are close, and quests pay them. At the market stall
-in the village you can buy potions, fire flasks, timber, iron and leather, and sell the materials you carry.
+in the village you can buy potions, antidotes, fire flasks, timber, iron and leather, and sell the materials you carry.
 
 Four treasure chests, each with coins and something more, are hidden about: up in the village's heights, on a
 high ledge in the cave, at the far end of the Wilds and in the Barrow King's hall. Each opens once.

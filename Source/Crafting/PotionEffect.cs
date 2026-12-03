@@ -26,4 +26,7 @@ internal enum PotionEffect
 
     /// <summary>Thrown, and bursts into flame.</summary>
     Fire,
+
+    /// <summary>Ends poison and restores a little health.</summary>
+    Cure,
 }

@@ -106,7 +106,10 @@ credit and every one can be retuned. The price is a plain, retro voice.
 Images from a generator only imitate pixel art: edges drift off the grid and details change between
 frames. Each sheet was keyed, resampled onto a true grid and given a limited palette. Standing loops are
 made from a single frame with the upper body dipping a pixel, and the campfire, torch and cat keep one
-fixed body, so that nothing shimmers.
+fixed body, so that nothing shimmers. Walking loops of enemies and mounts are likewise cut from one frame, the
+legs swung from the hip under a rigid body, and heads that should not change (the hero's, and walking
+villagers') are one drawing stamped on every pose. A script does this, so it can be repeated and tuned. Shapes
+simple enough to describe, like the slime, are drawn by the script outright.
 
 ## Multiplayer gives each machine what it can answer soonest
 

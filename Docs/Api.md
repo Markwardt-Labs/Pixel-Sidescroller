@@ -32,6 +32,9 @@ rules of forging, brewing, using, looting and trading over what `ISatchel` holds
 `Boons` the battlefield applies. `MenuScreen` shows an `IMenu`: the anvil's, the cauldron's, the stall's or
 the satchel's.
 
+`IProgression` turns experience into levels and talent points and says what the talents held do: to `Boons`, to
+vitals, to coins found and to items used. `TalentMenu` is where points are spent.
+
 An `Npc` names its `Character`. `IDialogueLibrary` reads what each one says as a `DialogueScript`,
 `IConversation` follows one speaker's part of it, and `DialogueBox` shows it.
 

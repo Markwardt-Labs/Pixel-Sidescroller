@@ -64,6 +64,45 @@ internal sealed class EnemyBrainTests(Node testScene) : TestClass(testScene)
         steps.ShouldNotContain(step => step.Shoots);
     }
 
+    /// <summary>A slime gets nowhere except while its hop has it off the ground, and pounces once close.</summary>
+    [Test]
+    public void HopsTowardsItsQuarry()
+    {
+        EnemyBrain brain = Begin(EnemyKind.Slime);
+        Run(brain, 600, 2, 0.1);
+        float before = brain.X;
+
+        List<EnemyStep> steps = Run(brain, 600, 2, 5);
+
+        brain.X.ShouldBeGreaterThan(550);
+        int moves = 0;
+        foreach (EnemyStep step in steps)
+        {
+            if (step.X - before > 0.001f)
+            {
+                moves++;
+                step.Row.ShouldBe(1);
+                step.Column.ShouldBeInRange(1, 3);
+            }
+
+            before = step.X;
+        }
+
+        moves.ShouldBeGreaterThan(5);
+        steps.ShouldContain(step => step.Strikes);
+    }
+
+    /// <summary>A slime whose quarry is beyond its ledge waits at the edge rather than hopping on the spot.</summary>
+    [Test]
+    public void WaitsAtTheEdgeOfItsGround()
+    {
+        EnemyBrain brain = Begin(EnemyKind.Slime);
+
+        EnemyStep last = Run(brain, 1000, 2, 20)[^1];
+
+        (brain.X, last.Row).ShouldBe((900, 0));
+    }
+
     /// <summary>An archer shoots from range and backs away from a close player.</summary>
     [Test]
     public void ShootsFromRange()

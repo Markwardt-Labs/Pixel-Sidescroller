@@ -7,7 +7,7 @@
 
 The move set knows only whether the item at hand is drunk or thrown. It raises an event part way through the
 move, and only then is the item taken from the satchel, so an interrupted drink costs nothing. `Game` applies
-the effect.
+the effect, as strengthened by talents.
 
 ## Brewing
 

@@ -50,6 +50,9 @@ internal sealed partial class Enemy : Node2D
                 EnemyKind.Brute => (new Vector2(34, 60), 0f),
                 EnemyKind.BarrowKing => (new Vector2(36, 68), 0f),
                 EnemyKind.Bat => (new Vector2(24, 24), 6f),
+
+                // A little taller than it is drawn, so that arrows and bolts leaving the hand do not pass over it.
+                EnemyKind.Slime => (new Vector2(28, 32), 0f),
                 _ => (new Vector2(20, 48), 0f),
             };
             return new Rect2(Position.X - (size.X / 2), Position.Y - size.Y - lift, size.X, size.Y);
