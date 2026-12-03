@@ -116,4 +116,10 @@ internal enum Sound
 
     /// <summary>A chest opening.</summary>
     Chest,
+
+    /// <summary>Pottery or rock breaking.</summary>
+    Shatter,
+
+    /// <summary>A springy cap throwing someone up.</summary>
+    Spring,
 }

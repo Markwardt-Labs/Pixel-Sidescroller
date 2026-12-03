@@ -24,6 +24,7 @@ internal sealed class QuestDataTests(Node testScene) : TestClass(testScene)
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             characters.AddRange(level.Npcs.Select(npc => npc.Character));
             gatherable.UnionWith(level.Gatherables.Select(plant => plant.Item));
+            gatherable.UnionWith(level.Urns.Where(urn => urn.Amount > 0).Select(urn => urn.Item));
             level.Free();
         }
     }

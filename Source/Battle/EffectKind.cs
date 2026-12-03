@@ -35,4 +35,7 @@ internal enum EffectKind
 
     /// <summary>The puff and scraps a fallen enemy leaves.</summary>
     Poof,
+
+    /// <summary>The pieces of something that broke.</summary>
+    Shards,
 }

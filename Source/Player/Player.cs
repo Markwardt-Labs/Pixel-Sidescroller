@@ -20,6 +20,8 @@ internal sealed partial class Player : CharacterBody2D
     private int shakeStep;
     private readonly float webSpeed = 0.45f;
     private readonly float webJump = 0.65f;
+    private readonly float spring = 520;
+    private readonly float springHeld = 600;
     private Webbing webbing = null!;
     private PlayerCommand remembered;
 
@@ -276,6 +278,13 @@ internal sealed partial class Player : CharacterBody2D
     /// <summary>Pushes the player along the ground.</summary>
     /// <param name="speed">Speed added, negative to the left.</param>
     public void Shove(float speed) => Velocity += new Vector2(speed, 0);
+
+    /// <summary>Throws the player up off something springy, higher while jump is held.</summary>
+    public void Bounce()
+    {
+        float speed = Jump?.IsPressed() == true ? springHeld : spring;
+        Velocity = new Vector2(Velocity.X, -speed);
+    }
 
     /// <summary>Changes how the character looks.</summary>
     /// <param name="sheet">An animation sheet laid out as <see cref="PlayerSheet"/> describes.</param>

@@ -14,11 +14,11 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             TileMapLayer terrain = level.GetNode<TileMapLayer>("Terrain");
             bool Filled(float x, float y) => terrain.GetCellSourceId(terrain.LocalToMap(new Vector2(x, y))) >= 0;
-            foreach (string group in new[] { "Scenery", "Decor", "Cover", "Waystones", "Garden" })
+            foreach (string group in new[] { "Scenery", "Decor", "Cover", "Waystones", "Garden", "Urns", "Springs" })
             {
                 foreach (Node2D thing in level.GetNodeOrNull(group)?.GetChildren().OfType<Node2D>() ?? [])
                 {
-                    (Image image, Vector2 offset) = Picture(thing is Marker2D ? thing.GetNode<Sprite2D>("Sprite") : thing);
+                    (Image image, Vector2 offset) = Picture(thing.GetNodeOrNull<Sprite2D>("Sprite") ?? thing);
                     Rect2I used = image.GetUsedRect();
                     float left = thing.Position.X + offset.X;
                     float feet = thing.Position.Y + offset.Y + used.End.Y;
@@ -46,9 +46,10 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
         {
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             TileMapLayer terrain = level.GetNode<TileMapLayer>("Terrain");
-            foreach (Sprite2D thing in level.GetNode("Hanging").GetChildren().OfType<Sprite2D>())
+            IEnumerable<Node2D> fixtures = level.GetNode("Hanging").GetChildren().OfType<Sprite2D>();
+            foreach (Node2D thing in fixtures.Concat(level.Dripstones))
             {
-                (Image image, Vector2 offset) = Picture(thing);
+                (Image image, Vector2 offset) = Picture(thing.GetNodeOrNull<Sprite2D>("Sprite") ?? thing);
                 Rect2I used = image.GetUsedRect();
                 foreach (int column in Enumerable.Range(used.Position.X, used.Size.X).Where(column => image.GetPixel(column, used.Position.Y).A > 0))
                 {

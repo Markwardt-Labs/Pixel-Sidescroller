@@ -68,6 +68,30 @@ internal sealed class CoopSyncTests(Node testScene) : TestClass(testScene)
         (sync.Shared, sync.Company, field.Shared).ShouldBe((false, false, false));
     }
 
+    /// <summary>A broken pot is broken for everyone, and what was in it goes to whoever broke it.</summary>
+    [Test]
+    public void SharesBrokenPots()
+    {
+        List<Urn> mine = [];
+        sync.Broke += mine.Add;
+        Urn first = level.Urns.First();
+        Urn second = level.Urns.Last();
+        Host(2);
+        Arrive(2, Location.Wilds);
+        shared.Sent.Clear();
+
+        shared.Receive(2, new Packet { Gathering = new Gathering { Location = (int)Location.Wilds, Plant = first.Name, Seconds = 90, Breaker = 2 } });
+        shared.Receive(2, new Packet { Gathering = new Gathering { Location = (int)Location.Wilds, Plant = second.Name, Seconds = 90, Breaker = 1 } });
+        Step(Location.Wilds);
+        second.Smash();
+        sync.Smashed(Location.Wilds, second, 2);
+
+        first.Remaining.ShouldBe(90);
+        mine.ShouldHaveSingleItem().ShouldBeSameAs(second);
+        Gathering sent = shared.Of(Packet.BodyOneofCase.Gathering)[^1].Gathering;
+        (sent.Plant, sent.Breaker).ShouldBe(((string)second.Name, 2));
+    }
+
     /// <summary>A newcomer is told which world this is, where to arrive and what has been picked.</summary>
     [Test]
     public void WelcomesANewcomer()

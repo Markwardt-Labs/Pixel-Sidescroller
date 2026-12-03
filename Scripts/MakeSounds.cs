@@ -169,6 +169,10 @@ Save("Dodge", Mix((Noise(0.22, 1900, 500, 'b', 1.8, swell: 0.3), 0, 1), (Noise(0
 Save("Coin", Mix((Chime(0.08, 1975.5, 7), 0, 0.8), (Chime(0.24, 2637, 6), 0.055, 1)), 0.26);
 Save("Chest", Mix((Tone(0.24, 150, 245, 'w', 0.03, 1.2, 31, 0.1), 0, 0.3), (Noise(0.07, 900, 250, 'l', 1.2, 0.002, 5), 0.23, 1), (Chime(0.3, 783.99, 5), 0.3, 0.7), (Chime(0.3, 1046.5, 5), 0.38, 0.7), (Chime(0.55, 1568, 4), 0.46, 0.7)), 0.45);
 
+// Things that give way. These come last, so that the noise in the ones above stays as it was.
+Save("Shatter", Mix((Noise(0.09, 2600, 1400, 'h', 0.9, 0.001, 5), 0, 1), (Noise(0.3, 1900, 700, 'b', 2.4, 0.002, 6), 0.01, 0.8), (Chime(0.12, 2093, 9), 0.03, 0.2), (Chime(0.14, 1567.98, 9), 0.09, 0.2), (Noise(0.06, 3400, 2200, 'b', 3, 0.001, 6), 0.14, 0.45)), 0.4);
+Save("Spring", Mix((Tone(0.26, 150, 520, 's', 0.004, 2.5, 26, 0.08), 0, 1), (Tone(0.18, 300, 900, 't', 0.01, 4), 0.02, 0.35), (Noise(0.07, 500, 200, 'l', 1, 0.002, 5), 0, 0.5)), 0.42);
+
 foreach (string path in Directory.GetFiles(folder, "*.wav").Order())
 {
     Console.WriteLine($"{path} {(new FileInfo(path).Length - 44) / 2.0 / rate:0.00}s");

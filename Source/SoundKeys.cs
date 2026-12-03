@@ -116,4 +116,10 @@ internal static class SoundKeys
 
     /// <summary>A chest opening.</summary>
     internal const string Chest = nameof(Chest);
+
+    /// <summary>The <see cref="Sound.Shatter"/> effect.</summary>
+    internal const string Shatter = nameof(Shatter);
+
+    /// <summary>The <see cref="Sound.Spring"/> effect.</summary>
+    internal const string Spring = nameof(Spring);
 }

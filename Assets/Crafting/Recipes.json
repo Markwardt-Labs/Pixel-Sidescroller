@@ -192,6 +192,11 @@
       "name": "Spider silk",
       "description": "Light as breath and hard to break.",
       "icon": 36
+    },
+    "relic": {
+      "name": "Grave relic",
+      "description": "A medallion of the barrow folk. Collectors pay well.",
+      "icon": 38
     }
   },
   "brews": [
@@ -487,6 +492,7 @@
       "chitin": 12,
       "ember": 9,
       "silk": 6,
+      "relic": 15,
       "glowcap": 3,
       "moonflower": 3,
       "timber": 3,

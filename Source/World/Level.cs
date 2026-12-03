@@ -33,6 +33,15 @@ internal sealed partial class Level : Node2D
     /// <summary>Gets the things that can be gathered here.</summary>
     public IEnumerable<Gatherable> Gatherables => GetNodeOrNull("Gather")?.GetChildren().OfType<Gatherable>() ?? [];
 
+    /// <summary>Gets the pots that can be broken here.</summary>
+    public IEnumerable<Urn> Urns => GetNodeOrNull("Urns")?.GetChildren().OfType<Urn>() ?? [];
+
+    /// <summary>Gets the loose spikes of rock overhead here.</summary>
+    public IEnumerable<Dripstone> Dripstones => GetNodeOrNull("Dripstones")?.GetChildren().OfType<Dripstone>() ?? [];
+
+    /// <summary>Gets the springy mushrooms here.</summary>
+    public IEnumerable<Springcap> Springcaps => GetNodeOrNull("Springs")?.GetChildren().OfType<Springcap>() ?? [];
+
     /// <summary>Gets the treasure chests here.</summary>
     public IEnumerable<TreasureChest> Chests => GetNodeOrNull("Chests")?.GetChildren().OfType<TreasureChest>() ?? [];
 
@@ -146,6 +155,14 @@ internal sealed partial class Level : Node2D
         bool turf = row == 0 && point.Y - (cell.Y * 32) < 6;
         return !platform && !turf;
     }
+
+    /// <summary>Gets whether a point lies in any tile, a thin platform included.</summary>
+    /// <param name="point">The point.</param>
+    /// <returns>Whether something falling would break there.</returns>
+    public bool Covered(Vector2 point)
+        => GetNodeOrNull<TileMapLayer>("Terrain") is TileMapLayer terrain
+            ? terrain.GetCellSourceId(terrain.LocalToMap(point)) >= 0
+            : Solid(point);
 
     /// <summary>Gets how far there is from somewhere up to whatever is overhead.</summary>
     /// <param name="feet">Where to look up from.</param>

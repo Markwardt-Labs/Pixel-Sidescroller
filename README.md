@@ -53,7 +53,8 @@ port on their router to their machine and allow it through any firewall. There i
 is not encrypted: anyone who can reach an open port can join, so open it for people you trust.
 
 You can go your separate ways or fight side by side. Everyone in a place where an enemy falls gets their own
-coins, loot, experience, quest credit and bounty credit. A plant or ore picked by one is picked for all; chests, satchels,
+coins, loot, experience, quest credit and bounty credit. A plant or ore picked by one is picked for all, and a pot broken by one is broken for all (its contents going to
+whoever broke it); chests, satchels,
 upgrades, talents, charms, bounties, quests, attuned waystones and garden beds are each player's own. While others are in the game, menus and conversations do not stop the world,
 though you cannot be hurt while in one. As a joiner you arrive beside the host, and your character for that
 host's game is saved on your own machine, to be taken up when you join it again. Everyone needs the same
@@ -154,6 +155,14 @@ Fire hurts a briar twice as much.
 A shellback's shell turns blades and arrows that strike it from in front. Get behind it (it is slow to turn,
 and slower still just after it lunges), burn or freeze it, or hit it hard: a heavy blow, lightning or a parry
 throws it on its back, soft side up, until it can right itself.
+
+## Pots, loose rock and springcaps
+
+- **Urns** stand in the Wilds, the cave and the Barrow. Break one with a blade, an arrow, a burst or your mount for
+  coins and sometimes more; the barrow's hold grave relics. The crash is heard. They are back a few minutes later.
+- **Dripstones** hang cracked from the roofs of the cave and the Barrow. Walk beneath and they tremble, then fall:
+  keep moving, or creep under as a rogue. No guard stops one. Shoot one down onto an enemy and it hits hard.
+- **Springcaps** throw you higher than you can jump when you come down on them, higher still with jump held.
 
 ## Cave spiders
 
@@ -271,7 +280,7 @@ journal on the pause menu lists every quest. Quests are saved with your game.
 | Village cat, Lark the bard | The village and the tavern: both are after fish |
 
 The forest guard has further errands once their first one is done, and so has the miner: slimes in the cave and
-then the spiders there, and the bats of the Barrow.
+then the spiders there, and the bats of the Barrow. The wizard, once helped, has a use for grave relics.
 
 ## Waystones
 
@@ -319,6 +328,7 @@ shard and iron from mimics, embers from wisps, and a hoard from the Barrow King.
 | Bone, leather, orc tusk, slime gel, chitin, spider silk | Fallen enemies |
 | Wisp ember | Wisps, in the Wilds at night |
 | Redleaf, timber | Also fallen briars |
+| Grave relic (sell it, or take it to the wizard) | Urns in the Barrow |
 
 **Grow** herbs in the three garden beds in the village. Press E at a bare bed and plant one redleaf,
 moonflower or glowcap that you carry; once it is ripe, press E again to harvest three. Redleaf ripens in two and

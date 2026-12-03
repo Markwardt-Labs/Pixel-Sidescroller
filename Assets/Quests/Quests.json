@@ -268,6 +268,27 @@
       "reward": { "coins": 20, "items": { "veil": 1 }, "recipe": "veil" }
     },
     {
+      "id": "relics",
+      "name": "Grave goods",
+      "giver": "wizard",
+      "after": "focus",
+      "objective": { "kind": "Collect", "target": "relic", "count": 3 },
+      "summary": "Aldous wants three grave relics. The barrow folk kept theirs in pots.",
+      "goal": "Grave relics",
+      "report": "Take them to Aldous",
+      "offer": [
+        "The folk in the barrow buried their medallions in pots. Don't ask me why. Don't ask them either.",
+        "Bring me three. Break whatever you must. They are past minding."
+      ],
+      "accept": "I'll break some pots.",
+      "accepted": ["Splendid. And mind the ceiling: it is not as attached as it was."],
+      "waiting": ["Three medallions. The pots in the barrow, if you recall."],
+      "thanks": [
+        "Look at that. Still ticking, in a manner of speaking. Here, for your crystal work."
+      ],
+      "reward": { "coins": 45, "upgrades": ["focus"], "items": { "mana": 2 } }
+    },
+    {
       "id": "supper",
       "name": "The cat's supper",
       "giver": "village_cat",

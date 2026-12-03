@@ -115,6 +115,7 @@ message WorldUpdate {
   repeated EnemyUpdate enemies = 2;
   repeated ProjectileUpdate projectiles = 3;
   repeated NpcUpdate npcs = 4;
+  repeated DripUpdate drips = 5;
 }
 
 message EnemyUpdate {
@@ -195,6 +196,15 @@ message Gathering {
   int32 location = 1;
   string plant = 2;
   float seconds = 3;
+
+  // For a pot, who broke it and so gets what was in it.
+  int32 breaker = 4;
+}
+
+message DripUpdate {
+  int32 index = 1;
+  int32 state = 2;
+  float drop = 3;
 }
 
 // The pictures and noises of a fight, for those watching it.

@@ -29,6 +29,7 @@ internal sealed partial class Effect : Node2D
             EffectKind.Frost => 0.5,
             EffectKind.Dust => 0.35,
             EffectKind.Poof => 0.6,
+            EffectKind.Shards => 0.55,
             _ => 0.25,
         };
 
@@ -121,6 +122,14 @@ internal sealed partial class Effect : Node2D
                 for (int i = 0; i < 7; i++)
                 {
                     Dot(new Vector2((((i * 29) % 41) - 20) * 1.6f * t, (-(30 + ((i * 13) % 22)) * t) + (62 * t * t)), 2, new Color(Color, 1 - (t * t)));
+                }
+
+                break;
+            case EffectKind.Shards:
+                for (int i = 0; i < 11; i++)
+                {
+                    Vector2 flight = new((((i * 37) % 53) - 26) * 1.5f * t, (-(24 + ((i * 17) % 31)) * t) + (58 * t * t));
+                    Dot(flight, 2 + (i % 4 == 0 ? 1 : 0), new Color(i % 3 == 0 ? Color.Lightened(0.35f) : Color, 1 - (t * t * t)));
                 }
 
                 break;

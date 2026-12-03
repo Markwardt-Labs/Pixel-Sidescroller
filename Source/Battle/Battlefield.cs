@@ -23,6 +23,10 @@ internal sealed partial class Battlefield : Node2D
     private readonly Dictionary<int, Projectile> reflected = new();
     private readonly Dictionary<int, Enemy> doomed = new();
     private readonly float saddleHeight = 22;
+    private readonly float crushDamage = 22;
+    private readonly float crushOnEnemies = 45;
+    private readonly float underDrip = 12;
+    private float feetBefore;
     private readonly float gallopImpact = 220;
     private readonly float strideSpeed = 170;
     private bool grounded = true;
@@ -49,6 +53,9 @@ internal sealed partial class Battlefield : Node2D
 
     /// <summary>Occurs when web clings to the local player.</summary>
     public event Action? Webbed;
+
+    /// <summary>Occurs when a pot is broken, with the number of the player who broke it.</summary>
+    public event Action<Urn, int>? Smashed;
 
     /// <summary>Raised when an enemy falls.</summary>
     public event Action<Enemy>? EnemyDefeated;
@@ -217,6 +224,7 @@ internal sealed partial class Battlefield : Node2D
         grounded = true;
         falling = 0;
         stride = 0;
+        feetBefore = player.Position.Y;
         player.CanExecute = false;
         player.Concealed = false;
         level.DrawCover(false);
@@ -239,6 +247,11 @@ internal sealed partial class Battlefield : Node2D
         {
             enemy.Revive(level);
         }
+
+        foreach (Dripstone drip in level.Dripstones)
+        {
+            drip.Restore();
+        }
     }
 
     /// <inheritdoc />
@@ -257,6 +270,7 @@ internal sealed partial class Battlefield : Node2D
         }
 
         Footwork(delta);
+        Bounce(delta);
         Echo(delta);
         smoke = Math.Max(smoke - delta, 0);
         player.Concealed = Boons.Veiled || (!player.Mounted && (smoke > 0 || (combat.Crouching && level.CoversAt(player.Position))));
@@ -439,6 +453,8 @@ internal sealed partial class Battlefield : Node2D
             world.Npcs.Add(npcs[i].Capture(i));
         }
 
+        world.Drips.AddRange(level.Dripstones.Select((drip, i) => new DripUpdate { Index = i, State = (int)drip.State, Drop = drip.Drop }));
+
         return world;
     }
 
@@ -461,6 +477,13 @@ internal sealed partial class Battlefield : Node2D
         foreach (NpcUpdate update in world.Npcs.Where(update => update.Index >= 0 && update.Index < npcs.Count))
         {
             npcs[update.Index].Reflect(update);
+        }
+
+        List<Dripstone> drips = [.. level.Dripstones];
+        foreach (DripUpdate update in world.Drips.Where(update => update.Index >= 0 && update.Index < drips.Count))
+        {
+            // Reports come at every third step.
+            drips[update.Index].Reflect((DripState)update.State, update.Drop, 0.05);
         }
 
         HashSet<int> aloft = [];
@@ -575,6 +598,7 @@ internal sealed partial class Battlefield : Node2D
         }
 
         Trample(fighters, delta);
+        AdvanceDripstones(fighters, delta);
         AdvanceEnemies(fighters, delta);
         Rain(delta);
         AdvanceProjectiles(fighters, delta);
@@ -821,6 +845,11 @@ internal sealed partial class Battlefield : Node2D
                     Wound(enemy, new Hit(move.Damage * actor.Spells, HitKind.Frost, feet.X), feet.X);
                 }
 
+                foreach (Urn urn in level!.Urns.Where(urn => Math.Abs(urn.Position.X - feet.X) <= move.Reach && Math.Abs(urn.Position.Y - feet.Y) <= 60).ToList())
+                {
+                    Smash(urn, actor.Id);
+                }
+
                 break;
             case CombatEventKind.Lightning:
                 Enemy? struck = Ahead(actor, move.Reach, 100);
@@ -882,6 +911,8 @@ internal sealed partial class Battlefield : Node2D
             Wound(enemy, new Hit(move.Damage, move.Hit, feet.X, 18), feet.X);
         }
 
+        Reach(front, actor.Id);
+
         if (struck.Count > 0)
         {
             Noise(Sound.HeavyHit);
@@ -908,6 +939,11 @@ internal sealed partial class Battlefield : Node2D
             Vector2 feet = rider.Position;
             float direction = Math.Sign(rider.Velocity.X);
             Rect2 path = new Rect2(feet.X - (10 * direction), feet.Y - 36, 46 * direction, 38).Abs();
+            foreach (Urn urn in level!.Urns.Where(urn => urn.Body.Intersects(path)).ToList())
+            {
+                Smash(urn, rider.Id);
+            }
+
             foreach (Enemy enemy in Living.Where(enemy => !trampled.ContainsKey((enemy, rider.Id)) && enemy.Body.Intersects(path)).ToList())
             {
                 trampled[(enemy, rider.Id)] = 1;
@@ -971,6 +1007,8 @@ internal sealed partial class Battlefield : Node2D
             Noise(heavy ? Sound.HeavyHit : Sound.Hit);
             Weigh(actor, heavy ? 0.09f : 0.05f, heavy ? 2 : 0);
         }
+
+        Reach(swing, actor.Id);
 
         // A blade also knocks arrows, bolts of light and web out of the air.
         foreach (Projectile arrow in projectiles.Where(p => p.Kind is ProjectileKind.EnemyArrow or ProjectileKind.Mote or ProjectileKind.Web && swing.HasPoint(p.Position)).ToList())
@@ -1281,6 +1319,20 @@ internal sealed partial class Battlefield : Node2D
                 Impact(projectile, point, target, fighters);
                 return true;
             }
+
+            if (level!.Urns.FirstOrDefault(urn => urn.Whole && urn.Mark.HasPoint(point)) is Urn pot)
+            {
+                Smash(pot, projectile.Shooter);
+                Impact(projectile, point, null, fighters);
+                return true;
+            }
+
+            if (level.Dripstones.FirstOrDefault(drip => drip.Up && drip.Body.HasPoint(point)) is Dripstone spike)
+            {
+                spike.Fall();
+                Impact(projectile, point, null, fighters);
+                return true;
+            }
         }
 
         if (level!.Solid(point) || point.Y > level.KillHeight)
@@ -1329,6 +1381,7 @@ internal sealed partial class Battlefield : Node2D
                     Wound(enemy, new Hit(projectile.Damage, HitKind.Fire, point.X - Math.Sign(projectile.Velocity.X), 12), from);
                 }
 
+                Burst(point, 30, projectile.Shooter);
                 MakeNoise(point, 170);
                 break;
             case ProjectileKind.Snare:
@@ -1359,6 +1412,7 @@ internal sealed partial class Battlefield : Node2D
                     Wound(enemy, new Hit(projectile.Damage, HitKind.Fire, point.X - Math.Sign(projectile.Velocity.X), 6), from);
                 }
 
+                Burst(point, 18, projectile.Shooter);
                 break;
             case ProjectileKind.ReturnedSeed:
                 Noise(Sound.ArrowHit);
@@ -1379,6 +1433,115 @@ internal sealed partial class Battlefield : Node2D
 
                 break;
         }
+    }
+
+    // What a swing reaches besides whoever is in its way.
+    private void Reach(Rect2 swing, int owner)
+    {
+        foreach (Urn urn in level!.Urns.Where(urn => urn.Body.Intersects(swing)).ToList())
+        {
+            Smash(urn, owner);
+        }
+
+        foreach (Dripstone drip in level.Dripstones.Where(drip => drip.Body.Intersects(swing)).ToList())
+        {
+            drip.Fall();
+        }
+    }
+
+    private void Burst(Vector2 at, float radius, int owner)
+    {
+        foreach (Urn urn in level!.Urns.Where(urn => urn.Body.Grow(radius).HasPoint(at)).ToList())
+        {
+            Smash(urn, owner);
+        }
+    }
+
+    // Breaking pots is heard by whatever is about.
+    private void Smash(Urn urn, int owner)
+    {
+        if (!urn.Smash())
+        {
+            return;
+        }
+
+        Display(EffectKind.Shards, urn.Position + new Vector2(0, -10), urn.Clay);
+        Noise(Sound.Shatter);
+        MakeNoise(urn.Position, 90);
+        Smashed?.Invoke(urn, owner);
+    }
+
+    // Walking under a loose spike shakes it free, unless creeping; what it comes down on takes the weight.
+    private void AdvanceDripstones(IReadOnlyList<Fighter> fighters, double delta)
+    {
+        foreach (Dripstone drip in level!.Dripstones)
+        {
+            if (drip.State == DripState.Hanging && fighters.Any(fighter => Disturbs(fighter, drip)))
+            {
+                drip.Loosen();
+                Display(EffectKind.Dust, drip.Position + new Vector2(0, 8));
+            }
+
+            drip.Advance(delta);
+            if (drip.State != DripState.Falling)
+            {
+                continue;
+            }
+
+            Rect2 point = drip.Point;
+            List<Fighter> hit = [.. fighters.Where(fighter => !fighter.Away && !fighter.Down && !fighter.Evading && fighter.Body.Intersects(point))];
+            List<Enemy> struck = [.. Living.Where(enemy => enemy.Body.Intersects(point))];
+            if (hit.Count == 0 && struck.Count == 0 && !level.Covered(drip.Tip) && drip.Tip.Y <= level.KillHeight)
+            {
+                continue;
+            }
+
+            Display(EffectKind.Shards, drip.Tip + new Vector2(0, -6), new Color(0.64f, 0.49f, 0.39f));
+            Display(EffectKind.Dust, drip.Tip);
+            Noise(Sound.Shatter);
+            MakeNoise(drip.Tip, 130);
+            drip.Shatter();
+            foreach (Fighter fighter in hit)
+            {
+                Harm(fighter, new Hit(crushDamage, HitKind.Crush, point.GetCenter().X), null);
+            }
+
+            foreach (Enemy enemy in struck)
+            {
+                Wound(enemy, new Hit(crushOnEnemies, HitKind.Heavy, point.GetCenter().X, 8), point.GetCenter().X);
+            }
+        }
+    }
+
+    private bool Disturbs(Fighter fighter, Dripstone drip)
+        => !fighter.Away
+            && !fighter.Down
+            && fighter.Stance is Stance.Walking or Stance.Sprinting
+            && Math.Abs(fighter.Position.X - drip.Position.X) <= underDrip
+            && fighter.Position.Y > drip.Tip.Y;
+
+    // Each machine throws its own player up, and only shows the others being thrown.
+    private void Bounce(double delta)
+    {
+        Vector2 feet = player!.Position;
+        foreach (Springcap cap in level!.Springcaps)
+        {
+            if (player.Velocity.Y >= 0 && cap.Catches(feet.X, feetBefore, feet.Y))
+            {
+                player.Bounce();
+                cap.Squash();
+                Sounds?.Play(Sound.Spring);
+                Show(EffectKind.Dust, new Vector2(feet.X, cap.Surface + 4));
+            }
+            else if (Others.Any(other => cap.Throws(other.Position, other.Velocity)))
+            {
+                cap.Squash();
+            }
+
+            cap.Advance(delta);
+        }
+
+        feetBefore = feet.Y;
     }
 
     private void MakeNoise(Vector2 at, float radius)
@@ -1582,8 +1745,9 @@ internal sealed partial class Battlefield : Node2D
     // The local player's own guard, gear and mount decide what a blow does to them.
     private void Hurt(Hit hit, int attacker)
     {
-        bool facing = hit.FromX >= player!.Position.X == player.FacingRight;
-        Vector2 at = player.Position + new Vector2(0, -30);
+        // Nothing held up in front stops what comes down from above.
+        bool facing = hit.Kind != HitKind.Crush && hit.FromX >= player!.Position.X == player.FacingRight;
+        Vector2 at = player!.Position + new Vector2(0, -30);
         bool mounted = player.Mounted;
 
         // In the saddle the mount takes half of every blow that gets through.
@@ -1632,7 +1796,13 @@ internal sealed partial class Battlefield : Node2D
                 Sounds?.Play(outcome == HitOutcome.Died ? Sound.Defeat : Sound.Hurt);
                 Weigh(Local(), 0.06f, 3);
                 Show(EffectKind.Spark, at, new Color(1, 0.3f, 0.3f));
-                player.Shove(hit.FromX >= player.Position.X ? -150 : 150);
+
+                // Rock from above only knocks the wind out: a shove sideways would tip people off ledges.
+                if (hit.Kind != HitKind.Crush)
+                {
+                    player.Shove(hit.FromX >= player.Position.X ? -150 : 150);
+                }
+
                 if (outcome == HitOutcome.Hurt && hit.Kind == HitKind.Venom && !Boons.PoisonProof)
                 {
                     Say(player.Position + new Vector2(0, -14), "POISONED", new Color(0.6f, 0.95f, 0.4f));

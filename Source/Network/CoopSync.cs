@@ -24,6 +24,9 @@ internal sealed partial class CoopSync : Node2D
     /// <summary>Raised with a few words about who has come and gone.</summary>
     public event Action<string>? Said;
 
+    /// <summary>Occurs when a pot the local player broke was found to be broken by whoever simulates its level.</summary>
+    public event Action<Urn>? Broke;
+
     /// <summary>Raised, for a joiner, once the shared game is over.</summary>
     public event Action<string>? Ended;
 
@@ -126,6 +129,18 @@ internal sealed partial class CoopSync : Node2D
         if (Shared)
         {
             Session!.Send(new Packet { Gathering = new Gathering { Location = (int)location, Plant = plant.Name, Seconds = (float)plant.Remaining } });
+        }
+    }
+
+    /// <summary>Tells the others that a pot has been broken, and by whom.</summary>
+    /// <param name="location">Where it stands.</param>
+    /// <param name="urn">The pot.</param>
+    /// <param name="breaker">The number of the player who broke it.</param>
+    public void Smashed(Location location, Urn urn, int breaker)
+    {
+        if (Shared)
+        {
+            Session!.Send(new Packet { Gathering = new Gathering { Location = (int)location, Plant = urn.Name, Seconds = (float)urn.Remaining, Breaker = breaker } });
         }
     }
 
@@ -301,6 +316,13 @@ internal sealed partial class CoopSync : Node2D
             welcome.Gathered.AddRange((levels(location)?.Gatherables ?? [])
                 .Where(plant => !plant.Ripe)
                 .Select(plant => new Gathering { Location = (int)location, Plant = plant.Name, Seconds = (float)plant.Remaining }));
+        }
+
+        foreach (Location location in Enum.GetValues<Location>())
+        {
+            welcome.Gathered.AddRange((levels(location)?.Urns ?? [])
+                .Where(urn => !urn.Whole)
+                .Select(urn => new Gathering { Location = (int)location, Plant = urn.Name, Seconds = (float)urn.Remaining }));
         }
 
         Session!.Admit(joiner, welcome);
@@ -516,11 +538,22 @@ internal sealed partial class CoopSync : Node2D
         }
     }
 
+    // Plants and pots are both picked clean for everyone, but what was in a pot goes to whoever broke it.
     private void Wither(Gathering gathering)
     {
-        if (Enum.IsDefined((Location)gathering.Location))
+        if (!Enum.IsDefined((Location)gathering.Location) || levels((Location)gathering.Location) is not Level level)
         {
-            levels((Location)gathering.Location)?.Gatherables.FirstOrDefault(plant => plant.Name == gathering.Plant)?.Wither(gathering.Seconds);
+            return;
+        }
+
+        level.Gatherables.FirstOrDefault(plant => plant.Name == gathering.Plant)?.Wither(gathering.Seconds);
+        if (level.Urns.FirstOrDefault(urn => urn.Name == gathering.Plant) is Urn urn)
+        {
+            urn.Wither(gathering.Seconds);
+            if (gathering.Breaker == Self)
+            {
+                Broke?.Invoke(urn);
+            }
         }
     }
 

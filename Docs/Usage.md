@@ -60,6 +60,13 @@ flat ground, so a one-tile step is enough to keep one to its own stretch; `Warde
 attacked from beyond such a step. The boss bar, boss music and the
 call are written for the one boss, `BarrowKing`.
 
+## Placing urns, loose rock and springcaps
+
+Each is a `Node2D` with its script and a `Sprite` child, not centred. A pot goes under `Urns` where its base
+stands, with `Coins`, perhaps `Item` and `Amount`, and `Look` 1 for the squat jar (offset -10, -24, 4 frames); its
+name must differ from the level's plants. A dripstone goes under `Dripstones` exactly at the underside of the rock
+(offset -8, -3), with open air below. A springcap goes under `Springs` on the ground (offset -16, -24, 3 frames).
+
 ## Adding a light
 
 Add a `PointLight2D` with `Glow.cs` anywhere in an outdoor level, at the flame or window, and set its `Radius`,
@@ -70,7 +77,7 @@ and `Cold` for a pale light. Under an enemy, a child named `Glow` goes out when 
 `Scripts/MakeSprites.cs` writes some of the art: the stand and walk rows of enemy and mount sheets (from each
 sheet's first frame), the skeleton's flinch and fall, the head on every hero body pose (with `BodyAnchors`), the
 head of the walking farmer and dog (and the dog's coat), the sitting cat (all but its tail from one frame), the
-slime, the briar, the shellback, the wisp, the spider, the cobweb, the mimic (from the treasure chest), the bounty
+slime, the briar, the shellback, the wisp, the spider, the cobweb, the urns, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
 board, the waystone, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`) and the
 item icons from slime gel on.
 It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's

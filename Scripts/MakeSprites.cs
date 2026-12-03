@@ -13,7 +13,7 @@ using System.IO.Compression;
 // Walking villagers and animals: the first frame's head is carried by all the others, and the dog's coat keeps its
 // shading. The sitting cat is its first frame with only the tail taken from the others.
 //
-// Slime, briar, shellback, wisp, spider, cobweb, bounty board, waystone, garden bed, the stars and moon of the night sky and the newer
+// Slime, briar, shellback, wisp, spider, cobweb, breakable urns, loose dripstone, springcap, bounty board, waystone, garden bed, the stars and moon of the night sky and the newer
 // item and charm icons: drawn from scratch here (a ripe garden bed from the art of the wild plants, and the mimic from
 // that of the treasure chest). The clouds are also cut out of the sky, to be laid in front of the stars.
 //
@@ -151,6 +151,9 @@ Drawn.Mimic("Assets/Enemies/Mimic.png", "Assets/Props/TreasureChest.png");
 Drawn.Wisp("Assets/Enemies/Wisp.png");
 Drawn.Spider("Assets/Enemies/Spider.png");
 Drawn.Cobweb("Assets/Props/Cobweb.png");
+Drawn.Urns("Assets/Props/Urn.png");
+Drawn.Dripstone("Assets/Props/Dripstone.png");
+Drawn.Springcap("Assets/Props/Springcap.png");
 Drawn.Stars("Assets/Backgrounds/Stars.png");
 Drawn.Clouds("Assets/Backgrounds/Clouds.png", "Assets/Backgrounds/Sky.png");
 Drawn.Icons("Assets/Items/Icons.png");
@@ -2427,13 +2430,14 @@ internal static class Drawn
     public static void Icons(string path)
     {
         Image old = Png.Read(path);
-        Image sheet = new(38 * 18, 18);
+        Image sheet = new(39 * 18, 18);
         sheet.Paste(old.Crop(0, 0, 16 * 18, 18), 0, 0);
         Charms(sheet, 18 * 18);
         Catches(sheet, 23 * 18);
         Hides(sheet, 32 * 18);
         Night(sheet, 34 * 18);
         Webs(sheet, 36 * 18);
+        Relic(sheet, 38 * 18);
         Dictionary<char, uint> colors = new() { ['#'] = Line, ['d'] = Deep, ['g'] = Body, ['l'] = Light, ['s'] = Shine, ['c'] = 0xFF8A5A2E, ['k'] = 0xFFB9D6DE, ['t'] = 0xFF2FC1B0, ['u'] = 0xFF15796F, ['w'] = 0xFFF4FFFF };
         Stamp(
             sheet,
@@ -2943,6 +2947,244 @@ internal static class Drawn
                 "..g............g..",
                 "..................",
             ]);
+    }
+
+    // A grave medallion, its gold tarnished green in the grooves.
+    private static void Relic(Image sheet, int left)
+    {
+        Dictionary<char, uint> colors = new() { ['#'] = 0xFF2A1A0C, ['g'] = 0xFFD9A23C, ['l'] = 0xFFFFDD7A, ['d'] = 0xFF8C5E22, ['v'] = 0xFF4E8A6A };
+        Stamp(
+            sheet,
+            left,
+            colors,
+            [
+                "..................",
+                ".......####.......",
+                "......#l..l#......",
+                "......#l..d#......",
+                ".....##llgg##.....",
+                "....#llggggggd#...",
+                "...#llgvvvvgggd#..",
+                "...#lgvgllgvggd#..",
+                "...#lgvlvvlvggd#..",
+                "...#lgvlvvlvgdd#..",
+                "...#ggvgllgvgdd#..",
+                "...#gggvvvvggdd#..",
+                "....#gggggggdd#...",
+                ".....##dddd##.....",
+                ".......####.......",
+                "..................",
+                "..................",
+                "..................",
+            ]);
+    }
+
+    // Breakable pots, 20 by 24 each: a tall terracotta urn and a squat glazed jar, each followed by its shards.
+    public static void Urns(string path)
+    {
+        Image sheet = new(20 * 4, 24);
+
+        // Half the width of each row from the mouth down, which is the whole of a pot's shape.
+        int[] tall = [4, 4, 3, 3, 4, 5, 6, 7, 7, 7, 7, 7, 6, 6, 5, 4, 3, 3, 4, 4];
+        int[] squat = [5, 5, 4, 5, 7, 8, 8, 8, 8, 8, 7, 6, 5, 4];
+        sheet.Paste(Pot(tall, 4, 0xFF5D331F, 0xFF894B25, 0xFFB16730, 0xFFD98C4C, 0xFFE8D2A4), 0, 0);
+        sheet.Paste(Shards(0xFF5D331F, 0xFF894B25, 0xFFB16730, 0xFFD98C4C), 20, 0);
+        sheet.Paste(Pot(squat, 3, 0xFF21364A, 0xFF2F546E, 0xFF45789A, 0xFF7FB4CC, 0xFFC9B27C), 40, 0);
+        sheet.Paste(Shards(0xFF21364A, 0xFF2F546E, 0xFF45789A, 0xFF7FB4CC), 60, 0);
+        Png.Write(path, sheet);
+    }
+
+    private static Image Pot(int[] halves, int band, uint deep, uint shade, uint body, uint shine, uint trim)
+    {
+        Image layer = new(20, 24);
+        int top = 23 - halves.Length;
+        int widest = halves.Max();
+        for (int row = 0; row < halves.Length; row++)
+        {
+            int half = halves[row];
+            for (int x = 10 - half; x < 10 + half; x++)
+            {
+                // Lit from the left: a glint a third of the way across, shadow down the right side.
+                double across = (x - (10 - half) + 0.5) / (half * 2);
+                uint color = across < 0.12 ? shade : across < 0.2 ? body : across < 0.36 ? shine : across < 0.68 ? body : across < 0.86 ? shade : deep;
+
+                // A painted band round the belly, broken into a pattern.
+                int below = row - (halves.Length / 2);
+                if (below == 0 && half > band)
+                {
+                    color = (x % 3 == 0) ? deep : trim;
+                }
+                else if (below is -2 or 2 && half == widest)
+                {
+                    color = deep;
+                }
+
+                // The rim catches the light and shades what is just under it.
+                if (row == 0)
+                {
+                    color = across < 0.6 ? shine : body;
+                }
+                else if (row == 2)
+                {
+                    color = deep;
+                }
+
+                layer.Set(x, top + row, color);
+            }
+        }
+
+        Image cell = new(20, 24);
+        Lay(cell, layer, 0xFF1C0E0A);
+        return cell;
+    }
+
+    // What is left of one: its foot still standing and pieces round it.
+    private static Image Shards(uint deep, uint shade, uint body, uint shine)
+    {
+        Image layer = new(20, 24);
+        Dictionary<char, uint> colors = new() { ['d'] = deep, ['s'] = shade, ['b'] = body, ['h'] = shine };
+        string[] rows =
+        [
+            ".......h............",
+            "......hbd...........",
+            "......bbsd...hb.....",
+            "..hb..sbbsd.hbsd....",
+            ".hbbs..sbbd..sd.hbd.",
+            ".sddd.dssssd.d..sdd.",
+        ];
+        for (int y = 0; y < rows.Length; y++)
+        {
+            for (int x = 0; x < rows[y].Length; x++)
+            {
+                if (colors.TryGetValue(rows[y][x], out uint color))
+                {
+                    layer.Set(x, 17 + y, color);
+                }
+            }
+        }
+
+        Image cell = new(20, 24);
+        Lay(cell, layer, 0xFF1C0E0A);
+        return cell;
+    }
+
+    // A spike of rock about to come away from the roof, cracked at its root. Its streaks and colors are those of the
+    // fixed stalactites, so that only the crack and the way it hangs alone set it apart.
+    public static void Dripstone(string path)
+    {
+        // Each row from the roof down, drawn by hand: h is the lit streak, then m, s and d into shadow.
+        string[] rows =
+        [
+            ".mmmmmmssmmmss..",
+            "mmhhmmmmmhmmssd.",
+            ".mmhhmmmshhmssd.",
+            ".smhhmmmshhmsd..",
+            "..shhmsmshmssd..",
+            "..smhhsmmhmsd...",
+            ".smmhhsmhhmsd...",
+            ".sd.mhsmhhmsd...",
+            "..d.mhsmhmmsd...",
+            "....mhhshmssdd..",
+            "....smhshmsd.d..",
+            "....smhhsmsd....",
+            "...smmhhsmsd....",
+            "...sd.mhsmsd....",
+            "......mhmmd.....",
+            ".....smhmsd.....",
+            ".....smhhsd.....",
+            "......mhsd......",
+            "......mhsdd.....",
+            "......mhsd......",
+            "......shsd......",
+            ".......hsd......",
+            ".......hmd......",
+            ".......mhd......",
+            ".......mh.......",
+            ".......sh.......",
+            "........h.......",
+            "........h.......",
+        ];
+        Dictionary<char, uint> colors = new() { ['h'] = 0xFFC9A07A, ['m'] = 0xFFA47E63, ['s'] = 0xFF7D6053, ['d'] = 0xFF47373C };
+        Image layer = new(16, 32);
+        for (int y = 0; y < rows.Length; y++)
+        {
+            for (int x = 0; x < rows[y].Length; x++)
+            {
+                if (colors.TryGetValue(rows[y][x], out uint color))
+                {
+                    layer.Set(x, y, color);
+                }
+            }
+        }
+
+        Image cell = new(16, 32);
+        Lay(cell, layer, 0xFF100A12);
+
+        // The crack that gives it away.
+        foreach ((int x, int y) in new[] { (2, 3), (3, 3), (4, 4), (5, 3), (6, 3), (7, 4), (8, 4), (9, 3), (10, 3), (11, 4), (12, 4), (6, 5), (6, 6), (7, 7) })
+        {
+            if (cell.Alpha(x, y) != 0)
+            {
+                cell.Set(x, y, 0xFF1E141C);
+            }
+        }
+
+        Png.Write(path, cell);
+    }
+
+    // A fat springy mushroom, 32 by 24: at rest, pressed flat, and thrown tall.
+    public static void Springcap(string path)
+    {
+        Image sheet = new(32 * 3, 24);
+        sheet.Paste(Mushroom(15, 9, 8, [(9, 3), (17, 1), (23, 4), (5, 6)]), 0, 0);
+        sheet.Paste(Mushroom(16, 6, 5, [(8, 2), (17, 1), (24, 3), (4, 4)]), 32, 0);
+        sheet.Paste(Mushroom(12, 11, 11, [(10, 4), (17, 2), (21, 6), (8, 8)]), 64, 0);
+        Png.Write(path, sheet);
+    }
+
+    // The cap is half an oval so wide and tall, on a stem; its spots are placed from the cap's top.
+    private static Image Mushroom(int wide, int high, int stem, (int X, int Y)[] spots)
+    {
+        Image cell = new(32, 24);
+        Image stalk = new(32, 24);
+        for (int y = 23 - stem; y < 23; y++)
+        {
+            int half = y >= 21 ? 7 : 5;
+            for (int x = 16 - half; x < 16 + half; x++)
+            {
+                stalk.Set(x, y, y < 25 - stem ? 0xFF9C8466 : x < 16 - half + 2 ? 0xFFCDB690 : x < 17 ? 0xFFEFDDB8 : 0xFFB89E78);
+            }
+        }
+
+        Lay(cell, stalk, 0xFF1A0C1E);
+        Image cap = new(32, 24);
+        int bottom = 23 - stem;
+        int top = bottom - high;
+        for (int y = top; y <= bottom; y++)
+        {
+            double down = (bottom - y) / (high + 0.5);
+            int half = (int)Math.Round(wide * Math.Sqrt(Math.Max(1 - (down * down), 0)));
+            for (int x = 16 - half; x < 16 + half; x++)
+            {
+                double across = (x - 16 + 0.5) / wide;
+                uint color = y >= bottom ? 0xFF5A1F52 : across > 0.55 || y == bottom - 1 ? 0xFF8C2F7A : across < -0.35 && y < top + (high / 2) + 1 ? 0xFFE066C0 : 0xFFBC45A0;
+                cap.Set(x, y, color);
+            }
+        }
+
+        foreach ((int x, int y) in spots)
+        {
+            foreach ((int dx, int dy) in new[] { (0, 0), (1, 0), (2, 0), (0, 1), (1, 1) })
+            {
+                if (cap.Alpha(x + dx, top + y + dy) != 0)
+                {
+                    cap.Set(x + dx, top + y + dy, dy == 0 ? 0xFFFFE6F6u : 0xFFF2B4DEu);
+                }
+            }
+        }
+
+        Lay(cell, cap, 0xFF1A0C1E);
+        return cell;
     }
 
     private static void Stamp(Image sheet, int left, Dictionary<char, uint> colors, string[] rows)

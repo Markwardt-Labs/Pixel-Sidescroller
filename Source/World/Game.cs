@@ -344,6 +344,7 @@ internal sealed partial class Game : Node2D
         battlefield.EnemyDefeated += OnEnemyDefeated;
         battlefield.Poisoned += OnPoisoned;
         battlefield.Webbed += OnWebbed;
+        battlefield.Smashed += OnSmashed;
         battlefield.CoinsCollected += OnCoinsCollected;
         if (WaystoneMenu is not null)
         {
@@ -354,6 +355,7 @@ internal sealed partial class Game : Node2D
         sync = GetNode<CoopSync>("Coop");
         sync.Bind(player, battlefield, location => levels.GetValueOrDefault(location));
         sync.Said += Notice;
+        sync.Broke += Spill;
         sync.Ended += OnSharedEnded;
         lastStood = respawnPoint;
         campaign = Campaigns is null ? null : Session?.Current ?? Campaigns.Begin();
@@ -624,6 +626,11 @@ internal sealed partial class Game : Node2D
             foreach (Gatherable plant in place.Gatherables)
             {
                 plant.Grow(place.Outdoors ? delta * (1 + shower) : delta);
+            }
+
+            foreach (Urn urn in place.Urns)
+            {
+                urn.Mend(delta);
             }
         }
     }
@@ -1499,6 +1506,27 @@ internal sealed partial class Game : Node2D
             sync.Gathered(location, plant);
             Sounds?.Play(Sound.Gather);
             battlefield.Announce(player.Position, $"+{found} {name}", new Color(0.75f, 0.9f, 1));
+        }
+    }
+
+    private void OnSmashed(Urn urn, int breaker)
+    {
+        if (breaker == battlefield.Self)
+        {
+            Spill(urn);
+        }
+
+        sync.Smashed(location, urn, breaker);
+    }
+
+    // What was in a pot the local player broke: coins to be picked up, and whatever else goes to the satchel.
+    private void Spill(Urn urn)
+    {
+        battlefield.Scatter(urn.Position + new Vector2(0, -10), urn.Coins);
+        if (urn.Amount > 0 && Satchel is not null && Workshop?.Book.Items.TryGetValue(urn.Item, out ItemInfo? info) == true)
+        {
+            Satchel.Add(urn.Item, urn.Amount);
+            battlefield.Announce(urn.Position, $"+{urn.Amount} {info!.Name}", new Color(0.75f, 0.9f, 1));
         }
     }
 
