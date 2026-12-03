@@ -14,6 +14,14 @@ blow is brought up, held wound, lands, holds its follow-through and recovers, in
 during a swing queues the next one, which takes over from the recovery so that blows flow into each other;
 the finisher is recovered from in full. The combo is kept for a short while after a swing.
 
+## Dodging
+
+A dodge springs the way being steered, or back when nothing is, and for most of its length nothing lands on
+the player: blows, arrows and a boss's wave pass through. It costs stamina and has a short wait, so it cannot
+be chained into lasting safety. It breaks off a guard, a draw, or a swing that has already landed, but not
+a swing still winding up. It is for feet on the ground: the same key is the mount's attack in the saddle.
+Afterimages show while it lasts.
+
 ## Weight
 
 A landed melee blow freezes the player for an instant, longer for heavy ones and executions, as does a parry;
@@ -42,13 +50,19 @@ the move.
 
 Shots are tested at points along each step's travel so that fast ones cannot pass through a body. They
 stop at ground but fly through thin plank platforms. A warrior's swing destroys enemy arrows; a boss's wave
-along the ground cannot be cut down, only jumped or blocked, and stops at a step. Arrows are
+along the ground cannot be cut down, only jumped, dodged or blocked, and stops at a step. Arrows are
 drawn unit by unit, turned along their flight, so that they stay on the art grid.
 
 ## Bosses
 
 A boss counts as fighting once it is hurt or hunting, which brings out its bar and music; both go if it
 loses the player while unhurt. An execution takes a share of its health rather than killing it.
+
+## Coins
+
+A fallen enemy or an opened chest throws coins, a few pictures standing for the whole sum. Each bounces,
+then flies to a player who is near, and after a few seconds to one who is not, so none is lost down a pit.
+Any still out when the level is left are credited.
 
 ## Leaving and defeat
 

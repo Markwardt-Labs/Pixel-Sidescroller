@@ -18,6 +18,9 @@ internal interface IPlayerCombat
     /// <summary>Gets whether the player is blinking after a hit and cannot be hit again yet.</summary>
     bool Shielded { get; }
 
+    /// <summary>Gets whether the player is slipping past blows in the middle of a dodge.</summary>
+    bool Evading { get; }
+
     /// <summary>Gets the degrees above level the bow is aimed at.</summary>
     float Aim { get; }
 
@@ -57,6 +60,10 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private readonly float sprintCost = 18;
     private readonly float saddleReach = 16;
     private readonly double roguePace = 0.7;
+    private readonly float dodgeCost = 20;
+    private readonly double dodgeSeconds = 0.34;
+    private readonly double evadeSeconds = 0.26;
+    private readonly double dodgeWait = 0.6;
 
     private PoseKind action;
     private PoseKind reaction;
@@ -73,6 +80,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private int variant;
     private int combo;
     private bool queued;
+    private bool backward;
 
     /// <inheritdoc />
     public bool Busy => action != PoseKind.None || reaction != PoseKind.None;
@@ -88,6 +96,9 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
 
     /// <inheritdoc />
     public bool Shielded => shieldLeft > 0;
+
+    /// <inheritdoc />
+    public bool Evading => action == PoseKind.Dodge && elapsed < evadeSeconds;
 
     /// <inheritdoc />
     public float Aim { get; private set; }
@@ -118,13 +129,16 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             vitals.DrainStamina(sprintCost * (float)delta);
         }
 
-        if (action == PoseKind.None)
+        if (!Dodge(command, situation))
         {
-            Start(command, situation);
-        }
-        else
-        {
-            Continue(command, situation, delta);
+            if (action == PoseKind.None)
+            {
+                Start(command, situation);
+            }
+            else
+            {
+                Continue(command, situation, delta);
+            }
         }
 
         return Describe(situation);
@@ -133,7 +147,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     /// <inheritdoc />
     public HitOutcome Receive(Hit hit, bool facing)
     {
-        if (Defeated || Shielded || action == PoseKind.Execute)
+        if (Defeated || Shielded || Evading || action == PoseKind.Execute)
         {
             return HitOutcome.Ignored;
         }
@@ -270,6 +284,25 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
                 StartRogue(command, situation);
                 break;
         }
+    }
+
+    // Quick enough to break off a guard, a drawn bow or the recovery from a swing, but nothing else.
+    private bool Dodge(PlayerCommand command, CombatSituation situation)
+    {
+        bool free = action is PoseKind.None or PoseKind.Guard or PoseKind.Draw || (action == PoseKind.Strike && pending is null);
+        if (!command.DodgePressed || !free || !situation.OnFloor || situation.Mounted || !Ready(Cooldown.Dodge, dodgeWait, () => vitals.SpendStamina(dodgeCost)))
+        {
+            return false;
+        }
+
+        Cancel();
+        Begin(PoseKind.Dodge, dodgeSeconds, 1, new CombatEvent(CombatEventKind.Dodge));
+        pending = null;
+        events.Add(new CombatEvent(CombatEventKind.Dodge));
+        backward = command.Move == 0;
+        Sprinting = false;
+        Crouching = false;
+        return true;
     }
 
     private void Use(QuickKind kind)
@@ -528,6 +561,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             PoseKind.None => new PlayerPose(Crouching ? PoseKind.Crouch : PoseKind.None),
             PoseKind.Guard => new PlayerPose(PoseKind.Guard, (float)Math.Min(guarding / 0.1, 1)),
             PoseKind.Draw => new PlayerPose(PoseKind.Draw, Charge, Aim > 25 ? 1 : 0),
+            PoseKind.Dodge => new PlayerPose(PoseKind.Dodge, progress, backward ? 1 : 0),
             _ => new PlayerPose(action, progress, variant),
         };
         Movement movement = action switch
@@ -538,6 +572,9 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             PoseKind.Drink => new Movement { SpeedFactor = 0.35f, CanJump = false },
             PoseKind.DashStrike => new Movement { Push = progress < 0.6f ? (Crouching ? 110 : 230) : 0, Rooted = true, CanJump = false, CanTurn = false },
             PoseKind.AirStrike => new Movement { CanJump = false, CanTurn = false },
+
+            // A dodge turns to the way being steered as it starts; with no steering it hops back, still facing ahead.
+            PoseKind.Dodge => new Movement { Push = backward ? -210 : 270, CanJump = false, CanTurn = !backward && elapsed == 0 },
             PoseKind.Strike => new Movement { Push = situation.OnFloor && SwingBeats.Combo[variant].Beat(progress) == 1 ? 40 : 0, Rooted = true, CanJump = false, CanTurn = false },
             _ => new Movement { Rooted = true, CanJump = false, CanTurn = false },
         };

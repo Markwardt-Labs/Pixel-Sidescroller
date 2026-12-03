@@ -20,8 +20,9 @@ stray marks in a distance field. An outline wider than the field's range is cut 
 The heads-up display and the quick keys are hidden while any screen is open. It never takes the mouse, so
 clicking on it still attacks. Only what changes with the moment is on the display (the moves of the style, a
 tip after switching, the quests under way, a fighting boss's health, what is on offer where the player
-stands); the full list of keys
-is on the pause menu.
+stands); the full list of keys is on the pause menu. The purse appears with the first coin. Below a quarter
+health the edges of the view pulse red, behind the rest of the display, so that danger is seen without
+looking away from the fight.
 
 ## Pausing
 

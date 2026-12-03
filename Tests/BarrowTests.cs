@@ -118,6 +118,43 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
         vitals.Health.ShouldBe(vitals.Max);
     }
 
+    /// <summary>A dodge timed to the wave goes through it.</summary>
+    [Test]
+    public async Task LetsTheWaveBeDodged()
+    {
+        player.Dodge = Input("dodge");
+        await Approach(180);
+        await Until(() => heard.Contains(Sound.Slam), 240);
+        Projectile wave = field.GetChildren().OfType<Projectile>().Single(shot => shot.Kind == ProjectileKind.Shockwave);
+        await Until(() => Math.Abs(wave.Position.X - player.Position.X) < 30, 90);
+
+        tapped.Add("dodge");
+        await Frames(2);
+        tapped.Clear();
+        await Frames(30);
+
+        heard.ShouldContain(Sound.Dodge);
+        vitals.Health.ShouldBe(vitals.Max);
+    }
+
+    /// <summary>From behind the sill, where the king cannot follow, nothing reaches it.</summary>
+    [Test]
+    public async Task WardsTheKingAgainstTheSafeSpot()
+    {
+        float health = king.Brain!.Health;
+        king.Warded(1100).ShouldBeTrue();
+        king.Warded(1200).ShouldBeFalse();
+        level.GroundSpan(king.Position).Minimum.ShouldBeGreaterThanOrEqualTo(king.WardedWestOf);
+
+        player.Respawn(new Vector2(1100, 354));
+        player.Motor!.Face(true);
+        king.Position = new Vector2(1160, 354);
+        field.ThrowFlask(40);
+        await Frames(60);
+
+        king.Brain.Health.ShouldBe(health);
+    }
+
     /// <summary>Pressed to half its health the king calls its brood, and they come out hunting.</summary>
     [Test]
     public async Task CallsItsBrood()

@@ -20,4 +20,7 @@ internal enum Cooldown
 
     /// <summary>Using another item.</summary>
     Item,
+
+    /// <summary>Dodging again.</summary>
+    Dodge,
 }

@@ -75,6 +75,9 @@ internal static class ActionKeys
     /// <summary>The mount's own attack.</summary>
     internal const string MountAttack = nameof(MountAttack);
 
+    /// <summary>Darting out of the way, on foot.</summary>
+    internal const string Dodge = nameof(Dodge);
+
     /// <summary>Using the item at hand.</summary>
     internal const string UseItem = nameof(UseItem);
 

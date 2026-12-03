@@ -275,5 +275,34 @@
       "tusk": 1,
       "bone": 4
     }
+  },
+  "bounties": {
+    "Skeleton": 5,
+    "Bandit": 8,
+    "Brute": 25,
+    "Bat": 3,
+    "BarrowKing": 120
+  },
+  "market": {
+    "stock": {
+      "healing": 18,
+      "mana": 18,
+      "stamina": 14,
+      "firepot": 24,
+      "timber": 7,
+      "iron": 14,
+      "leather": 12
+    },
+    "wanted": {
+      "redleaf": 2,
+      "glowcap": 3,
+      "moonflower": 3,
+      "timber": 3,
+      "bone": 3,
+      "leather": 5,
+      "iron": 6,
+      "crystal": 10,
+      "tusk": 20
+    }
   }
 }

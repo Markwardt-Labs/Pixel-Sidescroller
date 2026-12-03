@@ -28,6 +28,9 @@ clears. At half health it is enraged: quicker, with a wave to either side, and i
 holds it only a moment, and only lightning or a parry staggers it, briefly, so that it cannot be held helpless
 by repeating one move.
 
+An enemy never leaves its stretch of ground, so a spot beyond it could be used to pelt it in safety. The
+king is warded against blows struck while the player stands west of the hall's sill.
+
 ## Dormant enemies
 
 A `Dormant` enemy is hidden and takes no part until a call wakes it. Entering the level puts it back to

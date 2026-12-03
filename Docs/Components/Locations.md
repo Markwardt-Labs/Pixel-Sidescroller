@@ -28,3 +28,9 @@ The crypt is entered from the east end of the Wilds. Its floor is flat so that t
 enemies have room, and a one-tile sill closes off the hall at the end: enemies never leave their stretch of
 ground, so the sill is what keeps the king in its hall and the rest out. A checkpoint just before it spares
 the walk back after a defeat.
+
+## The air
+
+`Ambience` draws leaves, drips or motes behind the ground. They are fixed in the world, not on the screen,
+and wrap from one side of the view to the other, so a few fill a level of any size. Their paths come from
+their number and the time alone, with no state to keep.

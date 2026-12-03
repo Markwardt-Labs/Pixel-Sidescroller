@@ -57,6 +57,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<Texture2D>(MountKeys.Boar, "res://Assets/Mounts/Boar.png");
         services.AddInput(ActionKeys.Ride, "ride");
         services.AddInput(ActionKeys.MountAttack, "mount_attack");
+        services.AddInput(ActionKeys.Dodge, "dodge");
         services.AddInput(ActionKeys.UseItem, "use_item");
         services.AddInput(ActionKeys.NextItem, "next_item");
         services.AddInput(ActionKeys.Satchel, "satchel");
@@ -68,6 +69,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<Texture2D>(EffectKeys.EnemyArrow, "res://Assets/Effects/EnemyArrow.png");
         services.AddAsset<Texture2D>(EffectKeys.Firebolt, "res://Assets/Effects/Firebolt.png");
         services.AddAsset<Texture2D>(EffectKeys.Stone, "res://Assets/Effects/Stone.png");
+        services.AddAsset<Texture2D>(EffectKeys.Coin, "res://Assets/Items/Coin.png");
         services.AddAsset<Texture2D>(TextureKeys.WeaponBow, "res://Assets/Hero/WeaponBow.png");
         services.AddAsset<Texture2D>(TextureKeys.BodyTunic, "res://Assets/Hero/BodyTunic.png");
         services.AddAsset<Texture2D>(TextureKeys.BodyArmor, "res://Assets/Hero/BodyArmor.png");
@@ -128,6 +130,9 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<AudioStream>(SoundKeys.Roar, "res://Assets/Sounds/Roar.wav");
         services.AddAsset<AudioStream>(SoundKeys.Slam, "res://Assets/Sounds/Slam.wav");
         services.AddAsset<AudioStream>(SoundKeys.Victory, "res://Assets/Sounds/Victory.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Dodge, "res://Assets/Sounds/Dodge.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Coin, "res://Assets/Sounds/Coin.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Chest, "res://Assets/Sounds/Chest.wav");
         services.AddAsset<AudioStream>(MusicKeys.VillageMusic, "res://Assets/Music/Village.wav");
         services.AddAsset<AudioStream>(MusicKeys.IndoorsMusic, "res://Assets/Music/Indoors.wav");
         services.AddAsset<AudioStream>(MusicKeys.CaveMusic, "res://Assets/Music/Cave.wav");

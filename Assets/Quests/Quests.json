@@ -18,7 +18,7 @@
       "thanks": [
         "Oh, lovely ones. There, I'd already boiled these up for you."
       ],
-      "reward": { "items": { "healing": 3 } }
+      "reward": { "coins": 10, "items": { "healing": 3 } }
     },
     {
       "id": "fence",
@@ -38,7 +38,7 @@
       "thanks": [
         "Three! Exactly three. Here, I dug these up with the turnips."
       ],
-      "reward": { "items": { "iron": 2, "redleaf": 2 } }
+      "reward": { "coins": 15, "items": { "iron": 2, "redleaf": 2 } }
     },
     {
       "id": "word",
@@ -60,7 +60,7 @@
         "The good hammer? He said that? With the eyebrows?",
         "Fine. Take him this iron and let him think I paid him in it."
       ],
-      "reward": { "items": { "iron": 2, "timber": 1 } }
+      "reward": { "coins": 10, "items": { "iron": 2, "timber": 1 } }
     },
     {
       "id": "lamp",
@@ -80,7 +80,7 @@
       "thanks": [
         "Ahh, now I can see. Is that what my hands look like? Here, take these."
       ],
-      "reward": { "items": { "crystal": 2 } }
+      "reward": { "coins": 15, "items": { "crystal": 2 } }
     },
     {
       "id": "bats",
@@ -101,7 +101,7 @@
       "thanks": [
         "Gerald and I thank you. Here: it hums if you hold it to your ear."
       ],
-      "reward": { "items": { "crystal": 3, "mana": 2 } }
+      "reward": { "coins": 30, "items": { "crystal": 3, "mana": 2 } }
     },
     {
       "id": "bones",
@@ -121,7 +121,7 @@
       "thanks": [
         "Three fewer. I'll write it down in the good ink. Your provisions."
       ],
-      "reward": { "items": { "healing": 2, "firepot": 2 } }
+      "reward": { "coins": 25, "items": { "healing": 2, "firepot": 2 } }
     },
     {
       "id": "brute",
@@ -142,7 +142,7 @@
       "thanks": [
         "You felled it! The armoury owes you. I've had your gear seen to."
       ],
-      "reward": { "upgrades": ["blade", "bow", "focus"] }
+      "reward": { "coins": 50, "upgrades": ["blade", "bow", "focus"] }
     },
     {
       "id": "king",
@@ -163,7 +163,7 @@
       "thanks": [
         "Dethroned! I'll need a new page. Take these, and the armoury's best work."
       ],
-      "reward": { "items": { "healing": 3, "strength": 1 }, "upgrades": ["armor", "blade"] }
+      "reward": { "coins": 100, "items": { "healing": 3, "strength": 1 }, "upgrades": ["armor", "blade"] }
     },
     {
       "id": "road",
@@ -183,7 +183,7 @@
       "thanks": [
         "Not one arrow all morning. The plates are yours, as promised."
       ],
-      "reward": { "upgrades": ["armor"] }
+      "reward": { "coins": 30, "upgrades": ["armor"] }
     },
     {
       "id": "hides",
@@ -203,7 +203,7 @@
       "thanks": [
         "Soft as butter. Something from behind the bar, for your trouble."
       ],
-      "reward": { "items": { "stamina": 2, "strength": 2 } }
+      "reward": { "coins": 30, "items": { "stamina": 2, "strength": 2 } }
     },
     {
       "id": "focus",
@@ -223,7 +223,7 @@
       "thanks": [
         "Hear that hum? In return: how to brew a veil, and one I made earlier."
       ],
-      "reward": { "items": { "veil": 1 }, "recipe": "veil" }
+      "reward": { "coins": 20, "items": { "veil": 1 }, "recipe": "veil" }
     }
   ]
 }

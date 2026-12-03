@@ -110,6 +110,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.SatchelStore = bags.Object;
         game.ForgeMenu = new ForgeMenu(workshop, satchel);
         game.AlchemyMenu = new AlchemyMenu(workshop, satchel);
+        game.ShopMenu = new ShopMenu(workshop, satchel);
         game.SatchelMenu = new SatchelMenu(workshop, satchel);
         Mock<IInput> open2 = new Mock<IInput>();
         open2.Setup(i => i.IsJustPressed()).Returns(() => bag);
@@ -469,6 +470,45 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
 
         game.GetNode<PromptBanner>("Hud/Prompt").Visible.ShouldBeFalse();
         game.GetNode<CanvasItem>("Hud/Dialogue").Visible.ShouldBeFalse();
+    }
+
+    /// <summary>A chest opens once, gives what is in it, and stays open in the saved game.</summary>
+    [Test]
+    public async Task OpensATreasureChest()
+    {
+        ArmPlayer();
+        TreasureChest chest = level.Chests.Single();
+        int healing = satchel.Count("healing");
+        player.Position = chest.Position + new Vector2(0, -2);
+        await Frames(20);
+        player.Position.Y.ShouldBe(chest.Position.Y, 1);
+        Offered().ShouldBe("E: Open the chest");
+
+        await Use();
+
+        chest.Opened.ShouldBeTrue();
+        satchel.Looted(chest.Id).ShouldBeTrue();
+        satchel.Count("healing").ShouldBe(healing + chest.Amount);
+        await Frames(120);
+        satchel.Coins.ShouldBe(chest.Coins);
+        game.GetNode<CombatHud>("Hud/Combat").Find<Label>("Coins").Text.ShouldBe($"{chest.Coins}");
+        stored[^1].Looted.ShouldBe([chest.Id]);
+        await Use();
+        satchel.Count("healing").ShouldBe(healing + chest.Amount);
+    }
+
+    /// <summary>The market stall opens its menu.</summary>
+    [Test]
+    public async Task TradesAtTheStall()
+    {
+        player.Position = level.GetNode<Station>("Stations/Stall").Position;
+        await Frames(10);
+        Offered().ShouldBe("E: Trade at the stall");
+
+        await Use();
+
+        MenuScreen screen = game.GetNode<MenuScreen>("Hud/Menu");
+        screen.Visible.ShouldBeTrue();
     }
 
     /// <summary>Choosing a style changes what is carried, while the warrior's weapon is remembered.</summary>

@@ -44,7 +44,7 @@ internal sealed class CombatHudTests(Node testScene) : TestClass(testScene)
             hud.Abilities[0].Key.ShouldBe("J", style.ToString());
         }
 
-        hud.Abilities.Select(slot => slot.Title).ShouldBe(["Stab", "Stone", "Execute", "Smoke", "Sneak", "Sprint"]);
+        hud.Abilities.Select(slot => slot.Title).ShouldBe(["Stab", "Stone", "Execute", "Smoke", "Sneak", "Dodge", "Sprint"]);
         Mount mount = new();
         mount.Ride();
         foreach (PlayStyle style in Enum.GetValues<PlayStyle>())
@@ -54,6 +54,27 @@ internal sealed class CombatHudTests(Node testScene) : TestClass(testScene)
         }
 
         hud.Find<Meter>("MountHealth").Visible.ShouldBeTrue();
+    }
+
+    /// <summary>The purse shows once there are coins, and the edges redden when health runs low.</summary>
+    [Test]
+    public void ShowsCoinsAndDanger()
+    {
+        Control purse = hud.Find<Control>("Purse");
+        Control warning = hud.Find<Control>("Warning");
+        hud.Refresh(PlayStyle.Warrior, null);
+        hud.ShowPurse(0);
+        purse.Visible.ShouldBeFalse();
+        warning.Visible.ShouldBeFalse();
+
+        hud.ShowPurse(42);
+        vitals.Damage(80);
+        hud.Refresh(PlayStyle.Warrior, null);
+        hud._Process(0.1);
+
+        purse.Visible.ShouldBeTrue();
+        hud.Find<Label>("Coins").Text.ShouldBe("42");
+        warning.Visible.ShouldBeTrue();
     }
 
     /// <summary>A move that is not ready counts down in its slot.</summary>

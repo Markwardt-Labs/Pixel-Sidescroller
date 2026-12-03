@@ -32,6 +32,14 @@ internal sealed partial class Level : Node2D
     /// <summary>Gets the things that can be gathered here.</summary>
     public IEnumerable<Gatherable> Gatherables => GetNodeOrNull("Gather")?.GetChildren().OfType<Gatherable>() ?? [];
 
+    /// <summary>Gets the treasure chests here.</summary>
+    public IEnumerable<TreasureChest> Chests => GetNodeOrNull("Chests")?.GetChildren().OfType<TreasureChest>() ?? [];
+
+    /// <summary>Gets the shut chest the player is close enough to open.</summary>
+    /// <param name="feet">The player's position.</param>
+    /// <returns>The chest, or null when there is none.</returns>
+    public TreasureChest? ChestAt(Vector2 feet) => Chests.FirstOrDefault(chest => chest.Reaches(feet));
+
     /// <summary>Gets what the player is close enough to gather.</summary>
     /// <param name="feet">The player's position.</param>
     /// <returns>The nearest ripe one, or null when there is none.</returns>

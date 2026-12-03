@@ -181,6 +181,11 @@ internal sealed class QuestLog(ISatchel satchel, IWorkshop workshop) : IQuestLog
             parts.Add($"recipe: {items[recipe].Name}");
         }
 
+        if (quest.Reward.Coins > 0)
+        {
+            parts.Add($"{quest.Reward.Coins} coins");
+        }
+
         return string.Join(", ", parts);
     }
 
@@ -214,6 +219,11 @@ internal sealed class QuestLog(ISatchel satchel, IWorkshop workshop) : IQuestLog
         if (quest.Reward.Recipe is string recipe)
         {
             satchel.Discover(recipe);
+        }
+
+        if (quest.Reward.Coins > 0)
+        {
+            satchel.Earn(quest.Reward.Coins);
         }
 
         satchel.Complete(quest.Id);

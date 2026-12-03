@@ -10,6 +10,7 @@ internal sealed partial class CombatHud : Control
     private readonly List<AbilitySlot> slots = [];
     private readonly int slotCount = 7;
     private readonly double tipSeconds = 7;
+    private readonly float dangerBelow = 0.25f;
     private readonly int trackedCount = 3;
     private readonly List<(Label Name, Label Progress)> tracked = [];
     private readonly Meter health = new() { Name = "Health", Caption = "HP", Tone = "health" };
@@ -20,6 +21,9 @@ internal sealed partial class CombatHud : Control
     private readonly Meter bossHealth = new() { Name = "BossHealth", Tone = "health", CustomMinimumSize = new Vector2(164, 9) };
     private PanelContainer bossPanel = null!;
     private Label bossName = null!;
+    private PanelContainer pursePanel = null!;
+    private TextureRect purseIcon = null!;
+    private Label purse = null!;
     private PanelContainer mountPanel = null!;
     private PanelContainer effectsPanel = null!;
     private PanelContainer tipPanel = null!;
@@ -36,6 +40,8 @@ internal sealed partial class CombatHud : Control
     private Texture2D? icons;
     private (PlayStyle Style, bool Mounted)? tipFor;
     private double tipLeft;
+    private double pulse;
+    private TextureRect warning = null!;
 
     /// <summary>Gets or sets what the bars show.</summary>
     [Inject]
@@ -45,6 +51,10 @@ internal sealed partial class CombatHud : Control
     [Inject(ItemKeys.Icons)]
     public IAsset<Texture2D>? IconArt { get; set; }
 
+    /// <summary>Gets or sets the coin's art.</summary>
+    [Inject(EffectKeys.Coin)]
+    public IAsset<Texture2D>? CoinArt { get; set; }
+
     /// <summary>Gets the moves now on the ability bar.</summary>
     public IReadOnlyList<AbilitySlot> Abilities => [.. slots.Where(slot => slot.Visible)];
 
@@ -52,6 +62,7 @@ internal sealed partial class CombatHud : Control
     public override async void _Ready()
     {
         MouseFilter = MouseFilterEnum.Ignore;
+        BuildWarning();
         BuildVitals();
         BuildStyles();
         BuildBelt();
@@ -61,6 +72,11 @@ internal sealed partial class CombatHud : Control
         {
             icons = await IconArt.Load();
         }
+
+        if (CoinArt is not null)
+        {
+            purseIcon.Texture = new AtlasTexture { Atlas = await CoinArt.Load(), Region = new Rect2(0, 0, 7, 7) };
+        }
     }
 
     /// <inheritdoc />
@@ -69,6 +85,8 @@ internal sealed partial class CombatHud : Control
         tipLeft = Math.Max(tipLeft - delta, 0);
         tipPanel.Visible = tipLeft > 0;
         tipPanel.Modulate = new Color(1, 1, 1, (float)Math.Min(tipLeft, 1));
+        pulse += delta;
+        warning.Modulate = new Color(1, 1, 1, 0.7f + (0.3f * (float)Math.Sin(pulse * 5)));
     }
 
     /// <summary>Shows the health of the boss being fought, or hides it.</summary>
@@ -82,6 +100,18 @@ internal sealed partial class CombatHud : Control
         {
             bossName.Text = name;
             bossHealth.Measure(health, max);
+        }
+    }
+
+    /// <summary>Shows the coins carried, once there are any.</summary>
+    /// <param name="coins">How many.</param>
+    public void ShowPurse(int coins)
+    {
+        pursePanel.Visible = coins > 0;
+        if (purse.Text != $"{coins}")
+        {
+            purse.Text = $"{coins}";
+            pursePanel.ResetSize();
         }
     }
 
@@ -144,6 +174,8 @@ internal sealed partial class CombatHud : Control
             stamina.Measure(Vitals.Stamina, Vitals.Max);
             mana.Measure(Vitals.Mana, Vitals.Max);
         }
+
+        warning.Visible = Vitals is { Health: > 0 } && Vitals.Health < Vitals.Max * dangerBelow;
 
         ShowMount(mount);
         for (int i = 0; i < styles.Count; i++)
@@ -213,10 +245,10 @@ internal sealed partial class CombatHud : Control
     private IReadOnlyList<(string Key, string Name, Cooldown? Wait)> Moves(PlayStyle style)
         => style switch
         {
-            PlayStyle.Warrior => [("J", "Combo", null), ("K", "Block", null), ("L", "Heavy", null), ("Shift", "Sprint", null)],
-            PlayStyle.Mage => [("J", "Firebolt", null), ("K", "Frost", Cooldown.FrostNova), ("L", "Lightning", Cooldown.Lightning), ("I", "Heal", Cooldown.Heal), ("Shift", "Sprint", null)],
-            PlayStyle.Ranger => [("J", "Shoot", null), ("K", "Fan shot", null), ("L", "Volley", Cooldown.Volley), ("Shift", "Sprint", null)],
-            _ => [("J", "Stab", null), ("K", "Stone", null), ("L", "Execute", null), ("I", "Smoke", Cooldown.Smoke), ("S", "Sneak", null), ("Shift", "Sprint", null)],
+            PlayStyle.Warrior => [("J", "Combo", null), ("K", "Block", null), ("L", "Heavy", null), ("F", "Dodge", Cooldown.Dodge), ("Shift", "Sprint", null)],
+            PlayStyle.Mage => [("J", "Firebolt", null), ("K", "Frost", Cooldown.FrostNova), ("L", "Lightning", Cooldown.Lightning), ("I", "Heal", Cooldown.Heal), ("F", "Dodge", Cooldown.Dodge), ("Shift", "Sprint", null)],
+            PlayStyle.Ranger => [("J", "Shoot", null), ("K", "Fan shot", null), ("L", "Volley", Cooldown.Volley), ("F", "Dodge", Cooldown.Dodge), ("Shift", "Sprint", null)],
+            _ => [("J", "Stab", null), ("K", "Stone", null), ("L", "Execute", null), ("I", "Smoke", Cooldown.Smoke), ("S", "Sneak", null), ("F", "Dodge", Cooldown.Dodge), ("Shift", "Sprint", null)],
         };
 
     private IReadOnlyList<(string Key, string Name, Cooldown? Wait)> SaddleMoves(PlayStyle style)
@@ -242,6 +274,23 @@ internal sealed partial class CombatHud : Control
             _ => "Sneak and hide in bushes, then execute from behind",
         };
 
+    // Red closing in from the edges, behind everything else on the display.
+    private void BuildWarning()
+    {
+        Color blood = GetThemeColor("health", "Palette");
+        Gradient fade = new() { Offsets = [0.55f, 1], Colors = [new Color(blood, 0), new Color(blood, 0.6f)] };
+        warning = this.Add(new TextureRect
+        {
+            Name = "Warning",
+            Texture = new GradientTexture2D { Gradient = fade, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.5f), FillTo = new Vector2(1.1f, 0.5f), Width = 160, Height = 90 },
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            TextureFilter = TextureFilterEnum.Linear,
+            Size = new Vector2(640, 360),
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+        });
+    }
+
     private void BuildVitals()
     {
         VBoxContainer column = this.Add(new VBoxContainer { Name = "Column", Position = new Vector2(8, 8), MouseFilter = MouseFilterEnum.Ignore });
@@ -258,6 +307,13 @@ internal sealed partial class CombatHud : Control
         saddle.AddChild(mountHealth);
         saddle.AddChild(mountWind);
         mountPanel.Visible = false;
+
+        pursePanel = column.Add(new PanelContainer { Name = "Purse", ThemeTypeVariation = "Pill", SizeFlagsHorizontal = SizeFlags.ShrinkBegin, MouseFilter = MouseFilterEnum.Ignore, Visible = false });
+        HBoxContainer money = pursePanel.Add(new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore });
+        money.AddThemeConstantOverride("separation", 3);
+        purseIcon = money.Add(new TextureRect { StretchMode = TextureRect.StretchModeEnum.KeepCentered, TextureFilter = TextureFilterEnum.Nearest, CustomMinimumSize = new Vector2(7, 7), MouseFilter = MouseFilterEnum.Ignore });
+        purse = money.Add(new Label { Name = "Coins", ThemeTypeVariation = "Strong" });
+        purse.AddThemeColorOverride("font_color", purse.GetThemeColor("gold", "Palette"));
 
         effectsPanel = column.Add(new PanelContainer { ThemeTypeVariation = "Pill", SizeFlagsHorizontal = SizeFlags.ShrinkBegin, MouseFilter = MouseFilterEnum.Ignore, Visible = false });
         effects = effectsPanel.Add(new Label { Name = "Effects", ThemeTypeVariation = "Strong" });

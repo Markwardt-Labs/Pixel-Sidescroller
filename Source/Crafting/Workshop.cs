@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>The rules of making and using things: forging, brewing, loot, the item at hand and what it all adds up to.</summary>
+/// <summary>The rules of making, using and trading things: forging, brewing, loot, the market, the item at hand and what it all adds up to.</summary>
 internal interface IWorkshop
 {
     /// <summary>Gets or sets the items and recipes in force.</summary>
@@ -46,6 +46,21 @@ internal interface IWorkshop
     /// <param name="kind">The sort of enemy.</param>
     /// <returns>What was found.</returns>
     IReadOnlyDictionary<string, int> Loot(EnemyKind kind);
+
+    /// <summary>Gets the coins a fallen enemy scatters.</summary>
+    /// <param name="kind">The sort of enemy.</param>
+    /// <returns>The coins, 0 for none.</returns>
+    int Bounty(EnemyKind kind);
+
+    /// <summary>Buys one of an item from the market, if it is sold there and can be paid for.</summary>
+    /// <param name="item">The item.</param>
+    /// <returns>Whether it was bought.</returns>
+    bool Buy(string item);
+
+    /// <summary>Sells one of an item to the market, if it is wanted there and carried.</summary>
+    /// <param name="item">The item.</param>
+    /// <returns>Whether it was sold.</returns>
+    bool Sell(string item);
 }
 
 /// <inheritdoc cref="IWorkshop" />
@@ -160,6 +175,33 @@ internal sealed class Workshop(ISatchel satchel, IBuffs buffs) : IWorkshop
         }
 
         return found;
+    }
+
+    /// <inheritdoc />
+    public int Bounty(EnemyKind kind) => Book.Bounties.GetValueOrDefault(kind.ToString());
+
+    /// <inheritdoc />
+    public bool Buy(string item)
+    {
+        if (!Book.Market.Stock.TryGetValue(item, out int price) || !satchel.Pay(price))
+        {
+            return false;
+        }
+
+        satchel.Add(item);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public bool Sell(string item)
+    {
+        if (!Book.Market.Wanted.TryGetValue(item, out int price) || !satchel.Spend(new Dictionary<string, int> { [item] = 1 }))
+        {
+            return false;
+        }
+
+        satchel.Earn(price);
+        return true;
     }
 
     private List<string> Usable() => [.. Book.Items.Where(pair => pair.Value.Effect != PotionEffect.None && satchel.Count(pair.Key) > 0).Select(pair => pair.Key)];

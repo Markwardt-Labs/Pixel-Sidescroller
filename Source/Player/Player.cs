@@ -56,6 +56,10 @@ internal sealed partial class Player : CharacterBody2D
     [Inject(ActionKeys.AimUp)]
     public IInput? AimUp { get; set; }
 
+    /// <summary>Gets or sets the dodge input.</summary>
+    [Inject(ActionKeys.Dodge)]
+    public IInput? Dodge { get; set; }
+
     /// <summary>Gets or sets the movement rules.</summary>
     [Inject]
     public IPlayerMotor? Motor { get; set; }
@@ -258,6 +262,11 @@ internal sealed partial class Player : CharacterBody2D
         ShowMount(0);
     }
 
+    /// <summary>Makes a still copy of the figure as it looks now.</summary>
+    /// <returns>The copy, placed where the player is.</returns>
+    public Sprite2D Silhouette()
+        => new() { Texture = sprite.Texture, Hframes = sprite.Hframes, Vframes = sprite.Vframes, Frame = sprite.Frame, FlipH = sprite.FlipH, Centered = false, Offset = sprite.Offset, Position = Position };
+
     /// <summary>Gets the sheet of a mount, once loaded.</summary>
     /// <param name="kind">Which mount.</param>
     /// <returns>The sheet, or null.</returns>
@@ -360,6 +369,7 @@ internal sealed partial class Player : CharacterBody2D
             AimUp = AimUp?.IsPressed() == true,
             MountAttackPressed = MountAttack?.IsJustPressed() == true,
             UsePressed = UseItem?.IsJustPressed() == true,
+            DodgePressed = Dodge?.IsJustPressed() == true,
         };
 
     private void Tint(double delta)

@@ -600,6 +600,23 @@ internal sealed class BattlefieldTests(Node testScene) : TestClass(testScene)
         uses.ShouldBe(1);
     }
 
+    /// <summary>Scattered coins find their way to the player, and any left behind are theirs on leaving.</summary>
+    [Test]
+    public async Task ScattersCoinsToThePlayer()
+    {
+        int collected = 0;
+        field.CoinsCollected += coins => collected += coins;
+
+        field.Scatter(player.Position + new Vector2(0, -20), 20);
+        field.GetChildren().OfType<Coin>().Count().ShouldBe(8);
+        await Frames(90);
+
+        collected.ShouldBe(20);
+        field.Scatter(player.Position + new Vector2(600, -20), 5);
+        field.Enter(level, player);
+        collected.ShouldBe(25);
+    }
+
     private async Task Saddle(MountKind kind, Enemy target, float offset)
     {
         mount.Choose(kind);

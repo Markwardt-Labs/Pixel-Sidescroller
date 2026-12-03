@@ -83,7 +83,7 @@ internal sealed partial class SoundPlayer : Node
         voice.VolumeLinear = level;
 
         // Effects heard over and over are never quite the same twice.
-        voice.PitchScale = sound is Sound.Swing or Sound.Hit or Sound.ArrowHit or Sound.Jump or Sound.Land or Sound.Talk
+        voice.PitchScale = sound is Sound.Swing or Sound.Hit or Sound.ArrowHit or Sound.Jump or Sound.Land or Sound.Talk or Sound.Dodge or Sound.Coin
             ? 1 + (float)GD.RandRange(-spread, spread)
             : 1;
         voice.Play();

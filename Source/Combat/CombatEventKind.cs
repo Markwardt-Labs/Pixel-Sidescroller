@@ -38,4 +38,7 @@ internal enum CombatEventKind
 
     /// <summary>The item at hand is drunk or thrown.</summary>
     UseItem,
+
+    /// <summary>The player darts out of the way.</summary>
+    Dodge,
 }

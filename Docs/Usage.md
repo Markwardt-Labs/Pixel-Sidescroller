@@ -34,7 +34,8 @@ named `Sprite` using a sheet of `Assets/Enemies/` (6 columns, 4 rows, `Centered`
 `(-cell width / 2, -cell height)`). Set `Kind`, `PatrolRange` and `FacesLeft`, and set the level's `Hostile`.
 Bushes or tall grass under a `Cover` node become hiding places. A bat is placed on the ground like the rest
 and hangs above it by itself. Set `Dormant` to keep one out of sight until a boss calls. Enemies walk only
-flat ground, so a one-tile step is enough to keep one to its own stretch. The boss bar, boss music and the
+flat ground, so a one-tile step is enough to keep one to its own stretch; `WardedWestOf` stops one being
+attacked from beyond such a step. The boss bar, boss music and the
 call are written for the one boss, `BarrowKing`.
 
 ## Adding a mount
@@ -53,7 +54,21 @@ the share each level gives and the cost of each level. `drops` maps enemy kinds 
 
 To place something to gather, add a `Node2D` with `Gatherable.cs` under a level's `Gather` node, where its
 base goes, with a sprite child, and set `Item` and `Amount`. A station is a `Marker2D` with `Station.cs`
-under `Stations`.
+under `Stations`; no character may stand within 40 pixels of one.
+
+`bounties` maps enemy kinds to the coins they scatter. `market` holds the stall's prices: `stock` for what
+it sells and `wanted` for what it buys, which must be less than its price in `stock`.
+
+## Placing treasure
+
+Add a `Node2D` with `TreasureChest.cs` under a level's `Chests` node, where its base goes, with a child
+`Sprite2D` named `Sprite` using `Assets/Props/TreasureChest.png` (`Hframes` 2, `Centered` off, offset
+`(-20, -44)`). Set a unique `Id`, the `Coins`, and an `Item` with its `Amount`. The top of a plank platform
+is 3 pixels higher than turf in the same row.
+
+## Filling the air
+
+Add a `Node2D` with `Ambience.cs` before a level's `Terrain` and choose its `Kind`.
 
 ## Tuning combat
 
@@ -125,13 +140,13 @@ Add an entry to `Assets/Quests/Quests.json`:
   "accepted": ["Two loads will do."],
   "waiting": ["Two loads."],
   "thanks": ["Good wood."],
-  "reward": { "items": { "healing": 1 } }
+  "reward": { "coins": 15, "items": { "healing": 1 } }
 }
 ```
 
 `kind` is `Collect` (an item), `Defeat` (an enemy kind's name) or `Visit` (no target; set `receiver` to who
 is to be found). `after` and `receiver` are optional. `goal` is what the tracker counts under and `report`
-what it says when done. A reward may give `items`, `upgrades` (raised one level) and a `recipe`. `giver`
+what it says when done. A reward may give `coins`, `items`, `upgrades` (raised one level) and a `recipe`. `giver`
 and `receiver` are dialogue keys. The `id` is what saved games remember.
 
 ## Adding a sound

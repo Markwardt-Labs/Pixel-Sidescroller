@@ -18,6 +18,12 @@ internal sealed record SatchelState
     /// <summary>Gets the quests finished.</summary>
     public List<string> Completed { get; init; } = [];
 
+    /// <summary>Gets how many coins are carried.</summary>
+    public int Coins { get; init; }
+
+    /// <summary>Gets the treasure chests emptied.</summary>
+    public List<string> Looted { get; init; } = [];
+
     /// <summary>Gets the item kept at hand.</summary>
     public string Selected { get; init; } = "healing";
 }

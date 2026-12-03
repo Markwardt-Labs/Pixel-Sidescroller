@@ -25,6 +25,10 @@ internal sealed partial class Enemy : Node2D
     [Export]
     public bool Dormant { get; set; }
 
+    /// <summary>Gets or sets the x west of which blows cannot reach it; 0 for none.</summary>
+    [Export]
+    public float WardedWestOf { get; set; }
+
     /// <summary>Gets whether it is still waiting to be called, and so takes no part.</summary>
     public bool Sleeping { get; private set; }
 
@@ -111,6 +115,11 @@ internal sealed partial class Enemy : Node2D
         Show(step);
         return step;
     }
+
+    /// <summary>Gets whether blows from somewhere cannot reach it, because it cannot get there to answer them.</summary>
+    /// <param name="from">The x the blow comes from.</param>
+    /// <returns>Whether it is warded against them.</returns>
+    public bool Warded(float from) => from < WardedWestOf;
 
     /// <summary>Takes a blow.</summary>
     /// <param name="hit">The blow.</param>

@@ -25,10 +25,10 @@ effects, lets each `Enemy` sense (`IPerception`) and act (`IEnemyBrain`), and `C
 yields the movement and its own `CombatEvent`s, which `Player` merges with the rider's. A `Steed` in a
 level's `Mounts` node is one waiting to be chosen.
 
-`IRecipeLibrary` reads items, recipes, upgrades and loot as a `CraftingBook`. `IWorkshop` holds the rules
-of forging, brewing, using and looting over what `ISatchel` holds, and sums gear and `IBuffs` into the
-`Boons` the battlefield applies. `MenuScreen` shows an `IMenu`: the anvil's, the cauldron's or the
-satchel's. `ISatchelStore` keeps the satchel between runs.
+`IRecipeLibrary` reads items, recipes, upgrades, loot and prices as a `CraftingBook`. `IWorkshop` holds the
+rules of forging, brewing, using, looting and trading over what `ISatchel` holds, and sums gear and `IBuffs` into the
+`Boons` the battlefield applies. `MenuScreen` shows an `IMenu`: the anvil's, the cauldron's, the stall's or
+the satchel's. `ISatchelStore` keeps the satchel between runs.
 
 An `Npc` names its `Character`. `IDialogueLibrary` reads what each one says as a `DialogueScript`,
 `IConversation` follows one speaker's part of it, and `DialogueBox` shows it.
@@ -66,6 +66,6 @@ Sound effects are asked of `ISounds` and the music wanted is set on `ISoundtrack
 A level is a scene whose root is a `Level` with its pixel size, whether it is outdoors or hostile, and a
 `Doors` node of `Door` markers. It may have an `Enemies` node of `Enemy` nodes and a `Cover` node of
 sprites to hide in, a `Mounts` node of `Steed`s, a `Gather` node of `Gatherable`s and a `Stations` node
-of `Station`s. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
+of `Station`s, a `Chests` node of `TreasureChest`s and an `Ambience`. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
 marker. Doors and markers sit on the ground, because they are where the player's feet are placed. A level
 must cover the 640x360 view.

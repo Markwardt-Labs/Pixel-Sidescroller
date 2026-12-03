@@ -11,4 +11,7 @@ internal sealed record QuestReward
 
     /// <summary>Gets the potion whose recipe is taught, or null.</summary>
     public string? Recipe { get; init; }
+
+    /// <summary>Gets the coins paid.</summary>
+    public int Coins { get; init; }
 }

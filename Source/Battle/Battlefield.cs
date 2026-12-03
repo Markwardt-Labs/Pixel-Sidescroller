@@ -8,6 +8,11 @@ internal sealed partial class Battlefield : Node2D
 {
     private readonly List<Projectile> projectiles = [];
     private readonly List<Effect> effects = [];
+    private readonly List<(Sprite2D Figure, double Age)> echoes = [];
+    private readonly double echoSeconds = 0.24;
+    private readonly List<Coin> coins = [];
+    private readonly int mostCoins = 8;
+    private Texture2D? coinSheet;
     private readonly List<(double Wait, Vector2 From, float Drift, float Damage)> raining = [];
     private readonly Dictionary<ProjectileKind, Texture2D> art = new();
     private readonly Dictionary<ProjectileKind, Image> shafts = new();
@@ -25,6 +30,7 @@ internal sealed partial class Battlefield : Node2D
     private double fallen;
     private bool reported;
     private bool heralded;
+    private double echoWait;
 
     /// <summary>Raised once the defeated player has lain long enough to be brought back.</summary>
     public event Action? PlayerFell;
@@ -34,6 +40,9 @@ internal sealed partial class Battlefield : Node2D
 
     /// <summary>Raised when an enemy falls.</summary>
     public event Action<Enemy>? EnemyDefeated;
+
+    /// <summary>Raised as coins are picked up, with how many.</summary>
+    public event Action<int>? CoinsCollected;
 
     /// <summary>Gets or sets what forged gear and potions add to the fight.</summary>
     public Boons Boons { get; set; } = Boons.None;
@@ -62,6 +71,10 @@ internal sealed partial class Battlefield : Node2D
     [Inject(EffectKeys.Stone)]
     public IAsset<Texture2D>? StoneArt { get; set; }
 
+    /// <summary>Gets or sets the coin's art.</summary>
+    [Inject(EffectKeys.Coin)]
+    public IAsset<Texture2D>? CoinArt { get; set; }
+
     /// <summary>Gets the boss that has taken up the fight, or null when there is none.</summary>
     public Enemy? Boss
         => Living.FirstOrDefault(enemy => enemy.Kind == EnemyKind.BarrowKing
@@ -81,6 +94,10 @@ internal sealed partial class Battlefield : Node2D
         await Load(ProjectileKind.EnemyArrow, EnemyArrowArt);
         await Load(ProjectileKind.Firebolt, FireboltArt);
         await Load(ProjectileKind.Stone, StoneArt);
+        if (CoinArt is not null)
+        {
+            coinSheet = await CoinArt.Load();
+        }
     }
 
     /// <summary>Moves the fight to a level, clearing the air and putting every enemy back.</summary>
@@ -88,6 +105,14 @@ internal sealed partial class Battlefield : Node2D
     /// <param name="player">The player in it.</param>
     public void Enter(Level level, Player player)
     {
+        // What was dropped is the player's, picked up or not.
+        foreach (Coin coin in coins)
+        {
+            CoinsCollected?.Invoke(coin.Value);
+            coin.QueueFree();
+        }
+
+        coins.Clear();
         this.level = level;
         this.player = player;
         foreach (Node node in projectiles.Cast<Node>().Concat(effects.Where(IsInstanceValid)))
@@ -95,6 +120,12 @@ internal sealed partial class Battlefield : Node2D
             node.QueueFree();
         }
 
+        foreach ((Sprite2D figure, _) in echoes)
+        {
+            figure.QueueFree();
+        }
+
+        echoes.Clear();
         projectiles.Clear();
         effects.Clear();
         raining.Clear();
@@ -132,6 +163,7 @@ internal sealed partial class Battlefield : Node2D
         }
 
         Footwork(delta);
+        Echo(delta);
         smoke = Math.Max(smoke - delta, 0);
         player.Concealed = Boons.Veiled || (!player.Mounted && (smoke > 0 || (combat.Crouching && level.CoversAt(player.Position))));
         level.DrawCover(combat.Crouching);
@@ -151,6 +183,7 @@ internal sealed partial class Battlefield : Node2D
         AdvanceEnemies(combat, delta);
         Rain(delta);
         AdvanceProjectiles(delta);
+        AdvanceCoins(delta);
         AdvanceEffects(delta);
         MarkExecution(combat);
 
@@ -184,6 +217,30 @@ internal sealed partial class Battlefield : Node2D
 
         float lift = player.Mounted ? saddleHeight : 0;
         Launch(ProjectileKind.Flask, player.Position + new Vector2(8 * Direction(), -32 - lift), new Vector2(220 * Direction(), -110), 600, damage);
+    }
+
+    /// <summary>Throws coins out from a spot, to be picked up.</summary>
+    /// <param name="at">Where they burst from.</param>
+    /// <param name="value">How many coins in all; several may share one picture.</param>
+    public void Scatter(Vector2 at, int value)
+    {
+        int count = Math.Min(value, mostCoins);
+        for (int i = 0; i < count; i++)
+        {
+            // A fixed spread, so that a heap always fans out evenly.
+            Coin coin = new()
+            {
+                Texture = coinSheet,
+                Hframes = 4,
+                Phase = i,
+                Position = at,
+                Velocity = new Vector2(((i * 47) % 101) - 50, -150 - ((i * 31) % 90)),
+                Value = (value / count) + (i < value % count ? 1 : 0),
+            };
+            AddChild(coin);
+            coin.ResetPhysicsInterpolation();
+            coins.Add(coin);
+        }
     }
 
     /// <summary>Makes every nearby hunter lose track of the player.</summary>
@@ -237,6 +294,39 @@ internal sealed partial class Battlefield : Node2D
         {
             Show(EffectKind.Dust, player.Position + new Vector2(-8 * Math.Sign(player.Velocity.X), 0));
             stride = 0.18;
+        }
+    }
+
+    // A dodge leaves fading copies of itself behind.
+    private void Echo(double delta)
+    {
+        for (int i = echoes.Count - 1; i >= 0; i--)
+        {
+            (Sprite2D figure, double age) = echoes[i];
+            age += delta;
+            if (age >= echoSeconds)
+            {
+                figure.QueueFree();
+                echoes.RemoveAt(i);
+                continue;
+            }
+
+            figure.Modulate = new Color(0.55f, 0.8f, 1, 0.55f * (float)(1 - (age / echoSeconds)));
+            echoes[i] = (figure, age);
+        }
+
+        echoWait = Math.Max(echoWait - delta, 0);
+        if (player!.Pose.Kind == PoseKind.Dodge && echoWait <= 0)
+        {
+            Sprite2D figure = player.Silhouette();
+
+            // Behind the player, who is drawn below the rest of the fight.
+            figure.ZIndex = -2;
+            figure.Modulate = new Color(0.55f, 0.8f, 1, 0.55f);
+            AddChild(figure);
+            figure.ResetPhysicsInterpolation();
+            echoes.Add((figure, 0));
+            echoWait = 0.07;
         }
     }
 
@@ -313,6 +403,10 @@ internal sealed partial class Battlefield : Node2D
                     enemy.Brain!.Forget();
                 }
 
+                break;
+            case CombatEventKind.Dodge:
+                Sounds?.Play(Sound.Dodge);
+                Show(EffectKind.Dust, feet);
                 break;
             case CombatEventKind.Execute:
                 Execute();
@@ -446,6 +540,13 @@ internal sealed partial class Battlefield : Node2D
 
     private void Wound(Enemy enemy, Hit hit)
     {
+        // Judged by where the player stands, so that nothing sent from safety counts.
+        if (enemy.Warded(player!.Position.X))
+        {
+            Say(enemy.Position + new Vector2(0, 16), "WARDED", new Color(0.45f, 0.95f, 0.82f));
+            return;
+        }
+
         bool died = enemy.Take(hit);
         Show(EffectKind.Spark, enemy.Position + new Vector2(0, -28));
         string amount = Mathf.RoundToInt(hit.Damage).ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -630,7 +731,7 @@ internal sealed partial class Battlefield : Node2D
 
         if (projectile.Kind == ProjectileKind.EnemyArrow)
         {
-            if (player!.Body.HasPoint(point))
+            if (player!.Combat?.Evading != true && player.Body.HasPoint(point))
             {
                 Remove(projectile);
                 Harm(new Hit(projectile.Damage, HitKind.Arrow, point.X - Math.Sign(projectile.Velocity.X)), null);
@@ -658,7 +759,7 @@ internal sealed partial class Battlefield : Node2D
 
     private bool Sweep(Projectile wave, Vector2 point)
     {
-        if (player!.Body.Intersects(new Rect2(point.X - 8, point.Y - 14, 16, 13)))
+        if (player!.Combat?.Evading != true && player.Body.Intersects(new Rect2(point.X - 8, point.Y - 14, 16, 13)))
         {
             Remove(wave);
             Harm(new Hit(wave.Damage, HitKind.Heavy, point.X - Math.Sign(wave.Velocity.X)), null);
@@ -848,6 +949,11 @@ internal sealed partial class Battlefield : Node2D
             Unseat(hit, outcome);
         }
 
+        if (outcome == HitOutcome.Ignored && player.Combat.Evading)
+        {
+            Say(player.Position, "DODGED", new Color(0.6f, 0.85f, 1));
+        }
+
         switch (outcome)
         {
             case HitOutcome.Parried:
@@ -910,6 +1016,22 @@ internal sealed partial class Battlefield : Node2D
         AddChild(effect);
         effect.ResetPhysicsInterpolation();
         effects.Add(effect);
+    }
+
+    private void AdvanceCoins(double delta)
+    {
+        Vector2 collector = player!.Position + new Vector2(0, -24);
+        for (int i = coins.Count - 1; i >= 0; i--)
+        {
+            Coin coin = coins[i];
+            if (coin.Fly(delta, level!.Solid, collector))
+            {
+                coins.RemoveAt(i);
+                coin.QueueFree();
+                Sounds?.Play(Sound.Coin);
+                CoinsCollected?.Invoke(coin.Value);
+            }
+        }
     }
 
     private void AdvanceEffects(double delta)

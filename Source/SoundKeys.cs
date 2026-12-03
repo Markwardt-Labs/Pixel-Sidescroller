@@ -107,4 +107,13 @@ internal static class SoundKeys
 
     /// <summary>A boss falling.</summary>
     internal const string Victory = nameof(Victory);
+
+    /// <summary>Darting aside.</summary>
+    internal const string Dodge = nameof(Dodge);
+
+    /// <summary>A coin picked up.</summary>
+    internal const string Coin = nameof(Coin);
+
+    /// <summary>A chest opening.</summary>
+    internal const string Chest = nameof(Chest);
 }

@@ -14,4 +14,7 @@ internal static class EffectKeys
 
     /// <summary>A thrown stone.</summary>
     internal const string Stone = nameof(Stone);
+
+    /// <summary>The spinning coin.</summary>
+    internal const string Coin = nameof(Coin);
 }

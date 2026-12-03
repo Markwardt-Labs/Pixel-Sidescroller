@@ -1,7 +1,7 @@
 # Crafting
 
-`Workshop`, `Satchel`, `SatchelStore`, `Buffs`, `Boons`, the menus, `MenuScreen`, `Gatherable`, `Station`
-and the crafting parts of `Game`.
+`Workshop`, `Satchel`, `SatchelStore`, `Buffs`, `Boons`, the menus, `MenuScreen`, `Gatherable`, `Station`,
+`TreasureChest` and the crafting and trading parts of `Game`.
 
 ## Using an item
 
@@ -14,6 +14,16 @@ the effect.
 A mixture matches a recipe only with exactly its ingredients and counts. The ingredients are spent either
 way. Making a potion records its recipe as discovered.
 
+## Trading
+
+The stall is a station like the anvil. What it sells and what it pays for are separate price lists, and
+anything on both pays less than it costs. Rows stay enabled when the purse falls short, so that choosing one
+says why nothing happened.
+
+## Treasure
+
+A chest gives coins and an item once. Saved games remember it by its `Id`, so renaming one fills it again.
+
 ## Menus
 
 A menu rebuilds its rows from the satchel every time, so counts and what is affordable are always current.
@@ -22,7 +32,8 @@ materials it calls for and what its button on the item card does.
 
 ## Saving
 
-The satchel counts a revision on every change and `Game` saves when it moves on. It holds quest progress too,
+The satchel counts a revision on every change and `Game` saves when it moves on. It holds coins, emptied
+chests and quest progress too,
 so a reward and the quest it finishes are saved together. A missing or unreadable file
 gives a new satchel with two healing draughts. Chosen appearance and satchel are separate files.
 

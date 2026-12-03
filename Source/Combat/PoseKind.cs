@@ -47,4 +47,7 @@ internal enum PoseKind
 
     /// <summary>Finishing off an enemy.</summary>
     Execute,
+
+    /// <summary>Darting out of the way.</summary>
+    Dodge,
 }

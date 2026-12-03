@@ -11,8 +11,8 @@ Choose the adventurer's outfit, colors, skin, hair, hat and weapon at any time, 
 animals you meet, ride a horse, dire wolf or war boar, and take the road east to the Wilds to fight as a
 warrior, mage, ranger or rogue, on foot or from the saddle. Beyond the ruins lies a barrow, with great bats
 and a dead king to unseat. Gather materials, forge better gear and brew
-potions, and run errands for the people you meet. Built with Godot 4.7 and C#; dependency licenses are in
-[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The art was made with an AI image generator and then
+potions, trade at the village stall, hunt for treasure and run errands for the people you meet. Built with Godot 4.7 and C#; dependency licenses are in
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). Most of the art was made with an AI image generator and then
 reduced to a true pixel grid, and the sound effects and music are synthesized by scripts. The interface is drawn at the screen's own resolution, in the Cinzel and
 Alegreya Sans fonts.
 
@@ -25,8 +25,8 @@ Alegreya Sans fonts.
 | Talk, or go through a door, cave mouth or road | E | Y |
 | Change playstyle | 1 to 4, or Tab for the next | Back |
 | Call your mount and get on, or get off | R | Right stick click |
-| Mount's own attack | F | Left trigger |
-| Gather, or use an anvil or cauldron | E | Y |
+| Dodge on foot, or the mount's own attack | F | Left trigger |
+| Gather, open a chest, or use an anvil, cauldron or stall | E | Y |
 | Use the item at hand / put the next one at hand | Q / Z | Right stick up / right |
 | Open the satchel | B | Right stick down |
 | Customize your character (while standing) | C | Through the pause menu |
@@ -35,7 +35,8 @@ Alegreya Sans fonts.
 
 ## Interface
 
-Health, stamina and mana are at the top left, with the mount's health and wind under them while you ride.
+Health, stamina and mana are at the top left, with the mount's health and wind under them while you ride,
+and then your coins. The edges of the view pulse red when your health is low.
 The playstyles are at the top right, each followed by a short tip when you switch, with your quests listed
 beneath. The bottom edge holds the
 item at hand, the moves of your style with their keys and cooldowns, and the keys that work anywhere. What
@@ -70,6 +71,9 @@ has not found you is a sneak attack (four times the damage), and striking an awa
 backstab. "Execute", with its key L, appears over an enemy you can finish off: one that is staggered or frozen, or one
 that has not found you while you are behind it or hidden. A brute survives its first execution.
 
+Every style can dodge: F springs the way you are steering, or back if you are not, and nothing touches you
+for a moment. It costs stamina and needs a moment before the next.
+
 The warrior uses the melee weapon chosen on the customization screen (axes and hammers hit harder and
 slower, spears reach further). The other styles carry their own staff, bow or dagger.
 
@@ -92,9 +96,10 @@ reach and dive at you: strike as they come down, or shoot them out of the air. I
 Barrow King.
 
 - Up close the king cleaves. Block it, parry it, or stay out of reach.
-- From further off the king strikes the floor and sends green fire along it. Jump over it.
+- From further off the king strikes the floor and sends green fire along it. Jump over it, or dodge through.
 - At half health the king quickens, sends fire both ways and calls bats.
 - Only lightning or a parry staggers the king, and only briefly; frost holds just as short a time.
+- The king cannot be harmed from outside the hall.
 
 Like other enemies, the king is back each time you return.
 
@@ -102,8 +107,8 @@ Like other enemies, the king is back each time you return.
 
 A gold `!` over someone's head means they have an errand for you: talk to them and take it on, or not yet.
 Errands ask you to gather materials, defeat enemies or carry word. A gold `?` marks who to report to once it
-is done, and a grey one an errand of theirs still under way. Rewards are potions, materials, free upgrades
-and a recipe. The first three quests are tracked at the top right, and the journal on the pause menu lists
+is done, and a grey one an errand of theirs still under way. Rewards are coins, potions, materials, free
+upgrades and a recipe. The first three quests are tracked at the top right, and the journal on the pause menu lists
 them all. Quests are saved with your satchel.
 
 | Quest giver | Where |
@@ -167,7 +172,16 @@ each. A mixture that makes nothing is lost.
 | Fire flask | Thrown; bursts into flame |
 
 Using a potion takes a moment and then a second before the next. You start with two healing draughts. The
-satchel, upgrades, discovered recipes and quests are saved as you play and kept through defeat.
+satchel, coins, opened chests, upgrades, discovered recipes and quests are saved as you play and kept
+through defeat.
+
+## Coins, trade and treasure
+
+Fallen enemies scatter coins, which fly to you when you are close, and quests pay them. At the market stall
+in the village you can buy potions, fire flasks, timber, iron and leather, and sell the materials you carry.
+
+Four treasure chests, each with coins and something more, are hidden about: up in the village's heights, on a
+high ledge in the cave, at the far end of the Wilds and in the Barrow King's hall. Each opens once.
 
 ## Display
 

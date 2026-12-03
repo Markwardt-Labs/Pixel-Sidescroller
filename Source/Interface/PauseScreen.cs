@@ -290,7 +290,7 @@ internal sealed partial class PauseScreen : Control
             ("World", [("E", "Talk, enter, gather, use"), ("R", "Ride or dismount"), ("B", "Satchel"), ("Q/Z", "Use item, next item"), ("C", "Wardrobe")]));
         Column(
             238,
-            ("Fighting", [("J", "Attack (or left click)"), ("K", "Second move (right click)"), ("L", "Special move"), ("I", "Heal or smoke"), ("F", "Mount's own attack"), ("W/S", "Aim the bow")]),
+            ("Fighting", [("J", "Attack (or left click)"), ("K", "Second move (right click)"), ("L", "Special move"), ("I", "Heal or smoke"), ("F", "Dodge; mount attacks"), ("W/S", "Aim the bow")]),
             ("Styles", [("1 - 4", "Choose a style"), ("Tab", "Next style")]));
         Column(
             420,

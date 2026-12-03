@@ -349,6 +349,49 @@ internal sealed class PlayerCombatTests(Node testScene) : TestClass(testScene)
         combat.Step(use, drink with { Quick = QuickKind.Throw }, step).Pose.Kind.ShouldBe(PoseKind.Cast);
     }
 
+    /// <summary>A dodge springs the way being steered, or back without steering, and nothing lands for a moment of it.</summary>
+    [Test]
+    public void DodgesClearOfBlows()
+    {
+        CombatStep forward = Run(PlayStyle.Warrior, new PlayerCommand(1, false, false, false) { DodgePressed = true });
+
+        forward.Pose.Kind.ShouldBe(PoseKind.Dodge);
+        forward.Events.Single().Kind.ShouldBe(CombatEventKind.Dodge);
+        forward.Movement.Push.ShouldBeGreaterThan(0);
+        combat.Evading.ShouldBeTrue();
+        vitals.Stamina.ShouldBe(80);
+        combat.Receive(new Hit(50, HitKind.Light, 0), true).ShouldBe(HitOutcome.Ignored);
+        vitals.Health.ShouldBe(vitals.Max);
+
+        Wait(PlayStyle.Warrior, 0.3);
+        combat.Evading.ShouldBeFalse();
+        Wait(PlayStyle.Warrior, 0.5);
+        CombatStep back = Run(PlayStyle.Warrior, new PlayerCommand { DodgePressed = true });
+        back.Movement.Push.ShouldBeLessThan(0);
+        back.Movement.CanTurn.ShouldBeFalse();
+        back.Pose.Variant.ShouldBe(1);
+    }
+
+    /// <summary>A dodge breaks a guard, but needs its wait over, breath, the ground and no mount.</summary>
+    [Test]
+    public void LimitsDodging()
+    {
+        PlayerCommand dodge = new() { DodgePressed = true };
+        Guard(0.2);
+        Run(PlayStyle.Warrior, dodge with { SecondaryHeld = true }).Pose.Kind.ShouldBe(PoseKind.Dodge);
+        Wait(PlayStyle.Warrior, 0.4);
+        combat.Remaining(Cooldown.Dodge).ShouldBeGreaterThan(0);
+        Run(PlayStyle.Warrior, dodge).Pose.Kind.ShouldNotBe(PoseKind.Dodge);
+
+        Rest();
+        combat.Step(dodge, new CombatSituation(PlayStyle.Warrior, Weapon.Sword, false), step).Pose.Kind.ShouldNotBe(PoseKind.Dodge);
+        Rest();
+        combat.Step(dodge, new CombatSituation(PlayStyle.Warrior, Weapon.Sword, true, Mounted: true), step).Pose.Kind.ShouldNotBe(PoseKind.Dodge);
+        Rest();
+        vitals.SpendStamina(95).ShouldBeTrue();
+        Run(PlayStyle.Warrior, dodge).Pose.Kind.ShouldNotBe(PoseKind.Dodge);
+    }
+
     private CombatStep Run(PlayStyle style, PlayerCommand command) => combat.Step(command, new CombatSituation(style, Weapon.Sword, true), step);
 
     private CombatStep Press(PlayStyle style, bool attack = false, bool secondary = false, bool special = false, bool extra = false)

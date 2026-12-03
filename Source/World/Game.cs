@@ -154,6 +154,10 @@ internal sealed partial class Game : Node2D
     [Inject]
     public ISatchelMenu? SatchelMenu { get; set; }
 
+    /// <summary>Gets or sets the market stall's menu.</summary>
+    [Inject]
+    public IShopMenu? ShopMenu { get; set; }
+
     /// <summary>Gets or sets the input that opens the satchel.</summary>
     [Inject(ActionKeys.Satchel)]
     public IInput? OpenSatchel { get; set; }
@@ -227,6 +231,7 @@ internal sealed partial class Game : Node2D
         menus.Closed += OnMenuClosed;
         battlefield.ItemUsed += OnItemUsed;
         battlefield.EnemyDefeated += OnEnemyDefeated;
+        battlefield.CoinsCollected += OnCoinsCollected;
         battlefield.Enter(level, player);
 
         if (Dialogue is not null)
@@ -279,6 +284,7 @@ internal sealed partial class Game : Node2D
         ShowBoss();
         ShowMounts(delta);
         ShowBelt();
+        ShowChests();
         ShowQuests();
         SaveSatchel();
         if (screened)
@@ -391,6 +397,23 @@ internal sealed partial class Game : Node2D
             };
         }
     }
+
+    private void ShowChests()
+    {
+        if (Satchel is null)
+        {
+            return;
+        }
+
+        foreach (TreasureChest chest in level.Chests)
+        {
+            chest.Opened = Satchel.Looted(chest.Id);
+        }
+
+        hud.ShowPurse(Satchel.Coins);
+    }
+
+    private void OnCoinsCollected(int coins) => Satchel?.Earn(coins);
 
     private void ShowBelt()
     {
@@ -544,6 +567,7 @@ internal sealed partial class Game : Node2D
             return;
         }
 
+        battlefield.Scatter(enemy.Position + new Vector2(0, -20), Workshop.Bounty(enemy.Kind));
         int line = 0;
         foreach ((string item, int amount) in Workshop.Loot(enemy.Kind))
         {
@@ -770,6 +794,12 @@ internal sealed partial class Game : Node2D
             return;
         }
 
+        if (standing && Satchel is not null && Workshop is not null && level.ChestAt(player.Position) is TreasureChest chest)
+        {
+            OfferChest(chest, Satchel, Workshop);
+            return;
+        }
+
         if (standing && Mount is not null && level.SteedAt(player.Position) is Steed steed)
         {
             OfferSteed(steed, Mount);
@@ -797,7 +827,13 @@ internal sealed partial class Game : Node2D
         }
     }
 
-    private IMenu? MenuFor(Station station) => station.Kind == StationKind.Anvil ? ForgeMenu : AlchemyMenu;
+    private IMenu? MenuFor(Station station)
+        => station.Kind switch
+        {
+            StationKind.Anvil => ForgeMenu,
+            StationKind.Cauldron => AlchemyMenu,
+            _ => ShopMenu,
+        };
 
     private void OfferStation(Station station, IMenu menu)
     {
@@ -820,6 +856,26 @@ internal sealed partial class Game : Node2D
             satchel.Add(plant.Item, found);
             Sounds?.Play(Sound.Gather);
             battlefield.Announce(player.Position, $"+{found} {name}", new Color(0.75f, 0.9f, 1));
+        }
+    }
+
+    private void OfferChest(TreasureChest chest, ISatchel satchel, IWorkshop workshop)
+    {
+        prompt.Visible = true;
+        prompt.Say(player.Mounted ? "R" : "E", player.Mounted ? "Dismount to open the chest" : "Open the chest");
+        if (player.Mounted || Interact?.IsJustPressed() != true)
+        {
+            return;
+        }
+
+        satchel.Loot(chest.Id);
+        chest.Opened = true;
+        Sounds?.Play(Sound.Chest);
+        battlefield.Scatter(chest.Position + new Vector2(0, -22), chest.Coins);
+        if (chest.Amount > 0 && workshop.Book.Items.TryGetValue(chest.Item, out ItemInfo? info))
+        {
+            satchel.Add(chest.Item, chest.Amount);
+            battlefield.Announce(player.Position, $"+{chest.Amount} {info.Name}", new Color(0.75f, 0.9f, 1));
         }
     }
 

@@ -107,4 +107,13 @@ internal enum Sound
 
     /// <summary>A boss falling.</summary>
     Victory,
+
+    /// <summary>Darting aside.</summary>
+    Dodge,
+
+    /// <summary>A coin picked up.</summary>
+    Coin,
+
+    /// <summary>A chest opening.</summary>
+    Chest,
 }

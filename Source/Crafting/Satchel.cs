@@ -9,6 +9,27 @@ internal interface ISatchel
     /// <summary>Gets or sets the item kept at hand.</summary>
     string Selected { get; set; }
 
+    /// <summary>Gets how many coins are carried.</summary>
+    int Coins { get; }
+
+    /// <summary>Puts coins in.</summary>
+    /// <param name="coins">How many.</param>
+    void Earn(int coins);
+
+    /// <summary>Takes coins out, if there are enough.</summary>
+    /// <param name="coins">How many.</param>
+    /// <returns>Whether they were taken.</returns>
+    bool Pay(int coins);
+
+    /// <summary>Gets whether a treasure chest has been emptied.</summary>
+    /// <param name="chest">The chest.</param>
+    /// <returns>Whether it has.</returns>
+    bool Looted(string chest);
+
+    /// <summary>Records a treasure chest as emptied.</summary>
+    /// <param name="chest">The chest.</param>
+    void Loot(string chest);
+
     /// <summary>Gets how many of an item are carried.</summary>
     /// <param name="item">The item.</param>
     /// <returns>The count.</returns>
@@ -98,6 +119,41 @@ internal sealed class Satchel : ISatchel
     }
 
     /// <inheritdoc />
+    public int Coins => state.Coins;
+
+    /// <inheritdoc />
+    public void Earn(int coins)
+    {
+        state = state with { Coins = Math.Max(state.Coins + coins, 0) };
+        Revision++;
+    }
+
+    /// <inheritdoc />
+    public bool Pay(int coins)
+    {
+        if (coins > state.Coins)
+        {
+            return false;
+        }
+
+        Earn(-coins);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public bool Looted(string chest) => state.Looted.Contains(chest);
+
+    /// <inheritdoc />
+    public void Loot(string chest)
+    {
+        if (!Looted(chest))
+        {
+            state.Looted.Add(chest);
+            Revision++;
+        }
+    }
+
+    /// <inheritdoc />
     public int Count(string item) => state.Items.GetValueOrDefault(item);
 
     /// <inheritdoc />
@@ -178,7 +234,7 @@ internal sealed class Satchel : ISatchel
 
     /// <inheritdoc />
     public SatchelState Snapshot()
-        => state with { Items = new(state.Items), Upgrades = new(state.Upgrades), Discovered = [.. state.Discovered], Quests = new(state.Quests), Completed = [.. state.Completed] };
+        => state with { Items = new(state.Items), Upgrades = new(state.Upgrades), Discovered = [.. state.Discovered], Quests = new(state.Quests), Completed = [.. state.Completed], Looted = [.. state.Looted] };
 
     /// <inheritdoc />
     public void Restore(SatchelState state)
@@ -192,6 +248,8 @@ internal sealed class Satchel : ISatchel
             Quests = new(state.Quests ?? new()),
             Completed = [.. state.Completed ?? []],
             Selected = state.Selected ?? string.Empty,
+            Coins = Math.Max(state.Coins, 0),
+            Looted = [.. state.Looted ?? []],
         };
         Revision++;
     }
