@@ -7,6 +7,14 @@
 A jump is honoured for a short time after walking off a ledge, and a press made just before landing is
 remembered. Releasing the button while rising cuts the remaining upward speed once.
 
+## Leaping from a sprint
+
+A jump taken once a sprint has outpaced a run starts 8% faster upward and holds the sprint's speed until it
+lands, since sprinting itself only happens on the ground and the speed would otherwise fade at once. Letting
+go of the direction, turning back or an action that slows or pushes gives the speed up. The extra height
+stays just under three tiles, so it opens no ledge to a sprinter alone. A gallop is not affected: the mount
+keeps its speed and sets its own jump.
+
 ## Limits from actions
 
 The motor knows nothing of moves. The move set hands it a `Movement` each step saying how fast, whether

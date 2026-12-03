@@ -133,6 +133,7 @@ internal sealed class PlayerCombatTests(Node testScene) : TestClass(testScene)
         CombatStep run = Run(PlayStyle.Warrior, new PlayerCommand(1, false, false, false) { Sprint = true });
         combat.Sprinting.ShouldBeTrue();
         run.Movement.SpeedFactor.ShouldBeGreaterThan(1);
+        run.Movement.Sprinting.ShouldBeTrue();
         CombatStep lunge = Run(PlayStyle.Warrior, new PlayerCommand(1, false, false, true) { Sprint = true });
         lunge.Pose.Kind.ShouldBe(PoseKind.DashStrike);
         lunge.Movement.Push.ShouldBeGreaterThan(0);

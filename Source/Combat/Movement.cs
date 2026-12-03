@@ -21,6 +21,9 @@ internal sealed record Movement
     /// <summary>Gets a forward speed that overrides steering, or 0 for none.</summary>
     public float Push { get; init; }
 
+    /// <summary>Gets whether the player is sprinting on foot, so that a jump from here is a leap.</summary>
+    public bool Sprinting { get; init; }
+
     /// <summary>Gets what the jumping speed is multiplied by.</summary>
     public float JumpFactor { get; init; } = 1;
 
@@ -37,6 +40,7 @@ internal sealed record Movement
             Rooted = Rooted || rider.Rooted,
             CanJump = CanJump && rider.CanJump,
             CanTurn = CanTurn && rider.CanTurn,
+            Sprinting = Sprinting || rider.Sprinting,
             Push = Push != 0 ? Push : rider.Push,
             JumpFactor = JumpFactor * rider.JumpFactor,
             AccelerationFactor = AccelerationFactor * rider.AccelerationFactor,

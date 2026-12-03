@@ -55,7 +55,7 @@ Change style whenever you are not in the middle of a move. These controls act ac
 | Secondary | K or right click | LB |
 | Special | L | RB |
 | Extra | I | B |
-| Sprint (drains stamina) | Shift | Left stick click or right trigger |
+| Sprint (drains stamina); jump from it to leap higher and farther | Shift | Left stick click or right trigger |
 | Crouch / aim down | S, Down or Ctrl | Down |
 | Aim up | W or Up | Up |
 

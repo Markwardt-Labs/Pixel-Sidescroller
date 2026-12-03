@@ -15,6 +15,9 @@ internal sealed record PlayerSettings
     /// <summary>Gets the upward speed a jump starts with.</summary>
     public float JumpSpeed { get; init; } = 390;
 
+    /// <summary>Gets what the upward speed of a jump taken at a sprint is multiplied by.</summary>
+    public float SprintJumpFactor { get; init; } = 1.08f;
+
     /// <summary>Gets the downward acceleration.</summary>
     public float Gravity { get; init; } = 980;
 

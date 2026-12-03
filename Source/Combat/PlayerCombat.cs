@@ -566,7 +566,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         };
         Movement movement = action switch
         {
-            PoseKind.None => new Movement { SpeedFactor = Crouching ? 0.45f : Sprinting ? 1.55f : 1, CanJump = !Crouching },
+            PoseKind.None => new Movement { SpeedFactor = Crouching ? 0.45f : Sprinting ? 1.55f : 1, CanJump = !Crouching, Sprinting = Sprinting },
             PoseKind.Guard => new Movement { SpeedFactor = 0.3f, CanJump = false, CanTurn = false },
             PoseKind.Draw => new Movement { SpeedFactor = 0.3f, CanJump = false },
             PoseKind.Drink => new Movement { SpeedFactor = 0.35f, CanJump = false },
