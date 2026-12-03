@@ -109,7 +109,8 @@ made from a single frame with the upper body dipping a pixel, and the campfire, 
 fixed body, so that nothing shimmers. Walking loops of enemies and mounts are likewise cut from one frame, the
 legs swung from the hip under a rigid body, and heads that should not change (the hero's, and walking
 villagers') are one drawing stamped on every pose. A script does this, so it can be repeated and tuned. Shapes
-simple enough to describe, like the slime, are drawn by the script outright.
+simple enough to describe, like the slime, are drawn by the script outright, and the mimic is cut from the
+treasure chest it imitates.
 
 ## Multiplayer gives each machine what it can answer soonest
 

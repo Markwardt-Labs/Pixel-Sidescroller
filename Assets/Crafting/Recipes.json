@@ -394,6 +394,10 @@
     "Shellback": {
       "chitin": 1
     },
+    "Mimic": {
+      "crystal": 1,
+      "iron": 1
+    },
     "BarrowKing": {
       "iron": 3,
       "crystal": 2,
@@ -409,6 +413,7 @@
     "Slime": 2,
     "Briar": 4,
     "Shellback": 7,
+    "Mimic": 40,
     "BarrowKing": 120
   },
   "market": {

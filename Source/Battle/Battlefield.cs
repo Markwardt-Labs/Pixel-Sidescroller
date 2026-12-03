@@ -957,7 +957,13 @@ internal sealed partial class Battlefield : Node2D
         }
 
         bool upright = !enemy.Brain.Helpless;
+        bool hidden = enemy.Brain.Disguised;
         bool died = enemy.Take(hit);
+        if (hidden && !enemy.Brain.Disguised)
+        {
+            Unmask(enemy);
+        }
+
         if (!died && upright && enemy.Kind == EnemyKind.Shellback && enemy.Brain.State == EnemyState.Staggered)
         {
             Tell(enemy.Position + new Vector2(0, -14), "FLIPPED", new Color(1, 0.8f, 0.3f));
@@ -977,6 +983,7 @@ internal sealed partial class Battlefield : Node2D
                 EnemyKind.Slime => new Color(0.44f, 0.82f, 0.35f),
                 EnemyKind.Briar => new Color(0.75f, 0.25f, 0.42f),
                 EnemyKind.Shellback => new Color(0.66f, 0.3f, 0.14f),
+                EnemyKind.Mimic => new Color(0.62f, 0.38f, 0.14f),
                 _ => new Color(0.55f, 0.36f, 0.25f),
             };
             Display(EffectKind.Poof, enemy.Position + new Vector2(0, -20), scraps);
@@ -988,6 +995,13 @@ internal sealed partial class Battlefield : Node2D
 
             EnemyDefeated?.Invoke(enemy);
         }
+    }
+
+    private void Unmask(Enemy enemy)
+    {
+        Tell(enemy.Position + new Vector2(0, -14), "MIMIC!", new Color(1, 0.8f, 0.3f));
+        Noise(Sound.Chest);
+        Display(EffectKind.Dust, enemy.Position);
     }
 
     // A boss goes with more of a show than the rest.
@@ -1033,7 +1047,8 @@ internal sealed partial class Battlefield : Node2D
             .MinBy(enemy => Math.Abs(enemy.Position.X - actor.Position.X));
 
     // Reeling or frozen, or not yet aware and either approached from behind or from concealment.
-    private bool Open(Fighter actor, Enemy enemy) => enemy.Brain!.Helpless || (enemy.Brain.Unaware && (Behind(actor, enemy) || actor.Concealed));
+    // A prompt to execute a disguised one would give it away.
+    private bool Open(Fighter actor, Enemy enemy) => enemy.Brain!.Helpless || (enemy.Brain.Unaware && !enemy.Brain.Disguised && (Behind(actor, enemy) || actor.Concealed));
 
     private bool Behind(Fighter actor, Enemy enemy) => enemy.Brain!.FacingRight == actor.Position.X < enemy.Position.X;
 
@@ -1309,7 +1324,12 @@ internal sealed partial class Battlefield : Node2D
             IEnemyBrain brain = enemy.Brain!;
             Fighter target = Quarry(enemy, fighters);
             Vector2 offset = target.Position - enemy.Position;
+            bool hidden = brain.Disguised;
             EnemyStep step = enemy.Advance(new EnemyView(target.Position.X, offset.Y, Notice(enemy, target), !target.Down && !target.Away), delta);
+            if (hidden && !brain.Disguised)
+            {
+                Unmask(enemy);
+            }
 
             bool heavy = enemy.Kind is EnemyKind.Brute or EnemyKind.BarrowKing;
             if (step.Strikes)

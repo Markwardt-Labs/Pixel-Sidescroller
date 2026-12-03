@@ -101,6 +101,29 @@ internal interface ISatchel
     /// <param name="id">The quest.</param>
     void Complete(string id);
 
+    /// <summary>Gets what is growing in a garden bed.</summary>
+    /// <param name="bed">The bed.</param>
+    /// <returns>The planting, or null when the bed is bare.</returns>
+    Planting? Planted(string bed);
+
+    /// <summary>Records something as planted in a bed.</summary>
+    /// <param name="bed">The bed.</param>
+    /// <param name="planting">What is planted.</param>
+    void Plant(string bed, Planting planting);
+
+    /// <summary>Records a bed as bare again.</summary>
+    /// <param name="bed">The bed.</param>
+    void Clear(string bed);
+
+    /// <summary>
+    /// Adds growing time to every bed of a crop. This does not count as a change to be saved at once, since it happens
+    /// all the time.
+    /// </summary>
+    /// <param name="crop">The item planted.</param>
+    /// <param name="seconds">How long they have grown.</param>
+    /// <param name="ripe">The growing time past which there is no more.</param>
+    void Nurture(string crop, double seconds, double ripe);
+
     /// <summary>Gets a copy of the contents to save.</summary>
     /// <returns>The copy.</returns>
     SatchelState Snapshot();
@@ -280,8 +303,36 @@ internal sealed class Satchel : ISatchel
     }
 
     /// <inheritdoc />
+    public Planting? Planted(string bed) => state.Garden.GetValueOrDefault(bed);
+
+    /// <inheritdoc />
+    public void Plant(string bed, Planting planting)
+    {
+        state.Garden[bed] = planting;
+        Revision++;
+    }
+
+    /// <inheritdoc />
+    public void Clear(string bed)
+    {
+        if (state.Garden.Remove(bed))
+        {
+            Revision++;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Nurture(string crop, double seconds, double ripe)
+    {
+        foreach ((string bed, Planting planting) in state.Garden.Where(pair => pair.Value.Crop == crop && pair.Value.Grown < ripe).ToList())
+        {
+            state.Garden[bed] = planting with { Grown = Math.Min(planting.Grown + seconds, ripe) };
+        }
+    }
+
+    /// <inheritdoc />
     public SatchelState Snapshot()
-        => state with { Items = new(state.Items), Upgrades = new(state.Upgrades), Discovered = [.. state.Discovered], Quests = new(state.Quests), Completed = [.. state.Completed], Looted = [.. state.Looted], Worn = [.. state.Worn] };
+        => state with { Items = new(state.Items), Upgrades = new(state.Upgrades), Discovered = [.. state.Discovered], Quests = new(state.Quests), Completed = [.. state.Completed], Looted = [.. state.Looted], Worn = [.. state.Worn], Garden = new(state.Garden) };
 
     /// <inheritdoc />
     public void Restore(SatchelState state)
@@ -299,6 +350,7 @@ internal sealed class Satchel : ISatchel
             Experience = Math.Max(state.Experience, 0),
             Looted = [.. state.Looted ?? []],
             Worn = [.. state.Worn ?? []],
+            Garden = (state.Garden ?? new()).Where(pair => pair.Value?.Crop is not null && double.IsFinite(pair.Value.Grown)).ToDictionary(),
         };
         Revision++;
     }

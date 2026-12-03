@@ -145,6 +145,9 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Mock<IInput> open2 = new Mock<IInput>();
         open2.Setup(i => i.IsJustPressed()).Returns(() => bag);
         game.OpenSatchel = open2.Object;
+        Garden garden = new(satchel);
+        game.Garden = garden;
+        game.GardenMenu = new GardenMenu(garden, workshop, satchel);
         Waystones waystones = new(satchel);
         game.Waystones = waystones;
         game.WaystoneMenu = new WaystoneMenu(waystones);
@@ -1022,6 +1025,35 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Use();
 
         game.Level.ShouldBeSameAs(level);
+    }
+
+    /// <summary>A bed is planted from its menu, grows as the game goes on and is harvested by hand.</summary>
+    [Test]
+    public async Task PlantsAndHarvestsTheGarden()
+    {
+        satchel.Add("redleaf", 1);
+        GardenBed bed = level.Beds.First();
+        player.Position = bed.Position;
+        await Frames(15);
+        Offered().ShouldBe("E: Plant in the garden bed");
+
+        await Use();
+        HudMenuTitle().ShouldBe("Garden bed");
+        game.GetNode<Button>("Hud/Menu/Line0").EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(10);
+        satchel.Count("redleaf").ShouldBe(0);
+        bed.Frame.ShouldBe(1);
+        Offered().ShouldStartWith("Redleaf growing: ");
+        game.Garden!.Progress(bed.Id).ShouldBeGreaterThan(0);
+
+        game.Garden.Grow(500);
+        await Frames(2);
+        bed.Frame.ShouldBe(4);
+        Offered().ShouldBe("E: Harvest redleaf");
+        await Use();
+
+        satchel.Count("redleaf").ShouldBe(3);
+        bed.Frame.ShouldBe(0);
     }
 
     /// <summary>A stone is attuned by touch, and travels to any other that has been, indoors or out.</summary>

@@ -43,6 +43,15 @@ behind it. A heavy blow, lightning or a parry throws it on its back for a fixed 
 with no armour and open to execution. Fire and frost ignore the shell. So a warrior has the heavy blow, a mage
 frost and lightning, a rogue the way round behind, and a ranger the same or a fire flask. Its walk quickens with its legs so that the feet do not slide.
 
+## Mimics
+
+A mimic is a disguise on top of the ordinary states: it is disguised exactly while on its rounds (`Disguised`),
+so nothing extra has to be saved or sent to other players, and losing its quarry turns it back into a chest
+where it stands. Disguised, it neither senses nor hears, shows no marks or execution prompt, and wakes only
+when someone stands by it or a blow lands. Its first standing frame is the treasure chest to the pixel, which
+is why its art is generated from the chest's; awake, it stands with other frames so that it never passes for
+one mid-fight. It hops as a slime does.
+
 ## The Barrow King
 
 The boss cleaves up close and, from further off, strikes the floor to send a wave along it that a jump

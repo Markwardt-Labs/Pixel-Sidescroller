@@ -11,7 +11,7 @@ Choose the adventurer's outfit, colors, skin, hair, hat and weapon at any time, 
 animals you meet, ride a horse, dire wolf or war boar, and take the road east to the Wilds to fight as a
 warrior, mage, ranger or rogue, on foot or from the saddle. Beyond the ruins lies a barrow, with great bats
 and a dead king to unseat. Gain levels and choose talents, gather materials, forge better gear and brew
-potions, wear charms, fish the streams and the cave lake, trade at the village stall, hunt for treasure, take
+potions, grow herbs, wear charms, fish the streams and the cave lake, trade at the village stall, hunt for treasure, take
 bounties and run errands for the people you meet, in sun or rain, alone or with up to three friends joining
 over the network. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). Most of the art was made with an AI image generator and then
@@ -34,7 +34,7 @@ The game opens on a menu:
 The game saves by itself as you play (when you gain or spend anything, reach a checkpoint, go through a door
 or pause, and every few seconds besides) and again when you leave for the menu, quit or close the window.
 It keeps where you are, your health, stamina and mana, style, mount, look, satchel, coins, opened chests,
-upgrades, recipes, quests, bounties, charms, experience, talents, attuned waystones and who you have met. Where there are enemies you resume at your last checkpoint,
+upgrades, recipes, quests, bounties, charms, experience, talents, attuned waystones, garden beds and who you have met. Where there are enemies you resume at your last checkpoint,
 with the enemies restored. Plants and ore regrow and potion effects end when a game is taken up.
 
 A game played before saved games had a menu appears as the first one.
@@ -54,7 +54,7 @@ is not encrypted: anyone who can reach an open port can join, so open it for peo
 
 You can go your separate ways or fight side by side. Everyone in a place where an enemy falls gets their own
 coins, loot, experience, quest credit and bounty credit. A plant or ore picked by one is picked for all; chests, satchels,
-upgrades, talents, charms, bounties, quests and attuned waystones are each player's own. While others are in the game, menus and conversations do not stop the world,
+upgrades, talents, charms, bounties, quests, attuned waystones and garden beds are each player's own. While others are in the game, menus and conversations do not stop the world,
 though you cannot be hurt while in one. As a joiner you arrive beside the host, and your character for that
 host's game is saved on your own machine, to be taken up when you join it again. Everyone needs the same
 version of the game.
@@ -69,7 +69,7 @@ version of the game.
 | Change playstyle | 1 to 4, or Tab for the next | Back |
 | Call your mount and get on, or get off | R | Right stick click |
 | Dodge on foot, or the mount's own attack | F | Left trigger |
-| Gather, fish, open a chest, touch a waystone, or use an anvil, cauldron, stall or bounty board | E | Y |
+| Gather, tend a garden bed, fish, open a chest, touch a waystone, or use an anvil, cauldron, stall or bounty board | E | Y |
 | Use the item at hand / put the next one at hand | X / Z | Right stick up / right |
 | Open the satchel | B | Right stick down |
 | Open the talents | T | Through the pause menu |
@@ -155,6 +155,12 @@ A shellback's shell turns blades and arrows that strike it from in front. Get be
 and slower still just after it lunges), burn or freeze it, or hit it hard: a heavy blow, lightning or a parry
 throws it on its back, soft side up, until it can right itself.
 
+## Mimics
+
+Not every chest is a chest. A mimic sits exactly as one does, but for a rare glint under its lid, and springs on
+whoever stands by it or strikes it. It hops after you and bites hard. Struck before it wakes, it takes a rogue's
+sneak attack. It carries a crystal shard, iron and a good many coins.
+
 ## Charms
 
 A charm is a relic that does one thing while you wear it. Put one on or take it off in the satchel (B). You can
@@ -201,7 +207,7 @@ Pulling early scares the fish and waiting too long loses it. Moving, or Esc, put
 ## Rain
 
 A shower passes over the outdoor places every few minutes. While it lasts, fish bite twice as soon, eels rise,
-and plants, ore and log piles outdoors come back twice as fast.
+plants, ore and log piles outdoors come back twice as fast, and the garden grows twice as fast.
 
 ## Levels and talents
 
@@ -283,8 +289,8 @@ You cannot talk or customize from the saddle. Resting anywhere without enemies r
 
 Press E beside a plant, ore vein, log pile or crystal to gather it; it grows back after two minutes.
 Enemies leave materials behind when they fall: bones from skeletons, leather and timber from bandits, a
-tusk and iron from the brute, leather from great bats, gel from slimes, chitin from shellbacks, redleaf and timber from briars, and a hoard
-from the Barrow King.
+tusk and iron from the brute, leather from great bats, gel from slimes, chitin from shellbacks, redleaf and timber from briars, a crystal
+shard and iron from mimics, and a hoard from the Barrow King.
 
 | Material | Where |
 |----------|-------|
@@ -293,6 +299,11 @@ from the Barrow King.
 | Crystal shard, iron ore | The Barrow |
 | Bone, leather, orc tusk, slime gel, chitin | Fallen enemies |
 | Redleaf, timber | Also fallen briars |
+
+**Grow** herbs in the three garden beds in the village. Press E at a bare bed and plant one redleaf,
+moonflower or glowcap that you carry; once it is ripe, press E again to harvest three. Redleaf ripens in two and
+a half minutes, moonflower and glowcap in four. Beds grow while you play, wherever you are, and keep their
+plants in your saved game.
 
 **Forge** at the anvil in Bram's smithy. Upgrades are permanent: weapon edge, bodkin arrows, crystal focus
 (spells), reinforced armor and mount barding. Most have three levels, and the last of those needs a tusk.

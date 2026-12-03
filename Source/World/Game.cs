@@ -208,6 +208,14 @@ internal sealed partial class Game : Node2D
     [Inject]
     public IBountyMenu? BountyMenu { get; set; }
 
+    /// <summary>Gets or sets the rules of the garden beds.</summary>
+    [Inject]
+    public IGarden? Garden { get; set; }
+
+    /// <summary>Gets or sets the menu of what to plant.</summary>
+    [Inject]
+    public IGardenMenu? GardenMenu { get; set; }
+
     /// <summary>Gets or sets which waystones have been attuned.</summary>
     [Inject]
     public IWaystones? Waystones { get; set; }
@@ -440,6 +448,7 @@ internal sealed partial class Game : Node2D
         ShowBelt();
         ShowChests();
         ShowWaystones();
+        ShowGarden();
         ShowQuests();
         AutoSave(delta);
         if (screened)
@@ -581,6 +590,7 @@ internal sealed partial class Game : Node2D
 
         // Rain brings on whatever grows under the open sky twice as fast.
         float shower = Weather?.Rain ?? 0;
+        Garden?.Grow(delta * (1 + shower));
         foreach (Level place in levels.Values)
         {
             foreach (Gatherable plant in place.Gatherables)
@@ -631,6 +641,50 @@ internal sealed partial class Game : Node2D
     }
 
     private void OnCoinsCollected(int coins) => Satchel?.Earn(coins);
+
+    private void ShowGarden()
+    {
+        if (Garden is null)
+        {
+            return;
+        }
+
+        foreach (GardenBed bed in level.Beds)
+        {
+            bed.Frame = Garden.Frame(bed.Id);
+        }
+    }
+
+    private void OfferBed(GardenBed bed, IGarden garden, IGardenMenu menu, IWorkshop workshop)
+    {
+        Crop? crop = garden.Growing(bed.Id);
+        string name = crop is null ? string.Empty : workshop.Book.Items[crop.Item].Name;
+        double progress = garden.Progress(bed.Id);
+        prompt.Visible = true;
+        if (crop is not null && progress < 1)
+        {
+            prompt.Say(string.Empty, $"{name} growing: {(int)(progress * 100)}%");
+            return;
+        }
+
+        string offer = crop is null ? "Plant in the garden bed" : $"Harvest {name.ToLowerInvariant()}";
+        prompt.Say(player.Mounted ? "R" : "E", player.Mounted ? $"Dismount to {offer.ToLowerInvariant()}" : offer);
+        if (player.Mounted || Interact?.IsJustPressed() != true)
+        {
+            return;
+        }
+
+        if (crop is null)
+        {
+            menu.Offer(bed.Id);
+            Open(menu);
+            return;
+        }
+
+        int found = garden.Harvest(bed.Id);
+        Sounds?.Play(Sound.Gather);
+        battlefield.Announce(player.Position, $"+{found} {name}", new Color(0.75f, 0.9f, 1));
+    }
 
     private void ShowWaystones()
     {
@@ -1280,6 +1334,12 @@ internal sealed partial class Game : Node2D
         if (standing && Waystones is not null && WaystoneMenu is not null && level.WaystoneAt(player.Position) is Waystone stone)
         {
             OfferWaystone(stone, Waystones, WaystoneMenu);
+            return;
+        }
+
+        if (standing && Garden is not null && GardenMenu is not null && Workshop is not null && level.BedAt(player.Position) is GardenBed bed)
+        {
+            OfferBed(bed, Garden, GardenMenu, Workshop);
             return;
         }
 

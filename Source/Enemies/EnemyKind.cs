@@ -29,4 +29,7 @@ internal enum EnemyKind
 
     /// <summary>An armoured cave beetle that turns blows from in front, until a heavy one throws it on its back.</summary>
     Shellback,
+
+    /// <summary>Something passing itself off as a treasure chest, which bites whoever comes to open it.</summary>
+    Mimic,
 }

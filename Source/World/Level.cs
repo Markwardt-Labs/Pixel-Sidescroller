@@ -43,6 +43,14 @@ internal sealed partial class Level : Node2D
     /// <returns>The spot, or null when there is none.</returns>
     public FishingSpot? FishingAt(Vector2 feet) => Fishing.FirstOrDefault(spot => spot.Reaches(feet));
 
+    /// <summary>Gets the garden beds here.</summary>
+    public IEnumerable<GardenBed> Beds => GetNodeOrNull("Garden")?.GetChildren().OfType<GardenBed>() ?? [];
+
+    /// <summary>Gets the garden bed the player is close enough to tend.</summary>
+    /// <param name="feet">The player's position.</param>
+    /// <returns>The nearest such bed, or null when there is none.</returns>
+    public GardenBed? BedAt(Vector2 feet) => Beds.Where(bed => bed.Reaches(feet)).MinBy(bed => Mathf.Abs(bed.Position.X - feet.X));
+
     /// <summary>Gets the waystones standing here.</summary>
     public IEnumerable<Waystone> Waystones => GetNodeOrNull("Waystones")?.GetChildren().OfType<Waystone>() ?? [];
 

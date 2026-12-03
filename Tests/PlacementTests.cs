@@ -14,11 +14,11 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             TileMapLayer terrain = level.GetNode<TileMapLayer>("Terrain");
             bool Filled(float x, float y) => terrain.GetCellSourceId(terrain.LocalToMap(new Vector2(x, y))) >= 0;
-            foreach (string group in new[] { "Scenery", "Decor", "Cover", "Waystones" })
+            foreach (string group in new[] { "Scenery", "Decor", "Cover", "Waystones", "Garden" })
             {
                 foreach (Node2D thing in level.GetNodeOrNull(group)?.GetChildren().OfType<Node2D>() ?? [])
                 {
-                    (Image image, Vector2 offset) = Picture(thing is Waystone ? thing.GetNode<Sprite2D>("Sprite") : thing);
+                    (Image image, Vector2 offset) = Picture(thing is Marker2D ? thing.GetNode<Sprite2D>("Sprite") : thing);
                     Rect2I used = image.GetUsedRect();
                     float left = thing.Position.X + offset.X;
                     float feet = thing.Position.Y + offset.Y + used.End.Y;

@@ -24,6 +24,9 @@ internal interface IEnemyBrain
     /// <summary>Gets whether it has not found the player, which opens it to sneak attacks.</summary>
     bool Unaware { get; }
 
+    /// <summary>Gets whether it is passing itself off as something else, and takes no part until disturbed.</summary>
+    bool Disguised { get; }
+
     /// <summary>Gets whether it is reeling or frozen, which opens it to execution.</summary>
     bool Helpless { get; }
 
@@ -104,6 +107,9 @@ internal sealed class EnemyBrain : IEnemyBrain
     private readonly double turnTime = 0.8;
     private readonly double upturnedFor = 3;
     private readonly double flailRate = 7;
+    private readonly float springFrom = 22;
+    private readonly double giveawayEvery = 4;
+    private readonly double giveawayFor = 0.25;
     private double turning;
     private EnemyKind kind;
     private float home;
@@ -147,6 +153,9 @@ internal sealed class EnemyBrain : IEnemyBrain
     public bool Unaware => kind != EnemyKind.Dummy && State is EnemyState.Patrol or EnemyState.Suspicious;
 
     /// <inheritdoc />
+    public bool Disguised => kind == EnemyKind.Mimic && State == EnemyState.Patrol;
+
+    /// <inheritdoc />
     public bool Helpless => kind != EnemyKind.Dummy && State is EnemyState.Staggered or EnemyState.Frozen;
 
     /// <inheritdoc />
@@ -176,6 +185,7 @@ internal sealed class EnemyBrain : IEnemyBrain
             EnemyKind.Slime => new EnemyStats(34, 7, 40, 40, 0.5, 0.9, 140),
             EnemyKind.Briar => new EnemyStats(48, 10, 0, 210, 0.7, 1.1, 220, Ranged: true),
             EnemyKind.Shellback => new EnemyStats(70, 12, 26, 34, 0.7, 1.1, 150),
+            EnemyKind.Mimic => new EnemyStats(90, 16, 55, 34, 0.55, 0.9, 160),
             _ => new EnemyStats(1000, 0, 0, 0, 0, 0, 0, Sturdy: true),
         };
         Health = Stats.Health;
@@ -229,6 +239,11 @@ internal sealed class EnemyBrain : IEnemyBrain
         if (State is EnemyState.Frozen or EnemyState.Staggered or EnemyState.Hurt)
         {
             return Reel(view, delta);
+        }
+
+        if (Disguised)
+        {
+            return LieInWait(view);
         }
 
         if (State == EnemyState.WindUp)
@@ -390,7 +405,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     /// <inheritdoc />
     public void Hear(float x)
     {
-        if (kind != EnemyKind.Dummy && State is EnemyState.Patrol or EnemyState.Suspicious)
+        if (kind != EnemyKind.Dummy && !Disguised && State is EnemyState.Patrol or EnemyState.Suspicious)
         {
             State = EnemyState.Suspicious;
             Awareness = Math.Max(Awareness, 0.4f);
@@ -411,6 +426,24 @@ internal sealed class EnemyBrain : IEnemyBrain
             timer = 1.5;
         }
     }
+
+    // A mimic neither looks nor listens: it waits to be stood by. Now and then its lid gives it away.
+    private EnemyStep LieInWait(EnemyView view)
+    {
+        if (view.PlayerAlive && Math.Abs(view.PlayerX - X) <= springFrom && Math.Abs(view.PlayerDy) < 24)
+        {
+            Rouse(view.PlayerX);
+            return Stand();
+        }
+
+        // Settled again, it sits the way a chest does.
+        FacingRight = true;
+        return Pose(0, clock % giveawayEvery >= giveawayEvery - giveawayFor ? 1 : 0);
+    }
+
+    // A mimic's first two standing frames are its disguise, and the rest it breathing.
+    private EnemyStep Stand()
+        => kind == EnemyKind.Mimic ? Pose(0, 2 + Cycle(5, 4)) : Pose(0, Cycle(5, 6));
 
     private void Sense(EnemyView view, double delta)
     {
@@ -455,7 +488,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         float distance = Math.Abs(target - X);
         if (!Turn(target >= X, delta))
         {
-            return Pose(0, Cycle(5, 6));
+            return Stand();
         }
 
         bool level = Math.Abs(view.PlayerDy) < (Stats.Ranged || Stats.Flies ? 100 : 40);
@@ -475,7 +508,7 @@ internal sealed class EnemyBrain : IEnemyBrain
                 BeginAttack(false);
             }
 
-            return Pose(0, Cycle(5, 6));
+            return Stand();
         }
 
         if (kind == EnemyKind.BarrowKing && unseen <= 0 && level && distance <= slamReach && slamWait <= 0 && cooldown <= 0)
@@ -485,7 +518,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         }
 
         bool moved = distance > 8 && Move(target, Stats.Speed, delta);
-        return moved ? Pose(1, Gait(8)) : Pose(0, Cycle(5, 6));
+        return moved ? Pose(1, Gait(8)) : Stand();
     }
 
     // A shellback is slow to turn about, which is the chance to get behind it.
@@ -614,7 +647,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         }
 
         bool moved = timer > 0.7 && Math.Abs(lastSeen - X) >= 6 && Move(lastSeen, Stats.Speed * 0.7f, delta);
-        return moved ? Pose(1, Gait(6)) : Pose(0, Cycle(5, 6));
+        return moved ? Pose(1, Gait(6)) : Stand();
     }
 
     private EnemyStep Walk(double delta)
@@ -623,7 +656,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         if (rest > 0)
         {
             rest -= delta;
-            return Pose(0, Cycle(5, 6));
+            return Stand();
         }
 
         float target = patrol > 0 ? home + (patrolRight ? patrol : -patrol) : home;
@@ -636,7 +669,7 @@ internal sealed class EnemyBrain : IEnemyBrain
                 rest = 1.8;
             }
 
-            return Pose(0, Cycle(5, 6));
+            return Stand();
         }
 
         FacingRight = target > X;
@@ -657,7 +690,7 @@ internal sealed class EnemyBrain : IEnemyBrain
 
         if (was == EnemyState.Frozen)
         {
-            return Pose(0, 0);
+            return Pose(0, kind == EnemyKind.Mimic ? 2 : 0);
         }
 
         // On its back, a shellback's legs flail.
@@ -684,17 +717,18 @@ internal sealed class EnemyBrain : IEnemyBrain
     private bool Move(float target, float speed, double delta)
     {
         float before = X;
-        if (kind == EnemyKind.Slime)
+        if (kind is EnemyKind.Slime or EnemyKind.Mimic)
         {
-            // A slime only gets anywhere while it is off the ground, so it covers twice as much while it is.
+            // A hopper only gets anywhere while it is off the ground, so it covers more while it is.
             if (Math.Abs(Math.Clamp(target, minimum, maximum) - X) < 0.001f)
             {
                 return false;
             }
 
-            if (Gait(hopRate) is >= 1 and <= 3)
+            (int landing, float stretch) = kind == EnemyKind.Slime ? (3, 2f) : (4, 1.5f);
+            if (Gait(hopRate) is int frame && frame >= 1 && frame <= landing)
             {
-                X = Math.Clamp(Mathf.MoveToward(X, target, speed * 2 * (float)delta), minimum, maximum);
+                X = Math.Clamp(Mathf.MoveToward(X, target, speed * stretch * (float)delta), minimum, maximum);
             }
 
             return true;
@@ -704,13 +738,13 @@ internal sealed class EnemyBrain : IEnemyBrain
         return Math.Abs(X - before) > 0.001f;
     }
 
-    // The frame of the walk. A slime hops at one rate however it is moving, so that its frames and its travel agree,
+    // The frame of the walk. A hopper hops at one rate however it is moving, so that its frames and its travel agree,
     // and a shellback's short legs have to scuttle to keep up with it.
     private int Gait(double framesPerSecond)
         => Cycle(
             kind switch
             {
-                EnemyKind.Slime => hopRate,
+                EnemyKind.Slime or EnemyKind.Mimic => hopRate,
                 EnemyKind.Shellback => framesPerSecond * 1.6,
                 _ => framesPerSecond,
             },

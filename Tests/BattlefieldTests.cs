@@ -71,7 +71,7 @@ internal sealed class BattlefieldTests(Node testScene) : TestClass(testScene)
     public async Task PlacesEnemiesOnGroundAndKeepsThemThere()
     {
         List<Enemy> enemies = [.. level.Enemies];
-        enemies.Count.ShouldBe(11);
+        enemies.Count.ShouldBe(12);
         await Frames(240);
 
         foreach (Enemy enemy in enemies)

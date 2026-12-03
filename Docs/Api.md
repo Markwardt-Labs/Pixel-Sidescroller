@@ -38,6 +38,8 @@ the satchel's among others.
 `ICharms` says what the worn relics add, and `IBountyBoard` holds the repeatable hunting contracts, which
 `BountyMenu` shows at a `Board` station.
 
+`IGarden` holds what the satchel's garden beds grow, `GardenBed` marks one in a level and `GardenMenu` plants it.
+
 `IWaystones` records which `Waystone`s are attuned, and `WaystoneMenu` offers the others; `Game` does the travelling.
 
 `IProgression` turns experience into levels and talent points and says what the talents held do: to `Boons`, to
@@ -86,6 +88,6 @@ Sound effects are asked of `ISounds` and the music wanted is set on `ISoundtrack
 A level is a scene whose root is a `Level` with its pixel size, whether it is outdoors or hostile, and a
 `Doors` node of `Door` markers. It may have an `Enemies` node of `Enemy` nodes and a `Cover` node of
 sprites to hide in, a `Mounts` node of `Steed`s, a `Gather` node of `Gatherable`s and a `Stations` node
-of `Station`s, a `Chests` node of `TreasureChest`s, a `Fishing` node of `FishingSpot`s and an `Ambience`. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
+of `Station`s, a `Garden` node of `GardenBed`s, a `Chests` node of `TreasureChest`s, a `Fishing` node of `FishingSpot`s and an `Ambience`. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
 marker. Doors and markers sit on the ground, because they are where the player's feet are placed. A level
 must cover the 640x360 view.

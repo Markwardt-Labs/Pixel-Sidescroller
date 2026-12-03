@@ -57,6 +57,8 @@
 [ext_resource type="Script" path="res://Source/Fishing/FishingSpot.cs" id="fishing_script"]
 [ext_resource type="Script" path="res://Source/Travel/Waystone.cs" id="waystone_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Waystone.png" id="waystone_art"]
+[ext_resource type="Script" path="res://Source/Gardens/GardenBed.cs" id="bed_script"]
+[ext_resource type="Texture2D" path="res://Assets/Props/GardenBed.png" id="bed_art"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_aufyu"]
 atlas = ExtResource("24_dbgx2")
@@ -415,12 +417,6 @@ texture = ExtResource("21_mhuyf")
 centered = false
 offset = Vector2(-13, -19)
 
-[node name="RockPile" type="Sprite2D" parent="Decor" unique_id=215810601]
-position = Vector2(1856, 327)
-texture = ExtResource("22_3sifb")
-centered = false
-offset = Vector2(-38, -39)
-
 [node name="SmallBush" type="Sprite2D" parent="Decor" unique_id=267663219]
 position = Vector2(1984, 295)
 texture = ExtResource("23_adc5g")
@@ -608,6 +604,41 @@ texture = ExtResource("waystone_art")
 centered = false
 offset = Vector2(-16, -60)
 hframes = 5
+
+[node name="Garden" type="Node2D" parent="."]
+
+[node name="Bed1" type="Marker2D" parent="Garden"]
+position = Vector2(1864, 327)
+script = ExtResource("bed_script")
+Id = "village1"
+
+[node name="Sprite" type="Sprite2D" parent="Garden/Bed1"]
+texture = ExtResource("bed_art")
+centered = false
+offset = Vector2(-16, -44)
+hframes = 9
+
+[node name="Bed2" type="Marker2D" parent="Garden"]
+position = Vector2(1896, 327)
+script = ExtResource("bed_script")
+Id = "village2"
+
+[node name="Sprite" type="Sprite2D" parent="Garden/Bed2"]
+texture = ExtResource("bed_art")
+centered = false
+offset = Vector2(-16, -44)
+hframes = 9
+
+[node name="Bed3" type="Marker2D" parent="Garden"]
+position = Vector2(1928, 327)
+script = ExtResource("bed_script")
+Id = "village3"
+
+[node name="Sprite" type="Sprite2D" parent="Garden/Bed3"]
+texture = ExtResource("bed_art")
+centered = false
+offset = Vector2(-16, -44)
+hframes = 9
 
 [node name="Npcs" type="Node2D" parent="." unique_id=1483357842]
 

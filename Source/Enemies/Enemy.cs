@@ -55,6 +55,7 @@ internal sealed partial class Enemy : Node2D
                 EnemyKind.Slime => (new Vector2(28, 32), 0f),
                 EnemyKind.Briar => (new Vector2(28, 44), 0f),
                 EnemyKind.Shellback => (new Vector2(36, 32), 0f),
+                EnemyKind.Mimic => (new Vector2(36, 36), 0f),
                 _ => (new Vector2(20, 48), 0f),
             };
             return new Rect2(Position.X - (size.X / 2), Position.Y - size.Y - lift, size.X, size.Y);
@@ -183,7 +184,8 @@ internal sealed partial class Enemy : Node2D
     /// <inheritdoc />
     public override void _Draw()
     {
-        if (Brain is null || !Brain.Alive || Kind == EnemyKind.Dummy)
+        // Nothing over a disguised one may give it away.
+        if (Brain is null || !Brain.Alive || Brain.Disguised || Kind == EnemyKind.Dummy)
         {
             return;
         }

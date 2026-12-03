@@ -30,6 +30,9 @@ internal sealed record SatchelState
     /// <summary>Gets the charms worn, the longest worn first.</summary>
     public List<string> Worn { get; init; } = [];
 
+    /// <summary>Gets what is growing in each garden bed that is not bare.</summary>
+    public Dictionary<string, Planting> Garden { get; init; } = new();
+
     /// <summary>Gets the item kept at hand.</summary>
     public string Selected { get; init; } = "healing";
 }

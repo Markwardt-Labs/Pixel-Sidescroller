@@ -10,9 +10,11 @@ using System.IO.Compression;
 // the same frame and swung from the hip), and floating feet are put back on the ground. A mount's saddle points
 // for the two loops are printed.
 //
-// Walking villagers and animals: the first frame's head is carried by all the others.
+// Walking villagers and animals: the first frame's head is carried by all the others, and the dog's coat keeps its
+// shading. The sitting cat is its first frame with only the tail taken from the others.
 //
-// Slime, briar, shellback, bounty board, waystone and the newer item and charm icons: drawn from scratch here.
+// Slime, briar, shellback, bounty board, waystone, garden bed and the newer item and charm icons: drawn from scratch
+// here (a ripe garden bed from the art of the wild plants, and the mimic from that of the treasure chest).
 //
 // Cleanup: tints left over from keying out a magenta background are turned back to the color around them, and dark
 // single pixels jutting out of an outline are taken off. The guard's spear and the wizard's staff are held still
@@ -141,6 +143,8 @@ Drawn.Briar("Assets/Enemies/Briar.png");
 Drawn.Shellback("Assets/Enemies/Shellback.png");
 Drawn.Board("Assets/Props/BountyBoard.png");
 Drawn.Waystone("Assets/Props/Waystone.png");
+Drawn.Garden("Assets/Props/GardenBed.png", "Assets/Props/Redleaf.png", "Assets/Props/Moonflower.png", "Assets/Props/Glowcap.png");
+Drawn.Mimic("Assets/Enemies/Mimic.png", "Assets/Props/TreasureChest.png");
 Drawn.Icons("Assets/Items/Icons.png");
 
 // Villagers and animals: only outlines to tidy, a frame being 64 wide for people and narrower for the rest.
@@ -153,7 +157,7 @@ foreach ((string name, int width) in new[] { ("Baker", 64), ("Bard", 64), ("Blac
     // The guard's spear and the wizard's staff stand on the ground, so they stay put while their holder breathes.
     (int Left, int Top, int Right, int Bottom)[] planted = name switch
     {
-        "Guard" => [(40, 8, 44, 30), (40, 36, 44, 45)],
+        "Guard" => [(38, 8, 44, 30), (40, 36, 44, 45)],
         "Wizard" => [(40, 14, 52, 30), (42, 37, 45, 45)],
         _ => [],
     };
@@ -195,9 +199,12 @@ Png.Write("Assets/Effects/Firebolt.png", bolt);
 
 // Villagers and animals that walk: the head of the first frame rides on every other one.
 HoldHead("Assets/Characters/Farmer.png", 6, 10, 40, 16, 31);
-HoldHead("Assets/Characters/Dog.png", 6, 23, 38, 9, 19);
+HoldHead("Assets/Characters/Dog.png", 6, 23, 38, 9, 19, (9, 18, 23, 24));
 
-void HoldHead(string path, int frames, int left, int right, int top, int bottom)
+// The cat sits: the first frame is the whole of it but for the tail, which is all that moves.
+Sit("Assets/Characters/Cat.png", 6, 15);
+
+void HoldHead(string path, int frames, int left, int right, int top, int bottom, (int Left, int Top, int Right, int Bottom)? coat = null)
 {
     Image sheet = Png.Read(path);
     int width = sheet.Width / frames;
@@ -268,11 +275,69 @@ void HoldHead(string path, int frames, int left, int right, int top, int bottom)
             }
         }
 
+        // The shading of a coat does not crawl about as its wearer walks: it keeps the first frame's, riding with the head.
+        if (coat is (int fromX, int fromY, int toX, int toY))
+        {
+            for (int y = fromY; y < toY; y++)
+            {
+                for (int x = fromX; x < toX; x++)
+                {
+                    if (Within(centered, x, y) && Within(first, x, y - at.Y))
+                    {
+                        centered.Set(x, y, first.Get(x, y - at.Y));
+                    }
+                }
+            }
+        }
+
         Console.WriteLine($"{Path.GetFileNameWithoutExtension(path)} frame {frame}: head moved by {at.X}, {at.Y}");
         sheet.Paste(centered, frame * width, 0);
     }
 
     Tidy.Bumps(sheet, width, sheet.Height);
+
+    Png.Write(path, sheet);
+}
+
+// Whether a pixel is colored and away from the outline.
+bool Within(Image cell, int x, int y)
+    => cell.Alpha(x, y) != 0 && !Black(cell.Get(x, y))
+        && cell.Alpha(x - 1, y) != 0 && cell.Alpha(x + 1, y) != 0 && cell.Alpha(x, y - 1) != 0 && cell.Alpha(x, y + 1) != 0;
+
+bool Black(uint pixel) => ((pixel >> 16) & 0xFF) + ((pixel >> 8) & 0xFF) + (pixel & 0xFF) < 110;
+
+// Puts every frame's tail, which is whatever lies left of the rump, on the first frame's body. The frames drift
+// sideways, so each tail is first moved by as far as the ears are off.
+void Sit(string path, int frames, int rump)
+{
+    Image sheet = Png.Read(path);
+    int width = sheet.Width / frames;
+    Image first = sheet.Crop(0, 0, width, sheet.Height);
+    int Ear(Image cell) => Enumerable.Range(0, width).First(x => Enumerable.Range(10, 4).Any(y => cell.Alpha(x, y) != 0));
+    for (int frame = 1; frame < frames; frame++)
+    {
+        Image cell = sheet.Crop(frame * width, 0, width, sheet.Height);
+        int drift = Ear(first) - Ear(cell);
+        Image seated = new(width, sheet.Height);
+        for (int y = 0; y < sheet.Height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                seated.Set(x, y, x >= rump ? first.Get(x, y) : cell.Alpha(x - drift, y) == 0 ? 0 : cell.Get(x - drift, y));
+            }
+        }
+
+        // Where the tail has left the body's side bare, it is given its line back.
+        for (int y = 0; y < sheet.Height; y++)
+        {
+            if (seated.Alpha(rump, y) != 0 && !Black(seated.Get(rump, y)) && seated.Alpha(rump - 1, y) == 0)
+            {
+                seated.Set(rump - 1, y, 0xFF0F050A);
+            }
+        }
+
+        sheet.Paste(seated, frame * width, 0);
+    }
 
     Png.Write(path, sheet);
 }
@@ -958,6 +1023,141 @@ internal static class Drawn
         Png.Write(path, sheet);
     }
 
+    // Rows are as for every enemy. A mimic is the treasure chest itself, whose lid lifts off its base to show a maw. The
+    // first standing frame is the chest exactly and the second its giveaway; the rest are it breathing once awake. Each
+    // frame is how far its lid is raised, how far forward it has moved, how far off the ground it is and its face.
+    public static void Mimic(string path, string chest)
+    {
+        Image art = Png.Read(chest);
+        Image closed = art.Crop(0, 0, 41, 44);
+        Image open = art.Crop(41, 0, 41, 44);
+        (int Gape, int Forward, int Lift, Face Face, bool Tongue)[][] frames =
+        [
+            [(0, 0, 0, Face.None, false), (1, 0, 0, Face.Shut, false), (4, 0, 0, Face.Open, false), (5, 0, 0, Face.Open, false), (5, 0, 0, Face.Open, false), (4, 0, 0, Face.Open, false)],
+            [(4, 0, 0, Face.Open, false), (6, 0, 3, Face.Open, false), (8, 0, 6, Face.Open, false), (8, 0, 6, Face.Open, false), (6, 0, 3, Face.Open, false), (3, 0, 0, Face.Open, false)],
+            [(4, 0, 0, Face.Open, false), (8, -3, 0, Face.Open, false), (12, -4, 0, Face.Open, false), (2, 6, 4, Face.Bite, false), (4, 3, 0, Face.Bite, false), (4, 1, 0, Face.Open, true)],
+            [(6, -3, 0, Face.Shut, false), (10, 0, 0, Face.Shut, true), (12, 0, 0, Face.Open, true), (12, 0, 0, Face.Shut, true)],
+        ];
+        Image sheet = new(64 * 6, 56 * 4);
+        for (int row = 0; row < frames.Length; row++)
+        {
+            for (int column = 0; column < frames[row].Length; column++)
+            {
+                (int gape, int forward, int lift, Face face, bool tongue) = frames[row][column];
+                sheet.Paste(Chest(closed, gape, 12 + forward, 12 - lift, face, tongue), column * 64, row * 56);
+            }
+        }
+
+        // Dying, it is only a chest after all: it shows what it had swallowed, which spills as coins, and lies empty.
+        Image empty = open.Crop(0, 0, 41, 44);
+        uint hollow = open.Get(20, 16);
+        for (int y = 16; y <= 23; y++)
+        {
+            for (int x = 7; x <= 34; x++)
+            {
+                empty.Set(x, y, hollow);
+            }
+        }
+
+        sheet.Paste(open, (4 * 64) + 12, (3 * 56) + 12);
+        sheet.Paste(empty, (5 * 64) + 12, (3 * 56) + 12);
+        Png.Write(path, sheet);
+    }
+
+    private static Image Chest(Image closed, int gape, int left, int top, Face face, bool tongue)
+    {
+        Image cell = new(64, 56);
+        cell.Paste(closed.Crop(0, 24, 41, 20), left, top + 24);
+        cell.Paste(closed.Crop(0, 14, 41, 10), left, top + 14 - gape);
+        if (gape == 0)
+        {
+            return cell;
+        }
+
+        uint line = 0xFF0C0608;
+        uint hollow = 0xFF1E0C10;
+        uint wall = 0xFF5C3018;
+        uint tooth = 0xFFF4EAD0;
+        uint toothShade = 0xFFC0A880;
+        uint eye = 0xFFFFD83A;
+        uint pupil = 0xFFB01818;
+        int roof = top + 24 - gape;
+        int floor = top + 23;
+        void Dot(int x, int y, uint color) => cell.Set(left + x, y, color);
+        for (int y = roof; y <= floor; y++)
+        {
+            for (int x = 2; x <= 38; x++)
+            {
+                Dot(x, y, x is 2 or 38 ? line : x is <= 4 or >= 36 ? wall : hollow);
+            }
+        }
+
+        if (gape == 1)
+        {
+            // Only a crack, with something looking out of it.
+            Dot(12, roof, eye);
+            Dot(28, roof, eye);
+            return cell;
+        }
+
+        // Teeth hang from the lid and stand up from the base, between where the eyes look out.
+        int length = Math.Min(gape / 2, 3);
+        foreach ((int[] at, int from, int step) in new[] { (new[] { 7, 18, 23, 33 }, roof, 1), (new[] { 9, 15, 21, 27, 32 }, floor, -1) })
+        {
+            foreach (int x in at)
+            {
+                for (int depth = 0; depth < length; depth++)
+                {
+                    int half = depth == 0 ? 1 : 0;
+                    for (int dx = -half; dx <= half; dx++)
+                    {
+                        Dot(x + dx, from + (depth * step), dx > 0 || (step < 0 && depth == 0) ? toothShade : tooth);
+                    }
+                }
+            }
+        }
+
+        if (gape >= 4)
+        {
+            foreach (int x in new[] { 11, 27 })
+            {
+                for (int dx = 0; dx < 3; dx++)
+                {
+                    Dot(x + dx, roof + 2, eye);
+                    if (face != Face.Shut)
+                    {
+                        Dot(x + dx, roof + 1, eye);
+                    }
+                }
+
+                if (face != Face.Shut)
+                {
+                    Dot(x + (face == Face.Bite ? 1 : 2), roof + 2, pupil);
+                    Dot(x + (face == Face.Bite ? 1 : 2), roof + 1, pupil);
+                }
+            }
+        }
+
+        if (tongue)
+        {
+            // It lolls over the front of the base, to one side of the lock.
+            Dictionary<char, uint> colors = new() { ['k'] = line, ['f'] = 0xFFB8323C, ['w'] = 0xFFE8707A, ['d'] = 0xFF8A1C28 };
+            string[] shape = [".ffffff.", "kwffdffk", "kwffdffk", ".kwfdffk", ".kwfdfk.", "..kwffk.", "...kkk.."];
+            for (int y = 0; y < shape.Length; y++)
+            {
+                for (int x = 0; x < shape[y].Length; x++)
+                {
+                    if (shape[y][x] != '.')
+                    {
+                        Dot(22 + x, floor - 1 + y, colors[shape[y][x]]);
+                    }
+                }
+            }
+        }
+
+        return cell;
+    }
+
     private static Image Beetle(int body, int dip, int headDip, int feeler, bool shut, int? step)
     {
         Image cell = new(56, 40);
@@ -1265,6 +1465,124 @@ internal static class Drawn
                 }
             }
 
+            sheet.Paste(cell, frame * 32, 0);
+        }
+
+        Png.Write(path, sheet);
+    }
+
+    // A bed of soil behind a plank edge, bare, sown, sprouting, and then young and ripe for each crop. A ripe crop is the
+    // same art as the one that grows wild.
+    public static void Garden(string path, params string[] herbs)
+    {
+        uint soil = 0xFF5A3A26;
+        uint soilLight = 0xFF7A5234;
+        uint soilDark = 0xFF3C2418;
+        uint wood = 0xFF8A5A32;
+        uint woodLight = 0xFFB27E48;
+        uint woodDark = 0xFF5E3A20;
+        uint line = 0xFF160D08;
+        Dictionary<char, uint> colors = new()
+        {
+            ['k'] = 0xFFE8D6A8, ['l'] = 0xFF86C04A, ['g'] = 0xFF4E8A30, ['r'] = 0xFFC8202E, ['R'] = 0xFFF0505A, ['b'] = 0xFF2848D0,
+            ['B'] = 0xFF50A0FF, ['c'] = 0xFF14A8A0, ['C'] = 0xFF9CF8E8, ['s'] = 0xFF5CD8C8,
+        };
+        string[] sown = [".k....k...", "kkk..kkk.."];
+        string[] sprout = ["l...l", "ll.ll", ".lgl.", "..g..", "..g.."];
+        string[][] young =
+        [
+            ["...r...", "..rRr..", ".r.g.r.", "rRrgrRr", ".rrgrr.", "...g...", ".r.g.r.", "rRrgrRr", ".rrgrr.", "...g..."],
+            ["...b...", "..bBb..", "..bBb..", "...g...", ".l.g...", "llg..l.", ".llg.ll", "...gll.", "...g...", "...g..."],
+            [".......", ".......", "..ccc..", ".cCcCc.", "ccccccc", "..sss..", "...s...", "...s...", "...s...", "..sss.."],
+        ];
+        Image sheet = new(32 * (3 + (young.Length * 2)), 44);
+        for (int frame = 0; frame * 32 < sheet.Width; frame++)
+        {
+            Image cell = new(32, 44);
+            void Layer(Action<Image> draw)
+            {
+                Image layer = new(32, 44);
+                draw(layer);
+                Lay(cell, layer, line);
+            }
+
+            Layer(on =>
+            {
+                for (int y = 35; y <= 38; y++)
+                {
+                    for (int x = y == 35 ? 6 : 3; x <= (y == 35 ? 25 : 28); x++)
+                    {
+                        on.Set(x, y, ((x * 7) + (y * 3)) % 11 == 0 ? soilLight : y >= 37 ? soilDark : soil);
+                    }
+                }
+            });
+
+            // Plants are put down at their middles, with their feet in the soil.
+            void Plant(string[] art, int middle)
+                => Layer(on =>
+                {
+                    for (int y = 0; y < art.Length; y++)
+                    {
+                        for (int x = 0; x < art[y].Length; x++)
+                        {
+                            if (art[y][x] != '.')
+                            {
+                                on.Set(middle - (art[y].Length / 2) + x, 38 - art.Length + y, colors[art[y][x]]);
+                            }
+                        }
+                    }
+                });
+
+            if (frame == 1)
+            {
+                Plant(sown, 11);
+                Plant(sown, 22);
+            }
+            else if (frame == 2)
+            {
+                Plant(sprout, 8);
+                Plant(sprout, 16);
+                Plant(sprout, 24);
+            }
+            else if (frame >= 3 && (frame - 3) % 2 == 0)
+            {
+                Plant(young[(frame - 3) / 2], 10);
+                Plant(young[(frame - 3) / 2], 22);
+            }
+            else if (frame >= 4)
+            {
+                Image herb = Png.Read(herbs[(frame - 4) / 2]);
+                for (int y = 0; y < herb.Height; y++)
+                {
+                    for (int x = 0; x < herb.Width; x++)
+                    {
+                        if (herb.Alpha(x, y) != 0)
+                        {
+                            cell.Set(((32 - herb.Width) / 2) + x, 39 - herb.Height + y, herb.Get(x, y));
+                        }
+                    }
+                }
+            }
+
+            Layer(on =>
+            {
+                for (int x = 2; x <= 29; x++)
+                {
+                    on.Set(x, 39, woodLight);
+                    on.Set(x, 40, wood);
+                    on.Set(x, 41, x % 13 == 0 ? woodDark : wood);
+                    on.Set(x, 42, woodDark);
+                }
+
+                foreach (int post in new[] { 2, 28 })
+                {
+                    for (int y = 37; y <= 42; y++)
+                    {
+                        on.Set(post, y, woodLight);
+                        on.Set(post + 1, y, woodDark);
+                    }
+                }
+            });
             sheet.Paste(cell, frame * 32, 0);
         }
 
