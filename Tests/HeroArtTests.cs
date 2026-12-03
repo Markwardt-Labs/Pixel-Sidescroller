@@ -141,24 +141,54 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>While moving, the weapon hand goes from front to back and a sprint keeps it in front.</summary>
+    /// <summary>
+    /// Running or sprinting armed, the weapon hand stays in front of the figure, swaying a little with the stride, while
+    /// the legs are those of the run.
+    /// </summary>
     [Test]
-    public void KeepsTheWeaponInOneHandOnTheMove()
+    public void KeepsTheWeaponInFrontOnTheMove()
     {
-        foreach (IReadOnlyList<FrameAnchor> anchors in new[] { BodyAnchors.Tunic, BodyAnchors.Armor, BodyAnchors.Robe, BodyAnchors.Dress })
+        foreach ((string name, IReadOnlyList<FrameAnchor> anchors) in Bodies)
         {
+            using Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{name}.png").GetImage();
+            List<int> reach = [];
             for (int column = 0; column < PlayerSheet.Columns; column++)
             {
-                FrameAnchor run = anchors[(PlayerSheet.RunRow * PlayerSheet.Columns) + column];
+                int frame = PlayerSheet.Plan((PlayerSheet.RunRow * PlayerSheet.Columns) + column, Weapon.Sword).Pose;
+                frame.ShouldBe((PlayerSheet.CarryRow * PlayerSheet.Columns) + column);
+                FrameAnchor carried = anchors[frame];
                 FrameAnchor sprint = anchors[(PlayerSheet.SprintRow * PlayerSheet.Columns) + column];
+                reach.Add(carried.HandX - carried.HeadX);
 
-                (run.HandX > run.HeadX).ShouldBe(column < PlayerSheet.Columns / 2, $"run {column}");
-                sprint.HandX.ShouldBeGreaterThanOrEqualTo(sprint.HeadX - 2, $"sprint {column}");
+                sprint.HandX.ShouldBeGreaterThanOrEqualTo(sprint.HeadX - 2, $"{name} sprint {column}");
+                using Image armed = image.GetRegion(new Rect2I(column * 128, PlayerSheet.CarryRow * 96, 128, 96));
+                using Image run = image.GetRegion(new Rect2I(column * 128, PlayerSheet.RunRow * 96, 128, 96));
+                Pixels().Where(at => IsHand(armed.GetPixelv(at))).ShouldAllBe(at => at.X > carried.HeadX + 1, $"{name} hand behind, {column}");
+                // The carried hand may reach the waist, and the legs begin under it.
+                int under = carried.HeadY + PlayerSheet.TorsoHeight + 1;
+                // Color left in clear pixels by the import does not count.
+                Pixels().Where(at => at.Y >= under && (armed.GetPixelv(at).A8 > 0 || run.GetPixelv(at).A8 > 0))
+                    .ShouldAllBe(at => armed.GetPixelv(at) == run.GetPixelv(at), $"{name} legs, {column}");
             }
+
+            reach.Min().ShouldBeGreaterThanOrEqualTo(4, name);
+            (reach.Max() - reach.Min()).ShouldBeInRange(2, 4, name);
         }
     }
 
-    /// <summary>Walking, the weapon faces one way all through the stride and can be seen in every step of it.</summary>
+    /// <summary>With nothing to carry, a run swings both arms as drawn.</summary>
+    [Test]
+    public void RunsFreelyWithEmptyHands()
+    {
+        int run = PlayerSheet.RunRow * PlayerSheet.Columns;
+        for (int frame = run; frame < run + PlayerSheet.Columns; frame++)
+        {
+            PlayerSheet.Plan(frame, Weapon.None).Pose.ShouldBe(frame);
+            PlayerSheet.Plan(frame + PlayerSheet.Stowed, Weapon.Sword).Pose.ShouldBe(frame);
+        }
+    }
+
+    /// <summary>Running, the weapon is held as it is standing and can be seen in every step of the stride.</summary>
     [Test]
     public void CarriesTheWeaponFacingOneWayOnTheMove()
     {
@@ -170,14 +200,13 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
             Appearance look = new() { Weapon = weapon };
             byte[] armed = composer.Compose(look, new HeroLayers { Body = body, Weapon = Art($"Weapon{weapon}") }).Pixels.ToArray();
             byte[] unarmed = composer.Compose(look, new HeroLayers { Body = body }).Pixels.ToArray();
-            byte[]? first = null;
+            byte[] standing = sheet.GetRegion(new Rect2I(0, 0, 96, 96)).GetData();
             for (int column = 0; column < PlayerSheet.Columns; column++)
             {
                 int frame = (PlayerSheet.RunRow * PlayerSheet.Columns) + column;
                 int held = PlayerSheet.Plan(frame, weapon).Held.ShouldNotBeNull();
                 byte[] picture = sheet.GetRegion(new Rect2I((held % 6) * 96, (held / 6) * 96, 96, 96)).GetData();
-                first ??= picture;
-                picture.ShouldBe(first, $"{weapon} {column}");
+                picture.ShouldBe(standing, $"{weapon} {column}");
 
                 int seen = Enumerable.Range(0, 96).Sum(y => Enumerable.Range(0, 128).Count(x =>
                 {
@@ -204,7 +233,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
                 rows.Length.ShouldBe(rows[^1] - rows[0] + 1, $"{outfit} frame {frame} has a detached piece");
                 // A run lifts a little off the ground, and a sprint's flight frames more.
                 int row = frame / 6;
-                int lowest = row == PlayerSheet.SprintRow ? 84 : row == PlayerSheet.RunRow ? 89 : 95;
+                int lowest = row == PlayerSheet.SprintRow ? 84 : row == PlayerSheet.RunRow || row == PlayerSheet.CarryRow ? 89 : 95;
                 rows[^1].ShouldBeGreaterThanOrEqualTo(lowest, $"{outfit} frame {frame} floats");
             }
         }
@@ -244,6 +273,10 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     }
 
     private int Poses => PlayerSheet.Columns * PlayerSheet.PoseRows;
+
+    // Every point of a frame.
+    private IEnumerable<Vector2I> Pixels()
+        => Enumerable.Range(0, 96).SelectMany(y => Enumerable.Range(0, 128).Select(x => new Vector2I(x, y)));
 
     // Every body sheet by the rest of its file name, each pair of figures sharing one set of anchors.
     private IEnumerable<(string Name, IReadOnlyList<FrameAnchor> Anchors)> Bodies

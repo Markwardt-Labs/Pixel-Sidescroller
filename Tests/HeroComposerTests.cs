@@ -72,9 +72,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Get(result, windUp, swing.HandX + 1, swing.HandY).ShouldBe(Color.Color8(9, 9, 9));
     }
 
-    /// <summary>
-    /// On the move the weapon passes behind the body, except a dagger on the run and a bow whose hand is forward.
-    /// </summary>
+    /// <summary>On the move the weapon, held by the far hand, passes behind the body.</summary>
     [Test]
     public void CarriesTheWeaponBehindTheBodyOnTheMove()
     {
@@ -89,8 +87,9 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
             PixelImage weapon = Image(PlayerSheet.WeaponCell * PlayerSheet.Columns, PlayerSheet.WeaponCell * PlayerSheet.Rows);
             foreach (int frame in frames)
             {
-                FrameAnchor anchor = BodyAnchors.Tunic[frame];
-                Put(body, frame, anchor.HandX, anchor.HandY, cloth);
+                int pose = PlayerSheet.Plan(frame, kind).Pose;
+                FrameAnchor anchor = BodyAnchors.Tunic[pose];
+                Put(body, pose, anchor.HandX, anchor.HandY, cloth);
                 int held = PlayerSheet.Plan(frame, kind).Held.ShouldNotBeNull();
                 int x = ((held % PlayerSheet.Columns) * PlayerSheet.WeaponCell) + PlayerSheet.WeaponGrip.X;
                 int y = ((held / PlayerSheet.Columns) * PlayerSheet.WeaponCell) + PlayerSheet.WeaponGrip.Y;
@@ -102,9 +101,8 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
 
             foreach (int frame in frames)
             {
-                FrameAnchor anchor = BodyAnchors.Tunic[frame];
-                bool front = frame < sprint && (kind == Weapon.Dagger || (kind == Weapon.Bow && frame < run + (PlayerSheet.Columns / 2)));
-                Get(result, frame, anchor.HandX, anchor.HandY).ShouldBe(front ? steel : cloth, $"{kind} frame {frame}");
+                FrameAnchor anchor = BodyAnchors.Tunic[PlayerSheet.Plan(frame, kind).Pose];
+                Get(result, frame, anchor.HandX, anchor.HandY).ShouldBe(cloth, $"{kind} frame {frame}");
                 Get(result, frame, anchor.HandX + 1, anchor.HandY).ShouldBe(steel, $"{kind} frame {frame}");
             }
         }

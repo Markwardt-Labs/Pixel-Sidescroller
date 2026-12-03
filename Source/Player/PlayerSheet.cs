@@ -6,8 +6,8 @@ internal static class PlayerSheet
     /// <summary>Gets the number of frames in each row.</summary>
     public static int Columns { get; } = 6;
 
-    /// <summary>Gets the number of rows of poses in the body and weapon art.</summary>
-    public static int PoseRows { get; } = 10;
+    /// <summary>Gets the number of rows of poses in the body art; the weapon art stops short of the carrying row.</summary>
+    public static int PoseRows { get; } = 11;
 
     /// <summary>
     /// Gets the number of rows of the composed sheet: every pose with the weapon in hand, every pose again with it put
@@ -105,6 +105,12 @@ internal static class PlayerSheet
     /// </summary>
     public static int ComboRow { get; } = 9;
 
+    /// <summary>
+    /// Gets the row of the body art for running with a weapon in hand, which is carried low in front instead of swung
+    /// with the stride.
+    /// </summary>
+    public static int CarryRow { get; } = 10;
+
     /// <summary>Gets the frame of changing the weapon over.</summary>
     /// <param name="legs">Which legs it is done over.</param>
     /// <param name="step">The picture, counted in the order of taking it out.</param>
@@ -113,7 +119,7 @@ internal static class PlayerSheet
 
     /// <summary>Tells what a frame of the composed sheet is made of.</summary>
     /// <param name="frame">The frame.</param>
-    /// <param name="weapon">The weapon in hand or put away, which decides how it is carried and where it is stowed.</param>
+    /// <param name="weapon">The weapon in hand or put away, which decides how the figure runs and where it is stowed.</param>
     /// <returns>The plan.</returns>
     public static FramePlan Plan(int frame, Weapon weapon)
     {
@@ -121,7 +127,11 @@ internal static class PlayerSheet
         {
             int row = frame / Columns;
             int column = frame % Columns;
-            return new FramePlan { Pose = frame, Legs = frame, Held = row == RunRow ? Carried(weapon, column) : frame, Behind = PassesBehind(weapon, row, column) };
+
+            // Running armed has poses of its own, with the weapon held just as it is standing.
+            bool carrying = row == RunRow && weapon != Weapon.None;
+            int shown = carrying ? (CarryRow * Columns) + column : frame;
+            return new FramePlan { Pose = shown, Legs = shown, Held = carrying ? IdleRow * Columns : frame, Behind = PassesBehind(row, column) };
         }
 
         if (frame < SwitchStart)
@@ -145,8 +155,8 @@ internal static class PlayerSheet
         // Keeping low the whole figure stays as it is, and only the weapon changes places.
         if (legs >= SwitchCrouching && legs < SwitchAirborne)
         {
-            // A weapon off the back comes over already facing the way it will be held.
-            int drawn = onBack ? Carried(weapon, 0) : trailing;
+            // A weapon off the back comes over already facing the way it is held at rest.
+            int drawn = onBack ? IdleRow * Columns : trailing;
             return new FramePlan { Pose = under, Legs = under, Held = step == 0 ? null : step == 1 ? drawn : under, Gripping = step == 0 };
         }
 
@@ -158,21 +168,10 @@ internal static class PlayerSheet
         return new FramePlan { Pose = pose, Legs = under, Held = held, Behind = onBack && step == 1, Gripping = !onBack && step == 0 };
     }
 
-    // Walking, only the hand goes front to back: the weapon faces the same way all through the stride, so one picture serves
-    // every step of it. Shafts are held upright and blades point ahead; the bow's own run pictures already agree.
-    private static int Carried(Weapon weapon, int column)
-        => weapon switch
-        {
-            Weapon.Spear or Weapon.Staff => (GuardRow * Columns) + 1,
-            Weapon.Bow => (RunRow * Columns) + column,
-            _ => (CastRow * Columns) + 2,
-        };
-
     // The weapon hand is the far one: its weapon passes behind the body when carried on the move or wound up behind the head.
-    // Walking, a dagger is too short to show from behind, and the bow only goes behind as its hand swings back.
-    private static bool PassesBehind(Weapon weapon, int row, int column)
+    private static bool PassesBehind(int row, int column)
         => (row == AttackRow && column == 2)
             || (row == ComboRow && column == 5)
-            || (row == RunRow && weapon != Weapon.Dagger && (weapon != Weapon.Bow || column >= Columns / 2))
+            || row == RunRow
             || row == SprintRow;
 }

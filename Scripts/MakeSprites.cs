@@ -35,8 +35,9 @@ using System.IO.Compression;
 // back are cut from their own sheets.
 //
 // Hero: the same head is put on every pose of every body, and the head anchors are rewritten to match it, so that
-// the face does not change from frame to frame and hair and hats sit on it exactly. Each feminine body sheet is then
-// reshaped from the masculine one, pose by pose, leaving the head and hands where they are.
+// the face does not change from frame to frame and hair and hats sit on it exactly. A row for walking with a weapon
+// in hand is made from the run, its anchors written too. Each feminine body sheet is then reshaped from the masculine
+// one, pose by pose, leaving the head and hands where they are.
 
 int columns = 6;
 int[] idleDip = [0, 0, 0, 1, 1, 1];
@@ -164,6 +165,7 @@ foreach (Creature creature in creatures)
 HoldEye("Assets/Enemies/Bat.png", 48, 2, new(32, 31));
 
 Heads.Make(columns);
+Carrying.Make(columns);
 Figures.Make(columns);
 Drawn.Slime("Assets/Enemies/Slime.png");
 Drawn.Queen("Assets/Enemies/SlimeQueen.png");
@@ -754,6 +756,9 @@ internal static class Heads
         "..bcc###..",
     ];
 
+    // The rows of poses as drawn; the one after them is made from the finished run.
+    private static readonly int Drawn = 10;
+
     // The rows from here down are neck, which gives way to a collar.
     private static readonly int Neck = 9;
 
@@ -785,7 +790,7 @@ internal static class Heads
                 int x = int.Parse(found[frame].Groups[1].Value);
                 int y = int.Parse(found[frame].Groups[2].Value);
                 heads[frame] = (x, y);
-                if (!Tipped.Contains((frame / columns, frame % columns)))
+                if (frame < Drawn * columns && !Tipped.Contains((frame / columns, frame % columns)))
                 {
                     Image cell = sheet.Crop(frame % columns * 128, frame / columns * 96, 128, 96);
                     heads[frame] = Find(cell, x, y);
@@ -936,6 +941,178 @@ internal static class Heads
     }
 }
 
+/// <summary>
+/// Draws the row of each body sheet for walking with a weapon in hand. It is the run, whose free arm still swings, but
+/// with the weapon arm taken from where the run throws it and carried low in front, swaying a little with the stride.
+/// </summary>
+internal static class Carrying
+{
+    private static readonly int Poses = 6;
+    private static readonly int Run = 1;
+    private static readonly int Row = 10;
+
+    // Where the carrying hand is in each frame, from the head anchor: low in front as when standing, furthest forward
+    // as the other hand is furthest back.
+    private static readonly (int X, int Y)[] Hand = [(8, 22), (9, 21), (8, 22), (6, 23), (5, 23), (6, 23)];
+
+    // The frame of the run whose forward forearm is the one carried.
+    private static readonly int Source = 1;
+
+    // Shaded cloth, for what a hand resting over the hip leaves behind.
+    private static readonly uint Cloth = 0xFE5001FF;
+
+    // All positions are from the head anchor. Front: the first row and, for it and those below, the column the body ends
+    // at in each of the first three frames, past which is only the weapon arm. Back: the same behind, for the last three.
+    // Near: the lowest row of the free arm in each frame where it is in front, hiding what is carried beyond it. Piece: the
+    // forearm and hand to carry, as columns, rows and where its hand is. Sleeve: the rows of its first column.
+    private static readonly Dictionary<string, Figure> Figures = new()
+    {
+        ["Tunic"] = new(
+            [(13, [1, 1, 1, 1, 0, -1, -2]), (13, [1, 1, 1, 1, 0, -1, -1, -2]), (14, [2, 2, 1, 1, 0, 0, -1, -2])],
+            [(9, [-9, -9, -10, -10, -10, -10, -10, -10, -10, -9, -9, -9, -9, -10]), (9, [-8, -9, -10, -10, -10, -10, -9, -9, -9, -8, -8, -8, -9, -9]), (10, [-10, -10, -10, -10, -10, -10, -10, -10, -10, -10, -10, -10, -10, -10, -10])],
+            [null, null, null, 20, 18, 21],
+            (2, 8, 13, 19),
+            (6, 16),
+            (15, 19),
+            0),
+        ["Armor"] = new(
+            [(13, [3, 3, 2, 1, 1, 0, 0]), (13, [3, 3, 2, 2, 1, 1, 0]), (13, [3, 3, 2, 1, 1, 0, 0])],
+            [(11, [-9, -9, -9, -9, -9, -8, -8, -9, -9, -10]), (11, [-10, -9, -9, -9, -9, -9, -9, -9, -10, -10]), (11, [-10, -9, -9, -9, -9, -9, -9, -9, -10])],
+            [null, null, null, 20, 19, 19],
+            (3, 10, 13, 18),
+            (7, 15),
+            (14, 18),
+            0),
+        ["Robe"] = new(
+            [(15, [2, 1, 1, 1, 1, 1, 1, 1]), (15, [2, 1, 1, 1, 1, 1, 1, 1]), (15, [1, 1, 1, 1, 1, 1, 1, 1])],
+            [(11, [-9, -9, -9, -8, -8, -8, -8, -9, -9, -8, -8, -8, -8, -9]), (11, [-9, -8, -8, -8, -8, -8, -8, -8, -8, -9, -9, -10]), (11, [-8, -8, -8, -8, -8, -9, -9, -10, -9, -9, -9, -9, -10])],
+            [null, null, null, 20, 19, 23],
+            (2, 9, 16, 22),
+            (6, 18),
+            (16, 22),
+            1),
+        ["Dress"] = new(
+            [(14, [2, 0, 1, 0, 0, -1]), (14, [1, 1, 0, 0, 0, -1]), (14, [3, 1, 1, 0, 1, 1, 0])],
+            [(11, [-6, -6, -6, -6, -6, -6, -6, -6]), (11, [-5, -5, -5, -5, -5, -5, -5, -6, -6, -7]), (17, [-6, -5, -5, -6])],
+            [null, null, 20, 17, 17, 19],
+            (2, 9, 14, 20),
+            (6, 17),
+            (16, 20),
+            0),
+    };
+
+    private sealed record Figure(
+        (int Row, int[] Columns)[] Front,
+        (int Row, int[] Columns)[] Back,
+        int?[] Near,
+        (int Left, int Right, int Top, int Bottom) Piece,
+        (int X, int Y) Grip,
+        (int Top, int Bottom) Sleeve,
+        int Lower);
+
+    public static void Make(int columns)
+    {
+        string anchorsPath = Path.Combine("Source", "Customization", "BodyAnchors.cs");
+        string anchors = File.ReadAllText(anchorsPath);
+        foreach ((string outfit, Figure figure) in Figures)
+        {
+            string path = $"Assets/Hero/Body{outfit}.png";
+            Image read = Png.Read(path);
+            Image sheet = new(read.Width, (Row + 1) * 96);
+            sheet.Paste(read.Crop(0, 0, read.Width, Row * 96), 0, 0);
+
+            int start = anchors.IndexOf($"> {outfit} {{ get; }}", StringComparison.Ordinal);
+            int end = anchors.IndexOf("];", start, StringComparison.Ordinal);
+            string block = anchors[start..end];
+            (int X, int Y)[] heads = System.Text.RegularExpressions.Regex.Matches(block, @"new\((\d+), (\d+), (\d+), (\d+)\)")
+                .Select(match => (int.Parse(match.Groups[1].Value), int.Parse(match.Groups[2].Value)))
+                .ToArray();
+            Image source = sheet.Crop(Source * 128, Run * 96, 128, 96);
+            for (int column = 0; column < Poses; column++)
+            {
+                Image cell = Draw(figure, sheet.Crop(column * 128, Run * 96, 128, 96), heads[(Run * columns) + column], column, source, heads[(Run * columns) + Source]);
+                sheet.Paste(cell, column * 128, Row * 96);
+            }
+
+            Png.Write(path, sheet);
+            int next = 0;
+            string moved = System.Text.RegularExpressions.Regex.Replace(block, @"new\((\d+), (\d+), (\d+), (\d+)\)", match =>
+            {
+                int pose = next++;
+                if (pose < Row * columns)
+                {
+                    return match.Value;
+                }
+
+                int column = pose - (Row * columns);
+                (int x, int y) = heads[(Run * columns) + column];
+                return $"new({x}, {y}, {x + Hand[column].X}, {y + Hand[column].Y + figure.Lower})";
+            });
+            anchors = anchors[..start] + moved + anchors[end..];
+        }
+
+        File.WriteAllText(anchorsPath, anchors);
+    }
+
+    private static Image Draw(Figure figure, Image cell, (int X, int Y) head, int column, Image source, (int X, int Y) from)
+    {
+        bool ahead = column < Poses / 2;
+        (int first, int[] edges) = ahead ? figure.Front[column] : figure.Back[column - (Poses / 2)];
+        for (int row = 0; row < edges.Length; row++)
+        {
+            int y = head.Y + first + row;
+            for (int x = ahead ? edges[row] + 1 : -24; x < (ahead ? 20 : edges[row]); x++)
+            {
+                cell.Set(head.X + x, y, 0);
+            }
+
+            cell.Set(head.X + edges[row], y, Heads.Outline);
+        }
+
+        if (!ahead)
+        {
+            for (int y = head.Y + 15; y < head.Y + 27; y++)
+            {
+                for (int x = head.X - 14; x < head.X - 3; x++)
+                {
+                    if (Zone(cell.Get(x, y)) is 1 or 4)
+                    {
+                        cell.Set(x, y, Cloth);
+                    }
+                }
+            }
+        }
+
+        (int left, int right, int top, int bottom) = figure.Piece;
+        int shift = Hand[column].X - figure.Grip.X;
+        int fall = Hand[column].Y + figure.Lower - figure.Grip.Y;
+        int palm = figure.Grip.X - 2;
+        int? near = figure.Near[column];
+        for (int along = left + Math.Min(-3 - (left + shift), 0); along <= right; along++)
+        {
+            // The sleeve slopes down from the elbow to the hand, which keeps its shape.
+            int drop = along >= palm ? fall : fall - Math.Min(4, (int)Math.Round((palm - along) * 0.8));
+            (int upper, int lower) = along >= palm ? (top, bottom) : figure.Sleeve;
+            for (int row = upper; row <= lower; row++)
+            {
+                uint pixel = source.Get(from.X + Math.Max(along, left), from.Y + row);
+                (int x, int y) = (along + shift, row + drop);
+
+                // It is the far arm, so it stays behind the body and the free arm, showing only past them or below.
+                bool covered = cell.Get(head.X + x, head.Y + y) >> 24 != 0;
+                if (pixel >> 24 != 0 && !(covered && (x < 0 || y <= near)))
+                {
+                    cell.Set(head.X + x, head.Y + y, pixel);
+                }
+            }
+        }
+
+        return cell;
+    }
+
+    private static int Zone(uint pixel) => pixel >> 24 == 254 ? (int)((pixel >> 16) & 0xFF) / 40 : 0;
+}
+
 /// <summary>Takes out what keying and resampling generated art left behind.</summary>
 internal static class Figures
 {
@@ -960,7 +1137,8 @@ internal static class Figures
                 Image cell = sheet.Crop(left, top, 128, 96);
 
                 // Skirts and plate flare enough already, and widened they only grow notches.
-                Shape(cell, int.Parse(heads[pose].Groups[1].Value), int.Parse(heads[pose].Groups[2].Value), Of(pose), outfit == "Tunic");
+                // The last row is the run again with a weapon carried, and is shaped as the run is.
+                Shape(cell, int.Parse(heads[pose].Groups[1].Value), int.Parse(heads[pose].Groups[2].Value), Of(pose >= 60 ? pose - 54 : pose), outfit == "Tunic");
                 if (!Heads.IsTipped(pose / columns, pose % columns))
                 {
                     Face(cell, int.Parse(heads[pose].Groups[1].Value), int.Parse(heads[pose].Groups[2].Value));
