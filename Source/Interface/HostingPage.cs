@@ -86,7 +86,7 @@ internal sealed partial class HostingPage : FormPage
         }
         else
         {
-            status.Text = failure.Length > 0 ? failure : "Others cannot join until you open the game to them. Anyone who can reach the port may then join";
+            status.Text = failure.Length > 0 ? failure : "Others cannot join until you open the game to them. Anyone who can reach the port may then join.";
         }
 
         Highlight();

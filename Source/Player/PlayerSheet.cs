@@ -82,6 +82,12 @@ internal static class PlayerSheet
     /// <summary>Gets the height of a standing frame's waist, which a rider puts on the saddle.</summary>
     public static int WaistLine { get; } = 76;
 
+    /// <summary>
+    /// Gets how many rows higher than on foot a rider is put together in a frame, so that seated boots, which hang
+    /// below where standing feet would be, stay inside it.
+    /// </summary>
+    public static int RiderRise { get; } = 4;
+
     /// <summary>Gets the row of the standing loop.</summary>
     public static int IdleRow { get; } = 0;
 

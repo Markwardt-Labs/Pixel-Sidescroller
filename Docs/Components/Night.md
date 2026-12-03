@@ -18,7 +18,8 @@ looks by day.
 ## The sky
 
 Stars and moon lie between the sky and a layer holding a copy of its clouds alone, which drifts at the same rate,
-so that clouds pass in front of them.
+so that clouds pass in front of the stars. The moon sits above the highest cloud, since one half hidden left
+scraps that read as stray pixels.
 
 ## Lights
 

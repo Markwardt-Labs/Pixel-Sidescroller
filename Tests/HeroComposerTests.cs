@@ -261,8 +261,8 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
 
         PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Seat = Image(24, 24) });
 
-        Get(result, 0, 40, below).ShouldBe(Color.Color8(9, 9, 9));
-        Get(result, 0, 41, below).A.ShouldBe(0);
+        Get(result, 0, 40, below - PlayerSheet.RiderRise).ShouldBe(Color.Color8(9, 9, 9));
+        Get(result, 0, 41, below - PlayerSheet.RiderRise).A.ShouldBe(0);
     }
 
     private (int X, int Y) Mouth(int pose)

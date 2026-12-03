@@ -41,4 +41,7 @@ internal enum ProjectileKind
 
     /// <summary>A ridge of broken rock running along the ground from a golem's fists, which has to be jumped.</summary>
     Quake,
+
+    /// <summary>A thrown flask of water, which drenches what it bursts over.</summary>
+    Water,
 }

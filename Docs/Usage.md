@@ -32,6 +32,18 @@ Add a `Marker2D` with `Waystone.cs` under a level's `Waystones` node, at the hei
 `Id` and a `Title`, and a child `Sprite2D` named `Sprite` using `Assets/Props/Waystone.png` (5 `Hframes`, `Centered`
 off, offset `(-16, -60)`). Keep it out of enemies' sight and clear of anything else the use key works.
 
+## Adding a buried cache
+
+Add a `Node2D` with `Cache.cs` under a level's `Caches` node, on flat ground, with a unique `Id`, the `Coins` and an
+`Item` with its `Amount`, and a child `Sprite2D` named `Sprite` using `Assets/Props/Cache.png` (2 `Hframes`,
+`Centered` off, offset `(-12, -11)`, hidden). The hound only smells one it can walk straight to, so leave level
+ground around it.
+
+## Adding a roof
+
+A building that people stand inside is only scenery to the rain. Add a `ReferenceRect` under the level's `Shelters`
+node over the space beneath its roof, and no drops are drawn there.
+
 ## Adding a garden bed
 
 Add a `Marker2D` with `GardenBed.cs` under a level's `Garden` node, at the height of the props there, with its own
@@ -81,14 +93,14 @@ and `Cold` for a pale light. Under an enemy, a child named `Glow` goes out when 
 sheet's first frame), the skeleton's flinch and fall, the head on every hero body pose (with `BodyAnchors`), the row
 of each hero body for running armed, the feminine hero bodies, the marks on the outer arm of every hero body, the
 head of the walking farmer and dog (and the dog's coat), the sitting cat (all but its tail from one frame), the
-slime, the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the stone golem, the flames and ice laid over enemies, the cobweb, the urns, the powder keg (from the barrel), the floor spikes, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
+slime and the ember slime (from the slime), the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the stone golem, the flames and ice laid over enemies, the cobweb, the urns, the powder keg (from the barrel), the floor spikes, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
 board, the waystone, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`), the
-item icons from slime gel on and the art of each weapon put away (from its weapon sheet, or drawn as a scabbard).
+item icons from slime gel on, the hound that follows (from the village dog), the mound and hole of a buried cache and the art of each weapon put away (from its weapon sheet, or drawn as a scabbard).
 It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's
 spear and the wizard's staff held still), the firebolt and the top of the hero staff's smear. It also keeps the
 Brute's and the Barrow King's feet on the ground, takes loose rein ends off the horse, repairs the bookshelf and the
 cottage bat's wing tip, clears loose
-scraps from the near forest, clouds, crystals and dead tree, closes breaks in the bandit's bowstring, moves the weapon
+scraps from the near forest, clouds, crystals and dead tree, breaks up the straight sides of the cave exit, closes breaks in the bandit's bowstring, moves the weapon
 fist of the lunge in a dress off its face, shuts the eyes of the slumped hero, and repairs
 the corners of the grass ledges, the wall left round the interior door and the tavern's bay behind it. Edits to
 pixels it draws are lost when it next runs, so change the source frame or the script instead, run

@@ -250,8 +250,8 @@ internal sealed partial class PauseScreen : Control
     private void BuildMain()
     {
         main = this.Add(new Control { Name = "Main", MouseFilter = MouseFilterEnum.Ignore });
-        main.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(220, 70), Size = new Vector2(200, 222) });
-        main.Add(new Label { Text = "Paused", ThemeTypeVariation = "Title", Position = new Vector2(220, 77), Size = new Vector2(200, 20), HorizontalAlignment = HorizontalAlignment.Center });
+        main.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(220, 66), Size = new Vector2(200, 226) });
+        main.Add(new Label { Text = "Paused", ThemeTypeVariation = "Title", Position = new Vector2(220, 73), Size = new Vector2(200, 20), HorizontalAlignment = HorizontalAlignment.Center });
         string[] names = ["Resume", "Controls", "Display", "Sound", "Music", "Multiplayer", "Main menu", "Quit game"];
         for (int i = 0; i < names.Length; i++)
         {

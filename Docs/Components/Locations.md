@@ -48,4 +48,5 @@ their number and the time alone, with no state to keep.
 `Weather` brings showers round by the wall clock rather than by chance, so players in a shared game stand in the
 same one with nothing sent between them (as far as their clocks agree). The rain itself is one more `Ambience`,
 belonging to the game rather than a level, drawn over everything outdoors. A drop is not drawn once it reaches
-the ground or the water.
+the ground or the water, or under a building's roof: those are only pictures, so a level marks the space beneath each
+with a `ReferenceRect` in its `Shelters` node.

@@ -359,7 +359,7 @@ internal sealed partial class Player : CharacterBody2D
         Vector2I saddle = MountAnchors.Of(mount.Kind)[frame];
         float across = saddle.X - MountSheet.Feet.X;
         float up = saddle.Y - MountSheet.Feet.Y;
-        sprite.Offset = standing + new Vector2(FacingRight ? across : -across, up + (PlayerSheet.CellHeight - PlayerSheet.WaistLine) + 1);
+        sprite.Offset = standing + new Vector2(FacingRight ? across : -across, up + (PlayerSheet.CellHeight - PlayerSheet.WaistLine) + PlayerSheet.RiderRise + 1);
     }
 
     /// <summary>Keeps the camera inside the level.</summary>

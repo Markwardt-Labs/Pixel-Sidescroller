@@ -33,8 +33,11 @@ internal interface IEnemyBrain
     /// <summary>Gets whether it still stands.</summary>
     bool Alive { get; }
 
-    /// <summary>Gets whether it is on fire.</summary>
+    /// <summary>Gets whether it is on fire, as an ember slime is until something cools it.</summary>
     bool Alight { get; }
+
+    /// <summary>Gets whether it is dripping wet.</summary>
+    bool Wet { get; }
 
     /// <summary>Gets whether frost has begun to take it, short of freezing it.</summary>
     bool Chilled { get; }
@@ -74,9 +77,15 @@ internal interface IEnemyBrain
     /// <returns>Whether it died of it.</returns>
     bool Take(Hit hit);
 
-    /// <summary>Sets it alight, or feeds the flames already on it. Stone and ice do not take.</summary>
+    /// <summary>
+    /// Sets it alight, or feeds the flames already on it. Stone and ice do not take, and a wet one only dries. A
+    /// cooled ember slime catches again.
+    /// </summary>
     /// <param name="from">Where whoever lit it stands.</param>
     void Ignite(float from);
+
+    /// <summary>Drenches it, which puts out flames and cools an ember.</summary>
+    void Soak();
 
     /// <summary>Chills it, which puts out flames; chilled often enough in a short while it freezes.</summary>
     /// <returns>Whether this froze it.</returns>
@@ -108,7 +117,8 @@ internal interface IEnemyBrain
     /// <param name="awareness">How far it has noticed someone.</param>
     /// <param name="alight">Whether it is on fire.</param>
     /// <param name="chilled">Whether frost has begun to take it.</param>
-    void Adopt(EnemyState state, float health, float x, bool facingRight, float height, float awareness, bool alight = false, bool chilled = false);
+    /// <param name="wet">Whether it is dripping wet.</param>
+    void Adopt(EnemyState state, float health, float x, bool facingRight, float height, float awareness, bool alight = false, bool chilled = false, bool wet = false);
 
     /// <summary>Sets it hunting at once, as a call for help does.</summary>
     /// <param name="x">Where the player is.</param>
@@ -154,6 +164,12 @@ internal sealed class EnemyBrain : IEnemyBrain
     private readonly float stoneAside = 0.25f;
     private readonly float quakeReach = 100;
     private readonly float fistReach = 20;
+    private readonly double wetLasts = 8;
+    private readonly double cooledFor = 8;
+    private readonly float conducting = 1.5f;
+    private readonly float softened = 1.5f;
+    private double wet;
+    private double cooled;
     private double alight;
     private double burnWait;
     private double chill;
@@ -216,7 +232,12 @@ internal sealed class EnemyBrain : IEnemyBrain
     public float Height { get; private set; }
 
     /// <inheritdoc />
-    public bool Alight => Alive && alight > 0;
+    public bool Alight => Alive && (alight > 0 || Lit);
+
+    /// <inheritdoc />
+    public bool Wet => Alive && wet > 0;
+
+    private bool Lit => kind == EnemyKind.EmberSlime && cooled <= 0;
 
     /// <inheritdoc />
     public bool Chilled => Alive && chills > 0;
@@ -250,6 +271,7 @@ internal sealed class EnemyBrain : IEnemyBrain
             EnemyKind.Spider => new EnemyStats(44, 10, 40, 30, 0.55, 0.7, 170, Hangs: true),
             EnemyKind.SlimeQueen => new EnemyStats(420, 18, 40, 48, 0.7, 1, 320, Sturdy: true, Boss: true),
             EnemyKind.Golem => new EnemyStats(160, 22, 24, 24, 0.9, 1.3, 150, Sturdy: true),
+            EnemyKind.EmberSlime => new EnemyStats(58, 12, 36, 40, 0.55, 0.9, 140),
             _ => new EnemyStats(1000, 0, 0, 0, 0, 0, 0, Sturdy: true),
         };
         Health = Stats.Health;
@@ -273,6 +295,8 @@ internal sealed class EnemyBrain : IEnemyBrain
         alight = 0;
         chill = 0;
         chills = 0;
+        wet = 0;
+        cooled = 0;
         Height = Stats.Flies ? hover : this.perch;
     }
 
@@ -373,6 +397,33 @@ internal sealed class EnemyBrain : IEnemyBrain
             }
         }
 
+        // Fire cannot hurt what is already burning, and a cooled crust is soft to everything else.
+        if (Alive && kind == EnemyKind.EmberSlime)
+        {
+            if (Lit && hit.Kind is HitKind.Fire or HitKind.Burn)
+            {
+                return hit with { Damage = 0, Knockback = 0, Glanced = true };
+            }
+
+            if (!Lit && hit.Kind is not (HitKind.Fire or HitKind.Burn))
+            {
+                hit = hit with { Damage = hit.Damage * softened };
+            }
+        }
+
+        if (Wet)
+        {
+            if (hit.Kind == HitKind.Lightning)
+            {
+                return hit with { Damage = hit.Damage * conducting, Reaction = Reaction.Conduct };
+            }
+
+            if (hit.Kind == HitKind.Fire || hit.Coating == Coating.Cinder)
+            {
+                hit = hit with { Reaction = Reaction.Steam };
+            }
+        }
+
         // A shellback's armour is in front; a golem is stone all round.
         float? turned = !Alive || Helpless || hit.Kind is not (HitKind.Light or HitKind.Finisher or HitKind.Arrow) ? null
             : kind == EnemyKind.Golem ? stoneAside
@@ -422,7 +473,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         }
 
         CallBrood();
-        if (hit.Reaction != Reaction.None)
+        if (hit.Reaction is Reaction.Thaw or Reaction.Shatter)
         {
             // The ice is gone, and what follows is judged without it.
             State = EnemyState.Alert;
@@ -466,6 +517,19 @@ internal sealed class EnemyBrain : IEnemyBrain
             return;
         }
 
+        if (kind == EnemyKind.EmberSlime)
+        {
+            cooled = 0;
+            wet = 0;
+            return;
+        }
+
+        if (wet > 0)
+        {
+            wet = 0;
+            return;
+        }
+
         if (alight <= 0)
         {
             burnWait = burnEvery;
@@ -486,8 +550,11 @@ internal sealed class EnemyBrain : IEnemyBrain
         }
 
         alight = 0;
+        cooled = cooledFor;
         chill = chillLasts;
-        chills++;
+
+        // The water on it takes the frost all at once.
+        chills = wet > 0 ? chillsToFreeze : chills + 1;
         if (chills < chillsToFreeze)
         {
             return false;
@@ -495,6 +562,20 @@ internal sealed class EnemyBrain : IEnemyBrain
 
         Freeze();
         return true;
+    }
+
+    /// <inheritdoc />
+    public void Soak()
+    {
+        // Water runs off a chest as off any other: drips and a tint would give a disguised mimic away.
+        if (!Alive || Disguised || kind == EnemyKind.Dummy || State == EnemyState.Frozen)
+        {
+            return;
+        }
+
+        alight = 0;
+        cooled = cooledFor;
+        wet = wetLasts;
     }
 
     /// <inheritdoc />
@@ -520,7 +601,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     }
 
     /// <inheritdoc />
-    public void Adopt(EnemyState state, float health, float x, bool facingRight, float height, float awareness, bool alight = false, bool chilled = false)
+    public void Adopt(EnemyState state, float health, float x, bool facingRight, float height, float awareness, bool alight = false, bool chilled = false, bool wet = false)
     {
         if (state != State)
         {
@@ -540,7 +621,17 @@ internal sealed class EnemyBrain : IEnemyBrain
         unseen = 0;
 
         // Long enough to carry on with, should this machine take over.
-        this.alight = alight ? Math.Max(this.alight, 1) : 0;
+        if (kind == EnemyKind.EmberSlime)
+        {
+            cooled = alight ? 0 : Math.Max(cooled, 1);
+            this.alight = 0;
+        }
+        else
+        {
+            this.alight = alight ? Math.Max(this.alight, 1) : 0;
+        }
+
+        this.wet = wet ? Math.Max(this.wet, 1) : 0;
         chills = chilled ? Math.Max(chills, 1) : 0;
         chill = chilled ? Math.Max(chill, 1) : 0;
 
@@ -602,11 +693,15 @@ internal sealed class EnemyBrain : IEnemyBrain
         timer = Stats.Boss ? 0.6 : Stats.Sturdy ? 1.2 : 2.5;
         chill = 0;
         chills = 0;
+        wet = 0;
+        cooled = cooledFor;
     }
 
     // Counts down the flames and the frost, and says when the flames bite.
     private bool Smoulder(double delta)
     {
+        wet = Math.Max(wet - delta, 0);
+        cooled = Math.Max(cooled - delta, 0);
         if (chills > 0)
         {
             chill -= delta;
@@ -1002,7 +1097,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     private bool Move(float target, float speed, double delta)
     {
         float before = X;
-        if (kind is EnemyKind.Slime or EnemyKind.Mimic or EnemyKind.SlimeQueen)
+        if (kind is EnemyKind.Slime or EnemyKind.EmberSlime or EnemyKind.Mimic or EnemyKind.SlimeQueen)
         {
             // A hopper only gets anywhere while it is off the ground, so it covers more while it is.
             if (Math.Abs(Math.Clamp(target, minimum, maximum) - X) < 0.001f)
@@ -1012,7 +1107,7 @@ internal sealed class EnemyBrain : IEnemyBrain
 
             (int landing, float stretch) = kind switch
             {
-                EnemyKind.Slime => (3, 2f),
+                EnemyKind.Slime or EnemyKind.EmberSlime => (3, 2f),
                 EnemyKind.SlimeQueen => (3, 2.2f),
                 _ => (4, 1.5f),
             };
@@ -1034,7 +1129,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         => Cycle(
             kind switch
             {
-                EnemyKind.Slime or EnemyKind.Mimic => hopRate,
+                EnemyKind.Slime or EnemyKind.EmberSlime or EnemyKind.Mimic => hopRate,
                 // Her bulk makes a slower thing of every hop.
                 EnemyKind.SlimeQueen => slowHopRate,
                 // Short legs have to scuttle to keep up, a spider's at the rate that keeps its planted feet from sliding.

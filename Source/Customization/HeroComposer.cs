@@ -61,6 +61,7 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         FramePlan plan = PlayerSheet.Plan(frame, appearance.Weapon);
         FrameAnchor anchor = anchors[plan.Pose];
         Rect2I cell = Cell(PlayerSheet.Facing(frame, near));
+        Vector2I origin = cell.Position - new Vector2I(0, layers.Seat is null ? 0 : PlayerSheet.RiderRise);
         Rect2I pose = Cell(plan.Pose);
         int waist = Math.Min(anchor.HeadY + PlayerSheet.TorsoHeight, PlayerSheet.CellHeight);
         int middle = Middle(layers.Body, pose, waist, anchor.HeadX);
@@ -73,15 +74,15 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
                 Middle(layers.Body, Cell(plan.Legs), anchors[plan.Legs].HeadY + PlayerSheet.TorsoHeight, anchors[plan.Legs].HeadX) - middle,
                 anchors[plan.Legs].HeadY - anchor.HeadY);
         Vector2I crown = new Vector2I(anchor.HeadX, anchor.HeadY) + shift;
-        Vector2I head = cell.Position + crown - PlayerSheet.PartAnchor;
-        Vector2I hand = cell.Position + new Vector2I(anchor.HandX, anchor.HandY) + shift - PlayerSheet.WeaponGrip;
+        Vector2I head = origin + crown - PlayerSheet.PartAnchor;
+        Vector2I hand = origin + new Vector2I(anchor.HandX, anchor.HandY) + shift - PlayerSheet.WeaponGrip;
 
         // A weapon on the back hangs from the spine at the chest, a scabbard from the belt.
         HipAnchor hip = Hips(appearance.Outfit)[plan.Pose];
         Vector2I stowed = onBack
             ? new Vector2I(((anchor.HeadX + middle) / 2) + shift.X - 5, crown.Y + 17)
             : crown + new Vector2I(hip.X, hip.Y);
-        Vector2I stow = cell.Position + stowed - (Vector2I.One * (PlayerSheet.StowCell / 2));
+        Vector2I stow = origin + stowed - (Vector2I.One * (PlayerSheet.StowCell / 2));
         Rect2I stowFrame = new(
             plan.Held is null ? 0 : PlayerSheet.StowCell,
             !onBack && hip.Trailing ? PlayerSheet.StowCell : 0,
@@ -103,26 +104,26 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         if (layers.Seat is PixelImage seat)
         {
             // A rider keeps the body above the waist; the legs are swapped for seated ones.
-            Draw(canvas, width, cell, layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist)), cell.Position + shift, zones);
-            Vector2I seated = cell.Position + shift + new Vector2I(middle, waist) - PlayerSheet.SeatHip;
+            Draw(canvas, width, cell, layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist)), origin + shift, zones);
+            Vector2I seated = origin + shift + new Vector2I(middle, waist) - PlayerSheet.SeatHip;
             Draw(canvas, width, cell, seat, new Rect2I(0, 0, seat.Width, seat.Height), seated, zones);
         }
         else if (plan.Pose != plan.Legs)
         {
             int cut = Math.Min(anchors[plan.Legs].HeadY + PlayerSheet.TorsoHeight + overlap, PlayerSheet.CellHeight);
             Rect2I legs = Cell(plan.Legs);
-            Draw(canvas, width, cell, layers.Body, new Rect2I(legs.Position + new Vector2I(0, cut), new Vector2I(legs.Size.X, legs.Size.Y - cut)), cell.Position + new Vector2I(0, cut), zones);
-            Draw(canvas, width, cell, layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist + overlap)), cell.Position + shift, zones);
+            Draw(canvas, width, cell, layers.Body, new Rect2I(legs.Position + new Vector2I(0, cut), new Vector2I(legs.Size.X, legs.Size.Y - cut)), origin + new Vector2I(0, cut), zones);
+            Draw(canvas, width, cell, layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist + overlap)), origin + shift, zones);
         }
         else
         {
-            Draw(canvas, width, cell, layers.Body, pose, cell.Position, zones);
+            Draw(canvas, width, cell, layers.Body, pose, origin, zones);
         }
 
         // A rider's hand hangs below the waist, over the seated legs.
         if (layers.Seat is not null)
         {
-            Draw(canvas, width, cell, layers.Body, pose, cell.Position + shift, zones, onlyArm: true);
+            Draw(canvas, width, cell, layers.Body, pose, origin + shift, zones, onlyArm: true);
         }
 
         bool wielded = false;
@@ -131,7 +132,7 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             Draw(canvas, width, cell, hung, stowFrame, stow, zones);
             if (plan.Gripping)
             {
-                Draw(canvas, width, cell, layers.Body, pose, cell.Position + shift, zones, handZone);
+                Draw(canvas, width, cell, layers.Body, pose, origin + shift, zones, handZone);
             }
 
             if (plan.Pulling)
@@ -143,7 +144,7 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             // The outer arm goes back over the scabbard, and over whatever is coming out of it.
             bool whole = layers.Seat is not null || plan.Pose == plan.Legs;
             Rect2I upper = whole ? pose : new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist + overlap));
-            Draw(canvas, width, cell, layers.Body, upper, cell.Position + shift, zones, onlyArm: true);
+            Draw(canvas, width, cell, layers.Body, upper, origin + shift, zones, onlyArm: true);
         }
 
         if (layers.Hair is PixelImage hair)
@@ -173,7 +174,7 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
                 Draw(canvas, width, cell, front, WeaponFrame(shown), hand, zones);
 
                 // The fist goes back on top so that it wraps the grip.
-                Draw(canvas, width, cell, layers.Body, pose, cell.Position + shift, zones, handZone);
+                Draw(canvas, width, cell, layers.Body, pose, origin + shift, zones, handZone);
             }
         }
     }

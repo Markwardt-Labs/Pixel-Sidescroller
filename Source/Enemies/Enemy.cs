@@ -13,6 +13,7 @@ internal sealed partial class Enemy : Node2D
     private Webbing? webbing;
     private Blaze? blaze;
     private Casing? casing;
+    private Drench? drench;
     private Texture2D? flameArt;
     private Texture2D? iceArt;
     private float overhead;
@@ -67,7 +68,7 @@ internal sealed partial class Enemy : Node2D
             EnemyKind.Brute or EnemyKind.BarrowKing or EnemyKind.Golem => 22,
             EnemyKind.Shellback or EnemyKind.Spider => 20,
             EnemyKind.Mimic => 19,
-            EnemyKind.Slime => 18,
+            EnemyKind.Slime or EnemyKind.EmberSlime => 18,
             EnemyKind.Skeleton or EnemyKind.Bandit => 15,
             _ => 12,
         };
@@ -96,7 +97,7 @@ internal sealed partial class Enemy : Node2D
                 EnemyKind.Wisp => (new Vector2(22, 24), 6f),
 
                 // A little taller than it is drawn, so that arrows and bolts leaving the hand do not pass over it.
-                EnemyKind.Slime => (new Vector2(28, 32), 0f),
+                EnemyKind.Slime or EnemyKind.EmberSlime => (new Vector2(28, 32), 0f),
                 EnemyKind.Briar => (new Vector2(28, 44), 0f),
                 EnemyKind.Shellback => (new Vector2(36, 32), 0f),
                 EnemyKind.Mimic => (new Vector2(36, 36), 0f),
@@ -233,6 +234,7 @@ internal sealed partial class Enemy : Node2D
             Flashing = flash > 0,
             Alight = Brain.Alight,
             Chilled = Brain.Chilled,
+            Wet = Brain.Wet,
         };
 
     /// <summary>Shows itself as another machine reports it.</summary>
@@ -245,7 +247,7 @@ internal sealed partial class Enemy : Node2D
             return;
         }
 
-        Brain!.Adopt((EnemyState)update.State, update.Health, update.X, update.FacingRight, update.Height, update.Awareness, update.Alight, update.Chilled);
+        Brain!.Adopt((EnemyState)update.State, update.Health, update.X, update.FacingRight, update.Height, update.Awareness, update.Alight, update.Chilled, update.Wet);
         Position = new Vector2(update.X, update.Y);
         sprite.Position = new Vector2(update.Sway, 0);
         sprite.FlipH = Kind != EnemyKind.Dummy && !update.FacingRight;
@@ -318,6 +320,9 @@ internal sealed partial class Enemy : Node2D
     private Color Tint()
         => Brain?.State == EnemyState.Frozen ? new Color(0.55f, 0.85f, 1.5f)
             : Brain?.Chilled == true ? new Color(0.78f, 0.92f, 1.25f)
+            : Brain?.Wet == true ? new Color(0.8f, 0.88f, 1.05f)
+            // A cooled ember has gone dull.
+            : Kind == EnemyKind.EmberSlime && Brain?.Alive == true && !Brain.Alight ? new Color(0.6f, 0.55f, 0.6f)
             : Colors.White;
 
     // Web wound over one held fast, flames on one alight and ice about one frozen.
@@ -348,6 +353,18 @@ internal sealed partial class Enemy : Node2D
         if (casing is not null)
         {
             casing.Visible = frozen;
+        }
+
+        bool wet = Brain?.Wet == true;
+        if (wet && drench is null)
+        {
+            drench = new Drench { Name = "Drench", Size = (Vector2I)Body.Size };
+            AddChild(drench);
+        }
+
+        if (drench is not null)
+        {
+            drench.Visible = wet;
         }
 
         bool held = Brain?.State == EnemyState.Snared;

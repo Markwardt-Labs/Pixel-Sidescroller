@@ -22,6 +22,20 @@ internal sealed partial class Level : Node2D
     /// <summary>Gets the villagers and animals here.</summary>
     public IEnumerable<Npc> Npcs => GetNodeOrNull("Npcs")?.GetChildren().OfType<Npc>() ?? [];
 
+    /// <summary>
+    /// Puts away the mark of anyone with someone else standing in front of them, over whose face it would otherwise
+    /// show as though it were theirs.
+    /// </summary>
+    public void Declutter()
+    {
+        List<Npc> here = [.. Npcs];
+        for (int i = 0; i < here.Count; i++)
+        {
+            Npc behind = here[i];
+            behind.Overlapped = here.Skip(i + 1).Any(front => !front.Away && Mathf.Abs(front.Position.X - behind.Position.X) < 20 && Mathf.Abs(front.Position.Y - behind.Position.Y) < 8);
+        }
+    }
+
     /// <summary>Gets the mounts waiting in a paddock here.</summary>
     public IEnumerable<Steed> Steeds => GetNodeOrNull("Mounts")?.GetChildren().OfType<Steed>() ?? [];
 
@@ -50,6 +64,14 @@ internal sealed partial class Level : Node2D
 
     /// <summary>Gets the treasure chests here.</summary>
     public IEnumerable<TreasureChest> Chests => GetNodeOrNull("Chests")?.GetChildren().OfType<TreasureChest>() ?? [];
+
+    /// <summary>Gets what is buried here.</summary>
+    public IEnumerable<Cache> Caches => GetNodeOrNull("Caches")?.GetChildren().OfType<Cache>() ?? [];
+
+    /// <summary>Gets the marked spot the player is close enough to dig at.</summary>
+    /// <param name="feet">The player's position.</param>
+    /// <returns>The spot, or null when there is none.</returns>
+    public Cache? CacheAt(Vector2 feet) => Caches.FirstOrDefault(cache => cache.Reaches(feet));
 
     /// <summary>Gets the fonts that call something up here.</summary>
     public IEnumerable<QueensFont> Fonts => GetNodeOrNull("Fonts")?.GetChildren().OfType<QueensFont>() ?? [];
@@ -172,6 +194,12 @@ internal sealed partial class Level : Node2D
         bool turf = row == 0 && point.Y - (cell.Y * 32) < 6;
         return !platform && !turf;
     }
+
+    /// <summary>Gets whether a point is under a roof that is only scenery, which keeps the rain off.</summary>
+    /// <param name="point">The point.</param>
+    /// <returns>Whether it lies in one of the level's sheltered areas.</returns>
+    public bool Sheltered(Vector2 point)
+        => GetNodeOrNull("Shelters")?.GetChildren().OfType<ReferenceRect>().Any(shelter => shelter.GetRect().HasPoint(point)) == true;
 
     /// <summary>Gets whether a point lies in any tile, a thin platform included.</summary>
     /// <param name="point">The point.</param>

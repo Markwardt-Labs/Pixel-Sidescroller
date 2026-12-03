@@ -3,6 +3,37 @@ namespace Markwardt.PixelSidescroller.Tests;
 /// <summary>Checks that what is placed about the terrain levels rests on it.</summary>
 internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
 {
+    /// <summary>The smithy and the market stall keep the rain off what stands under them, but not off their roofs.</summary>
+    [Test]
+    public void ShelterFromTheRainUnderARoof()
+    {
+        Level village = GD.Load<PackedScene>("res://Scenes/Level.tscn").Instantiate<Level>();
+
+        new[] { new Vector2(456, 330), new Vector2(672, 330), new Vector2(456, 250), new Vector2(900, 330) }
+            .Select(village.Sheltered)
+            .ShouldBe([true, true, false, false]);
+        village.Free();
+    }
+
+    /// <summary>Someone standing behind another keeps their mark to themselves.</summary>
+    [Test]
+    public void PutsAwayTheMarkOfWhoeverStandsBehind()
+    {
+        Level village = GD.Load<PackedScene>("res://Scenes/Level.tscn").Instantiate<Level>();
+        List<Npc> here = [.. village.Npcs];
+        Npc behind = here[0];
+        Npc front = here[1];
+        front.Position = behind.Position + new Vector2(6, 0);
+
+        village.Declutter();
+
+        (behind.Overlapped, front.Overlapped).ShouldBe((true, false));
+        front.Away = true;
+        village.Declutter();
+        behind.Overlapped.ShouldBeFalse();
+        village.Free();
+    }
+
     /// <summary>Nothing standing in the open hangs over a drop, floats, or is sunk into a step beside it.</summary>
     [Test]
     public void RestsEverythingOnTheGround()
@@ -14,7 +45,7 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             TileMapLayer terrain = level.GetNode<TileMapLayer>("Terrain");
             bool Filled(float x, float y) => terrain.GetCellSourceId(terrain.LocalToMap(new Vector2(x, y))) >= 0;
-            foreach (string group in new[] { "Scenery", "Decor", "Cover", "Waystones", "Garden", "Urns", "Springs" })
+            foreach (string group in new[] { "Scenery", "Decor", "Cover", "Waystones", "Garden", "Urns", "Springs", "Caches" })
             {
                 foreach (Node2D thing in level.GetNodeOrNull(group)?.GetChildren().OfType<Node2D>() ?? [])
                 {

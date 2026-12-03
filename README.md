@@ -6,7 +6,7 @@
 [![Coverage](https://raw.githubusercontent.com/Markwardt-Labs/Pixel-Sidescroller/main/.github/badges/badge_linecoverage.svg)](https://github.com/Markwardt-Labs/Pixel-Sidescroller/actions/workflows/build.yml)
 
 A pixel art side-scrolling game: guide an adventurer through a village, a forest and a river crossing,
-past villagers and animals, into the cottage and the tavern, and through a slime-ridden cave that runs under the river, where something larger waits to be called.
+past villagers and animals (one of which will join you), into the cottage and the tavern, and through a slime-ridden cave that runs under the river, where something larger waits to be called.
 Choose the adventurer's body (masculine or feminine), outfit, colors, skin, hair, hat and weapon at any time, talk with the people and
 animals you meet, ride a horse, dire wolf or war boar, and take the road east to the Wilds to fight as a
 warrior, mage, ranger or rogue, on foot or from the saddle. Beyond the ruins lies a barrow, with great bats
@@ -34,7 +34,8 @@ The game opens on a menu:
 The game saves by itself as you play (when you gain or spend anything, reach a checkpoint, go through a door
 or pause, and every few seconds besides) and again when you leave for the menu, quit or close the window.
 It keeps where you are, your health, stamina and mana, style, whether your weapon is away, mount, look, satchel, coins, opened chests,
-upgrades, recipes, quests, bounties, charms, experience, traits, attuned waystones, garden beds and who you have met. Where there are enemies you resume at your last checkpoint,
+upgrades, recipes, quests, bounties, charms, experience, traits, attuned waystones, garden beds, dug caches and who you
+have met. Where there are enemies you resume at your last checkpoint,
 with the enemies restored. Plants and ore regrow and potion effects end when a game is taken up.
 
 A game played before saved games had a menu appears as the first one.
@@ -55,7 +56,7 @@ is not encrypted: anyone who can reach an open port can join, so open it for peo
 You can go your separate ways or fight side by side. Everyone in a place where an enemy falls gets their own
 coins, loot, experience, quest credit and bounty credit. A plant or ore picked by one is picked for all, and a pot broken by one is broken for all (its contents going to
 whoever broke it); chests, satchels,
-upgrades, traits, charms, bounties, quests, attuned waystones and garden beds are each player's own. While others are in the game, menus and conversations do not stop the world,
+upgrades, traits, charms, bounties, quests, attuned waystones, garden beds, hounds and buried caches are each player's own. While others are in the game, menus and conversations do not stop the world,
 though you cannot be hurt while in one. As a joiner you arrive beside the host, and your character for that
 host's game is saved on your own machine, to be taken up when you join it again. Everyone needs the same
 version of the game.
@@ -151,7 +152,7 @@ is put away by itself while you talk or fish.
 The warrior uses the melee weapon chosen in the wardrobe (axes and hammers hit harder and
 slower, spears reach further). The other styles carry their own staff, bow or dagger.
 
-Practise on the dummy by the smithy; it never hits back. Slimes, shellbacks and cave spiders haunt the cave, and the Wilds hold
+Practise on the dummy by the smithy; it never hits back. Slimes, ember slimes, shellbacks and cave spiders haunt the cave, and the Wilds hold
 skeletons, bandit archers, spitting briars, a brute and a stone golem (another stands in the Barrow), and wisps at night. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
 without enemies restores your health, stamina and mana.
 
@@ -175,6 +176,14 @@ change looks only.
 - **Cinder oil** and **rime oil** put fire and frost on your blades and arrows for 30 seconds. Cinder sets alight;
   rime chills, and a third chill in quick succession freezes. One oil wipes off the other.
 
+## Water and lightning
+
+- A **water flask** (thrown like a fire flask) or standing out in **rain** leaves an enemy wet for 8 seconds,
+  dripping. Water also puts out flames and a powder keg's fuse.
+- **Lightning** hits the wet half as hard again and runs on to every other wet enemy close by, at half strength.
+- **Frost** freezes the wet at once.
+- **Fire** on the wet only boils off as steam: it dries them and does not set them alight.
+
 ## Stone golems
 
 A golem is a walking heap of boulders. Blades and arrows glance off it from any side, and it does not burn. Its
@@ -187,6 +196,10 @@ It survives its first execution, as a brute does. It leaves iron ore and a heart
 A slime only gets anywhere by hopping, and pounces once close. A pounce that gets through your guard poisons
 you: poison wears at your health for a few seconds but never takes the last of it. An antidote ends it, as does
 resting somewhere without enemies. Block the pounce, or get out of its way.
+
+**Ember slimes** smoulder in the cave and the Barrow. While one burns, fire does nothing to it. Drench or chill it
+and it goes dull for 8 seconds, taking half as much damage again from everything but fire; fire kindles it again.
+Its pounce does not poison. It leaves ember jelly.
 
 ## The Slime Queen
 
@@ -268,6 +281,7 @@ at a time, fell what it asks for, and return to claim its coins and experience. 
 | Cobwebs | 3 cave spiders |
 | Night wings | 4 great bats |
 | Walking stones | 2 stone golems |
+| Live coals | 2 ember slimes |
 | Big game | The brute |
 
 ## Fishing
@@ -287,7 +301,7 @@ Pulling early scares the fish and waiting too long loses it. Moving, or Esc, put
 
 ## Rain
 
-A shower passes over the outdoor places every few minutes. While it lasts, fish bite twice as soon, eels rise,
+A shower passes over the outdoor places every few minutes. While it lasts, enemies out in it are wet, fish bite twice as soon, eels rise,
 plants, ore and log piles outdoors come back twice as fast, and the garden grows twice as fast.
 
 ## Day and night
@@ -356,7 +370,19 @@ Journal tab (J) lists every quest. Quests are saved with your game.
 
 The forest guard has further errands once their first one is done, and so has the miner: slimes in the cave, then
 the spiders there and then the Slime Queen, and the bats of the Barrow. The wizard, once helped, has a use for
-grave relics, and the smith, once his word is carried, for a heartstone.
+grave relics, and the smith, once his word is carried, for a heartstone. Gran Elsbeth wants ember jelly for her stove
+once she has her pot, and the farmer, once the fence is mended, has a friend for you.
+
+## Biscuit and buried caches
+
+Take the farmer three bones and the village dog, Biscuit, comes everywhere with you:
+
+- coins that fall near the dog fly to you;
+- it growls when a chest nearby is not a chest;
+- it smells out caches buried in the village, the Wilds, the cave and the Barrow. Pass one by, on level ground, and
+  Biscuit runs to it and barks, leaving a mound. Press E there to dig it up.
+
+Six caches are buried, each dug once.
 
 ## Waystones
 
@@ -393,7 +419,7 @@ You cannot talk or customize from the saddle. Resting anywhere without enemies r
 
 Press E beside a plant, ore vein, log pile or crystal to gather it; it grows back after two minutes.
 Enemies leave materials behind when they fall: bones from skeletons, leather and timber from bandits, a
-tusk and iron from the brute, leather from great bats, gel from slimes, chitin from shellbacks, silk from cave spiders, redleaf and timber from briars, a crystal
+tusk and iron from the brute, leather from great bats, gel from slimes, ember jelly from ember slimes, chitin from shellbacks, silk from cave spiders, redleaf and timber from briars, a crystal
 shard and iron from mimics, embers from wisps, iron and a heartstone from golems, and a hoard from the Barrow King.
 
 | Material | Where |
@@ -401,7 +427,7 @@ shard and iron from mimics, embers from wisps, iron and a heartstone from golems
 | Redleaf, timber, iron ore, moonflower | Village fields and the Wilds |
 | Glowcap, crystal shard, iron ore | The cave (crystal also grows in the Wilds) |
 | Crystal shard, iron ore | The Barrow |
-| Bone, leather, orc tusk, slime gel, chitin, spider silk | Fallen enemies |
+| Bone, leather, orc tusk, slime gel, ember jelly, chitin, spider silk | Fallen enemies |
 | Heartstone (sell it, or take it to the smith) | Stone golems |
 | Wisp ember | Wisps, in the Wilds at night |
 | Redleaf, timber | Also fallen briars |
@@ -416,7 +442,7 @@ plants in your saved game.
 (spells), reinforced armor and mount barding. Most have three levels, and the last of those needs a tusk.
 
 **Brew** at the cauldron in Gran's cottage or at the wizard's camp. Put up to three ingredients in the pot
-and boil them. Six recipes are in the book from the start; the others you discover, helped by a clue for
+and boil them. Seven recipes are in the book from the start; the others you discover, helped by a clue for
 each. A mixture that makes nothing is lost.
 
 | Potion | Effect |
@@ -427,6 +453,7 @@ each. A mixture that makes nothing is lost.
 | Nightfall draught (wisp ember) | Enemies lose sight of you for 16 seconds |
 | Antidote | Ends poison and restores a little health |
 | Fire flask | Thrown; bursts into flame |
+| Water flask (leather) | Thrown; drenches whoever it bursts over |
 | Cinder oil (timber and redleaf) | Blades and arrows set alight for 30 seconds |
 | Rime oil | Blades and arrows chill for 30 seconds, and the third chill freezes |
 | Snare (spider silk) | Thrown; holds enemies fast for 4 seconds, open to execution |
@@ -442,7 +469,7 @@ kept through defeat.
 ## Coins, trade and treasure
 
 Fallen enemies scatter coins, which fly to you when you are close, and quests pay them. At the market stall
-in the village you can buy potions, antidotes, fire flasks, cinder oil, timber, iron, leather and two charms, and sell the
+in the village you can buy potions, antidotes, fire and water flasks, cinder oil, timber, iron, leather and two charms, and sell the
 materials and fish you carry.
 
 Four treasure chests, each with coins and something more, are hidden about: up in the village's heights, on a

@@ -43,6 +43,9 @@
 [ext_resource type="Texture2D" path="res://Assets/Enemies/SlimeQueen.png" id="queen_art"]
 [ext_resource type="Script" path="res://Source/World/QueensFont.cs" id="font_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/QueensFont.png" id="font_art"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/EmberSlime.png" id="ember_art"]
+[ext_resource type="Script" path="res://Source/Hounds/Cache.cs" id="cache_script"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Cache.png" id="cache_art"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_w5dlf"]
 atlas = ExtResource("15_ho3um")
@@ -490,7 +493,7 @@ texture = SubResource("GradientTexture2D_re3vu")
 texture_scale = 1.875
 
 [node name="TorchLight3" type="PointLight2D" parent="Lights" unique_id=597560438]
-position = Vector2(820, -78)
+position = Vector2(944, 306)
 color = Color(1, 0.68, 0.36, 1)
 energy = 0.8
 texture = SubResource("GradientTexture2D_0hkxv")
@@ -1103,6 +1106,20 @@ offset = Vector2(-32, -48)
 hframes = 6
 vframes = 4
 
+[node name="EmberSlime" type="Node2D" parent="Enemies"]
+position = Vector2(1696, 354)
+script = ExtResource("enemy_script")
+Kind = 14
+PatrolRange = 16.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/EmberSlime"]
+texture = ExtResource("ember_art")
+centered = false
+offset = Vector2(-32, -48)
+hframes = 6
+vframes = 4
+
 [node name="Cobweb0" type="Sprite2D" parent="Hanging"]
 position = Vector2(64, 94)
 texture = ExtResource("cobweb_art")
@@ -1127,3 +1144,20 @@ texture = ExtResource("cobweb_art")
 centered = false
 offset = Vector2(-28, 0)
 flip_h = true
+
+[node name="Caches" type="Node2D" parent="."]
+
+[node name="Shelf" type="Node2D" parent="Caches"]
+position = Vector2(640, 354)
+script = ExtResource("cache_script")
+Id = "cache-cave-shelf"
+Coins = 25
+Item = "iron"
+Amount = 3
+
+[node name="Sprite" type="Sprite2D" parent="Caches/Shelf"]
+visible = false
+texture = ExtResource("cache_art")
+centered = false
+offset = Vector2(-12, -11)
+hframes = 2

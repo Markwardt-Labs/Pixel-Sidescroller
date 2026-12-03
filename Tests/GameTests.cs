@@ -80,6 +80,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     {
         game = GD.Load<PackedScene>("res://Scenes/Game.tscn").Instantiate<Game>();
         player = game.GetNode<Player>("Player");
+        game.GetNode<Hound>("Hound").Trail = new Trail();
         Mock<IInputAxis> axis = new Mock<IInputAxis>();
         axis.Setup(a => a.Value).Returns(() => move);
         player.Move = axis.Object;
@@ -920,6 +921,33 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
 
         game.GetNode<PromptBanner>("Hud/Prompt").Visible.ShouldBeFalse();
         game.GetNode<CanvasItem>("Hud/Dialogue").Visible.ShouldBeFalse();
+    }
+
+    /// <summary>Befriended, the village dog leaves the lane, comes along and smells out what is buried.</summary>
+    [Test]
+    public async Task DigsUpWhatTheHoundSmellsOut()
+    {
+        ArmPlayer();
+        Npc dog = level.Npcs.First(npc => npc.Character == "dog");
+        Cache cache = level.Caches.First();
+        player.Position = cache.Position + new Vector2(-70, -2);
+        await Frames(10);
+        Hound hound = game.GetNode<Hound>("Hound");
+        (hound.Visible, dog.Visible, cache.Found).ShouldBe((false, true, false));
+        cache.Reaches(cache.Position).ShouldBeFalse();
+
+        satchel.Raise(Hounds.Befriended);
+        await Frames(240);
+
+        (hound.Visible, dog.Visible, dog.Away, cache.Found).ShouldBe((true, false, true, true));
+        player.Position = cache.Position + new Vector2(0, -2);
+        await Frames(20);
+        Offered().ShouldBe("E: Dig here");
+        int carried = satchel.Count(cache.Item);
+        await Use();
+        cache.Dug.ShouldBeTrue();
+        satchel.Looted(cache.Id).ShouldBeTrue();
+        satchel.Count(cache.Item).ShouldBe(carried + cache.Amount);
     }
 
     /// <summary>A chest opens once, gives what is in it, and stays open in the saved game.</summary>

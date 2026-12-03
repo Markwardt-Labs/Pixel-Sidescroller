@@ -21,6 +21,14 @@ internal sealed partial class Game : Node2D
     private bool? wasDark;
     private ColorRect shade = null!;
     private PromptBanner prompt = null!;
+    private Hound hound = null!;
+    private Level? houndLevel;
+    private double growlWait;
+    private readonly float noseRange = 130;
+    private readonly float noseLoses = 170;
+    private readonly float growlRange = 96;
+    private readonly double growlEvery = 3;
+    private readonly float sight = 320;
     private DialogueBox dialogue = null!;
     private DialogueScript? script;
     private Npc? listener;
@@ -348,6 +356,7 @@ internal sealed partial class Game : Node2D
         pauseMenu.QuitChosen += OnQuitChosen;
         dialogue.Replied += OnReply;
         waitingMount = GetNode<Sprite2D>("WaitingMount");
+        hound = GetNode<Hound>("Hound");
         rain = GetNode<Ambience>("Rain");
         line = GetNode<FishingLine>("Fishing");
         promptTop = prompt.Position.Y;
@@ -371,6 +380,7 @@ internal sealed partial class Game : Node2D
         battlefield.Enter(level, player);
         sync = GetNode<CoopSync>("Coop");
         sync.Bind(player, battlefield, location => levels.GetValueOrDefault(location));
+        sync.HoundArt = () => hound.Texture;
         sync.Said += Notice;
         sync.Broke += Spill;
         sync.Ended += OnSharedEnded;
@@ -478,6 +488,7 @@ internal sealed partial class Game : Node2D
         // The water lies along the bottom of the view, behind the display, which someone fishing has no use for.
         hud.Visible = !screened && fishing is null;
         rain.Strength = level.Outdoors ? Weather?.Rain ?? 0 : 0;
+        battlefield.Rainfall = rain.Strength;
         rain.Blocked = RainStops;
         ShowNight();
         hud.Refresh(style, Mount);
@@ -486,6 +497,7 @@ internal sealed partial class Game : Node2D
         ShowProgress(screened);
         ShowBelt();
         ShowChests();
+        ShowHound(delta);
         ShowFonts();
         ShowWaystones();
         ShowGarden();
@@ -619,8 +631,8 @@ internal sealed partial class Game : Node2D
         Leave(true);
     }
 
-    // Drops end at the ground, and at the water lying in its gaps.
-    private bool RainStops(Vector2 point) => point.Y >= level.Size.Y - 24 || level.Solid(point);
+    // Drops end at the ground, at the water lying in its gaps, and do not show under a roof.
+    private bool RainStops(Vector2 point) => point.Y >= level.Size.Y - 24 || level.Solid(point) || level.Sheltered(point);
 
     private void PassTime(double delta)
     {
@@ -704,6 +716,104 @@ internal sealed partial class Game : Node2D
     }
 
     private void OnCoinsCollected(int coins) => Satchel?.Earn(coins);
+
+    // Once befriended the village dog comes everywhere, fetching what falls, warning of what is not what it seems and
+    // smelling out what is buried.
+    private void ShowHound(double delta)
+    {
+        if (Satchel is null)
+        {
+            return;
+        }
+
+        bool owned = Satchel.Level(Hounds.Befriended) > 0;
+        // The village is already gone for a step taken while the game is on its way out of the tree.
+        Level? village = levels.GetValueOrDefault(Location.Village);
+        Npc? stray = village?.Npcs.FirstOrDefault(npc => npc.Character == "dog");
+        foreach (Cache cache in level.Caches)
+        {
+            cache.Dug = Satchel.Looted(cache.Id);
+        }
+
+        sync.Hound = owned;
+        hound.Visible = owned;
+        battlefield.Fetcher = owned ? hound.Position : null;
+        if (stray is not null && stray.Away != owned)
+        {
+            // Taken on within sight of it, the dog comes running from where it was.
+            if (owned && houndLevel is null && level == village && stray.Position.DistanceTo(player.Position) <= sight)
+            {
+                hound.Place(stray.Position);
+                houndLevel = level;
+            }
+
+            stray.Away = owned;
+        }
+
+        if (!owned)
+        {
+            houndLevel = null;
+            return;
+        }
+
+        if (houndLevel != level)
+        {
+            houndLevel = level;
+            hound.Place(player.Position);
+        }
+
+        Cache? scent = level.Caches
+            .Where(cache => !cache.Dug && Mathf.Abs(cache.Position.X - player.Position.X) <= (cache.Found ? noseLoses : noseRange) && LevelWay(player.Position, cache.Position))
+            .MinBy(cache => Mathf.Abs(cache.Position.X - player.Position.X));
+        if (scent is not null && player.IsOnFloor())
+        {
+            hound.Seek(scent.Position, delta);
+            if (hound.Arrived && !scent.Found)
+            {
+                scent.Found = true;
+                Sounds?.Play(Sound.QuestReady);
+                battlefield.Announce(hound.Position + new Vector2(0, -4), "WOOF!", new Color(1, 0.86f, 0.4f));
+            }
+        }
+        else
+        {
+            hound.Follow(player.Position, player.IsOnFloor(), delta);
+        }
+
+        growlWait = Math.Max(growlWait - delta, 0);
+        if (growlWait <= 0 && level.Enemies.Any(enemy => enemy.Brain is { Alive: true, Disguised: true } && enemy.Position.DistanceTo(hound.Position) <= growlRange))
+        {
+            growlWait = growlEvery;
+            battlefield.Announce(hound.Position + new Vector2(0, -4), "Grrr...", new Color(1, 0.55f, 0.45f));
+        }
+    }
+
+    // The hound goes straight to what it smells, so there must be level ground all the way: no step, gap or other height.
+    private bool LevelWay(Vector2 from, Vector2 to)
+        => Mathf.Abs(to.Y - from.Y) <= 8
+            && Enumerable.Range(0, ((int)Mathf.Abs(to.X - from.X) / 8) + 1)
+                .Select(step => Mathf.MoveToward(from.X, to.X, step * 8))
+                .All(x => level.Covered(new Vector2(x, to.Y + 8)) && !level.Covered(new Vector2(x, to.Y - 12)));
+
+    private void OfferCache(Cache cache, ISatchel satchel, IWorkshop workshop)
+    {
+        prompt.Visible = true;
+        prompt.Say(player.Mounted ? "R" : "E", player.Mounted ? "Dismount to dig" : "Dig here");
+        if (player.Mounted || Interact?.IsJustPressed() != true)
+        {
+            return;
+        }
+
+        satchel.Loot(cache.Id);
+        cache.Dug = true;
+        Sounds?.Play(Sound.Chest);
+        battlefield.Scatter(cache.Position + new Vector2(0, -10), cache.Coins);
+        if (cache.Amount > 0 && workshop.Book.Items.TryGetValue(cache.Item, out ItemInfo? info))
+        {
+            satchel.Add(cache.Item, cache.Amount);
+            battlefield.Announce(player.Position, $"+{cache.Amount} {info.Name}", new Color(0.75f, 0.9f, 1));
+        }
+    }
 
     // Only the open sky has a night. The sky itself darkens further than what stands under it, so that stars show.
     private void ShowNight()
@@ -922,6 +1032,8 @@ internal sealed partial class Game : Node2D
             {
                 npc.Marker = Quests.Marker(npc.Character);
             }
+
+            level.Declutter();
         }
 
         IReadOnlyList<Quest> current = Quests?.Current() ?? [];
@@ -1230,7 +1342,7 @@ internal sealed partial class Game : Node2D
         Color color = new(0.6f, 1, 0.7f);
         Sounds?.Play(item.Effect switch
         {
-            PotionEffect.Fire or PotionEffect.Snare => Sound.Swing,
+            PotionEffect.Fire or PotionEffect.Snare or PotionEffect.Water => Sound.Swing,
             PotionEffect.Cinder => Sound.Fire,
             PotionEffect.Rime => Sound.Frost,
             _ => Sound.Drink,
@@ -1274,6 +1386,9 @@ internal sealed partial class Game : Node2D
                 return;
             case PotionEffect.Snare:
                 battlefield.ThrowSnare((float)item.Seconds);
+                return;
+            case PotionEffect.Water:
+                battlefield.ThrowWater();
                 return;
         }
 
@@ -1567,6 +1682,12 @@ internal sealed partial class Game : Node2D
         if (standing && Satchel is not null && Workshop is not null && level.ChestAt(player.Position) is TreasureChest chest)
         {
             OfferChest(chest, Satchel, Workshop);
+            return;
+        }
+
+        if (standing && Satchel is not null && Workshop is not null && level.CacheAt(player.Position) is Cache buried)
+        {
+            OfferCache(buried, Satchel, Workshop);
             return;
         }
 

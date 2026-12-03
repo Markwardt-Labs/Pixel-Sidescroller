@@ -52,6 +52,12 @@ where it is agree; for the same reason its walk has one frame rate whatever it i
 guarded like a light one, it poisons only if it gets through. Its hit box is taller than its art, because
 arrows and bolts leave the hand above where a low creature would otherwise be.
 
+## Ember slimes
+
+A slime that is alight of its own accord: while lit, fire does nothing to it, and its pounce carries no venom.
+Water or frost cools it for a while, which is when it takes extra harm, and fire kindles it again, so the order
+elements are used in matters. Its sheet is the slime's with the colours heated, so the two hop alike.
+
 ## Briars
 
 A briar never leaves its root, not even when struck. It lobs a seed slow enough to be met, and snaps at whoever

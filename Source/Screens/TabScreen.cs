@@ -282,7 +282,7 @@ internal sealed partial class TabScreen : Control
         change.Visible = inside;
         change.Text = dressing ? "Change" : traits.Focus == TraitFocus.Tree ? "Branch" : "Path";
         enter.Visible = !inside && ((wardrobe.Visible && content.CanDress) || traits.Visible);
-        select.Visible = pane.Visible || inside;
+        select.Visible = (pane.Visible && pane.Offers) || inside;
         select.Text = traits.Visible && traits.Selected is Trait trait ? content.Traits!.Trained(trait) ? "Untrain" : "Train" : "Select";
     }
 
@@ -414,6 +414,7 @@ internal sealed partial class TabScreen : Control
 
         pane = this.Add(new MenuPane { Name = "Pane" });
         pane.Chose += OnChose;
+        pane.Shown += ShowKeys;
         character = this.Add(new CharacterPage { Name = "CharacterPage" });
         wardrobe = this.Add(new WardrobePage { Name = "WardrobePage" });
         wardrobe.Changed += appearance => LookChanged?.Invoke(appearance);

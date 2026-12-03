@@ -10,6 +10,8 @@ internal sealed partial class Npc : Node2D
     private bool facedLeft;
     private double mirrored;
     private QuestBadge? badge;
+    private bool away;
+    private bool overlapped;
 
     /// <summary>Gets or sets how fast the sheet's frames play.</summary>
     [Export]
@@ -30,6 +32,31 @@ internal sealed partial class Npc : Node2D
     /// <summary>Gets or sets who this is in the dialogue; empty cannot be talked to.</summary>
     [Export]
     public string Character { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets whether they have gone elsewhere, and so are neither seen nor spoken to.</summary>
+    public bool Away
+    {
+        get => away;
+        set
+        {
+            away = value;
+            Visible = !value;
+        }
+    }
+
+    /// <summary>Gets or sets whether someone stands in front of them, which keeps their mark out of sight.</summary>
+    public bool Overlapped
+    {
+        get => overlapped;
+        set
+        {
+            overlapped = value;
+            if (badge is not null)
+            {
+                badge.Modulate = value ? Colors.Transparent : Colors.White;
+            }
+        }
+    }
 
     /// <summary>Gets or sets what quest the character has, shown over their head.</summary>
     public QuestState Marker
@@ -147,7 +174,7 @@ internal sealed partial class Npc : Node2D
     /// <summary>Gets whether the player is close enough to talk.</summary>
     /// <param name="feet">The player's position.</param>
     /// <returns>Whether this character can be talked to from there.</returns>
-    public bool Reaches(Vector2 feet) => Character.Length > 0 && Mathf.Abs(feet.X - Position.X) <= 30 && Mathf.Abs(feet.Y - Position.Y) <= 24;
+    public bool Reaches(Vector2 feet) => !Away && Character.Length > 0 && Mathf.Abs(feet.X - Position.X) <= 30 && Mathf.Abs(feet.Y - Position.Y) <= 24;
 
     /// <summary>Stops any walking and turns to someone.</summary>
     /// <param name="x">Their horizontal position.</param>

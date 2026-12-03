@@ -47,6 +47,8 @@
 [ext_resource type="Script" path="res://Source/World/Keg.cs" id="keg_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Keg.png" id="keg_art"]
 [ext_resource type="Texture2D" path="res://Assets/Enemies/Golem.png" id="golem"]
+[ext_resource type="Script" path="res://Source/Hounds/Cache.cs" id="cache_script"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Cache.png" id="cache_art"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_cou5c"]
 atlas = ExtResource("16_wgyor")
@@ -959,3 +961,35 @@ centered = false
 offset = Vector2(-48, -96)
 hframes = 6
 vframes = 4
+
+[node name="Caches" type="Node2D" parent="."]
+
+[node name="Moor" type="Node2D" parent="Caches"]
+position = Vector2(1136, 326)
+script = ExtResource("cache_script")
+Id = "cache-wilds-moor"
+Coins = 30
+Item = "crystal"
+Amount = 2
+
+[node name="Sprite" type="Sprite2D" parent="Caches/Moor"]
+visible = false
+texture = ExtResource("cache_art")
+centered = false
+offset = Vector2(-12, -11)
+hframes = 2
+
+[node name="Ruins" type="Node2D" parent="Caches"]
+position = Vector2(3068, 358)
+script = ExtResource("cache_script")
+Id = "cache-wilds-ruins"
+Coins = 40
+Item = "relic"
+Amount = 1
+
+[node name="Sprite" type="Sprite2D" parent="Caches/Ruins"]
+visible = false
+texture = ExtResource("cache_art")
+centered = false
+offset = Vector2(-12, -11)
+hframes = 2

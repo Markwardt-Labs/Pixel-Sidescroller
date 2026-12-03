@@ -375,9 +375,9 @@ internal sealed partial class TraitsPage : Control
         };
         this.Add(button);
         button.Size = box;
-        Label name = button.Add(new Label { Name = "Name", ThemeTypeVariation = "Strong", Position = new Vector2(0, 3), HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore });
+        Label name = button.Add(new Label { Name = "Name", ThemeTypeVariation = "Strong", Position = new Vector2(0, 5), HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore });
         name.Size = new Vector2(box.X, 12);
-        Label standingLine = button.Add(new Label { Name = "State", ThemeTypeVariation = "Small", Position = new Vector2(0, 16), HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore });
+        Label standingLine = button.Add(new Label { Name = "State", ThemeTypeVariation = "Small", Position = new Vector2(0, 18), HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore });
         standingLine.Size = new Vector2(box.X, 10);
         return (button, name, standingLine);
     }

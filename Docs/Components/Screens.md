@@ -22,7 +22,8 @@ Left and right turn tabs, up and down choose a line. A tab with no content is gr
 The wardrobe needs left and right for itself, to change a choice. So turning to it only shows it, and left and
 right still turn tabs until down (or select) steps into its choices; up past the first line steps back out. Its own
 key goes straight in, as someone pressing it is there to change something, and so does a click on any choice. The
-hints along the foot of the window follow which of the two it is.
+hints along the foot of the window follow which of the two it is. Selecting is offered only where the highlighted
+line has something to do.
 
 The traits tab does the same one level deeper: down steps from the tabs onto its row of paths, and down again into
 the tree, whose root is at the bottom, so there up climbs. Its own key goes straight to the paths. The mouse takes

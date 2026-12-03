@@ -14,13 +14,15 @@ using System.IO.Compression;
 // Walking villagers and animals: the first frame's head is carried by all the others, and the dog's coat keeps its
 // shading. The sitting cat is its first frame with only the tail taken from the others.
 //
-// Slime, the Slime Queen and her font, briar, shellback, wisp, spider, stone golem, the flames and ice laid over
+// Slime, the Slime Queen and her font, briar, shellback, wisp, spider, stone golem, ember slime (the slime heated),
+// the hound (from the village dog), buried caches, the flames and ice laid over
 // enemies, cobweb, breakable urns, floor spikes, loose dripstone, springcap, bounty board, waystone, garden bed, the
 // stars and moon of the night sky and the newer item and charm icons: drawn from scratch here (a ripe garden bed from
 // the art of the wild plants, the mimic from that of the treasure chest and the powder keg from that of the barrel).
-// The clouds are also cut out of the sky, to be laid in front of the stars.
+// The clouds are also cut out of the sky, to be laid in front of the stars; the moon sits above the highest of them.
 //
-// Repairs: loose rein ends are taken off the horse, slivers off the bookshelf and the cottage bat's wing tip rounded;
+// Repairs: the straight sides of the cave exit are broken up and outlined; loose rein ends are taken off the horse,
+// slivers off the bookshelf and the cottage bat's wing tip rounded;
 // the Brute and the Barrow King are set down on the ground; the posts at the corners of grass ledges are cut level
 // with the grass, the wall left round the interior door is cleared away, and the patched bay of the tavern wall is
 // laid afresh.
@@ -261,6 +263,7 @@ foreach ((string outfit, int x, int y) in new[] { ("Tunic", 72, 67), ("Armor", 7
 Carrying.Make(columns);
 Figures.Make(columns);
 Drawn.Slime("Assets/Enemies/Slime.png");
+Drawn.Embers("Assets/Enemies/EmberSlime.png", "Assets/Enemies/Slime.png");
 Drawn.Queen("Assets/Enemies/SlimeQueen.png");
 Drawn.Font("Assets/Props/QueensFont.png");
 Drawn.Briar("Assets/Enemies/Briar.png");
@@ -304,6 +307,7 @@ Repairs.Doorway("Assets/Props/Door.png");
 Repairs.TavernBay("Assets/Backgrounds/TavernRoom.png");
 Repairs.Bookshelf("Assets/Props/Bookshelf.png");
 Repairs.WingTip("Assets/Characters/Bat.png");
+Repairs.CaveExit("Assets/Props/CaveExit.png");
 
 // Scraps of a few pixels floating clear of the thing they belong to. This comes after the clouds are cut from the sky.
 foreach (string path in new[] { "Assets/Backgrounds/ForestNear.png", "Assets/Backgrounds/Clouds.png", "Assets/Props/Crystals.png", "Assets/Props/DeadTree.png" })
@@ -401,6 +405,10 @@ HoldHead("Assets/Characters/Dog.png", 6, 23, 38, 9, 19, (9, 18, 23, 24));
 
 // The cat sits: the first frame is the whole of it but for the tail, which is all that moves.
 Sit("Assets/Characters/Cat.png", 6, 15);
+
+// This comes after the dog's head is settled, since the hound is the dog.
+Drawn.Hound("Assets/Characters/Hound.png", "Assets/Characters/Dog.png");
+Drawn.Cache("Assets/Props/Cache.png");
 
 void HoldHead(string path, int frames, int left, int right, int top, int bottom, (int Left, int Top, int Right, int Bottom)? coat = null)
 {
@@ -2734,7 +2742,7 @@ internal static class Drawn
                 int x = (column * 32) + 4 + Next(24);
                 int y = (row * 24) + 4 + Next(16);
                 int kind = Next(10);
-                if (kind >= 6 || (Math.Abs(x - 470) < 30 && Math.Abs(y - 78) < 30))
+                if (kind >= 6 || (Math.Abs(x - 330) < 30 && Math.Abs(y - 22) < 30))
                 {
                     continue;
                 }
@@ -2750,6 +2758,8 @@ internal static class Drawn
             }
         }
 
+        // The moon rides above the highest cloud, in the clear middle of the display, so that no drifting cloud cuts it
+        // to scraps.
         for (int y = -14; y <= 14; y++)
         {
             for (int x = -14; x <= 14; x++)
@@ -2762,7 +2772,7 @@ internal static class Drawn
                 // Lit from the upper right, with a few seas.
                 bool shade = ((x + 3) * (x + 3)) + ((y - 3) * (y - 3)) > 196;
                 bool sea = ((x + 4) * (x + 4)) + ((y + 3) * (y + 3)) <= 12 || ((x - 5) * (x - 5)) + ((y - 4) * (y - 4)) <= 7 || ((x - 2) * (x - 2)) + ((y + 7) * (y + 7)) <= 3;
-                sky.Set(470 + x, 78 + y, sea ? 0xFFC8CCE0 : shade ? dim : bright);
+                sky.Set(330 + x, 22 + y, sea ? 0xFFC8CCE0 : shade ? dim : bright);
             }
         }
 
@@ -3540,7 +3550,7 @@ internal static class Drawn
     public static void Icons(string path)
     {
         Image old = Png.Read(path);
-        Image sheet = new(43 * 18, 18);
+        Image sheet = new(45 * 18, 18);
         sheet.Paste(old.Crop(0, 0, 16 * 18, 18), 0, 0);
         Charms(sheet, 18 * 18);
         Catches(sheet, 23 * 18);
@@ -3600,10 +3610,113 @@ internal static class Drawn
                 "..................",
                 "..................",
             ]);
+        // Ember jelly is slime gel that never cooled.
+        for (int y = 0; y < 18; y++)
+        {
+            for (int x = 0; x < 18; x++)
+            {
+                sheet.Set((44 * 18) + x, y, Heated(sheet.Get((16 * 18) + x, y)));
+            }
+        }
+
         Png.Write(path, sheet);
     }
 
-    // Cinder oil and rime oil: the same stoppered flask, one with a flame on its label and one with a flake of frost.
+    // The dog walking, and under that the dog standing and wagging: its first frame with the tip of the tail swung.
+    public static void Hound(string path, string dog)
+    {
+        Image walking = Png.Read(dog);
+        Image sheet = new(walking.Width, walking.Height * 2);
+        sheet.Paste(walking, 0, 0);
+        int[] swing = [0, 1, 1, 0, -1, -1];
+        for (int frame = 0; frame < swing.Length; frame++)
+        {
+            Image cell = walking.Crop(0, 0, 40, 32);
+            for (int y = 9; y <= 13; y++)
+            {
+                for (int x = 2; x <= 13; x++)
+                {
+                    bool tail = x - swing[frame] is >= 2 and <= 11;
+                    cell.Set(x, y, tail ? walking.Get(x - swing[frame], y) : x <= 11 ? 0 : walking.Get(x, y));
+                }
+            }
+
+            sheet.Paste(cell, frame * 40, walking.Height);
+        }
+
+        Png.Write(path, sheet);
+    }
+
+    // A spot the hound has found, as scratched earth with a bone's end showing, and then as the hole dug there.
+    public static void Cache(string path)
+    {
+        Dictionary<char, uint> colors = new() { ['#'] = 0xFF1C1008, ['d'] = 0xFF4A2C18, ['m'] = 0xFF6E4424, ['l'] = 0xFF95643A, ['b'] = 0xFFEBDDB8, ['s'] = 0xFFB5A480 };
+        Image sheet = new(48, 12);
+        Stamp(
+            sheet,
+            0,
+            colors,
+            [
+                "........................",
+                "........................",
+                "........................",
+                "..............##........",
+                ".............#bb#.......",
+                "............#bs##.......",
+                ".........####bs##.......",
+                ".......##llm#bs#m##.....",
+                ".....##llmmmmmmmmml##...",
+                "....#lmmmdmmmlmmdmmml#..",
+                "...#mmdmmmmmdmmmmmdmmm#.",
+                "..#dddddddddddddddddddd#",
+            ]);
+        Stamp(
+            sheet,
+            24,
+            colors,
+            [
+                "........................",
+                "........................",
+                "........................",
+                "........................",
+                "........................",
+                "........................",
+                "..................##....",
+                "....##...........#ll##..",
+                "...#ll#...######.#mmml#.",
+                "..#lmmm###dddddd##mmmm#.",
+                ".#mmmdm#d########d#dmmm#",
+                "#dddddd#############ddd#",
+            ]);
+        Png.Write(path, sheet);
+    }
+
+    // The ember slime is the slime's own art in other colors, so that it moves exactly as that does.
+    public static void Embers(string path, string slime)
+    {
+        Image sheet = Png.Read(slime);
+        for (int y = 0; y < sheet.Height; y++)
+        {
+            for (int x = 0; x < sheet.Width; x++)
+            {
+                sheet.Set(x, y, Heated(sheet.Get(x, y)));
+            }
+        }
+
+        Png.Write(path, sheet);
+    }
+
+    private static uint Heated(uint color)
+        => color == Line ? 0xFF2A0C08
+            : color == Deep ? 0xFF8C2416
+            : color == Body ? 0xFFD2501C
+            : color == Light ? 0xFFF28C2E
+            : color == Shine ? 0xFFFFD468
+            : color == Glint ? 0xFFFFF4C8
+            : color == Eye ? 0xFF1C0A06
+            : color;
+
+    // Cinder oil, rime oil and water: the same stoppered flask, one with a flame on its label and one with a flake of frost.
     private static void Oils(Image sheet, int left)
     {
         string[] flask =
@@ -3631,15 +3744,18 @@ internal static class Drawn
         [
             ["...x...", "..xx...", "..xyx..", ".xyyx..", ".xyyyx.", "..xxx.."],
             ["...x...", ".x.x.x.", "..xyx..", "xxyyyxx", "..xyx..", ".x.x.x."],
+            ["...x...", "...x...", "..xyx..", ".xyxxx.", ".xxxxx.", "..xxx.."],
         ];
         Dictionary<char, uint>[] colors =
         [
             new() { ['#'] = 0xFF1A1018, ['c'] = 0xFF8A5A2E, ['s'] = 0xFFFFE0B0, ['l'] = 0xFFE8893A, ['g'] = 0xFFB4501E, ['d'] = 0xFF73290F, ['x'] = 0xFFFFD45A, ['y'] = 0xFFFFF2C0 },
             new() { ['#'] = 0xFF1A1018, ['c'] = 0xFF8A5A2E, ['s'] = 0xFFF4FFFF, ['l'] = 0xFF9CD4F0, ['g'] = 0xFF4E8CC4, ['d'] = 0xFF2A4E86, ['x'] = 0xFFD8F4FF, ['y'] = 0xFFFFFFFF },
+            new() { ['#'] = 0xFF14161E, ['c'] = 0xFF8A5A2E, ['s'] = 0xFFFFFFFF, ['l'] = 0xFFCFE8F4, ['g'] = 0xFF9FC4DC, ['d'] = 0xFF65869E, ['x'] = 0xFF2F6FD0, ['y'] = 0xFFBFE4FF },
         ];
         for (int oil = 0; oil < colors.Length; oil++)
         {
-            int at = left + (oil * 18);
+            // The water flask comes after the heartstone.
+            int at = left + ((oil < 2 ? oil : 3) * 18);
             Stamp(sheet, at, colors[oil], flask);
             for (int y = 0; y < marks[oil].Length; y++)
             {
@@ -5196,6 +5312,37 @@ internal static class Repairs
             {
                 picture.Set(1, y, 0);
                 picture.Set(2, y, 0);
+            }
+        }
+
+        Png.Write(path, picture);
+    }
+
+    // The cave's way out was cut from a bigger picture and kept its straight sides, standing on the rock like a
+    // pasted card. The rock and greenery beside the frame are broken off unevenly and the whole given an outline.
+    public static void CaveExit(string path)
+    {
+        Image picture = Png.Read(path);
+        (int Rows, int Left, int Right)[] edges =
+        [
+            (1, 5, 5), (1, 4, 4), (26, 3, 3), (3, 2, 3), (3, 3, 2), (4, 2, 3), (3, 1, 2), (4, 2, 1), (4, 3, 2), (4, 2, 3),
+            (3, 1, 2), (3, 2, 1), (3, 3, 2), (3, 2, 1), (5, 1, 0),
+        ];
+        int[] left = [.. edges.SelectMany(edge => Enumerable.Repeat(edge.Left, edge.Rows))];
+        int[] right = [.. edges.SelectMany(edge => Enumerable.Repeat(edge.Right, edge.Rows))];
+        bool Kept(int x, int y) => y >= 0 && y < left.Length && x >= left[y] && x < picture.Width - right[y];
+        for (int y = 0; y < left.Length; y++)
+        {
+            for (int x = 0; x < picture.Width; x++)
+            {
+                if (!Kept(x, y))
+                {
+                    picture.Set(x, y, 0);
+                }
+                else if (picture.Alpha(x, y) > 0 && (y == 0 || !Kept(x - 1, y) || !Kept(x + 1, y) || !Kept(x, y - 1)))
+                {
+                    picture.Set(x, y, 0xFF0E0C14);
+                }
             }
         }
 

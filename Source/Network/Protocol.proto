@@ -114,6 +114,8 @@ message PlayerUpdate {
   uint64 traits = 30;
   // What is smeared on their blades and arrowheads.
   int32 coating = 31;
+  // Whether the village dog is with them.
+  bool hound = 32;
 }
 
 // A level as its simulating player has it.
@@ -142,6 +144,7 @@ message EnemyUpdate {
   bool flashing = 12;
   bool alight = 13;
   bool chilled = 14;
+  bool wet = 15;
 }
 
 message ProjectileUpdate {
@@ -173,6 +176,7 @@ message Deed {
     int32 parried = 5;
     float snare = 6;
     bool summon = 7;
+    bool water = 8;
   }
 }
 

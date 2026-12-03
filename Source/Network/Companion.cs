@@ -13,6 +13,7 @@ internal sealed partial class Companion : Node2D
     private (Appearance Look, PlayStyle Style)? wearing;
     private Texture2D? onFoot;
     private Texture2D? riding;
+    private Hound? hound;
 
     /// <summary>Gets or sets which player this is.</summary>
     public int Player { get; set; }
@@ -22,6 +23,9 @@ internal sealed partial class Companion : Node2D
 
     /// <summary>Gets or sets where the sheet of a mount is found.</summary>
     public Func<MountKind, Texture2D?>? MountArt { get; set; }
+
+    /// <summary>Gets or sets where the hound's sheet is found.</summary>
+    public Func<Texture2D?>? HoundArt { get; set; }
 
     /// <summary>Gets or sets how they look.</summary>
     public Appearance Appearance { get; set; } = new();
@@ -67,6 +71,7 @@ internal sealed partial class Companion : Node2D
 
         Picture();
         Redress();
+        Heel(jumped);
     }
 
     /// <summary>Draws them anew after their appearance changed.</summary>
@@ -130,6 +135,30 @@ internal sealed partial class Companion : Node2D
         Vector2 expected = target + (new Vector2(State.VelocityX, State.VelocityY) * (float)age);
         Position = Position.Lerp(expected, 0.45f);
         Picture();
+        if (hound is { Visible: true })
+        {
+            hound.Follow(Position, Math.Abs(State.VelocityY) < 1, delta);
+        }
+    }
+
+    // Their hound keeps its own way behind them, so it stands apart from them in the level.
+    private void Heel(bool jumped)
+    {
+        bool owned = State!.Hound;
+        if (owned && hound is null && HoundArt?.Invoke() is Texture2D sheet)
+        {
+            hound = this.Add(new Hound { Name = "Hound", Sheet = sheet, Trail = new Trail(), TopLevel = true });
+            hound.Place(Position);
+        }
+
+        if (hound is not null)
+        {
+            hound.Visible = owned;
+            if (jumped)
+            {
+                hound.Place(Position);
+            }
+        }
     }
 
     private float Sane(float value, float most) => float.IsFinite(value) ? Math.Clamp(value, 0, most) : 0;

@@ -186,6 +186,11 @@ internal sealed class QuestLog(ISatchel satchel, IWorkshop workshop) : IQuestLog
             parts.Add($"{quest.Reward.Coins} coins");
         }
 
+        if (quest.Reward.Hound)
+        {
+            parts.Add("Biscuit at your heels");
+        }
+
         return string.Join(", ", parts);
     }
 
@@ -224,6 +229,11 @@ internal sealed class QuestLog(ISatchel satchel, IWorkshop workshop) : IQuestLog
         if (quest.Reward.Coins > 0)
         {
             satchel.Earn(quest.Reward.Coins);
+        }
+
+        if (quest.Reward.Hound)
+        {
+            satchel.Raise(Hounds.Befriended);
         }
 
         satchel.Complete(quest.Id);

@@ -14,4 +14,7 @@ internal sealed record QuestReward
 
     /// <summary>Gets the coins paid.</summary>
     public int Coins { get; init; }
+
+    /// <summary>Gets whether the village dog comes along from then on.</summary>
+    public bool Hound { get; init; }
 }

@@ -86,6 +86,9 @@ The seated sheet draws the body only above the waist, then a seated-legs image (
 markers) joined at the middle of the clothing there, and the outer arm is drawn again over those legs, which its hand
 hangs in front of. Hair, hat and weapon are drawn as for a standing figure.
 
+Seated boots hang lower than standing feet, so the whole rider is put together `PlayerSheet.RiderRise` rows higher in
+its frame and the player draws it that much lower. Without that the soles are cut off at the edge of the cell.
+
 ## Anchors
 
 Each body frame records where its head and weapon hand are, because they move with the pose. Hair and hats

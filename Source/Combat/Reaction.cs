@@ -11,4 +11,10 @@ internal enum Reaction
 
     /// <summary>A heavy blow breaking the ice that holds them.</summary>
     Shatter,
+
+    /// <summary>Fire spent on drying them rather than setting them alight.</summary>
+    Steam,
+
+    /// <summary>Lightning running through the water on them.</summary>
+    Conduct,
 }

@@ -28,6 +28,12 @@ internal sealed partial class MenuPane : Control
     /// <summary>Raised after a line is chosen, with what it sounds like and whether the menu stays open.</summary>
     public event Action<Sound, bool>? Chose;
 
+    /// <summary>Raised when the highlighted line, or what it offers, may have changed.</summary>
+    public event Action? Shown;
+
+    /// <summary>Gets whether the highlighted line has something to be done with it.</summary>
+    public bool Offers => menu is { Rows.Count: > 0 } && menu.Rows[Math.Min(menu.Selected, menu.Rows.Count - 1)].Action.Length > 0;
+
     /// <summary>Gets or sets the item icons.</summary>
     public Texture2D? Icons { get; set; }
 
@@ -38,7 +44,7 @@ internal sealed partial class MenuPane : Control
         header = Text("Header", "Muted", new Vector2(56, 49), new Vector2(528, 12));
         this.Add(new ColorRect { Color = new Color(GetThemeColor("brass", "Palette"), 0.7f), Position = new Vector2(52, 63), Size = new Vector2(536, 0.67f), MouseFilter = MouseFilterEnum.Ignore });
         thumb = this.Add(new ColorRect { Color = GetThemeColor("brass", "Palette"), MouseFilter = MouseFilterEnum.Ignore });
-        more = Text("More", "Small", new Vector2(268, 296), new Vector2(80, 10));
+        more = Text("More", "Small", new Vector2(208, 296), new Vector2(140, 10));
         more.HorizontalAlignment = HorizontalAlignment.Right;
         status = Text("Status", "Strong", new Vector2(56, 305), new Vector2(528, 12));
         status.HorizontalAlignment = HorizontalAlignment.Center;
@@ -112,7 +118,8 @@ internal sealed partial class MenuPane : Control
         top = Math.Min(top, Math.Max(rows.Count - visibleLines, 0));
         header.Text = menu.Header;
         status.Text = menu.Status;
-        more.Text = rows.Count > top + visibleLines ? "more below" : top > 0 ? "more above" : string.Empty;
+        bool below = rows.Count > top + visibleLines;
+        more.Text = below && top > 0 ? "more above and below" : below ? "more below" : top > 0 ? "more above" : string.Empty;
         for (int i = 0; i < visibleLines; i++)
         {
             ShowLine(i, top + i < rows.Count ? rows[top + i] : null);
@@ -125,6 +132,8 @@ internal sealed partial class MenuPane : Control
         {
             ShowCard(rows[Math.Min(menu.Selected, rows.Count - 1)]);
         }
+
+        Shown?.Invoke();
     }
 
     private void ShowLine(int index, MenuRow? row)

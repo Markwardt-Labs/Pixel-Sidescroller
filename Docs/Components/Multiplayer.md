@@ -30,7 +30,8 @@ while someone is there to see it.
 
 A player's state carries the frame they are showing and, apart from their style, the style whose weapon they
 show: the two differ while one weapon is being put away for another, and others dress them by the second. It also
-carries the oil on their weapons, since the simulator resolves their blows.
+carries the oil on their weapons, since the simulator resolves their blows, and whether a hound is at their
+heels. A thrown water flask is carried out by the simulator like any other move.
 
 ## Who decides what
 
@@ -51,7 +52,7 @@ The fight, where everyone is, what has been picked, which pots are broken, the p
 companion's fishing line is not shown. Coins, loot, experience and quest and bounty
 credit for a kill go to every player in the level, so nobody competes for them; what a pot held goes to whoever
 broke it. Chests, satchel, coins, upgrades,
-traits, charms, quests, bounties, talks, shops and garden beds are each player's own.
+traits, charms, quests, bounties, talks, shops, garden beds and buried caches are each player's own.
 
 ## No pausing
 

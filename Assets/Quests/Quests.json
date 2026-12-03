@@ -21,6 +21,27 @@
       "reward": { "coins": 10, "items": { "healing": 3 } }
     },
     {
+      "id": "stove",
+      "name": "A stove that stays warm",
+      "giver": "grandmother",
+      "after": "pot",
+      "objective": { "kind": "Collect", "target": "emberjelly", "count": 2 },
+      "summary": "Gran wants two lumps of ember jelly for her stove. Ember slimes creep about the cave and the Barrow.",
+      "goal": "Ember jelly",
+      "report": "Take it to Gran",
+      "offer": [
+        "My mother kept her stove in all winter on one lump of ember jelly.",
+        "The slimes that carry it glow like coals. Fire only feeds them: douse them first, or freeze them."
+      ],
+      "accept": "I'll fetch you two.",
+      "accepted": ["The stall sells water in skins. Throw it, don't drink it."],
+      "waiting": ["Two lumps, dear. Cool the creature before you quarrel with it."],
+      "thanks": [
+        "Warm as a cat. Here, I was saving these for someone sensible."
+      ],
+      "reward": { "coins": 30, "items": { "waterskin": 3, "mana": 2 } }
+    },
+    {
       "id": "fence",
       "name": "Mending fences",
       "giver": "farmer",
@@ -39,6 +60,28 @@
         "Three! Exactly three. Here, I dug these up with the turnips."
       ],
       "reward": { "coins": 15, "items": { "iron": 2, "redleaf": 2 } }
+    },
+    {
+      "id": "biscuit",
+      "name": "A friend for the road",
+      "giver": "farmer",
+      "after": "fence",
+      "objective": { "kind": "Collect", "target": "bone", "count": 3 },
+      "summary": "Biscuit is bored of the lane. Bring Osric three good bones for him; the skeletons of the Wilds have plenty.",
+      "goal": "Bone",
+      "report": "Take them to Osric",
+      "offer": [
+        "Biscuit's been moping. Walks to the road, looks east, sighs. Dogs sigh, you know.",
+        "He'd go with you if you made it worth his while. Three good bones ought to do it."
+      ],
+      "accept": "I'll find him some bones.",
+      "accepted": ["Not chicken ones. He's particular. The walking dead are well supplied, I hear."],
+      "waiting": ["Three bones. He's counting. He can only count to two, but he's counting."],
+      "thanks": [
+        "Look at that tail. He's yours on the road, then. Bring him home muddy.",
+        "He'll smell out what folk have buried, and he growls at things that aren't what they seem."
+      ],
+      "reward": { "coins": 10, "hound": true }
     },
     {
       "id": "word",

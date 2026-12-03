@@ -278,12 +278,15 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
             Image standing = (await outfitter.Dress(look)).GetImage();
             Image seated = (await outfitter.DressRider(look)).GetImage();
             Rect2I frame = new(0, 0, PlayerSheet.CellWidth, PlayerSheet.CellHeight);
-            Rect2I above = new(0, 0, PlayerSheet.CellWidth, PlayerSheet.WaistLine - 4);
+            Rect2I above = new(0, 0, PlayerSheet.CellWidth, PlayerSheet.WaistLine - 4 - PlayerSheet.RiderRise);
+            Rect2I raised = new(0, PlayerSheet.RiderRise, above.Size.X, above.Size.Y);
 
-            seated.GetRegion(above).GetData().ShouldBe(standing.GetRegion(above).GetData(), outfit.ToString());
+            seated.GetRegion(above).GetData().ShouldBe(standing.GetRegion(raised).GetData(), outfit.ToString());
             seated.GetRegion(frame).GetData().ShouldNotBe(standing.GetRegion(frame).GetData(), outfit.ToString());
             int lowest = seated.GetRegion(frame).GetUsedRect().End.Y;
-            lowest.ShouldBeInRange(PlayerSheet.WaistLine + 12, PlayerSheet.CellHeight, outfit.ToString());
+
+            // Short of the bottom edge: boots that ran into it would have lost their soles.
+            lowest.ShouldBeInRange(PlayerSheet.WaistLine + 12, PlayerSheet.CellHeight - 1, outfit.ToString());
         }
     }
 

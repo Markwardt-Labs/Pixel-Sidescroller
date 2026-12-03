@@ -56,6 +56,7 @@ internal sealed class BountyBoard(ISatchel satchel, ICharms charms) : IBountyBoa
         new() { Id = "cobwebs", Name = "Cobwebs", Target = EnemyKind.Spider, Count = 3, Goal = "Cave spiders", Summary = "Spiders are dropping on the miners. Look up, or tread softly.", Coins = 45, Experience = 60 },
         new() { Id = "wings", Name = "Night wings", Target = EnemyKind.Bat, Count = 4, Goal = "Great bats", Summary = "Something in the Barrow is breeding great bats.", Coins = 40, Experience = 55 },
         new() { Id = "stones", Name = "Walking stones", Target = EnemyKind.Golem, Count = 2, Goal = "Stone golems", Summary = "Boulders have got up and walked, in the Wilds and the Barrow. Break two.", Coins = 60, Experience = 80 },
+        new() { Id = "embers", Name = "Live coals", Target = EnemyKind.EmberSlime, Count = 2, Goal = "Ember slimes", Summary = "Something hot is creeping about the cave and the Barrow. Cool it, then crush it.", Coins = 45, Experience = 60 },
         new() { Id = "biggame", Name = "Big game", Target = EnemyKind.Brute, Count = 1, Goal = "Brute", Summary = "An orc holds the old ruins. Bring it down.", Coins = 55, Experience = 70 },
     ];
 

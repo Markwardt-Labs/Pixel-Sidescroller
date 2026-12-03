@@ -38,6 +38,9 @@
 [ext_resource type="Script" path="res://Source/World/Spikes.cs" id="spikes_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Spikes.png" id="spikes_art"]
 [ext_resource type="Texture2D" path="res://Assets/Enemies/Golem.png" id="golem"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/EmberSlime.png" id="ember_art"]
+[ext_resource type="Script" path="res://Source/Hounds/Cache.cs" id="cache_script"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Cache.png" id="cache_art"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_yy2y7"]
 atlas = ExtResource("15_8x8qb")
@@ -689,7 +692,7 @@ offset = Vector2(-17, -81)
 flip_h = true
 
 [node name="Sarcophagus3" type="Sprite2D" parent="Decor" unique_id=160280066]
-position = Vector2(1284, 354)
+position = Vector2(1270, 354)
 texture = ExtResource("9_7agmi")
 centered = false
 offset = Vector2(-28, -31)
@@ -853,6 +856,13 @@ texture_scale = 0.8
 
 [node name="Candles2" type="PointLight2D" parent="Lights" unique_id=702095191]
 position = Vector2(1008, 336)
+color = Color(1, 0.72, 0.4, 1)
+energy = 0.7
+texture = SubResource("GradientTexture2D_qkf2s")
+texture_scale = 0.8
+
+[node name="Candles3" type="PointLight2D" parent="Lights"]
+position = Vector2(1672, 336)
 color = Color(1, 0.72, 0.4, 1)
 energy = 0.7
 texture = SubResource("GradientTexture2D_qkf2s")
@@ -1032,7 +1042,7 @@ hframes = 4
 frame = 2
 
 [node name="Urn2" type="Node2D" parent="Urns"]
-position = Vector2(1232, 354)
+position = Vector2(1226, 354)
 script = ExtResource("urn_script")
 Coins = 6
 Item = "relic"
@@ -1243,6 +1253,34 @@ offset = Vector2(-48, -96)
 hframes = 6
 vframes = 4
 
+[node name="EmberSlime" type="Node2D" parent="Enemies"]
+position = Vector2(1060, 354)
+script = ExtResource("17_108cc")
+Kind = 14
+PatrolRange = 30.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/EmberSlime"]
+texture = ExtResource("ember_art")
+centered = false
+offset = Vector2(-32, -48)
+hframes = 6
+vframes = 4
+
+[node name="EmberSlime2" type="Node2D" parent="Enemies"]
+position = Vector2(360, 354)
+script = ExtResource("17_108cc")
+Kind = 14
+PatrolRange = 20.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/EmberSlime2"]
+texture = ExtResource("ember_art")
+centered = false
+offset = Vector2(-32, -48)
+hframes = 6
+vframes = 4
+
 [node name="Cobweb0" type="Sprite2D" parent="Hanging"]
 position = Vector2(64, 126)
 texture = ExtResource("cobweb_art")
@@ -1268,3 +1306,20 @@ texture = ExtResource("cobweb_art")
 centered = false
 offset = Vector2(-28, 0)
 flip_h = true
+
+[node name="Caches" type="Node2D" parent="."]
+
+[node name="Ossuary" type="Node2D" parent="Caches"]
+position = Vector2(1428, 354)
+script = ExtResource("cache_script")
+Id = "cache-barrow-ossuary"
+Coins = 35
+Item = "relic"
+Amount = 2
+
+[node name="Sprite" type="Sprite2D" parent="Caches/Ossuary"]
+visible = false
+texture = ExtResource("cache_art")
+centered = false
+offset = Vector2(-12, -11)
+hframes = 2

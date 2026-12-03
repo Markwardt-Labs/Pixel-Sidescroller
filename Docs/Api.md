@@ -51,6 +51,8 @@ and lights each level's `Glow`s.
 those held do: to `Boons`, to vitals, to coins found and to items used. A `TraitSet` carries the ones that count to
 wherever a move is resolved.
 
+A `Hound` follows by its `ITrail`, and a level's `Cache`s are what it can smell out.
+
 An `Npc` names its `Character`. `IDialogueLibrary` reads what each one says as a `DialogueScript`,
 `IConversation` follows one speaker's part of it, and `DialogueBox` shows it.
 
@@ -94,7 +96,8 @@ Sound effects are asked of `ISounds` and the music wanted is set on `ISoundtrack
 A level is a scene whose root is a `Level` with its pixel size, whether it is outdoors or hostile, and a
 `Doors` node of `Door` markers. It may have an `Enemies` node of `Enemy` nodes and a `Cover` node of
 sprites to hide in, a `Mounts` node of `Steed`s, a `Gather` node of `Gatherable`s and a `Stations` node
-of `Station`s, a `Garden` node of `GardenBed`s, a `Chests` node of `TreasureChest`s, a `Fishing` node of `FishingSpot`s and an `Ambience`.
+of `Station`s, a `Garden` node of `GardenBed`s, a `Chests` node of `TreasureChest`s, a `Caches` node of `Cache`s, a
+`Fishing` node of `FishingSpot`s and an `Ambience`. A `Shelters` node of `ReferenceRect`s keeps rain from under roofs.
 It may also have `Urns`, `Dripstones`, `Springs`, `Kegs` and `Traps` nodes of the scenery that answers back. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
 marker. Doors and markers sit on the ground, because they are where the player's feet are placed. A level
 must cover the 640x360 view. `Glow` nodes anywhere in it light up after dark, and a `CanvasModulate` named

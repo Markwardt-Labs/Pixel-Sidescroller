@@ -30,6 +30,12 @@ internal sealed partial class CoopSync : Node2D
     /// <summary>Raised, for a joiner, once the shared game is over.</summary>
     public event Action<string>? Ended;
 
+    /// <summary>Gets or sets whether the local player's hound is with them, which the others are told.</summary>
+    public bool Hound { get; set; }
+
+    /// <summary>Gets or sets where the hound's sheet is found, for drawing the others' hounds.</summary>
+    public Func<Texture2D?>? HoundArt { get; set; }
+
     /// <summary>Gets or sets the connection.</summary>
     [Inject]
     public ICoopSession? Session { get; set; }
@@ -278,6 +284,7 @@ internal sealed partial class CoopSync : Node2D
             BodyHeight = local.Body.Size.Y,
             Traits = local.Traits.Bits,
             Coating = (int)local.Coating,
+            Hound = Hound,
             Melee = local.Melee,
             Arrows = local.Arrows,
             Spells = local.Spells,
@@ -458,7 +465,7 @@ internal sealed partial class CoopSync : Node2D
     {
         if (!companions.TryGetValue(other, out Companion? companion))
         {
-            companion = companions[other] = this.Add(new Companion { Name = $"Player{other}", Player = other, Outfitter = Outfitter, MountArt = player.MountTexture });
+            companion = companions[other] = this.Add(new Companion { Name = $"Player{other}", Player = other, Outfitter = Outfitter, MountArt = player.MountTexture, HoundArt = HoundArt });
 
             // A joiner learns of the others from their first messages, and tells them how it looks in turn.
             shown = null;

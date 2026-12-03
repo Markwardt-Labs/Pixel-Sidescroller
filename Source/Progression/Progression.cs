@@ -50,6 +50,7 @@ internal sealed class Progression(ISatchel satchel) : IProgression
         [EnemyKind.BarrowKing] = 300,
         [EnemyKind.SlimeQueen] = 180,
         [EnemyKind.Golem] = 55,
+        [EnemyKind.EmberSlime] = 24,
     };
 
     /// <inheritdoc />

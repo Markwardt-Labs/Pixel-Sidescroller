@@ -84,6 +84,12 @@
       "effect": "Rime",
       "seconds": 30
     },
+    "waterskin": {
+      "name": "Water flask",
+      "description": "Throw it to drench. The wet freeze at once, conduct lightning and will not burn.",
+      "icon": 43,
+      "effect": "Water"
+    },
     "antidote": {
       "name": "Antidote",
       "description": "Ends poison and restores 15 health.",
@@ -197,6 +203,11 @@
       "description": "Still wobbling. Draws poison out when brewed.",
       "icon": 16
     },
+    "emberjelly": {
+      "name": "Ember jelly",
+      "description": "Still warm to the touch. Gran has a use for it.",
+      "icon": 44
+    },
     "ember": {
       "name": "Wisp ember",
       "description": "What is left of a night light. Cold, and still glowing.",
@@ -264,6 +275,13 @@
         "moonflower": 1
       },
       "hint": "Something that hums in the cold, ground with a blue bloom."
+    },
+    {
+      "result": "waterskin",
+      "ingredients": {
+        "leather": 1
+      },
+      "known": true
     },
     {
       "result": "chowder",
@@ -471,6 +489,9 @@
     "Slime": {
       "gel": 1
     },
+    "EmberSlime": {
+      "emberjelly": 1
+    },
     "Shellback": {
       "chitin": 1
     },
@@ -513,7 +534,8 @@
     "Mimic": 40,
     "BarrowKing": 120,
     "SlimeQueen": 70,
-    "Golem": 20
+    "Golem": 20,
+    "EmberSlime": 6
   },
   "market": {
     "stock": {
@@ -523,6 +545,7 @@
       "antidote": 12,
       "firepot": 24,
       "cinderoil": 20,
+      "waterskin": 6,
       "timber": 7,
       "iron": 14,
       "leather": 12
@@ -536,6 +559,7 @@
       "boot": 1,
       "redleaf": 2,
       "gel": 3,
+      "emberjelly": 8,
       "chitin": 12,
       "ember": 9,
       "silk": 6,

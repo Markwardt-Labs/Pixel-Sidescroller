@@ -38,4 +38,7 @@ internal enum PotionEffect
 
     /// <summary>Smeared on blades and arrowheads, which then chill for a while.</summary>
     Rime,
+
+    /// <summary>Thrown, and drenches what it bursts over.</summary>
+    Water,
 }

@@ -44,4 +44,7 @@ internal enum EnemyKind
 
     /// <summary>A walking heap of boulders that blades glance off, and that slams a wave along the ground.</summary>
     Golem,
+
+    /// <summary>A slime that smoulders: fire does nothing to it until water or frost has cooled its crust.</summary>
+    EmberSlime,
 }

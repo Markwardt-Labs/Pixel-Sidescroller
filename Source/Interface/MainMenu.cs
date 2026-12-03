@@ -235,7 +235,7 @@ internal sealed partial class MainMenu : Control
     {
         Control panel = Panel(MainMenuPage.Load, new Vector2(170, 90), new Vector2(300, 236));
         panel.Add(new Label { Text = "Load game", ThemeTypeVariation = "Title", Position = new Vector2(170, 97), Size = new Vector2(300, 20), HorizontalAlignment = HorizontalAlignment.Center });
-        scroll = panel.Add(new ScrollContainer { Name = "Saves", Position = new Vector2(182, 122), Size = new Vector2(276, 164), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled });
+        scroll = panel.Add(new ScrollContainer { Name = "Saves", Position = new Vector2(186, 122), Size = new Vector2(276, 164), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled });
         saves = scroll.Add(new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         saves.AddThemeConstantOverride("separation", 3);
         note = panel.Add(new Label { Name = "Note", ThemeTypeVariation = "Small", Position = new Vector2(170, 290), Size = new Vector2(300, 10), HorizontalAlignment = HorizontalAlignment.Center });

@@ -59,7 +59,8 @@ internal sealed class CaveTests(Node testScene) : TestClass(testScene)
         List<Enemy> crawlers = [.. level.Enemies.Where(enemy => enemy.Kind != EnemyKind.Spider && !enemy.Dormant)];
         crawlers.Count(enemy => enemy.Kind == EnemyKind.Slime).ShouldBe(3);
         crawlers.Count(enemy => enemy.Kind == EnemyKind.Shellback).ShouldBe(2);
-        crawlers.Count.ShouldBe(5);
+        crawlers.Count(enemy => enemy.Kind == EnemyKind.EmberSlime).ShouldBe(1);
+        crawlers.Count.ShouldBe(6);
         await Frames(180);
 
         TileMapLayer terrain = level.GetNode<TileMapLayer>("Terrain");

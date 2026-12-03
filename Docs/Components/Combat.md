@@ -52,6 +52,13 @@ to the battlefield as blows of their own kind, which neither flinch, stagger nor
 death are handled in one place. Oil goes on melee swings and arrows (volleys too), not on spells, flasks or mounts.
 Oil takes even on a glancing blow, which is what makes frost an answer to armour.
 
+## Water
+
+Wetness is one more timer in the brain, and `Meet` reads it like ice: lightning hits harder and marks the blow to
+conduct, which the battlefield carries on to the other wet ones, and fire comes out as steam. Frost skips straight to
+frozen. Rain and thrown flasks are the two sources, so the weather is part of a fight. A disguised mimic stays dry,
+since drips on a chest would give it away.
+
 ## Poison
 
 The battlefield only reports that venom got through to the local player; `Game` keeps the effect with the other
@@ -94,7 +101,8 @@ the move.
 
 ## Projectiles
 
-Shots are tested at points along each step's travel so that fast ones cannot pass through a body. They
+A firebolt cast from the saddle leaves the crystal and drops over its first moments to the height it can still
+strike someone on foot. Shots are tested at points along each step's travel so that fast ones cannot pass through a body. They
 stop at ground but fly through thin plank platforms. A warrior's swing destroys enemy arrows and gobs of gel; a wave
 along the ground, a boss's or a golem's, cannot be cut down, only jumped, dodged or blocked, and stops at a step. Arrows are
 drawn unit by unit, turned along their flight, so that they stay on the art grid.
@@ -103,6 +111,11 @@ drawn unit by unit, turned along their flight, so that they stay on the art grid
 
 A boss counts as fighting once it is hurt or hunting, which brings out its bar and music; both go if it
 loses the player while unhurt. An execution takes a share of its health rather than killing it.
+
+## Words over enemies
+
+Numbers and words start above the enemy's own health bar and mark, by the height of its body, so that neither is
+covered as it changes.
 
 ## Coins
 

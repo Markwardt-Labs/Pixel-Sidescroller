@@ -86,6 +86,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<Texture2D>(EffectKeys.Coin, "res://Assets/Items/Coin.png");
         services.AddAsset<Texture2D>(EffectKeys.Flames, "res://Assets/Effects/Flames.png");
         services.AddAsset<Texture2D>(EffectKeys.Ice, "res://Assets/Effects/Ice.png");
+        services.AddAsset<Texture2D>(HoundKeys.Biscuit, "res://Assets/Characters/Hound.png");
         services.AddAsset<Texture2D>(TextureKeys.WeaponBow, "res://Assets/Hero/WeaponBow.png");
         services.AddAsset<Texture2D>(TextureKeys.BodyTunic, "res://Assets/Hero/BodyTunic.png");
         services.AddAsset<Texture2D>(TextureKeys.BodyArmor, "res://Assets/Hero/BodyArmor.png");

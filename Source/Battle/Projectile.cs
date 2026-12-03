@@ -18,6 +18,9 @@ internal sealed partial class Projectile : Node2D
     /// </summary>
     public Image? Shaft { get; set; }
 
+    /// <summary>Gets or sets how far it still has to come down to the height it flies level at.</summary>
+    public float Settle { get; set; }
+
     /// <summary>Gets or sets the damage it does.</summary>
     public float Damage { get; set; }
 
@@ -58,6 +61,9 @@ internal sealed partial class Projectile : Node2D
         Age += delta;
         Velocity += new Vector2(0, Fall * (float)delta);
         Position += Velocity * (float)delta;
+        float down = Math.Min(Settle, 90 * (float)delta);
+        Settle -= down;
+        Position += new Vector2(0, down);
         if (Kind == ProjectileKind.Firebolt)
         {
             Sprite2D sprite = GetChild<Sprite2D>(0);

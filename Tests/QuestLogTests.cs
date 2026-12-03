@@ -44,6 +44,22 @@ internal sealed class QuestLogTests(Node testScene) : TestClass(testScene)
         log.Current().ShouldBe([SampleQuests.Herbs]);
     }
 
+    /// <summary>A quest can give the dog's company, and says so.</summary>
+    [Test]
+    public void BefriendsTheHound()
+    {
+        Quest walk = SampleQuests.Herbs with { Reward = new QuestReward { Hound = true } };
+        log.List = new QuestList { Quests = [walk] };
+        satchel.Add("redleaf", 3);
+        log.Accept(walk.Id);
+        satchel.Level(Hounds.Befriended).ShouldBe(0);
+
+        log.Greet(walk.Giver, speaker);
+
+        satchel.Level(Hounds.Befriended).ShouldBe(1);
+        log.Describe(walk).ShouldBe("Biscuit at your heels");
+    }
+
     /// <summary>Gathering counts what is carried, so spending it again takes the progress back.</summary>
     [Test]
     public void CountsWhatIsCarried()
