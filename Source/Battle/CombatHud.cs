@@ -2,7 +2,7 @@ namespace Markwardt.PixelSidescroller;
 
 /// <summary>
 /// The heads-up display: health, stamina, mana and the mount at the top left, the styles at the top right, the item
-/// at hand at the bottom left and the moves of the style in use along the bottom.
+/// at hand at the bottom left and the moves of the style in use along the bottom. A boss's health takes the top middle while it fights.
 /// </summary>
 internal sealed partial class CombatHud : Control
 {
@@ -17,6 +17,9 @@ internal sealed partial class CombatHud : Control
     private readonly Meter mana = new() { Name = "Mana", Caption = "MP", Tone = "mana" };
     private readonly Meter mountHealth = new() { Name = "MountHealth", Caption = "HP", Tone = "mount" };
     private readonly Meter mountWind = new() { Name = "MountWind", Caption = "Run", Tone = "wind" };
+    private readonly Meter bossHealth = new() { Name = "BossHealth", Tone = "health", CustomMinimumSize = new Vector2(164, 9) };
+    private PanelContainer bossPanel = null!;
+    private Label bossName = null!;
     private PanelContainer mountPanel = null!;
     private PanelContainer effectsPanel = null!;
     private PanelContainer tipPanel = null!;
@@ -53,6 +56,7 @@ internal sealed partial class CombatHud : Control
         BuildStyles();
         BuildBelt();
         BuildAbilities();
+        BuildBoss();
         if (IconArt is not null)
         {
             icons = await IconArt.Load();
@@ -65,6 +69,20 @@ internal sealed partial class CombatHud : Control
         tipLeft = Math.Max(tipLeft - delta, 0);
         tipPanel.Visible = tipLeft > 0;
         tipPanel.Modulate = new Color(1, 1, 1, (float)Math.Min(tipLeft, 1));
+    }
+
+    /// <summary>Shows the health of the boss being fought, or hides it.</summary>
+    /// <param name="name">What the boss is called, or null when none is fighting.</param>
+    /// <param name="health">Its health.</param>
+    /// <param name="max">The most it can have.</param>
+    public void ShowBoss(string? name, float health = 0, float max = 0)
+    {
+        bossPanel.Visible = name is not null;
+        if (name is not null)
+        {
+            bossName.Text = name;
+            bossHealth.Measure(health, max);
+        }
     }
 
     /// <summary>Lists the quests under way beneath the styles.</summary>
@@ -296,6 +314,15 @@ internal sealed partial class CombatHud : Control
         {
             slots.Add(bar.Add(new AbilitySlot { Name = $"Slot{i}", Visible = false }));
         }
+    }
+
+    private void BuildBoss()
+    {
+        bossPanel = this.Add(new PanelContainer { Name = "Boss", ThemeTypeVariation = "Glass", Position = new Vector2(232, 8), Size = new Vector2(176, 28), MouseFilter = MouseFilterEnum.Ignore, Visible = false });
+        VBoxContainer stack = Stack(bossPanel);
+        bossName = stack.Add(new Label { Name = "BossName", ThemeTypeVariation = "Strong", HorizontalAlignment = HorizontalAlignment.Center });
+        bossName.AddThemeColorOverride("font_color", bossName.GetThemeColor("gold", "Palette"));
+        stack.AddChild(bossHealth);
     }
 
     private PanelContainer Glass() => new() { ThemeTypeVariation = "Glass", MouseFilter = MouseFilterEnum.Ignore };

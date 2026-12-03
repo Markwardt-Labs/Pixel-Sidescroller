@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>Where the sound volume is saved.</summary>
+/// <summary>Where the volumes are saved.</summary>
 internal sealed record LoudnessFile
 {
     /// <summary>Gets the file's path.</summary>

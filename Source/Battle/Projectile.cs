@@ -25,7 +25,7 @@ internal sealed partial class Projectile : Node2D
     public double Age { get; set; }
 
     /// <summary>Gets whether it has flown too long to matter.</summary>
-    public bool Spent => Age > 3;
+    public bool Spent => Age > (Kind == ProjectileKind.Shockwave ? 1.6 : 3);
 
     /// <summary>Flies for one step.</summary>
     /// <param name="delta">Seconds since the previous step.</param>
@@ -40,7 +40,7 @@ internal sealed partial class Projectile : Node2D
             sprite.Frame = (int)(Age * 14) % sprite.Hframes;
             sprite.FlipH = Velocity.X < 0;
         }
-        else if (Shaft is not null)
+        else if (Shaft is not null || Kind == ProjectileKind.Shockwave)
         {
             QueueRedraw();
         }
@@ -49,6 +49,12 @@ internal sealed partial class Projectile : Node2D
     /// <inheritdoc />
     public override void _Draw()
     {
+        if (Kind == ProjectileKind.Shockwave)
+        {
+            Wave();
+            return;
+        }
+
         if (Shaft is null)
         {
             return;
@@ -69,5 +75,21 @@ internal sealed partial class Projectile : Node2D
                 }
             }
         }
+    }
+
+    // Flickering tongues, tallest at the front, drawn in whole pixels with the position on the ground.
+    private void Wave()
+    {
+        float ahead = Math.Sign(Velocity.X);
+        int flicker = (int)(Age * 20);
+        for (int i = 0; i < 7; i++)
+        {
+            float x = (6 - (i * 3)) * ahead;
+            int height = Math.Max(14 - (i * 2) + (((i * 5) + (flicker * 3)) % 5) - 2, 3);
+            DrawRect(new Rect2(x - 1, -height, 3, height), new Color(0.1f, 0.55f, 0.5f, 0.85f));
+            DrawRect(new Rect2(x, 1 - height, 1, Math.Max(height - 3, 1)), new Color(0.65f, 1, 0.9f));
+        }
+
+        DrawRect(new Rect2(-14, -2, 24, 2), new Color(0.3f, 0.85f, 0.75f));
     }
 }

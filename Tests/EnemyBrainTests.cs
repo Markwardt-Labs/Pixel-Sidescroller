@@ -139,6 +139,94 @@ internal sealed class EnemyBrainTests(Node testScene) : TestClass(testScene)
         brain.Helpless.ShouldBeFalse();
     }
 
+    /// <summary>A bat keeps above the ground, dives through the player and bites once a dive.</summary>
+    [Test]
+    public void SwoopsAsABat()
+    {
+        EnemyBrain bat = Begin(EnemyKind.Bat);
+        bat.Height.ShouldBe(36);
+
+        List<EnemyStep> steps = [];
+        List<EnemyState> states = [];
+        for (int i = 0; i < 200; i++)
+        {
+            steps.Add(bat.Step(new EnemyView(560, 0, 4), 0.05));
+            states.Add(bat.State);
+        }
+
+        int dives = states.Zip(states.Skip(1)).Count(pair => pair.First != EnemyState.Swoop && pair.Second == EnemyState.Swoop);
+        dives.ShouldBeGreaterThan(1);
+        steps.Count(step => step.Strikes).ShouldBeInRange(1, dives);
+        steps.Where(step => step.Strikes).ShouldAllBe(step => step.Height <= 24);
+        steps.Max(step => step.Height).ShouldBeGreaterThan(36);
+    }
+
+    /// <summary>A frozen or fallen bat comes to the ground.</summary>
+    [Test]
+    public void DropsAFrozenBat()
+    {
+        EnemyBrain bat = Begin(EnemyKind.Bat);
+
+        bat.Take(new Hit(5, HitKind.Frost, 450));
+        Run(bat, 600, 0, 1);
+
+        bat.Height.ShouldBe(0);
+        Run(bat, 600, 0, 3);
+        bat.Height.ShouldBeGreaterThan(20);
+        bat.Take(new Hit(100, HitKind.Light, 450)).ShouldBeTrue();
+        Run(bat, 600, 0, 1);
+        bat.Height.ShouldBe(0);
+    }
+
+    /// <summary>The king strikes the floor at range and cleaves up close.</summary>
+    [Test]
+    public void SlamsAndCleavesAsTheKing()
+    {
+        EnemyBrain king = Begin(EnemyKind.BarrowKing);
+        king.Rouse(700);
+
+        Run(king, 700, 4, 4).ShouldContain(step => step.Slams);
+
+        List<EnemyStep> close = Run(king, king.X + 40, 4, 3);
+        close.ShouldContain(step => step.Strikes);
+    }
+
+    /// <summary>At half health the king is enraged and calls for help, once.</summary>
+    [Test]
+    public void CallsOnceWhenEnraged()
+    {
+        EnemyBrain king = Begin(EnemyKind.BarrowKing);
+        king.Take(new Hit(100, HitKind.Light, 450));
+        Run(king, 600, 0, 0.2).ShouldNotContain(step => step.Calls);
+        king.Enraged.ShouldBeFalse();
+
+        king.Take(new Hit(200, HitKind.Light, 450));
+        king.Enraged.ShouldBeTrue();
+        Run(king, 600, 0, 1).Count(step => step.Calls).ShouldBe(1);
+        king.Take(new Hit(10, HitKind.Light, 450));
+
+        Run(king, 600, 0, 1).ShouldNotContain(step => step.Calls);
+    }
+
+    /// <summary>Only lightning or a parry stops the king, and not for long.</summary>
+    [Test]
+    public void HardlyStaggersTheKing()
+    {
+        EnemyBrain king = Begin(EnemyKind.BarrowKing);
+
+        king.Take(new Hit(20, HitKind.Heavy, 450));
+        king.State.ShouldBe(EnemyState.Alert);
+        king.Take(new Hit(20, HitKind.Lightning, 450));
+        king.State.ShouldBe(EnemyState.Staggered);
+        Run(king, 600, 0, 1);
+        king.Helpless.ShouldBeFalse();
+
+        king.Stagger(5);
+        Run(king, 600, 0, 0.8);
+
+        king.Helpless.ShouldBeFalse();
+    }
+
     /// <summary>Forgetting sends a hunter back to searching.</summary>
     [Test]
     public void Forgets()

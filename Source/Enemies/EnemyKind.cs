@@ -14,4 +14,10 @@ internal enum EnemyKind
 
     /// <summary>A straw target for practice.</summary>
     Dummy,
+
+    /// <summary>A flyer that hovers out of easy reach and swoops to bite.</summary>
+    Bat,
+
+    /// <summary>The boss of the barrow: sword blows, a wave along the ground, and a brood to call.</summary>
+    BarrowKing,
 }

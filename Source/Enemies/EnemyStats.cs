@@ -10,4 +10,5 @@ namespace Markwardt.PixelSidescroller;
 /// <param name="Sight">How far it can see ahead, in pixels.</param>
 /// <param name="Ranged">Whether it attacks with arrows.</param>
 /// <param name="Sturdy">Whether light blows fail to make it flinch.</param>
-internal readonly record struct EnemyStats(float Health, float Damage, float Speed, float Range, double WindUp, double Recover, float Sight, bool Ranged = false, bool Sturdy = false);
+/// <param name="Flies">Whether it hovers above the ground and attacks by swooping.</param>
+internal readonly record struct EnemyStats(float Health, float Damage, float Speed, float Range, double WindUp, double Recover, float Sight, bool Ranged = false, bool Sturdy = false, bool Flies = false);

@@ -21,3 +21,10 @@ either end. When several are passed at once, the nearest to the player wins.
 ## Off-tree levels
 
 Levels not in the tree are not freed with the game's children, so `Game` frees them as it leaves the tree.
+
+## The barrow
+
+The crypt is entered from the east end of the Wilds. Its floor is flat so that the boss's wave and walking
+enemies have room, and a one-tile sill closes off the hall at the end: enemies never leave their stretch of
+ground, so the sill is what keeps the king in its hall and the rest out. A checkpoint just before it spares
+the walk back after a defeat.

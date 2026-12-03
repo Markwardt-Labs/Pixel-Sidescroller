@@ -26,7 +26,7 @@ internal sealed partial class PauseScreen : Control
     /// <summary>Raised after closing, when the player asked for the journal.</summary>
     public event Action? JournalChosen;
 
-    /// <summary>Gets or sets how loud the sound effects are.</summary>
+    /// <summary>Gets or sets how loud the sound effects and the music are.</summary>
     [Inject]
     public ILoudness? Loudness { get; set; }
 
@@ -87,7 +87,8 @@ internal sealed partial class PauseScreen : Control
 
         // F11 can change this while the menu is up.
         choices[(int)PauseChoice.Display].Text = View?.Fullscreen == true ? "Display: fullscreen" : "Display: window";
-        choices[(int)PauseChoice.Sound].Text = Loudness is null or { Level: > 0 } ? $"Sound: {Mathf.RoundToInt((Loudness?.Level ?? 1) * 100)}%" : "Sound: off";
+        choices[(int)PauseChoice.Sound].Text = Volume("Sound", Loudness?.Level ?? 1);
+        choices[(int)PauseChoice.Music].Text = Volume("Music", Loudness?.Music ?? 1);
 
         // The press that opened the menu is still "just pressed" during the step it opened in.
         if (opening)
@@ -201,6 +202,13 @@ internal sealed partial class PauseScreen : Control
                 }
 
                 break;
+            case PauseChoice.Music:
+                if (Loudness is not null)
+                {
+                    await Loudness.NextMusic();
+                }
+
+                break;
             case PauseChoice.Display:
                 if (View is not null)
                 {
@@ -220,6 +228,8 @@ internal sealed partial class PauseScreen : Control
                 break;
         }
     }
+
+    private string Volume(string name, float level) => level > 0 ? $"{name}: {Mathf.RoundToInt(level * 100)}%" : $"{name}: off";
 
     private void ShowControls(bool shown)
     {
@@ -244,14 +254,14 @@ internal sealed partial class PauseScreen : Control
     private void BuildMain()
     {
         main = this.Add(new Control { Name = "Main", MouseFilter = MouseFilterEnum.Ignore });
-        main.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(220, 50), Size = new Vector2(200, 248) });
-        main.Add(new Label { Text = "Paused", ThemeTypeVariation = "Title", Position = new Vector2(220, 59), Size = new Vector2(200, 20), HorizontalAlignment = HorizontalAlignment.Center });
-        string[] names = ["Resume", "Wardrobe", "Satchel", "Journal", "Controls", "Display", "Sound", "Quit game"];
+        main.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(220, 40), Size = new Vector2(200, 262) });
+        main.Add(new Label { Text = "Paused", ThemeTypeVariation = "Title", Position = new Vector2(220, 47), Size = new Vector2(200, 20), HorizontalAlignment = HorizontalAlignment.Center });
+        string[] names = ["Resume", "Wardrobe", "Satchel", "Journal", "Controls", "Display", "Sound", "Music", "Quit game"];
         for (int i = 0; i < names.Length; i++)
         {
             int index = i;
-            Button button = main.Add(new Button { Name = $"{(PauseChoice)i}", Text = names[i], Position = new Vector2(240, 85 + (i * 23)), FocusMode = FocusModeEnum.None });
-            button.Size = new Vector2(160, 20);
+            Button button = main.Add(new Button { Name = $"{(PauseChoice)i}", Text = names[i], Position = new Vector2(240, 71 + (i * 21)), FocusMode = FocusModeEnum.None });
+            button.Size = new Vector2(160, 19);
             button.MouseEntered += () => Select(index);
             button.Pressed += () =>
             {

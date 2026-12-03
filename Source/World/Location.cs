@@ -17,4 +17,7 @@ internal enum Location
 
     /// <summary>The ruins east of the village, where enemies are.</summary>
     Wilds,
+
+    /// <summary>The crypt beneath the east end of the Wilds, where the Barrow King sits.</summary>
+    Barrow,
 }

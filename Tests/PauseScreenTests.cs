@@ -141,6 +141,31 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
         played.Count(sound => sound == Sound.MenuSelect).ShouldBe(4);
     }
 
+    /// <summary>The music line steps the music's volume and says what it is now.</summary>
+    [Test]
+    public void ChangesTheMusicVolume()
+    {
+        float music = 0.4f;
+        Mock<ILoudness> loudness = new Mock<ILoudness>();
+        loudness.Setup(l => l.Level).Returns(1);
+        loudness.Setup(l => l.Music).Returns(() => music);
+        loudness.Setup(l => l.NextMusic(The<CancellationToken>.IsAnyValue)).Returns(() =>
+        {
+            music = 0;
+            return Task.CompletedTask;
+        });
+        screen.Loudness = loudness.Object;
+        Step();
+        screen.Find<Button>("Music").Text.ShouldBe("Music: 40%");
+
+        screen.Find<Button>("Music").EmitSignal(BaseButton.SignalName.Pressed);
+        Step();
+
+        screen.Find<Button>("Music").Text.ShouldBe("Music: off");
+        screen.Find<Button>("Sound").Text.ShouldBe("Sound: 100%");
+        screen.Visible.ShouldBeTrue();
+    }
+
     /// <summary>The controls page is shown and left again without resuming.</summary>
     [Test]
     public void ShowsTheControls()

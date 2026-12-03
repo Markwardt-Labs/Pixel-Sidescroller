@@ -15,6 +15,9 @@ internal enum EnemyState
     /// <summary>About to attack.</summary>
     WindUp,
 
+    /// <summary>Diving at the player.</summary>
+    Swoop,
+
     /// <summary>Finishing an attack.</summary>
     Recover,
 

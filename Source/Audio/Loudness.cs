@@ -1,20 +1,28 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>How loud the sound effects are, kept between runs.</summary>
+/// <summary>How loud the sound effects and the music are, kept between runs.</summary>
 internal interface ILoudness
 {
-    /// <summary>Gets the volume, from 0 for silence to 1.</summary>
+    /// <summary>Gets the volume of the effects, from 0 for silence to 1.</summary>
     float Level { get; }
 
-    /// <summary>Reads the saved volume, keeping the starting one when there is none that can be read.</summary>
+    /// <summary>Gets the volume of the music, from 0 for silence to 1.</summary>
+    float Music { get; }
+
+    /// <summary>Reads the saved volumes, keeping the starting one for any that cannot be read.</summary>
     /// <param name="cancellation">Cancels the read.</param>
     /// <returns>A task that completes once read.</returns>
     Task Load(CancellationToken cancellation = default);
 
-    /// <summary>Changes to the next quieter volume, and from silence back to full, and saves it.</summary>
+    /// <summary>Changes the effects to the next quieter volume, and from silence back to full, and saves it.</summary>
     /// <param name="cancellation">Cancels the write.</param>
     /// <returns>A task that completes once saved; a failure is only warned about.</returns>
     Task Next(CancellationToken cancellation = default);
+
+    /// <summary>Changes the music as <see cref="Next"/> changes the effects.</summary>
+    /// <param name="cancellation">Cancels the write.</param>
+    /// <returns>A task that completes once saved; a failure is only warned about.</returns>
+    Task NextMusic(CancellationToken cancellation = default);
 }
 
 /// <inheritdoc cref="ILoudness" />
@@ -27,13 +35,18 @@ internal sealed class Loudness(LoudnessFile file) : ILoudness
     public float Level { get; private set; } = 0.7f;
 
     /// <inheritdoc />
+    public float Music { get; private set; } = 0.7f;
+
+    /// <inheritdoc />
     public async Task Load(CancellationToken cancellation = default)
     {
         try
         {
-            if (File.Exists(file.Path) && float.TryParse(await File.ReadAllTextAsync(file.Path, cancellation), System.Globalization.CultureInfo.InvariantCulture, out float saved) && float.IsFinite(saved))
+            if (File.Exists(file.Path))
             {
-                Level = Math.Clamp(saved, 0, 1);
+                string[] lines = await File.ReadAllLinesAsync(file.Path, cancellation);
+                Level = Read(lines, 0, Level);
+                Music = Read(lines, 1, Music);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -43,13 +56,33 @@ internal sealed class Loudness(LoudnessFile file) : ILoudness
     }
 
     /// <inheritdoc />
-    public async Task Next(CancellationToken cancellation = default)
+    public Task Next(CancellationToken cancellation = default)
     {
-        Level = steps.FirstOrDefault(step => step < Level - 0.01f, Level > 0.01f ? 0 : 1);
+        Level = Quieter(Level);
+        return Save(cancellation);
+    }
+
+    /// <inheritdoc />
+    public Task NextMusic(CancellationToken cancellation = default)
+    {
+        Music = Quieter(Music);
+        return Save(cancellation);
+    }
+
+    private float Quieter(float level) => steps.FirstOrDefault(step => step < level - 0.01f, level > 0.01f ? 0 : 1);
+
+    private float Read(string[] lines, int line, float otherwise)
+        => line < lines.Length && float.TryParse(lines[line], System.Globalization.CultureInfo.InvariantCulture, out float saved) && float.IsFinite(saved)
+            ? Math.Clamp(saved, 0, 1)
+            : otherwise;
+
+    private async Task Save(CancellationToken cancellation = default)
+    {
         await writing.WaitAsync(cancellation);
         try
         {
-            await File.WriteAllTextAsync(file.Path, Level.ToString(System.Globalization.CultureInfo.InvariantCulture), cancellation);
+            string[] lines = [.. new[] { Level, Music }.Select(level => level.ToString(System.Globalization.CultureInfo.InvariantCulture))];
+            await File.WriteAllLinesAsync(file.Path, lines, cancellation);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

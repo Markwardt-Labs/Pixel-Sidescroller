@@ -15,6 +15,24 @@ A hunter that loses the player for a few seconds searches the last place and the
 Light blows flinch, a finisher, heavy blow or lightning staggers, frost freezes. A brute does not flinch.
 Staggered and frozen enemies are open to execution.
 
+## Flyers
+
+A bat is anchored on the ground like any enemy and hangs above it. It holds a little way off, then dives
+through where the player was, biting once if it comes low enough. Frozen, staggered or dead, it drops to the
+ground, which is when a melee fighter has it.
+
+## The Barrow King
+
+The boss cleaves up close and, from further off, strikes the floor to send a wave along it that a jump
+clears. At half health it is enraged: quicker, with a wave to either side, and it calls once for help. Frost
+holds it only a moment, and only lightning or a parry staggers it, briefly, so that it cannot be held helpless
+by repeating one move.
+
+## Dormant enemies
+
+A `Dormant` enemy is hidden and takes no part until a call wakes it. Entering the level puts it back to
+sleep.
+
 ## Noise
 
 Thrown stones and fighting send unaware enemies to look. A rogue's knife carries a much shorter way.

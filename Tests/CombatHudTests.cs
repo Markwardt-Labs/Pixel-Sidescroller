@@ -74,6 +74,22 @@ internal sealed class CombatHudTests(Node testScene) : TestClass(testScene)
         hud.Abilities.Single(slot => slot.Title == "Lightning").Waiting.ShouldBeEmpty();
     }
 
+    /// <summary>A boss's health shows only while one is fighting.</summary>
+    [Test]
+    public void ShowsABossBar()
+    {
+        Control panel = hud.Find<Control>("Boss");
+        panel.Visible.ShouldBeFalse();
+
+        hud.ShowBoss("The Barrow King", 130, 520);
+
+        panel.Visible.ShouldBeTrue();
+        hud.Find<Label>("BossName").Text.ShouldBe("The Barrow King");
+        hud.Find<Meter>("BossHealth").Share.ShouldBe(0.25f);
+        hud.ShowBoss(null);
+        panel.Visible.ShouldBeFalse();
+    }
+
     /// <summary>The quests under way are tracked, a few at a time.</summary>
     [Test]
     public void TracksQuests()

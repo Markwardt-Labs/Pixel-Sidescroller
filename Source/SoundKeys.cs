@@ -95,4 +95,16 @@ internal static class SoundKeys
 
     /// <summary>The <see cref="Sound.QuestComplete"/> effect.</summary>
     internal const string QuestComplete = nameof(QuestComplete);
+
+    /// <summary>A bat diving.</summary>
+    internal const string Screech = nameof(Screech);
+
+    /// <summary>A boss making itself known.</summary>
+    internal const string Roar = nameof(Roar);
+
+    /// <summary>A great blow striking the ground.</summary>
+    internal const string Slam = nameof(Slam);
+
+    /// <summary>A boss falling.</summary>
+    internal const string Victory = nameof(Victory);
 }

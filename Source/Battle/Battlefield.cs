@@ -24,6 +24,7 @@ internal sealed partial class Battlefield : Node2D
     private double smoke;
     private double fallen;
     private bool reported;
+    private bool heralded;
 
     /// <summary>Raised once the defeated player has lain long enough to be brought back.</summary>
     public event Action? PlayerFell;
@@ -61,10 +62,15 @@ internal sealed partial class Battlefield : Node2D
     [Inject(EffectKeys.Stone)]
     public IAsset<Texture2D>? StoneArt { get; set; }
 
+    /// <summary>Gets the boss that has taken up the fight, or null when there is none.</summary>
+    public Enemy? Boss
+        => Living.FirstOrDefault(enemy => enemy.Kind == EnemyKind.BarrowKing
+            && (enemy.Brain!.Health < enemy.Brain.Stats.Health || enemy.Brain.State is not (EnemyState.Patrol or EnemyState.Suspicious)));
+
     /// <summary>Gets or sets whether everything stands still, as during a conversation.</summary>
     public bool Paused { get; set; }
 
-    private IEnumerable<Enemy> Foes => level?.Enemies.Where(enemy => enemy.Brain is not null) ?? [];
+    private IEnumerable<Enemy> Foes => level?.Enemies.Where(enemy => enemy.Brain is not null && !enemy.Sleeping) ?? [];
 
     private IEnumerable<Enemy> Living => Foes.Where(enemy => enemy.Brain!.Alive);
 
@@ -97,6 +103,7 @@ internal sealed partial class Battlefield : Node2D
         smoke = 0;
         fallen = 0;
         reported = false;
+        heralded = false;
         grounded = true;
         falling = 0;
         stride = 0;
@@ -445,10 +452,33 @@ internal sealed partial class Battlefield : Node2D
         Say(enemy.Position + new Vector2(0, 16), amount, died ? new Color(1, 0.8f, 0.3f) : Colors.White);
         if (died)
         {
-            Color scraps = enemy.Kind == EnemyKind.Skeleton ? new Color(0.92f, 0.89f, 0.78f) : new Color(0.55f, 0.36f, 0.25f);
+            Color scraps = enemy.Kind switch
+            {
+                EnemyKind.Skeleton => new Color(0.92f, 0.89f, 0.78f),
+                EnemyKind.Bat => new Color(0.55f, 0.35f, 0.65f),
+                EnemyKind.BarrowKing => new Color(0.95f, 0.75f, 0.3f),
+                _ => new Color(0.55f, 0.36f, 0.25f),
+            };
             Show(EffectKind.Poof, enemy.Position + new Vector2(0, -20), scraps);
             Sounds?.Play(Sound.EnemyDeath);
+            if (enemy.Kind == EnemyKind.BarrowKing)
+            {
+                Fell(enemy);
+            }
+
             EnemyDefeated?.Invoke(enemy);
+        }
+    }
+
+    // A boss goes with more of a show than the rest.
+    private void Fell(Enemy boss)
+    {
+        Sounds?.Play(Sound.Victory);
+        player!.Shake(5, 0.8);
+        Show(EffectKind.Flash, boss.Position);
+        foreach (Vector2 offset in new[] { new Vector2(-22, -48), new Vector2(18, -34), new Vector2(0, -60) })
+        {
+            Show(EffectKind.Poof, boss.Position + offset, new Color(0.4f, 0.9f, 0.8f));
         }
     }
 
@@ -460,7 +490,12 @@ internal sealed partial class Battlefield : Node2D
             return;
         }
 
-        float damage = target.Kind == EnemyKind.Brute ? target.Brain!.Stats.Health * 0.6f : target.Brain!.Health;
+        float damage = target.Kind switch
+        {
+            EnemyKind.Brute => target.Brain!.Stats.Health * 0.6f,
+            EnemyKind.BarrowKing => target.Brain!.Stats.Health * 0.2f,
+            _ => target.Brain!.Health,
+        };
         Show(EffectKind.Flash, target.Position);
         Say(target.Position + new Vector2(0, -14), "EXECUTED", new Color(1, 0.3f, 0.3f));
         Wound(target, new Hit(damage, HitKind.Execution, player!.Position.X));
@@ -542,7 +577,7 @@ internal sealed partial class Battlefield : Node2D
         {
             projectile.Shaft = Shaft(look);
         }
-        else
+        else if (kind != ProjectileKind.Shockwave)
         {
             projectile.AddChild(new Sprite2D { Texture = art.GetValueOrDefault(look), Hframes = kind == ProjectileKind.Firebolt ? 4 : 1, Modulate = kind == ProjectileKind.Flask ? new Color(2, 0.9f, 0.4f) : Colors.White });
         }
@@ -588,6 +623,11 @@ internal sealed partial class Battlefield : Node2D
 
     private bool Land(Projectile projectile, Vector2 point)
     {
+        if (projectile.Kind == ProjectileKind.Shockwave)
+        {
+            return Sweep(projectile, point);
+        }
+
         if (projectile.Kind == ProjectileKind.EnemyArrow)
         {
             if (player!.Body.HasPoint(point))
@@ -610,6 +650,25 @@ internal sealed partial class Battlefield : Node2D
         if (level!.Solid(point) || point.Y > level.KillHeight)
         {
             Impact(projectile, point, null);
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool Sweep(Projectile wave, Vector2 point)
+    {
+        if (player!.Body.Intersects(new Rect2(point.X - 8, point.Y - 14, 16, 13)))
+        {
+            Remove(wave);
+            Harm(new Hit(wave.Damage, HitKind.Heavy, point.X - Math.Sign(wave.Velocity.X)), null);
+            return true;
+        }
+
+        if (level!.Solid(point + new Vector2(Math.Sign(wave.Velocity.X) * 8, -10)))
+        {
+            Show(EffectKind.Dust, point);
+            Remove(wave);
             return true;
         }
 
@@ -697,22 +756,70 @@ internal sealed partial class Battlefield : Node2D
 
             // The mount's bulk can be reached from further off.
             float bulk = player.Mounted ? 24 : 10;
+            bool heavy = enemy.Kind is EnemyKind.Brute or EnemyKind.BarrowKing;
             if (step.Strikes)
             {
-                Sounds?.Play(enemy.Kind == EnemyKind.Brute ? Sound.HeavySwing : Sound.Swing);
+                Sounds?.Play(brain.Stats.Flies ? Sound.Screech : heavy ? Sound.HeavySwing : Sound.Swing);
             }
 
+            // A diving flyer bites whatever it passes through, whichever way it is by then facing.
             if (step.Strikes && Math.Abs(player.Position.X - enemy.Position.X) <= brain.Stats.Range + bulk
-                && (player.Position.X >= enemy.Position.X) == step.FacingRight && Math.Abs(offset.Y) < 40)
+                && (brain.Stats.Flies || (player.Position.X >= enemy.Position.X) == step.FacingRight) && Math.Abs(offset.Y) < 40)
             {
-                HitKind kind = enemy.Kind == EnemyKind.Brute ? HitKind.Heavy : HitKind.Light;
-                Harm(new Hit(brain.Stats.Damage, kind, enemy.Position.X), brain);
+                Harm(new Hit(brain.Stats.Damage, heavy ? HitKind.Heavy : HitKind.Light, enemy.Position.X), brain);
+            }
+
+            if (step.Slams)
+            {
+                Slam(enemy, step.FacingRight);
+            }
+
+            if (step.Calls)
+            {
+                Call(enemy);
             }
 
             if (step.Shoots)
             {
                 Shoot(enemy, step.FacingRight);
             }
+        }
+
+        if (!heralded && Boss is Enemy boss)
+        {
+            heralded = true;
+            Sounds?.Play(Sound.Roar);
+            Say(boss.Position + new Vector2(0, -30), "THE BARROW KING", new Color(1, 0.8f, 0.3f));
+        }
+    }
+
+    private void Slam(Enemy enemy, bool facingRight)
+    {
+        float direction = facingRight ? 1 : -1;
+        Sounds?.Play(Sound.Slam);
+        player!.Shake(3, 0.25);
+        Show(EffectKind.Dust, enemy.Position + new Vector2(30 * direction, 0));
+        Wave(enemy, direction);
+
+        // Enraged, the blow sends a wave behind as well.
+        if (enemy.Brain!.Enraged)
+        {
+            Wave(enemy, -direction);
+        }
+    }
+
+    private void Wave(Enemy enemy, float direction)
+        => Launch(ProjectileKind.Shockwave, enemy.Position + new Vector2(30 * direction, 0), new Vector2(170 * direction, 0), 0, enemy.Brain!.Stats.Damage * 0.75f);
+
+    private void Call(Enemy caller)
+    {
+        Sounds?.Play(Sound.Roar);
+        player!.Shake(2, 0.4);
+        Say(caller.Position + new Vector2(0, -30), "RISE, MY BROOD!", new Color(0.5f, 1, 0.9f));
+        foreach (Enemy sleeper in level!.Enemies.Where(enemy => enemy.Sleeping).ToList())
+        {
+            sleeper.Wake(player.Position.X);
+            Show(EffectKind.Poof, sleeper.Position + new Vector2(0, -16), new Color(0.4f, 0.9f, 0.8f));
         }
     }
 

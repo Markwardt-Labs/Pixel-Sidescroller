@@ -41,8 +41,14 @@ the move.
 ## Projectiles
 
 Shots are tested at points along each step's travel so that fast ones cannot pass through a body. They
-stop at ground but fly through thin plank platforms. A warrior's swing destroys enemy arrows. Arrows are
+stop at ground but fly through thin plank platforms. A warrior's swing destroys enemy arrows; a boss's wave
+along the ground cannot be cut down, only jumped or blocked, and stops at a step. Arrows are
 drawn unit by unit, turned along their flight, so that they stay on the art grid.
+
+## Bosses
+
+A boss counts as fighting once it is hurt or hunting, which brings out its bar and music; both go if it
+loses the player while unhurt. An execution takes a share of its health rather than killing it.
 
 ## Leaving and defeat
 

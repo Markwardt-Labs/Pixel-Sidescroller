@@ -127,6 +127,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         CustomizeScreen screen = game.GetNode<CustomizeScreen>("Hud/Customize");
         screen.Customizer = new Customizer(new Palette());
         game.WildsScene = Scene("Wilds");
+        game.BarrowScene = Scene("Barrow");
         Mock<IInput> choose = new Mock<IInput>();
         choose.Setup(i => i.IsJustPressed()).Returns(() => mage);
         game.StyleMage = choose.Object;
@@ -518,6 +519,76 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Use();
 
         game.Level.ShouldBeSameAs(level);
+    }
+
+    /// <summary>The crypt door at the end of the Wilds leads down to the barrow and back, and each place has its music.</summary>
+    [Test]
+    public async Task GoesDownIntoTheBarrow()
+    {
+        Soundtrack music = new();
+        game.Soundtrack = music;
+        await Frames(2);
+        music.Track.ShouldBe(MusicTrack.Village);
+        player.Position = level.Door("Wilds").Position;
+        await Frames(10);
+        await Use();
+        music.Track.ShouldBe(MusicTrack.Wilds);
+        Level wilds = game.Level;
+
+        player.Position = wilds.Door("Barrow").Position;
+        await Frames(10);
+        Offered().ShouldBe("E: Descend into the barrow");
+        await Use();
+
+        game.Level.Name.ToString().ShouldBe("Barrow");
+        game.Level.Hostile.ShouldBeTrue();
+        player.IsOnFloor().ShouldBeTrue();
+        music.Track.ShouldBe(MusicTrack.Barrow);
+        await Use();
+
+        game.Level.ShouldBeSameAs(wilds);
+        player.Position.X.ShouldBe(wilds.Door("Barrow").Position.X, 1);
+    }
+
+    /// <summary>While the boss fights, its bar shows and its music plays, and its fall is marked.</summary>
+    [Test]
+    public async Task StagesTheBossFight()
+    {
+        Soundtrack music = new();
+        game.Soundtrack = music;
+        ArmPlayer();
+        player.Position = level.Door("Wilds").Position;
+        await Frames(10);
+        await Use();
+        player.Position = game.Level.Door("Barrow").Position;
+        await Frames(10);
+        await Use();
+        foreach (Enemy enemy in game.Level.Enemies)
+        {
+            enemy.Brain = new EnemyBrain();
+        }
+
+        await Frames(5);
+        Enemy king = game.Level.Enemies.Single(enemy => enemy.Kind == EnemyKind.BarrowKing);
+        Control bar = (Control)game.GetNode("Hud/Combat").FindChild("Boss", true, false);
+        bar.Visible.ShouldBeFalse();
+
+        player.Position = king.Position + new Vector2(-70, 0);
+        player.Motor!.Face(true);
+        king.Take(new Hit(king.Brain!.Health - 1, HitKind.Light, 0));
+        await Frames(2);
+
+        bar.Visible.ShouldBeTrue();
+        HudText("BossName").ShouldBe("The Barrow King");
+        music.Track.ShouldBe(MusicTrack.Boss);
+
+        game.GetNode<Battlefield>("Battlefield").ThrowFlask(40);
+        await Frames(60);
+
+        bar.Visible.ShouldBeFalse();
+        music.Track.ShouldBe(MusicTrack.Barrow);
+        Offered().ShouldBe("The Barrow King has fallen");
+        satchel.Count("crystal").ShouldBe(2);
     }
 
     /// <summary>A defeated player is brought back to the last checkpoint on their feet.</summary>

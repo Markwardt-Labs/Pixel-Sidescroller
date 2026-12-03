@@ -9,10 +9,11 @@ A pixel art side-scrolling game: guide an adventurer through a village, a forest
 past villagers and animals, into the cottage and the tavern, and through a cave that runs under the river.
 Choose the adventurer's outfit, colors, skin, hair, hat and weapon at any time, talk with the people and
 animals you meet, ride a horse, dire wolf or war boar, and take the road east to the Wilds to fight as a
-warrior, mage, ranger or rogue, on foot or from the saddle. Gather materials, forge better gear and brew
+warrior, mage, ranger or rogue, on foot or from the saddle. Beyond the ruins lies a barrow, with great bats
+and a dead king to unseat. Gather materials, forge better gear and brew
 potions, and run errands for the people you meet. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The art was made with an AI image generator and then
-reduced to a true pixel grid, and the sound effects are synthesized by a script. The interface is drawn at the screen's own resolution, in the Cinzel and
+reduced to a true pixel grid, and the sound effects and music are synthesized by scripts. The interface is drawn at the screen's own resolution, in the Cinzel and
 Alegreya Sans fonts.
 
 ## Controls
@@ -41,7 +42,7 @@ item at hand, the moves of your style with their keys and cooldowns, and the key
 you can do where you stand is offered just above.
 
 Esc pauses and offers the wardrobe, the satchel, the journal, a list of every control, fullscreen or window,
-the sound volume (full, 70%, 40% or off, remembered) and quitting. Every screen works with the keys or the mouse. The key caps shown are the keyboard's.
+the sound and music volumes (full, 70%, 40% or off, remembered) and quitting. Every screen works with the keys or the mouse. The key caps shown are the keyboard's.
 
 ## Playstyles
 
@@ -73,7 +74,7 @@ The warrior uses the melee weapon chosen on the customization screen (axes and h
 slower, spears reach further). The other styles carry their own staff, bow or dagger.
 
 Practise on the dummy by the smithy; it never hits back. The Wilds hold skeletons, bandit archers and a
-brute. If you are defeated you return to the last checkpoint with the enemies restored, and any place
+brute. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
 without enemies restores your health, stamina and mana.
 
 In a conversation, E, Enter or Space finish the line and then continue, W / S or Up / Down pick a reply, and
@@ -83,6 +84,19 @@ replies. Who you have already met is remembered until you quit.
 On the customization screen, W / S or Up / Down pick a line, A / D or Left / Right change it, Enter or Space
 select, and C or Esc close (gamepad: D-pad or left stick, A, B). The arrows and color swatches can also be
 clicked. Your choices are saved when you close the screen. Clothes change looks only.
+
+## The Barrow
+
+The crypt door at the far east end of the Wilds leads down to the Barrow. Great bats hang just out of easy
+reach and dive at you: strike as they come down, or shoot them out of the air. In the hall beyond sits the
+Barrow King.
+
+- Up close the king cleaves. Block it, parry it, or stay out of reach.
+- From further off the king strikes the floor and sends green fire along it. Jump over it.
+- At half health the king quickens, sends fire both ways and calls bats.
+- Only lightning or a parry staggers the king, and only briefly; frost holds just as short a time.
+
+Like other enemies, the king is back each time you return.
 
 ## Quests
 
@@ -98,11 +112,14 @@ them all. Quests are saved with your satchel.
 | Farmer, smith, hill and forest guards | Outdoors |
 | Innkeeper, miner, wizard | Tavern, cave and the wizard's camp |
 
+The forest guard and the miner have further errands in the Barrow once their first ones are done.
+
 ## Mounts
 
 The paddock east of the first stream holds three animals; press E by one to ride it. From then on R calls
 your chosen mount anywhere outdoors (it is the horse until you pick another) and R again gets off, leaving it
-standing there. At an indoor doorway it waits outside; it comes with you along the road to the Wilds.
+standing there. At an indoor or underground doorway it waits outside; it comes with you along the road to the
+Wilds.
 
 | Mount | Character | Own attack (F) |
 |-------|-----------|----------------|
@@ -125,13 +142,14 @@ You cannot talk or customize from the saddle. Resting anywhere without enemies r
 ## Crafting and alchemy
 
 Press E beside a plant, ore vein, log pile or crystal to gather it; it grows back after two minutes.
-Enemies leave materials behind when they fall: bones from skeletons, leather and timber from bandits, and
-a tusk and iron from the brute.
+Enemies leave materials behind when they fall: bones from skeletons, leather and timber from bandits, a
+tusk and iron from the brute, leather from great bats, and a hoard from the Barrow King.
 
 | Material | Where |
 |----------|-------|
 | Redleaf, timber, iron ore, moonflower | Village fields and the Wilds |
-| Glowcap, crystal shard, iron ore | The cave (a crystal also grows in the Wilds) |
+| Glowcap, crystal shard, iron ore | The cave (crystal also grows in the Wilds) |
+| Crystal shard, iron ore | The Barrow |
 | Bone, leather, orc tusk | Fallen enemies |
 
 **Forge** at the anvil in Bram's smithy. Upgrades are permanent: weapon edge, bodkin arrows, crystal focus

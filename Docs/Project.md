@@ -11,6 +11,7 @@ repository actions. Only what a developer runs by hand is in the folder.
 - `Scripts/Run.cs` - builds, imports assets and opens the editor.
 - `Scripts/Reimport.cs` - clears the imported-asset and shader caches and reimports everything.
 - `Scripts/MakeSounds.cs` - rebuilds the sound effects in `Assets/Sounds/`.
+- `Scripts/MakeMusic.cs` - rebuilds the music in `Assets/Music/`.
 
 ## Publishing
 

@@ -6,8 +6,9 @@ internal sealed partial class Meter : Control
     private readonly StyleBoxFlat well = new() { BgColor = new Color(0.04f, 0.03f, 0.06f, 0.9f), AntiAliasingSize = 0.35f };
     private readonly StyleBoxFlat fill = new() { AntiAliasingSize = 0.35f };
     private readonly Label name = new() { ThemeTypeVariation = "Small", Position = new Vector2(0, 1), Size = new Vector2(14, 10) };
-    private readonly Label reading = new() { ThemeTypeVariation = "Figure", HorizontalAlignment = HorizontalAlignment.Center, Position = new Vector2(16, 1) };
+    private readonly Label reading = new() { ThemeTypeVariation = "Figure", HorizontalAlignment = HorizontalAlignment.Center, };
     private readonly float trailPerSecond = 0.55f;
+    private float inset;
     private float share = 1;
     private float trail = 1;
 
@@ -16,7 +17,6 @@ internal sealed partial class Meter : Control
     {
         MouseFilter = MouseFilterEnum.Ignore;
         CustomMinimumSize = new Vector2(138, 9);
-        reading.Size = new Vector2(122, 10);
         foreach (StyleBoxFlat box in new[] { well, fill })
         {
             box.SetCornerRadiusAll(3);
@@ -54,6 +54,15 @@ internal sealed partial class Meter : Control
     }
 
     /// <inheritdoc />
+    public override void _Ready()
+    {
+        // A bar with no caption takes the whole width.
+        inset = Caption.Length > 0 ? 16 : 0;
+        reading.Position = new Vector2(inset, 1);
+        reading.Size = new Vector2(CustomMinimumSize.X - inset, 10);
+    }
+
+    /// <inheritdoc />
     public override void _Process(double delta)
     {
         if (trail > share)
@@ -66,7 +75,7 @@ internal sealed partial class Meter : Control
     /// <inheritdoc />
     public override void _Draw()
     {
-        Rect2 track = new(16, 0, Size.X - 16, Size.Y);
+        Rect2 track = new(inset, 0, Size.X - inset, Size.Y);
         DrawStyleBox(well, track);
         Rect2 inside = track.Grow(-1);
         if (trail > share)

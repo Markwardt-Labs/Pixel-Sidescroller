@@ -32,7 +32,10 @@ Set `Character` to a key of the dialogue file to let the player talk to it.
 Add a `Node2D` with `Enemy.cs` under a level's `Enemies` node, where its feet go, with a child `Sprite2D`
 named `Sprite` using a sheet of `Assets/Enemies/` (6 columns, 4 rows, `Centered` off, offset
 `(-cell width / 2, -cell height)`). Set `Kind`, `PatrolRange` and `FacesLeft`, and set the level's `Hostile`.
-Bushes or tall grass under a `Cover` node become hiding places.
+Bushes or tall grass under a `Cover` node become hiding places. A bat is placed on the ground like the rest
+and hangs above it by itself. Set `Dormant` to keep one out of sight until a boss calls. Enemies walk only
+flat ground, so a one-tile step is enough to keep one to its own stretch. The boss bar, boss music and the
+call are written for the one boss, `BarrowKing`.
 
 ## Adding a mount
 
@@ -136,6 +139,12 @@ and `receiver` are dialogue keys. The `id` is what saved games remember.
 Add a recipe to `Scripts/MakeSounds.cs` and run it with `dotnet run --file Scripts/MakeSounds.cs`. Add the
 `Sound` value of the same name, a key in `SoundKeys` and its registration in `GameServices.Configure`, then
 call `ISounds.Play` where it happens.
+
+## Changing the music
+
+Pieces are written as notes in `Scripts/MakeMusic.cs`; run it with `dotnet run --file Scripts/MakeMusic.cs`
+and reimport. For a new piece add the `MusicTrack` value of the same name, a key in `MusicKeys` (the name
+followed by `Music`) with its registration in `GameServices.Configure`, and choose it in `Game`.
 
 ## Tuning movement
 

@@ -50,5 +50,24 @@ internal sealed class LoudnessTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>The music has its own volume, and a file from before there was music still reads.</summary>
+    [Test]
+    public async Task KeepsTheMusicApart()
+    {
+        await File.WriteAllTextAsync(path, "0.4");
+        Loudness old = Make();
+        await old.Load();
+        (old.Level, old.Music).ShouldBe((0.4f, 0.7f));
+
+        await old.NextMusic();
+        await old.NextMusic();
+
+        Loudness again = Make();
+        await again.Load();
+        (again.Level, again.Music).ShouldBe((0.4f, 0f));
+        await again.NextMusic();
+        (again.Level, again.Music).ShouldBe((0.4f, 1f));
+    }
+
     private Loudness Make() => new(new LoudnessFile { Path = path });
 }

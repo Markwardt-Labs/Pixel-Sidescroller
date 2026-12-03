@@ -265,6 +265,15 @@
     "Brute": {
       "tusk": 1,
       "iron": 2
+    },
+    "Bat": {
+      "leather": 1
+    },
+    "BarrowKing": {
+      "iron": 3,
+      "crystal": 2,
+      "tusk": 1,
+      "bone": 4
     }
   }
 }

@@ -1,0 +1,1006 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://Source/World/Level.cs" id="1_ro8to"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/Cavern.png" id="2_4y67g"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Pillar.png" id="3_v3gt8"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Stalactites.png" id="4_0br70"]
+[ext_resource type="Texture2D" path="res://Assets/Props/SmallStalactites.png" id="5_o5u1m"]
+[ext_resource type="TileSet" path="res://Assets/Terrain/CaveRock.tres" id="6_mhyhy"]
+[ext_resource type="Texture2D" path="res://Assets/Props/CryptDoor.png" id="7_3s122"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Mourner.png" id="8_ytm5x"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Sarcophagus.png" id="9_7agmi"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Skulls.png" id="10_rf6h2"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Gravestone.png" id="11_24tak"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Bones.png" id="12_fej5r"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Banner.png" id="13_t2msw"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Throne.png" id="14_aldgn"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Brazier.png" id="15_8x8qb"]
+[ext_resource type="Script" path="res://Source/World/Door.cs" id="16_rbw8n"]
+[ext_resource type="Script" path="res://Source/Enemies/Enemy.cs" id="17_108cc"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Bat.png" id="18_j76rc"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Skeleton.png" id="19_tlj0s"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/BarrowKing.png" id="20_d7gy3"]
+[ext_resource type="Script" path="res://Source/Crafting/Gatherable.cs" id="21_6v2h1"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Crystals.png" id="22_naq3a"]
+[ext_resource type="Texture2D" path="res://Assets/Props/IronVein.png" id="23_admwa"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yy2y7"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(0, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ykhvj"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(27, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_o02e5"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(54, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_eikpv"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(81, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wn1t3"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(108, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lamhp"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(135, 0, 27, 53)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_liq4t"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yy2y7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ykhvj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_o02e5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_eikpv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wn1t3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lamhp")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 9.0
+}]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ageqw"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(0, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gt1cf"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(27, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_abc8c"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(54, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1ndy3"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(81, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4p05x"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(108, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_01kjc"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(135, 0, 27, 53)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_fof56"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ageqw")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gt1cf")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_abc8c")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1ndy3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4p05x")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_01kjc")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 9.0
+}]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6j24i"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(0, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hni12"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(27, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2qs52"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(54, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ion17"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(81, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cnsu5"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(108, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_unore"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(135, 0, 27, 53)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_vogto"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6j24i")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hni12")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2qs52")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ion17")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cnsu5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_unore")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 9.0
+}]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_b8skp"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(0, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_licol"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(27, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5np8s"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(54, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wtxjl"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(81, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_byr5f"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(108, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pnbrv"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(135, 0, 27, 53)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_pnnm5"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_b8skp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_licol")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5np8s")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wtxjl")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_byr5f")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pnbrv")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 9.0
+}]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rffjv"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(0, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7tkha"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(27, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0kvku"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(54, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_t26eb"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(81, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wxq41"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(108, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_a3al8"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(135, 0, 27, 53)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_luhd1"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rffjv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7tkha")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0kvku")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_t26eb")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wxq41")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_a3al8")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 9.0
+}]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5luck"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(0, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_tosdv"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(27, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_18ik0"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(54, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2500r"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(81, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gwjtj"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(108, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ac1rh"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(135, 0, 27, 53)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_ddvoy"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5luck")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_tosdv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_18ik0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2500r")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gwjtj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ac1rh")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 9.0
+}]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_aq8yl"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(0, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_120nl"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(27, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3uc26"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(54, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_stvnv"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(81, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_j3itx"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(108, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bdn6d"]
+atlas = ExtResource("15_8x8qb")
+region = Rect2(135, 0, 27, 53)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_yc2eh"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_aq8yl")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_120nl")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3uc26")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_stvnv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_j3itx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bdn6d")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 9.0
+}]
+
+[sub_resource type="Gradient" id="Gradient_3k5g5"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_dcrxy"]
+gradient = SubResource("Gradient_3k5g5")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_blsrb"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_b8dji"]
+gradient = SubResource("Gradient_blsrb")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_jt6to"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_a7jt5"]
+gradient = SubResource("Gradient_jt6to")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_gu5b2"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_vs0r0"]
+gradient = SubResource("Gradient_gu5b2")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_saumi"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_lkxh3"]
+gradient = SubResource("Gradient_saumi")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_n1fma"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_76hmq"]
+gradient = SubResource("Gradient_n1fma")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_1g6i2"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_2hriy"]
+gradient = SubResource("Gradient_1g6i2")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_rtcoc"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_s6c6a"]
+gradient = SubResource("Gradient_rtcoc")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_ju0li"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_4uu8y"]
+gradient = SubResource("Gradient_ju0li")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_cu55r"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_qkf2s"]
+gradient = SubResource("Gradient_cu55r")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_hr84u"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_gmte3"]
+gradient = SubResource("Gradient_hr84u")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[node name="Barrow" type="Node2D" unique_id=339994615]
+script = ExtResource("1_ro8to")
+Size = Vector2i(1920, 416)
+Hostile = true
+
+[node name="Dim" type="CanvasModulate" parent="." unique_id=599079048]
+color = Color(0.66, 0.7, 0.84, 1)
+
+[node name="Cavern" type="Parallax2D" parent="." unique_id=4598436]
+z_index = -10
+scroll_scale = Vector2(0.3, 0)
+repeat_size = Vector2(1096, 0)
+repeat_times = 3
+
+[node name="Sprite" type="Sprite2D" parent="Cavern" unique_id=1291227688]
+modulate = Color(0.5, 0.58, 0.72, 1)
+texture = ExtResource("2_4y67g")
+centered = false
+
+[node name="Hall" type="Node2D" parent="." unique_id=109403754]
+modulate = Color(0.46, 0.5, 0.64, 1)
+
+[node name="Pillar0" type="Sprite2D" parent="Hall" unique_id=1796689648]
+position = Vector2(270, 354)
+texture = ExtResource("3_v3gt8")
+centered = false
+offset = Vector2(-18, -73)
+
+[node name="Pillar1" type="Sprite2D" parent="Hall" unique_id=204409858]
+position = Vector2(462, 354)
+texture = ExtResource("3_v3gt8")
+centered = false
+offset = Vector2(-18, -73)
+flip_h = true
+
+[node name="Pillar2" type="Sprite2D" parent="Hall" unique_id=878706268]
+position = Vector2(654, 354)
+texture = ExtResource("3_v3gt8")
+centered = false
+offset = Vector2(-18, -73)
+
+[node name="Pillar3" type="Sprite2D" parent="Hall" unique_id=330939064]
+position = Vector2(846, 354)
+texture = ExtResource("3_v3gt8")
+centered = false
+offset = Vector2(-18, -73)
+flip_h = true
+
+[node name="Pillar4" type="Sprite2D" parent="Hall" unique_id=457304462]
+position = Vector2(1000, 354)
+texture = ExtResource("3_v3gt8")
+centered = false
+offset = Vector2(-18, -73)
+
+[node name="Pillar5" type="Sprite2D" parent="Hall" unique_id=573670162]
+position = Vector2(1330, 354)
+texture = ExtResource("3_v3gt8")
+centered = false
+offset = Vector2(-18, -73)
+flip_h = true
+
+[node name="Pillar6" type="Sprite2D" parent="Hall" unique_id=723150503]
+position = Vector2(1550, 354)
+texture = ExtResource("3_v3gt8")
+centered = false
+offset = Vector2(-18, -73)
+
+[node name="Pillar7" type="Sprite2D" parent="Hall" unique_id=169057256]
+position = Vector2(1790, 354)
+texture = ExtResource("3_v3gt8")
+centered = false
+offset = Vector2(-18, -73)
+flip_h = true
+
+[node name="Hanging" type="Node2D" parent="." unique_id=314836372]
+
+[node name="Stalactites" type="Sprite2D" parent="Hanging" unique_id=1921057829]
+position = Vector2(250, 96)
+texture = ExtResource("4_0br70")
+centered = false
+offset = Vector2(-37, 0)
+
+[node name="Drip0" type="Sprite2D" parent="Hanging" unique_id=1388431630]
+position = Vector2(520, 64)
+texture = ExtResource("5_o5u1m")
+centered = false
+offset = Vector2(-23, 0)
+
+[node name="Drip1" type="Sprite2D" parent="Hanging" unique_id=469442059]
+position = Vector2(900, 64)
+texture = ExtResource("5_o5u1m")
+centered = false
+offset = Vector2(-23, 0)
+
+[node name="Drip2" type="Sprite2D" parent="Hanging" unique_id=520863903]
+position = Vector2(1300, 64)
+texture = ExtResource("5_o5u1m")
+centered = false
+offset = Vector2(-23, 0)
+
+[node name="Drip3" type="Sprite2D" parent="Hanging" unique_id=470838424]
+position = Vector2(1668, 64)
+texture = ExtResource("5_o5u1m")
+centered = false
+offset = Vector2(-23, 0)
+
+[node name="Terrain" type="TileMapLayer" parent="." unique_id=268723759]
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAAAAAEAAAAAAAEAAAAAAAIAAAAAAAIAAAAAAAMAAAAAAAMAAAAAAAQAAAAAAAAAAAAAAAUAAAAAAAEAAAAAAAYAAAAAAAIAAAAAAAcAAAAAAAMAAAAAAAgAAAAAAAAAAAAAAAkAAAAAAAEAAAAAAAoAAAAAAAIAAAAAAAsAAAAAAAMAAAAAAAwAAAAAAAAAAAABAAAAAAABAAAAAAABAAEAAAABAAEAAAABAAIAAAABAAIAAAABAAMAAAABAAMAAAABAAQAAAABAAgAAAABAAUAAAABAAkAAAABAAYAAAABAAoAAAABAAcAAAABAAsAAAABAAgAAAABAAgAAAABAAkAAAABAAkAAAABAAoAAAABAAoAAAABAAsAAAABAAMAAAABAAwAAAABAAAAAAACAAAAAAACAAAAAAACAAEAAAACAAEAAAACAAIAAAACAAIAAAACAAMAAAAKAAMAAAACAAsAAAAGAAMAAAACAAwAAAACAAAAAAADAAAAAAADAAAAAAADAAEAAAADAAEAAAADAAIAAAADAAIAAAADAAMAAAALAAsAAAADAAsAAAAHAAMAAAADAAwAAAADAAAAAAAEAAAAAAAAAAAAAAAEAAEAAAAAAAEAAAAEAAIAAAAIAAIAAAAEAAsAAAAEAAMAAAAEAAwAAAAAAAAAAAAFAAAAAAABAAAAAAAFAAEAAAABAAEAAAAFAAIAAAAJAAIAAAAFAAsAAAAFAAMAAAAFAAwAAAABAAAAAAAGAAAAAAACAAAAAAAGAAEAAAACAAEAAAAGAAIAAAAKAAIAAAAGAAsAAAAGAAMAAAAGAAwAAAACAAAAAAAHAAAAAAADAAAAAAAHAAEAAAADAAEAAAAHAAIAAAALAAIAAAAHAAsAAAAHAAMAAAAHAAwAAAADAAAAAAAIAAAAAAAAAAAAAAAIAAEAAAAAAAEAAAAIAAIAAAAIAAIAAAAIAAsAAAAEAAMAAAAIAAwAAAAAAAAAAAAJAAAAAAABAAAAAAAJAAEAAAABAAEAAAAJAAIAAAAJAAIAAAAJAAsAAAAFAAMAAAAJAAwAAAABAAAAAAAKAAAAAAACAAAAAAAKAAEAAAACAAEAAAAKAAIAAAAKAAIAAAAKAAsAAAAGAAMAAAAKAAwAAAACAAAAAAALAAAAAAADAAAAAAALAAEAAAADAAEAAAALAAIAAAALAAoAAAALAAsAAAAHAAMAAAALAAwAAAADAAAAAAAMAAAAAAAAAAAAAAAMAAEAAAAIAAEAAAAMAAsAAAAEAAMAAAAMAAwAAAAAAAAAAAANAAAAAAABAAAAAAANAAEAAAAJAAEAAAANAAsAAAAFAAMAAAANAAwAAAABAAAAAAAOAAAAAAACAAAAAAAOAAEAAAAKAAEAAAAOAAsAAAAGAAMAAAAOAAwAAAACAAAAAAAPAAAAAAADAAAAAAAPAAEAAAALAAEAAAAPAAsAAAAHAAMAAAAPAAwAAAADAAAAAAAQAAAAAAAAAAAAAAAQAAEAAAAIAAEAAAAQAAsAAAAEAAMAAAAQAAwAAAAAAAAAAAARAAAAAAABAAAAAAARAAEAAAAJAAEAAAARAAsAAAAFAAMAAAARAAwAAAABAAAAAAASAAAAAAACAAAAAAASAAEAAAAKAAEAAAASAAsAAAAGAAMAAAASAAwAAAACAAAAAAATAAAAAAADAAAAAAATAAEAAAADAAEAAAATAAIAAAALAAYAAAATAAsAAAAHAAMAAAATAAwAAAADAAAAAAAUAAAAAAAAAAAAAAAUAAEAAAAAAAEAAAAUAAIAAAAIAAIAAAAUAAsAAAAEAAMAAAAUAAwAAAAAAAAAAAAVAAAAAAABAAAAAAAVAAEAAAABAAEAAAAVAAIAAAAJAAIAAAAVAAsAAAAFAAMAAAAVAAwAAAABAAAAAAAWAAAAAAACAAAAAAAWAAEAAAACAAEAAAAWAAIAAAAKAAoAAAAWAAkAAAAOAAUAAAAWAAsAAAAGAAMAAAAWAAwAAAACAAAAAAAXAAAAAAADAAAAAAAXAAEAAAALAAEAAAAXAAkAAAAPAAEAAAAXAAsAAAAHAAMAAAAXAAwAAAADAAAAAAAYAAAAAAAAAAAAAAAYAAEAAAAIAAEAAAAYAAkAAAAMAAkAAAAYAAsAAAAEAAMAAAAYAAwAAAAAAAAAAAAZAAAAAAABAAAAAAAZAAEAAAAJAAEAAAAZAAsAAAAFAAMAAAAZAAwAAAABAAAAAAAaAAAAAAACAAAAAAAaAAEAAAAKAAEAAAAaAAsAAAAGAAMAAAAaAAwAAAACAAAAAAAbAAAAAAADAAAAAAAbAAEAAAALAAEAAAAbAAsAAAAHAAMAAAAbAAwAAAADAAAAAAAcAAAAAAAAAAAAAAAcAAEAAAAIAAEAAAAcAAsAAAAEAAMAAAAcAAwAAAAAAAAAAAAdAAAAAAABAAAAAAAdAAEAAAAJAAEAAAAdAAsAAAAFAAMAAAAdAAwAAAABAAAAAAAeAAAAAAACAAAAAAAeAAEAAAAKAAEAAAAeAAsAAAAGAAMAAAAeAAwAAAACAAAAAAAfAAAAAAADAAAAAAAfAAEAAAALAAEAAAAfAAsAAAAHAAMAAAAfAAwAAAADAAAAAAAgAAAAAAAAAAAAAAAgAAEAAAAIAAEAAAAgAAsAAAAEAAMAAAAgAAwAAAAAAAAAAAAhAAAAAAABAAAAAAAhAAEAAAABAAEAAAAhAAIAAAAJAAYAAAAhAAsAAAAFAAMAAAAhAAwAAAABAAAAAAAiAAAAAAACAAAAAAAiAAEAAAACAAEAAAAiAAIAAAACAAIAAAAiAAMAAAAKAA8AAAAiAAoAAAAGAA4AAAAiAAsAAAACAAMAAAAiAAwAAAACAAAAAAAjAAAAAAADAAAAAAAjAAEAAAADAAEAAAAjAAIAAAALAAoAAAAjAAsAAAAHAAMAAAAjAAwAAAADAAAAAAAkAAAAAAAAAAAAAAAkAAEAAAAIAAEAAAAkAAsAAAAEAAMAAAAkAAwAAAAAAAAAAAAlAAAAAAABAAAAAAAlAAEAAAAJAAEAAAAlAAsAAAAFAAMAAAAlAAwAAAABAAAAAAAmAAAAAAACAAAAAAAmAAEAAAAKAAEAAAAmAAsAAAAGAAMAAAAmAAwAAAACAAAAAAAnAAAAAAADAAAAAAAnAAEAAAALAAEAAAAnAAsAAAAHAAMAAAAnAAwAAAADAAAAAAAoAAAAAAAAAAAAAAAoAAEAAAAIAAEAAAAoAAsAAAAEAAMAAAAoAAwAAAAAAAAAAAApAAAAAAABAAAAAAApAAEAAAAJAAEAAAApAAsAAAAFAAMAAAApAAwAAAABAAAAAAAqAAAAAAACAAAAAAAqAAEAAAAKAAEAAAAqAAsAAAAGAAMAAAAqAAwAAAACAAAAAAArAAAAAAADAAAAAAArAAEAAAALAAEAAAArAAsAAAAHAAMAAAArAAwAAAADAAAAAAAsAAAAAAAAAAAAAAAsAAEAAAAIAAEAAAAsAAsAAAAEAAMAAAAsAAwAAAAAAAAAAAAtAAAAAAABAAAAAAAtAAEAAAAJAAEAAAAtAAsAAAAFAAMAAAAtAAwAAAABAAAAAAAuAAAAAAACAAAAAAAuAAEAAAACAAEAAAAuAAIAAAAKAAYAAAAuAAsAAAAGAAMAAAAuAAwAAAACAAAAAAAvAAAAAAADAAAAAAAvAAEAAAADAAEAAAAvAAIAAAALAAIAAAAvAAsAAAAHAAMAAAAvAAwAAAADAAAAAAAwAAAAAAAAAAAAAAAwAAEAAAAAAAEAAAAwAAIAAAAIAAoAAAAwAAsAAAAEAAMAAAAwAAwAAAAAAAAAAAAxAAAAAAABAAAAAAAxAAEAAAAJAAEAAAAxAAsAAAAFAAMAAAAxAAwAAAABAAAAAAAyAAAAAAACAAAAAAAyAAEAAAAKAAEAAAAyAAsAAAAGAAMAAAAyAAwAAAACAAAAAAAzAAAAAAADAAAAAAAzAAEAAAALAAEAAAAzAAsAAAAHAAMAAAAzAAwAAAADAAAAAAA0AAAAAAAAAAAAAAA0AAEAAAAIAAEAAAA0AAsAAAAEAAMAAAA0AAwAAAAAAAAAAAA1AAAAAAABAAAAAAA1AAEAAAAJAAEAAAA1AAsAAAAFAAMAAAA1AAwAAAABAAAAAAA2AAAAAAACAAAAAAA2AAEAAAAKAAEAAAA2AAsAAAAGAAMAAAA2AAwAAAACAAAAAAA3AAAAAAADAAAAAAA3AAEAAAADAAEAAAA3AAIAAAALAAYAAAA3AAsAAAAHAAMAAAA3AAwAAAADAAAAAAA4AAAAAAAAAAAAAAA4AAEAAAAAAAEAAAA4AAIAAAAIAAIAAAA4AAsAAAAEAAMAAAA4AAwAAAAAAAAAAAA5AAAAAAABAAAAAAA5AAEAAAABAAEAAAA5AAIAAAABAAIAAAA5AAMAAAAJAAcAAAA5AAsAAAAFAAMAAAA5AAwAAAABAAAAAAA6AAAAAAACAAAAAAA6AAEAAAACAAEAAAA6AAIAAAACAAIAAAA6AAMAAAACAAMAAAA6AAQAAAACAAQAAAA6AAUAAAACAAUAAAA6AAYAAAACAAYAAAA6AAcAAAACAAcAAAA6AAgAAAACAAQAAAA6AAkAAAACAAUAAAA6AAoAAAACAAYAAAA6AAsAAAACAAMAAAA6AAwAAAACAAAAAAA7AAAAAAADAAAAAAA7AAEAAAADAAEAAAA7AAIAAAADAAIAAAA7AAMAAAADAAMAAAA7AAQAAAADAAAAAAA7AAUAAAADAAEAAAA7AAYAAAADAAIAAAA7AAcAAAADAAMAAAA7AAgAAAADAAAAAAA7AAkAAAADAAEAAAA7AAoAAAADAAIAAAA7AAsAAAADAAMAAAA7AAwAAAADAAAAAAA=")
+tile_set = ExtResource("6_mhyhy")
+
+[node name="Decor" type="Node2D" parent="." unique_id=1072766615]
+
+[node name="Exit" type="Sprite2D" parent="Decor" unique_id=1040590556]
+position = Vector2(112, 354)
+texture = ExtResource("7_3s122")
+centered = false
+offset = Vector2(-37, -97)
+
+[node name="Mourner" type="Sprite2D" parent="Decor" unique_id=655392817]
+position = Vector2(222, 354)
+texture = ExtResource("8_ytm5x")
+centered = false
+offset = Vector2(-17, -81)
+
+[node name="Sarcophagus" type="Sprite2D" parent="Decor" unique_id=1180583170]
+position = Vector2(372, 354)
+texture = ExtResource("9_7agmi")
+centered = false
+offset = Vector2(-28, -31)
+
+[node name="Skulls" type="Sprite2D" parent="Decor" unique_id=140198519]
+position = Vector2(468, 354)
+texture = ExtResource("10_rf6h2")
+centered = false
+offset = Vector2(-19, -31)
+
+[node name="Gravestone" type="Sprite2D" parent="Decor" unique_id=683657952]
+position = Vector2(560, 354)
+texture = ExtResource("11_24tak")
+centered = false
+offset = Vector2(-13, -31)
+
+[node name="Bones" type="Sprite2D" parent="Decor" unique_id=779425130]
+position = Vector2(744, 354)
+texture = ExtResource("12_fej5r")
+centered = false
+offset = Vector2(-21, -25)
+
+[node name="Sarcophagus2" type="Sprite2D" parent="Decor" unique_id=2101061310]
+position = Vector2(860, 354)
+texture = ExtResource("9_7agmi")
+centered = false
+offset = Vector2(-28, -31)
+flip_h = true
+
+[node name="Skulls2" type="Sprite2D" parent="Decor" unique_id=746538728]
+position = Vector2(1008, 354)
+texture = ExtResource("10_rf6h2")
+centered = false
+offset = Vector2(-19, -31)
+
+[node name="GateLeft" type="Sprite2D" parent="Decor" unique_id=637492776]
+position = Vector2(1064, 354)
+texture = ExtResource("8_ytm5x")
+centered = false
+offset = Vector2(-17, -81)
+
+[node name="GateRight" type="Sprite2D" parent="Decor" unique_id=1035511295]
+position = Vector2(1146, 354)
+texture = ExtResource("8_ytm5x")
+centered = false
+offset = Vector2(-17, -81)
+flip_h = true
+
+[node name="Sarcophagus3" type="Sprite2D" parent="Decor" unique_id=160280066]
+position = Vector2(1284, 354)
+texture = ExtResource("9_7agmi")
+centered = false
+offset = Vector2(-28, -31)
+
+[node name="Bones2" type="Sprite2D" parent="Decor" unique_id=1857592538]
+position = Vector2(1420, 354)
+texture = ExtResource("12_fej5r")
+centered = false
+offset = Vector2(-21, -25)
+
+[node name="Banner" type="Sprite2D" parent="Decor" unique_id=44895236]
+position = Vector2(1500, 354)
+texture = ExtResource("13_t2msw")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Sarcophagus4" type="Sprite2D" parent="Decor" unique_id=1748527265]
+position = Vector2(1610, 354)
+texture = ExtResource("9_7agmi")
+centered = false
+offset = Vector2(-28, -31)
+flip_h = true
+
+[node name="Throne" type="Sprite2D" parent="Decor" unique_id=1279972837]
+position = Vector2(1760, 354)
+texture = ExtResource("14_aldgn")
+centered = false
+offset = Vector2(-21, -75)
+
+[node name="Banner2" type="Sprite2D" parent="Decor" unique_id=1615748785]
+position = Vector2(1842, 354)
+texture = ExtResource("13_t2msw")
+centered = false
+offset = Vector2(-17, -75)
+flip_h = true
+
+[node name="Skulls3" type="Sprite2D" parent="Decor" unique_id=1041507729]
+position = Vector2(1672, 354)
+texture = ExtResource("10_rf6h2")
+centered = false
+offset = Vector2(-19, -31)
+
+[node name="Brazier0" type="AnimatedSprite2D" parent="Decor" unique_id=533357675]
+position = Vector2(306, 354)
+sprite_frames = SubResource("SpriteFrames_liq4t")
+autoplay = "default"
+centered = false
+offset = Vector2(-13, -53)
+
+[node name="Brazier1" type="AnimatedSprite2D" parent="Decor" unique_id=1887583038]
+position = Vector2(668, 354)
+sprite_frames = SubResource("SpriteFrames_fof56")
+autoplay = "default"
+frame = 1
+centered = false
+offset = Vector2(-13, -53)
+
+[node name="Brazier2" type="AnimatedSprite2D" parent="Decor" unique_id=1925638387]
+position = Vector2(940, 354)
+sprite_frames = SubResource("SpriteFrames_vogto")
+autoplay = "default"
+frame = 2
+centered = false
+offset = Vector2(-13, -53)
+
+[node name="Brazier3" type="AnimatedSprite2D" parent="Decor" unique_id=149532985]
+position = Vector2(1192, 354)
+sprite_frames = SubResource("SpriteFrames_pnnm5")
+autoplay = "default"
+frame = 3
+centered = false
+offset = Vector2(-13, -53)
+
+[node name="Brazier4" type="AnimatedSprite2D" parent="Decor" unique_id=1802197923]
+position = Vector2(1470, 354)
+sprite_frames = SubResource("SpriteFrames_luhd1")
+autoplay = "default"
+frame = 4
+centered = false
+offset = Vector2(-13, -53)
+
+[node name="Brazier5" type="AnimatedSprite2D" parent="Decor" unique_id=2014624348]
+position = Vector2(1712, 354)
+sprite_frames = SubResource("SpriteFrames_ddvoy")
+autoplay = "default"
+frame = 5
+centered = false
+offset = Vector2(-13, -53)
+
+[node name="Brazier6" type="AnimatedSprite2D" parent="Decor" unique_id=1807328897]
+position = Vector2(1810, 354)
+sprite_frames = SubResource("SpriteFrames_yc2eh")
+autoplay = "default"
+centered = false
+offset = Vector2(-13, -53)
+
+[node name="Lights" type="Node2D" parent="." unique_id=1614689663]
+
+[node name="BrazierLight0" type="PointLight2D" parent="Lights" unique_id=564692771]
+position = Vector2(306, 312)
+color = Color(0.35, 1, 0.85, 1)
+energy = 0.9
+texture = SubResource("GradientTexture2D_dcrxy")
+texture_scale = 1.75
+
+[node name="BrazierLight1" type="PointLight2D" parent="Lights" unique_id=500370667]
+position = Vector2(668, 312)
+color = Color(0.35, 1, 0.85, 1)
+energy = 0.9
+texture = SubResource("GradientTexture2D_b8dji")
+texture_scale = 1.75
+
+[node name="BrazierLight2" type="PointLight2D" parent="Lights" unique_id=903549294]
+position = Vector2(940, 312)
+color = Color(0.35, 1, 0.85, 1)
+energy = 0.9
+texture = SubResource("GradientTexture2D_a7jt5")
+texture_scale = 1.75
+
+[node name="BrazierLight3" type="PointLight2D" parent="Lights" unique_id=1986792347]
+position = Vector2(1192, 312)
+color = Color(0.35, 1, 0.85, 1)
+energy = 0.9
+texture = SubResource("GradientTexture2D_vs0r0")
+texture_scale = 1.75
+
+[node name="BrazierLight4" type="PointLight2D" parent="Lights" unique_id=359941139]
+position = Vector2(1470, 312)
+color = Color(0.35, 1, 0.85, 1)
+energy = 0.9
+texture = SubResource("GradientTexture2D_lkxh3")
+texture_scale = 1.75
+
+[node name="BrazierLight5" type="PointLight2D" parent="Lights" unique_id=1901502713]
+position = Vector2(1712, 312)
+color = Color(0.35, 1, 0.85, 1)
+energy = 0.9
+texture = SubResource("GradientTexture2D_76hmq")
+texture_scale = 1.75
+
+[node name="BrazierLight6" type="PointLight2D" parent="Lights" unique_id=1762629461]
+position = Vector2(1810, 312)
+color = Color(0.35, 1, 0.85, 1)
+energy = 0.9
+texture = SubResource("GradientTexture2D_2hriy")
+texture_scale = 1.75
+
+[node name="Doorway" type="PointLight2D" parent="Lights" unique_id=1509001448]
+position = Vector2(112, 310)
+color = Color(0.75, 0.9, 1, 1)
+energy = 0.7
+texture = SubResource("GradientTexture2D_s6c6a")
+texture_scale = 1.4
+
+[node name="Candles" type="PointLight2D" parent="Lights" unique_id=61076900]
+position = Vector2(468, 336)
+color = Color(1, 0.72, 0.4, 1)
+energy = 0.7
+texture = SubResource("GradientTexture2D_4uu8y")
+texture_scale = 0.8
+
+[node name="Candles2" type="PointLight2D" parent="Lights" unique_id=702095191]
+position = Vector2(1008, 336)
+color = Color(1, 0.72, 0.4, 1)
+energy = 0.7
+texture = SubResource("GradientTexture2D_qkf2s")
+texture_scale = 0.8
+
+[node name="Throne" type="PointLight2D" parent="Lights" unique_id=1465587246]
+position = Vector2(1760, 286)
+color = Color(0.55, 0.7, 1, 1)
+energy = 0.7
+texture = SubResource("GradientTexture2D_gmte3")
+texture_scale = 1.6
+
+[node name="Doors" type="Node2D" parent="." unique_id=337533279]
+
+[node name="Out" type="Marker2D" parent="Doors" unique_id=2024357057]
+position = Vector2(112, 354)
+script = ExtResource("16_rbw8n")
+Destination = 4
+DestinationDoor = "Barrow"
+Prompt = "Climb out of the barrow"
+
+[node name="Checkpoints" type="Node2D" parent="." unique_id=469612598]
+
+[node name="Entry" type="Marker2D" parent="Checkpoints" unique_id=439731108]
+position = Vector2(120, 354)
+
+[node name="Gate" type="Marker2D" parent="Checkpoints" unique_id=1516916572]
+position = Vector2(1040, 354)
+
+[node name="Enemies" type="Node2D" parent="." unique_id=1895664863]
+
+[node name="Bat" type="Node2D" parent="Enemies" unique_id=679171416]
+position = Vector2(430, 354)
+script = ExtResource("17_108cc")
+Kind = 4
+PatrolRange = 70.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Bat" unique_id=2704322]
+texture = ExtResource("18_j76rc")
+centered = false
+offset = Vector2(-24, -48)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="Skeleton" type="Node2D" parent="Enemies" unique_id=1020501400]
+position = Vector2(610, 354)
+script = ExtResource("17_108cc")
+PatrolRange = 60.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Skeleton" unique_id=1485872625]
+texture = ExtResource("19_tlj0s")
+centered = false
+offset = Vector2(-48, -80)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="Bat2" type="Node2D" parent="Enemies" unique_id=1151273508]
+position = Vector2(780, 354)
+script = ExtResource("17_108cc")
+Kind = 4
+PatrolRange = 60.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Bat2" unique_id=1427421448]
+texture = ExtResource("18_j76rc")
+centered = false
+offset = Vector2(-24, -48)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="Skeleton2" type="Node2D" parent="Enemies" unique_id=1997405153]
+position = Vector2(900, 354)
+script = ExtResource("17_108cc")
+PatrolRange = 50.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Skeleton2" unique_id=2078807971]
+texture = ExtResource("19_tlj0s")
+centered = false
+offset = Vector2(-48, -80)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="Bat3" type="Node2D" parent="Enemies" unique_id=1161143591]
+position = Vector2(970, 354)
+script = ExtResource("17_108cc")
+Kind = 4
+PatrolRange = 50.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Bat3" unique_id=1794685881]
+texture = ExtResource("18_j76rc")
+centered = false
+offset = Vector2(-24, -48)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="King" type="Node2D" parent="Enemies" unique_id=581932833]
+position = Vector2(1610, 354)
+script = ExtResource("17_108cc")
+Kind = 5
+PatrolRange = 60.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/King" unique_id=709010904]
+texture = ExtResource("20_d7gy3")
+centered = false
+offset = Vector2(-72, -96)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="Brood" type="Node2D" parent="Enemies" unique_id=1858372056]
+position = Vector2(1340, 354)
+script = ExtResource("17_108cc")
+Kind = 4
+Dormant = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Brood" unique_id=1848716605]
+texture = ExtResource("18_j76rc")
+centered = false
+offset = Vector2(-24, -48)
+hframes = 6
+vframes = 4
+
+[node name="Brood2" type="Node2D" parent="Enemies" unique_id=1178712131]
+position = Vector2(1760, 354)
+script = ExtResource("17_108cc")
+Kind = 4
+FacesLeft = true
+Dormant = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Brood2" unique_id=1806073760]
+texture = ExtResource("18_j76rc")
+centered = false
+offset = Vector2(-24, -48)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="Gather" type="Node2D" parent="." unique_id=254596760]
+
+[node name="Crystals" type="Node2D" parent="Gather" unique_id=1851329482]
+position = Vector2(752, 290)
+script = ExtResource("21_6v2h1")
+Item = "crystal"
+Amount = 2
+
+[node name="Sprite" type="Sprite2D" parent="Gather/Crystals" unique_id=331556754]
+texture = ExtResource("22_naq3a")
+centered = false
+offset = Vector2(-14, -35)
+
+[node name="Iron" type="Node2D" parent="Gather" unique_id=172101172]
+position = Vector2(520, 354)
+script = ExtResource("21_6v2h1")
+Item = "iron"
+Amount = 2
+
+[node name="Sprite" type="Sprite2D" parent="Gather/Iron" unique_id=1581818400]
+texture = ExtResource("23_admwa")
+centered = false
+offset = Vector2(-19, -31)

@@ -44,6 +44,7 @@ internal sealed partial class Game : Node2D
     private IReadOnlyList<QuestLine> trackedQuests = [];
     private bool questsSeen;
     private Quest? rewarded;
+    private Location location;
 
     /// <summary>Gets or sets the cottage's scene.</summary>
     [Inject(SceneKeys.Cottage)]
@@ -84,6 +85,10 @@ internal sealed partial class Game : Node2D
     /// <summary>Gets or sets the ruins' scene.</summary>
     [Inject(SceneKeys.Wilds)]
     public IAsset<PackedScene>? WildsScene { get; set; }
+
+    /// <summary>Gets or sets the crypt's scene.</summary>
+    [Inject(SceneKeys.Barrow)]
+    public IAsset<PackedScene>? BarrowScene { get; set; }
 
     /// <summary>Gets or sets the player's health, stamina and mana.</summary>
     [Inject]
@@ -161,7 +166,11 @@ internal sealed partial class Game : Node2D
     [Inject]
     public ISounds? Sounds { get; set; }
 
-    /// <summary>Gets or sets how loud the sound effects are.</summary>
+    /// <summary>Gets or sets where music is asked for.</summary>
+    [Inject]
+    public ISoundtrack? Soundtrack { get; set; }
+
+    /// <summary>Gets or sets how loud the sound effects and the music are.</summary>
     [Inject]
     public ILoudness? Loudness { get; set; }
 
@@ -256,6 +265,7 @@ internal sealed partial class Game : Node2D
         await Load(Location.Tavern, TavernScene);
         await Load(Location.Cave, CaveScene);
         await Load(Location.Wilds, WildsScene);
+        await Load(Location.Barrow, BarrowScene);
     }
 
     /// <inheritdoc />
@@ -266,6 +276,7 @@ internal sealed partial class Game : Node2D
         hud.Visible = !screened;
         controls.Visible = !screened;
         hud.Refresh(style, player.Combat, Mount);
+        ShowBoss();
         ShowMounts(delta);
         ShowBelt();
         ShowQuests();
@@ -353,6 +364,31 @@ internal sealed partial class Game : Node2D
         foreach (Gatherable plant in levels.Values.SelectMany(place => place.Gatherables))
         {
             plant.Grow(delta);
+        }
+    }
+
+    // The boss's bar and music last as long as it is fighting.
+    private void ShowBoss()
+    {
+        if (battlefield.Boss?.Brain is { } brain)
+        {
+            hud.ShowBoss("The Barrow King", brain.Health, brain.Stats.Health);
+        }
+        else
+        {
+            hud.ShowBoss(null);
+        }
+
+        if (Soundtrack is not null)
+        {
+            Soundtrack.Track = battlefield.Boss is not null ? MusicTrack.Boss : location switch
+            {
+                Location.Village => MusicTrack.Village,
+                Location.Cave => MusicTrack.Cave,
+                Location.Wilds => MusicTrack.Wilds,
+                Location.Barrow => MusicTrack.Barrow,
+                _ => MusicTrack.Indoors,
+            };
         }
     }
 
@@ -498,6 +534,11 @@ internal sealed partial class Game : Node2D
     private void OnEnemyDefeated(Enemy enemy)
     {
         Quests?.Record(enemy.Kind);
+        if (enemy.Kind == EnemyKind.BarrowKing)
+        {
+            Notice("The Barrow King has fallen");
+        }
+
         if (Workshop is null)
         {
             return;
@@ -884,6 +925,7 @@ internal sealed partial class Game : Node2D
     private void Enter(Door door)
     {
         Level next = levels[door.Destination];
+        location = door.Destination;
 
         // A mount goes where there is room for it; at an indoor doorway it is left waiting outside.
         if (Mount?.Mounted == true && !next.Outdoors)

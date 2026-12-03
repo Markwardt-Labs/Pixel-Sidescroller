@@ -17,4 +17,7 @@ internal static class SceneKeys
 
     /// <summary>The ruins where enemies are.</summary>
     internal const string Wilds = nameof(Wilds);
+
+    /// <summary>The crypt beyond the ruins.</summary>
+    internal const string Barrow = nameof(Barrow);
 }

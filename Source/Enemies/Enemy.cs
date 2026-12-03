@@ -21,6 +21,13 @@ internal sealed partial class Enemy : Node2D
     [Export]
     public bool FacesLeft { get; set; }
 
+    /// <summary>Gets or sets whether it stays out of sight until something calls it.</summary>
+    [Export]
+    public bool Dormant { get; set; }
+
+    /// <summary>Gets whether it is still waiting to be called, and so takes no part.</summary>
+    public bool Sleeping { get; private set; }
+
     /// <summary>Gets or sets its wits.</summary>
     [Inject]
     public IEnemyBrain? Brain { get; set; }
@@ -33,8 +40,15 @@ internal sealed partial class Enemy : Node2D
     {
         get
         {
-            Vector2 size = Kind == EnemyKind.Brute ? new Vector2(34, 60) : new Vector2(20, 48);
-            return new Rect2(Position.X - (size.X / 2), Position.Y - size.Y, size.X, size.Y);
+            // A flyer's art ends above its position, which is where it would lie.
+            (Vector2 size, float lift) = Kind switch
+            {
+                EnemyKind.Brute => (new Vector2(34, 60), 0f),
+                EnemyKind.BarrowKing => (new Vector2(36, 68), 0f),
+                EnemyKind.Bat => (new Vector2(24, 24), 6f),
+                _ => (new Vector2(20, 48), 0f),
+            };
+            return new Rect2(Position.X - (size.X / 2), Position.Y - size.Y - lift, size.X, size.Y);
         }
     }
 
@@ -58,13 +72,28 @@ internal sealed partial class Enemy : Node2D
         (float minimum, float maximum) = level.GroundSpan(home);
         Brain.Begin(Kind, home.X, PatrolRange, minimum, maximum, !FacesLeft);
         begun = Brain;
-        Position = home;
+        // Before it is ready the position is still to be taken as its post, so it is left on the ground.
+        Position = IsNodeReady() ? home - new Vector2(0, Brain.Height) : home;
         Marked = false;
         flash = 0;
+        Sleeping = Dormant;
+        Visible = !Dormant;
         if (IsNodeReady())
         {
+            Show(new EnemyStep(home.X, !FacesLeft, 0, 0, Height: Brain.Height));
             ResetPhysicsInterpolation();
-            Show(new EnemyStep(home.X, !FacesLeft, 0, 0));
+        }
+    }
+
+    /// <summary>Brings out a dormant one, already hunting.</summary>
+    /// <param name="x">Where the player is.</param>
+    public void Wake(float x)
+    {
+        if (Sleeping && Brain is not null)
+        {
+            Sleeping = false;
+            Visible = true;
+            Brain.Rouse(x);
         }
     }
 
@@ -103,16 +132,18 @@ internal sealed partial class Enemy : Node2D
             return;
         }
 
-        float top = -Body.Size.Y - 8;
-        if (Brain.Health < Brain.Stats.Health)
+        float top = Body.Position.Y - Position.Y - 8;
+
+        // A boss has its bar across the top of the screen instead.
+        if (Brain.Health < Brain.Stats.Health && Kind != EnemyKind.BarrowKing)
         {
             Box(new Rect2(-14, top, 28, 4), new Color(0.05f, 0.03f, 0.07f, 0.92f), 2);
             Box(new Rect2(-13, top + 0.67f, 26 * Brain.Health / Brain.Stats.Health, 2.67f), Tone("health"), 1);
         }
 
-        if (Brain.State == EnemyState.Alert || Brain.State == EnemyState.WindUp)
+        if (Brain.State is EnemyState.Alert or EnemyState.WindUp or EnemyState.Swoop or EnemyState.Recover)
         {
-            Mark(new Vector2(0, top - 12), Tone(Brain.State == EnemyState.WindUp ? "bad" : "gold"));
+            Mark(new Vector2(0, top - 12), Tone(Brain.State is EnemyState.WindUp or EnemyState.Swoop ? "bad" : "gold"));
         }
         else if (Brain.Awareness > 0.05f)
         {
@@ -157,7 +188,7 @@ internal sealed partial class Enemy : Node2D
         }
         else
         {
-            Position = new Vector2(step.X, Position.Y);
+            Position = new Vector2(step.X, IsNodeReady() && Brain?.Stats.Flies == true ? post.Y - step.Height : Position.Y);
             sprite.FlipH = !step.FacingRight;
             sprite.Frame = (step.Row * sprite.Hframes) + step.Column;
         }

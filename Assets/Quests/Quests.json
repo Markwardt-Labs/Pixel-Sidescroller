@@ -83,6 +83,27 @@
       "reward": { "items": { "crystal": 2 } }
     },
     {
+      "id": "bats",
+      "name": "Wings in the dark",
+      "giver": "miner",
+      "after": "lamp",
+      "objective": { "kind": "Defeat", "target": "Bat", "count": 3 },
+      "summary": "Cull three of the great bats roosting in the barrow, beyond the Wilds.",
+      "goal": "Barrow bats",
+      "report": "Report to Old Garrick",
+      "offer": [
+        "My bats here are friends. Them in the barrow out east are another matter.",
+        "Big as dogs, and they dive. Thin out three, and I'll share my best find."
+      ],
+      "accept": "I'll thin them out.",
+      "accepted": ["Strike as they swoop. Up high, an arrow or a spell will reach."],
+      "waiting": ["Three of the big ones. Not these little ones, mind. That's Gerald."],
+      "thanks": [
+        "Gerald and I thank you. Here: it hums if you hold it to your ear."
+      ],
+      "reward": { "items": { "crystal": 3, "mana": 2 } }
+    },
+    {
       "id": "bones",
       "name": "Restless bones",
       "giver": "forest_guard",
@@ -122,6 +143,27 @@
         "You felled it! The armoury owes you. I've had your gear seen to."
       ],
       "reward": { "upgrades": ["blade", "bow", "focus"] }
+    },
+    {
+      "id": "king",
+      "name": "The Barrow King",
+      "giver": "forest_guard",
+      "after": "brute",
+      "objective": { "kind": "Defeat", "target": "BarrowKing", "count": 1 },
+      "summary": "A dead king sits beneath the barrow, at the east end of the Wilds. Unseat him.",
+      "goal": "Barrow King",
+      "report": "Report to Corporal Hale",
+      "offer": [
+        "The brute was only sitting on a door. Under it there's a barrow, and a king.",
+        "He's what wakes the others. When he strikes the floor, jump. Trust the watch."
+      ],
+      "accept": "Long live nobody.",
+      "accepted": ["Far east, past the arch. Take draughts. Take all your draughts."],
+      "waiting": ["Is he still on his throne? Jump the green fire, and mind his bats."],
+      "thanks": [
+        "Dethroned! I'll need a new page. Take these, and the armoury's best work."
+      ],
+      "reward": { "items": { "healing": 3, "strength": 1 }, "upgrades": ["armor", "blade"] }
     },
     {
       "id": "road",

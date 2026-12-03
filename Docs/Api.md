@@ -7,7 +7,7 @@ document covers the design and flow of its shape.
 
 `GameServices` is the composition root, an autoload that registers the player's tuning (`PlayerSettings`)
 and save files, the game and location scenes, the character art, the dialogue and quest files, the sound
-effects and the inputs; classes named `Thing` implementing `IThing` are registered by
+effects, the music and the inputs; classes named `Thing` implementing `IThing` are registered by
 convention. Nodes are the glue between the engine and plain classes that hold the rules: `Player` moves
 a body using `IPlayerMotor` and picks its frame with `IPlayerAnimator`, `Npc` walks with `IPatrol`, and
 `Game` joins the current `Level` and the `Player`. A `Level` is any location, outdoors or in, and its
@@ -37,14 +37,15 @@ An `Npc` names its `Character`. `IDialogueLibrary` reads what each one says as a
 character has for the player, what counts and what a report gives. `JournalMenu` is the journal and
 `QuestBadge` the mark over a head.
 
-Sound effects are asked of `ISounds`; the `SoundPlayer` node plays them at the `ILoudness` volume.
+Sound effects are asked of `ISounds` and the music wanted is set on `ISoundtrack`; the `SoundPlayer` and
+`MusicPlayer` nodes play them at the `ILoudness` volumes.
 
 `PromptBanner` shows what is on offer, `PauseScreen` pauses and `DefeatScreen` covers a revival.
 `FullscreenToggle` and the pause menu switch `IGameWindow` between fullscreen and a window.
 
 ## Flow
 
-1. `Boot` opens the game scene, which starts in the village, loads the dialogue, quests, saved volume and
+1. `Boot` opens the game scene, which starts in the village, loads the dialogue, quests, saved volumes and
    satchel, dresses the player as last saved and loads the other locations.
 2. `Game` limits the camera to the level and puts the player on the spawn point.
 3. Each physics step `Player` reads the inputs into a `PlayerCommand`, asks the move set what it does, asks

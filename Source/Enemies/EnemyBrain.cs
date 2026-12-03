@@ -30,6 +30,12 @@ internal interface IEnemyBrain
     /// <summary>Gets whether it still stands.</summary>
     bool Alive { get; }
 
+    /// <summary>Gets how far above its post it is, in pixels.</summary>
+    float Height { get; }
+
+    /// <summary>Gets whether it is a boss pressed past half its health, which fights harder.</summary>
+    bool Enraged { get; }
+
     /// <summary>Starts, or starts over, at its post.</summary>
     /// <param name="kind">What sort of enemy.</param>
     /// <param name="home">Where its post is.</param>
@@ -60,6 +66,10 @@ internal interface IEnemyBrain
 
     /// <summary>Loses track of the player entirely.</summary>
     void Forget();
+
+    /// <summary>Sets it hunting at once, as a call for help does.</summary>
+    /// <param name="x">Where the player is.</param>
+    void Rouse(float x);
 }
 
 /// <inheritdoc cref="IEnemyBrain" />
@@ -67,6 +77,11 @@ internal interface IEnemyBrain
 internal sealed class EnemyBrain : IEnemyBrain
 {
     private readonly double memory = 3;
+    private readonly float hover = 36;
+    private readonly float lowest = 10;
+    private readonly float swoopFrom = 90;
+    private readonly float swoopSpeed = 190;
+    private readonly float slamReach = 240;
     private EnemyKind kind;
     private float home;
     private float patrol;
@@ -80,6 +95,12 @@ internal sealed class EnemyBrain : IEnemyBrain
     private double cooldown;
     private double length;
     private bool patrolRight;
+    private double slamWait;
+    private float swoopTo;
+    private bool slamming;
+    private bool struck;
+    private bool callDue;
+    private bool called;
 
     /// <inheritdoc />
     public EnemyStats Stats { get; private set; }
@@ -109,6 +130,12 @@ internal sealed class EnemyBrain : IEnemyBrain
     public bool Alive => State != EnemyState.Dead;
 
     /// <inheritdoc />
+    public float Height { get; private set; }
+
+    /// <inheritdoc />
+    public bool Enraged => kind == EnemyKind.BarrowKing && Health <= Stats.Health / 2;
+
+    /// <inheritdoc />
     public void Begin(EnemyKind kind, float home, float patrol, float minimum, float maximum, bool facingRight)
     {
         this.kind = kind;
@@ -121,6 +148,8 @@ internal sealed class EnemyBrain : IEnemyBrain
             EnemyKind.Skeleton => new EnemyStats(60, 14, 52, 36, 0.55, 0.6, 170),
             EnemyKind.Bandit => new EnemyStats(42, 11, 60, 250, 0.8, 0.9, 260, Ranged: true),
             EnemyKind.Brute => new EnemyStats(200, 30, 34, 48, 0.85, 0.9, 160, Sturdy: true),
+            EnemyKind.Bat => new EnemyStats(22, 8, 70, 18, 0.4, 0.8, 190, Flies: true),
+            EnemyKind.BarrowKing => new EnemyStats(520, 26, 42, 60, 0.8, 1, 300, Sturdy: true),
             _ => new EnemyStats(1000, 0, 0, 0, 0, 0, 0, Sturdy: true),
         };
         Health = Stats.Health;
@@ -133,6 +162,11 @@ internal sealed class EnemyBrain : IEnemyBrain
         clock = 0;
         rest = 0;
         cooldown = 0;
+        slamWait = 2;
+        slamming = false;
+        callDue = false;
+        called = false;
+        Height = Stats.Flies ? hover : 0;
     }
 
     /// <inheritdoc />
@@ -140,6 +174,20 @@ internal sealed class EnemyBrain : IEnemyBrain
     {
         clock += delta;
         cooldown = Math.Max(cooldown - delta, 0);
+        slamWait = Math.Max(slamWait - delta, 0);
+        EnemyStep step = Think(view, delta);
+        if (Stats.Flies)
+        {
+            Fly(delta);
+        }
+
+        bool calls = callDue && Alive;
+        callDue = false;
+        return step with { Height = Height, Calls = calls };
+    }
+
+    private EnemyStep Think(EnemyView view, double delta)
+    {
         if (State == EnemyState.Dead)
         {
             timer += delta;
@@ -158,7 +206,12 @@ internal sealed class EnemyBrain : IEnemyBrain
 
         if (State == EnemyState.WindUp)
         {
-            return WindUp(delta);
+            return WindUp(view, delta);
+        }
+
+        if (State == EnemyState.Swoop)
+        {
+            return Swoop(view, delta);
         }
 
         if (State == EnemyState.Recover)
@@ -209,10 +262,24 @@ internal sealed class EnemyBrain : IEnemyBrain
             return true;
         }
 
+        if (kind == EnemyKind.BarrowKing && !called && Enraged)
+        {
+            called = true;
+            callDue = true;
+        }
+
         if (hit.Kind == HitKind.Frost)
         {
             State = EnemyState.Frozen;
-            timer = Stats.Sturdy ? 1.2 : 2.5;
+            timer = kind == EnemyKind.BarrowKing ? 0.6 : Stats.Sturdy ? 1.2 : 2.5;
+        }
+        else if (kind == EnemyKind.BarrowKing && hit.Kind != HitKind.Lightning)
+        {
+            // Nothing short of lightning or a parry breaks the king's stride.
+            if (State is EnemyState.Patrol or EnemyState.Suspicious)
+            {
+                State = EnemyState.Alert;
+            }
         }
         else if (hit.Kind is HitKind.Heavy or HitKind.Lightning || (hit.Kind == HitKind.Finisher && !Stats.Sturdy))
         {
@@ -237,7 +304,21 @@ internal sealed class EnemyBrain : IEnemyBrain
         if (Alive && kind != EnemyKind.Dummy)
         {
             State = EnemyState.Staggered;
-            timer = seconds;
+            timer = kind == EnemyKind.BarrowKing ? Math.Min(seconds, 0.7) : seconds;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Rouse(float x)
+    {
+        if (Alive && kind != EnemyKind.Dummy)
+        {
+            State = EnemyState.Alert;
+            Awareness = 1;
+            lastSeen = x;
+            unseen = 0;
+            FacingRight = x >= X;
+            cooldown = 0.8;
         }
     }
 
@@ -308,7 +389,11 @@ internal sealed class EnemyBrain : IEnemyBrain
         float target = unseen > 0 ? lastSeen : view.PlayerX;
         float distance = Math.Abs(target - X);
         FacingRight = target >= X;
-        bool level = Math.Abs(view.PlayerDy) < (Stats.Ranged ? 100 : 40);
+        bool level = Math.Abs(view.PlayerDy) < (Stats.Ranged || Stats.Flies ? 100 : 40);
+        if (Stats.Flies)
+        {
+            return Circle(target, distance, level && unseen <= 0, delta);
+        }
         if (Stats.Ranged && distance < 70 && unseen <= 0 && Move(X - (Math.Sign(target - X) * 100), Stats.Speed, delta))
         {
             return Pose(1, Cycle(8, 6));
@@ -318,19 +403,33 @@ internal sealed class EnemyBrain : IEnemyBrain
         {
             if (cooldown <= 0)
             {
-                State = EnemyState.WindUp;
-                length = Stats.WindUp;
-                timer = length;
+                BeginAttack(false);
             }
 
             return Pose(0, Cycle(5, 6));
+        }
+
+        if (kind == EnemyKind.BarrowKing && unseen <= 0 && level && distance <= slamReach && slamWait <= 0 && cooldown <= 0)
+        {
+            BeginAttack(true);
+            return Pose(2, 0);
         }
 
         bool moved = distance > 8 && Move(target, Stats.Speed, delta);
         return moved ? Pose(1, Cycle(8, 6)) : Pose(0, Cycle(5, 6));
     }
 
-    private EnemyStep WindUp(double delta)
+    private void BeginAttack(bool slam)
+    {
+        State = EnemyState.WindUp;
+        slamming = slam;
+
+        // A wave takes longer to raise than a blow, and everything comes quicker once the king is enraged.
+        length = (Stats.WindUp + (slam ? 0.3 : 0)) * (Enraged ? 0.75 : 1);
+        timer = length;
+    }
+
+    private EnemyStep WindUp(EnemyView view, double delta)
     {
         timer -= delta;
         if (timer > 0)
@@ -338,11 +437,82 @@ internal sealed class EnemyBrain : IEnemyBrain
             return Pose(2, Math.Min((int)((1 - (timer / length)) * 3), 2));
         }
 
-        State = EnemyState.Recover;
-        length = Stats.Recover;
-        timer = length;
-        cooldown = Stats.Recover + (Stats.Ranged ? 0.8 : 0.3);
+        if (Stats.Flies)
+        {
+            State = EnemyState.Swoop;
+            timer = 0.7;
+            struck = false;
+
+            // Through the player and out the other side.
+            FacingRight = view.PlayerX >= X;
+            swoopTo = Math.Clamp(view.PlayerX + (FacingRight ? 40 : -40), minimum, maximum);
+            return Pose(2, 3);
+        }
+
+        Rest(Stats.Recover * (Enraged ? 0.7 : 1), Stats.Ranged ? 0.8 : 0.3);
+        if (slamming)
+        {
+            slamWait = Enraged ? 3.5 : 5;
+            return Pose(2, 3) with { Slams = true };
+        }
+
         return Pose(2, 3) with { Strikes = !Stats.Ranged, Shoots = Stats.Ranged };
+    }
+
+    private void Rest(double seconds, double pause)
+    {
+        State = EnemyState.Recover;
+        length = seconds;
+        timer = length;
+        cooldown = seconds + pause;
+    }
+
+    // A flyer keeps a little way off until it is ready to dive again.
+    private EnemyStep Circle(float target, float distance, bool seen, double delta)
+    {
+        if (seen && distance <= swoopFrom && cooldown <= 0)
+        {
+            BeginAttack(false);
+        }
+        else if (distance > swoopFrom * 0.7f)
+        {
+            Move(target, Stats.Speed, delta);
+        }
+        else if (distance < swoopFrom * 0.4f)
+        {
+            Move(X - (FacingRight ? 40 : -40), Stats.Speed * 0.6f, delta);
+        }
+
+        return Pose(1, Cycle(10, 6));
+    }
+
+    private EnemyStep Swoop(EnemyView view, double delta)
+    {
+        timer -= delta;
+        Move(swoopTo, swoopSpeed, delta);
+        bool bites = !struck && view.PlayerAlive && Height <= lowest + 14 && Math.Abs(view.PlayerX - X) <= Stats.Range;
+        struck |= bites;
+        if (timer <= 0 || Math.Abs(swoopTo - X) < 2)
+        {
+            Rest(Stats.Recover, 0.6);
+        }
+
+        return Pose(2, 4) with { Strikes = bites };
+    }
+
+    // Dives and climbs at their own pace; a flyer that is frozen, stunned or dead comes to the ground.
+    private void Fly(double delta)
+    {
+        (float height, float speed) = State switch
+        {
+            EnemyState.Swoop => (lowest, 110f),
+            EnemyState.WindUp => (hover + 8, 40f),
+            EnemyState.Frozen or EnemyState.Staggered => (0f, 160f),
+            EnemyState.Dead => (0f, 200f),
+            EnemyState.Hurt => (Height, 0f),
+            _ => (hover + (Mathf.Sin((float)clock * 4) * 3), 45f),
+        };
+        Height = Mathf.MoveToward(Height, height, speed * (float)delta);
     }
 
     private EnemyStep Search(double delta)
@@ -425,5 +595,5 @@ internal sealed class EnemyBrain : IEnemyBrain
 
     private int Cycle(double framesPerSecond, int frames) => (int)(clock * framesPerSecond) % frames;
 
-    private EnemyStep Pose(int row, int column) => new(X, FacingRight, row, column);
+    private EnemyStep Pose(int row, int column) => new(X, FacingRight, row, column, Height: Height);
 }

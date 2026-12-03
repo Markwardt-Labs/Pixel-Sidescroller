@@ -95,4 +95,16 @@ internal enum Sound
 
     /// <summary>A quest rewarded.</summary>
     QuestComplete,
+
+    /// <summary>A bat diving.</summary>
+    Screech,
+
+    /// <summary>A boss making itself known.</summary>
+    Roar,
+
+    /// <summary>A great blow striking the ground.</summary>
+    Slam,
+
+    /// <summary>A boss falling.</summary>
+    Victory,
 }

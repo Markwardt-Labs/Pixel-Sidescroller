@@ -17,4 +17,7 @@ internal enum ProjectileKind
 
     /// <summary>A thrown flask of fire.</summary>
     Flask,
+
+    /// <summary>A wave of ghost fire running along the ground, which has to be jumped.</summary>
+    Shockwave,
 }

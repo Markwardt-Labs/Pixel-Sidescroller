@@ -95,10 +95,10 @@ Items, recipes, upgrade costs and loot are one JSON file, checked as a whole by 
 an unknown item, and everything asked for must be obtainable. What potions and upgrades do is code, chosen
 by an effect or stat named in the file.
 
-## Sounds are synthesized
+## Sounds and music are synthesized
 
-Effects are made by a script rather than recorded or downloaded, so there is nothing to license or credit
-and every one can be retuned. The price is a plain, retro voice.
+Effects and music are made by scripts rather than recorded or downloaded, so there is nothing to license or
+credit and every one can be retuned. The price is a plain, retro voice.
 
 ## Generated art reduced to a pixel grid
 

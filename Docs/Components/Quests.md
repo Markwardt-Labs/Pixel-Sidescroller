@@ -12,8 +12,8 @@ The state is worked out from them, so a reworded or newly added quest needs no c
 ## Progress
 
 Gathering is judged by what is carried, so brewing or forging with the materials takes progress away again,
-and reporting takes them. Defeats count only while the quest is under way. A visit is ready as soon as it is
-taken on.
+and reporting takes them. Defeats count only while the quest is under way, so one taken on after its enemy
+fell waits for the next visit, which brings every enemy back. A visit is ready as soon as it is taken on.
 
 ## Conversation
 

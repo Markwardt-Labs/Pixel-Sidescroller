@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://Source/World/Game.cs" id="1"]
 [ext_resource type="PackedScene" path="res://Scenes/Background.tscn" id="2"]
@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://Source/Interface/PauseScreen.cs" id="13"]
 [ext_resource type="Script" path="res://Source/Interface/DefeatScreen.cs" id="14"]
 [ext_resource type="Script" path="res://Source/Audio/SoundPlayer.cs" id="15"]
+[ext_resource type="Script" path="res://Source/Audio/MusicPlayer.cs" id="16"]
 
 [node name="Game" type="Node2D"]
 script = ExtResource("1")
@@ -24,6 +25,9 @@ script = ExtResource("10")
 
 [node name="Sounds" type="Node" parent="."]
 script = ExtResource("15")
+
+[node name="Music" type="Node" parent="."]
+script = ExtResource("16")
 
 [node name="Background" parent="." instance=ExtResource("2")]
 
