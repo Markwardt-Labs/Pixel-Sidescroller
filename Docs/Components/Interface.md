@@ -1,0 +1,33 @@
+# Interface
+
+`Assets/Interface/`, `CombatHud`, `PromptBanner`, `QuickKeys`, `PauseScreen`, `DefeatScreen`, the shared
+pieces `KeyHint`, `Meter` and `AbilitySlot`, and the look of `MenuScreen`, `CustomizeScreen` and `DialogueBox`.
+
+## One theme
+
+`Theme.tres` is the project theme, so every control picks it up without being told. A kind of text, panel or
+button is a type variation there, and colors that code needs are its `Palette` type. Layout is in canvas
+units, three screen pixels each at 1080p, so borders are one unit and corner smoothing is far below one.
+
+## Fonts
+
+Alegreya Sans is imported as a distance field, because glyphs hinted at the small canvas size are spaced
+unevenly once enlarged. Cinzel, for headings, is not: it is a variable font whose overlapping outlines leave
+stray marks in a distance field. An outline wider than the field's range is cut off.
+
+## What shows when
+
+The heads-up display and the quick keys are hidden while any screen is open. It never takes the mouse, so
+clicking on it still attacks. Only what changes with the moment is on the display (the moves of the style, a
+tip after switching, what is on offer where the player stands); the full list of keys is on the pause menu.
+
+## Pausing
+
+`Game` pauses as it does for any screen, without stopping the player dead, so a jump carries on afterwards.
+The wardrobe and satchel lines are only enabled where their keys would work. Quitting takes two choices.
+Closing a screen with Esc does not also pause: `Game` skips the step in which a screen closes.
+
+## Pixel art inside the interface
+
+Item icons, portraits and the wardrobe preview are shown only at whole multiples of their art, with nearest
+filtering.

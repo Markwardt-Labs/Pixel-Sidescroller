@@ -3,6 +3,7 @@ namespace Markwardt.PixelSidescroller;
 /// <summary>An enemy in a level: shows what its <see cref="IEnemyBrain"/> does.</summary>
 internal sealed partial class Enemy : Node2D
 {
+    private readonly StyleBoxFlat face = new() { AntiAliasingSize = 0.35f };
     private Sprite2D sprite = null!;
     private IEnemyBrain? begun;
     private Vector2 post;
@@ -105,35 +106,47 @@ internal sealed partial class Enemy : Node2D
         float top = -Body.Size.Y - 8;
         if (Brain.Health < Brain.Stats.Health)
         {
-            DrawRect(new Rect2(-13, top, 26, 4), new Color(0.09f, 0.07f, 0.09f));
-            DrawRect(new Rect2(-12, top + 1, Mathf.Ceil(24 * Brain.Health / Brain.Stats.Health), 2), new Color(0.86f, 0.24f, 0.22f));
+            Box(new Rect2(-14, top, 28, 4), new Color(0.05f, 0.03f, 0.07f, 0.92f), 2);
+            Box(new Rect2(-13, top + 0.67f, 26 * Brain.Health / Brain.Stats.Health, 2.67f), Tone("health"), 1);
         }
 
         if (Brain.State == EnemyState.Alert || Brain.State == EnemyState.WindUp)
         {
-            Mark(new Vector2(-1, top - 12), Brain.State == EnemyState.WindUp ? new Color(1, 0.35f, 0.25f) : new Color(1, 0.8f, 0.3f));
+            Mark(new Vector2(0, top - 12), Tone(Brain.State == EnemyState.WindUp ? "bad" : "gold"));
         }
         else if (Brain.Awareness > 0.05f)
         {
-            // A gauge that fills as the player is noticed.
-            DrawRect(new Rect2(-5, top - 11, 10, 9), new Color(0.09f, 0.07f, 0.09f));
-            float filled = Mathf.Ceil(7 * Brain.Awareness);
-            DrawRect(new Rect2(-4, top - 3 - filled, 8, filled), new Color(1, 0.9f, 0.5f));
+            // A ring that closes as the player is noticed.
+            Vector2 center = new(0, top - 8);
+            Box(new Rect2(center - new Vector2(7, 7), new Vector2(14, 14)), new Color(0.05f, 0.03f, 0.07f, 0.9f), 7);
+            DrawArc(center, 5, -Mathf.Pi / 2, (-Mathf.Pi / 2) + (Mathf.Tau * Brain.Awareness), 24, Tone("gold"), 1.5f, true);
+            DrawString(ThemeDB.GetProjectTheme().GetFont("font", "Strong"), center + new Vector2(-4, 2.8f), "?", HorizontalAlignment.Center, 8, 8, Tone("ink"));
         }
 
         if (Marked)
         {
-            Vector2 at = new(-40, top - 16);
-            DrawStringOutline(ThemeDB.FallbackFont, at, "L: Execute", HorizontalAlignment.Center, 80, 10, 4, new Color(0.09f, 0.07f, 0.09f));
-            DrawString(ThemeDB.FallbackFont, at, "L: Execute", HorizontalAlignment.Center, 80, 10, new Color(1, 0.75f, 0.7f));
+            Font font = ThemeDB.GetProjectTheme().GetFont("font", "Strong");
+            Box(new Rect2(-24, top - 26, 48, 12), new Color(0.05f, 0.03f, 0.07f, 0.9f), 6);
+            Box(new Rect2(-21, top - 24, 8, 8), Tone("ink"), 2);
+            DrawString(font, new Vector2(-21, top - 17.5f), "L", HorizontalAlignment.Center, 8, 7, Tone("night"));
+            DrawString(font, new Vector2(-11, top - 17), "Execute", HorizontalAlignment.Left, 34, 8, new Color(1, 0.75f, 0.7f));
         }
+    }
+
+    private Color Tone(string name) => ThemeDB.GetProjectTheme().GetColor(name, "Palette");
+
+    private void Box(Rect2 area, Color color, int radius)
+    {
+        face.BgColor = color;
+        face.SetCornerRadiusAll(radius);
+        DrawStyleBox(face, area);
     }
 
     private void Mark(Vector2 at, Color color)
     {
-        DrawRect(new Rect2(at - new Vector2(1, 1), new Vector2(4, 12)), new Color(0.09f, 0.07f, 0.09f));
-        DrawRect(new Rect2(at, new Vector2(2, 6)), color);
-        DrawRect(new Rect2(at + new Vector2(0, 8), new Vector2(2, 2)), color);
+        Box(new Rect2(at - new Vector2(4, 1), new Vector2(8, 12)), new Color(0.05f, 0.03f, 0.07f, 0.9f), 4);
+        Box(new Rect2(at + new Vector2(-1, 1), new Vector2(2, 5.5f)), color, 1);
+        Box(new Rect2(at + new Vector2(-1, 7.5f), new Vector2(2, 2)), color, 1);
     }
 
     private void Show(EnemyStep step)

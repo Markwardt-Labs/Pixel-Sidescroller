@@ -29,6 +29,11 @@ internal interface ICustomizer
     /// <returns>Whether the appearance changed.</returns>
     bool Change(int step);
 
+    /// <summary>Sets the selected line to one of its choices.</summary>
+    /// <param name="index">The choice's place, as in <see cref="CustomizerRow.Index"/>; ignored when there is no such choice.</param>
+    /// <returns>Whether the appearance changed.</returns>
+    bool Pick(int index);
+
     /// <summary>Acts on the selected line.</summary>
     /// <returns>What happened.</returns>
     CustomizerResult Accept();
@@ -50,13 +55,13 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
     public IReadOnlyList<CustomizerRow> Rows =>
     [
         Row(CustomizerField.Outfit, "Outfit", Appearance.Outfit),
-        Row(CustomizerField.OutfitColor, "Outfit color", Appearance.OutfitColor, palette.Of(Appearance.OutfitColor)),
-        Row(CustomizerField.TrimColor, "Trim color", Appearance.TrimColor, palette.Of(Appearance.TrimColor)),
-        Row(CustomizerField.Skin, "Skin", Appearance.Skin, palette.Of(Appearance.Skin)),
+        Row(CustomizerField.OutfitColor, "Outfit color", Appearance.OutfitColor, palette.Of),
+        Row(CustomizerField.TrimColor, "Trim color", Appearance.TrimColor, palette.Of),
+        Row(CustomizerField.Skin, "Skin", Appearance.Skin, palette.Of),
         Row(CustomizerField.Hair, "Hairstyle", Appearance.Hair),
-        Row(CustomizerField.HairColor, "Hair color", Appearance.HairColor, palette.Of(Appearance.HairColor)),
+        Row(CustomizerField.HairColor, "Hair color", Appearance.HairColor, palette.Of),
         Row(CustomizerField.Hat, "Hat", Appearance.Hat),
-        Row(CustomizerField.Weapon, "Melee weapon", Appearance.Weapon),
+        Row(CustomizerField.Weapon, "Melee weapon", Appearance.Weapon, melee),
         new CustomizerRow { Field = CustomizerField.Randomize, Label = "Randomize" },
         new CustomizerRow { Field = CustomizerField.Done, Label = "Done" },
     ];
@@ -94,6 +99,13 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
     }
 
     /// <inheritdoc />
+    public bool Pick(int index)
+    {
+        CustomizerRow row = Rows[(int)Selected];
+        return index >= 0 && index < row.Count && index != row.Index && Change(index - row.Index);
+    }
+
+    /// <inheritdoc />
     public CustomizerResult Accept()
     {
         if (Selected == CustomizerField.Done)
@@ -105,13 +117,13 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
         {
             Appearance = new Appearance
             {
-                Outfit = Pick<Outfit>(),
-                OutfitColor = Pick<ClothColor>(),
-                TrimColor = Pick<ClothColor>(),
-                Skin = Pick<SkinTone>(),
-                Hair = Pick<HairStyle>(),
-                HairColor = Pick<HairColor>(),
-                Hat = Pick<Hat>(),
+                Outfit = AnyOf<Outfit>(),
+                OutfitColor = AnyOf<ClothColor>(),
+                TrimColor = AnyOf<ClothColor>(),
+                Skin = AnyOf<SkinTone>(),
+                Hair = AnyOf<HairStyle>(),
+                HairColor = AnyOf<HairColor>(),
+                Hat = AnyOf<Hat>(),
                 Weapon = melee[random.Next(melee.Length)],
             };
         }
@@ -123,9 +135,16 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
         return CustomizerResult.Changed;
     }
 
-    private CustomizerRow Row<T>(CustomizerField field, string label, T value, Color? swatch = null)
+    private CustomizerRow Row<T>(CustomizerField field, string label, T value, T[]? choices = null)
         where T : struct, Enum
-        => new() { Field = field, Label = label, Value = value.ToString(), Swatch = swatch };
+    {
+        T[] values = choices ?? Enum.GetValues<T>();
+        return new() { Field = field, Label = label, Value = value.ToString(), Index = Array.IndexOf(values, value), Count = values.Length };
+    }
+
+    private CustomizerRow Row<T>(CustomizerField field, string label, T value, Func<T, Color> color)
+        where T : struct, Enum
+        => Row(field, label, value) with { Swatch = color(value), Swatches = [.. Enum.GetValues<T>().Select(color)] };
 
     private T Cycle<T>(T value, int step)
         where T : struct, Enum
@@ -134,7 +153,7 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
         return values[Mathf.PosMod(Array.IndexOf(values, value) + step, values.Length)];
     }
 
-    private T Pick<T>()
+    private T AnyOf<T>()
         where T : struct, Enum
     {
         T[] values = Enum.GetValues<T>();

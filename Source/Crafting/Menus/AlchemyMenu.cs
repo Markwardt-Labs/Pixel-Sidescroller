@@ -20,10 +20,10 @@ internal sealed class AlchemyMenu(IWorkshop workshop, ISatchel satchel) : MenuBa
         =>
         [
             .. Ingredients().Select(Ingredient),
-            new MenuRow { Label = "Brew the mixture", Enabled = pot.Count > 0, Detail = "Boil what is in the pot. A mixture that makes nothing is lost, so mind the clues.", Choose = Boil },
-            new MenuRow { Label = "Empty the pot", Enabled = pot.Count > 0, Detail = "Take everything back out.", Choose = Empty },
+            new MenuRow { Label = "Brew the mixture", Enabled = pot.Count > 0, Detail = "Boil what is in the pot. A mixture that makes nothing is lost, so mind the clues.", Action = "Brew", Choose = Boil },
+            new MenuRow { Label = "Empty the pot", Enabled = pot.Count > 0, Detail = "Take everything back out.", Action = "Empty", Choose = Empty },
             .. workshop.Book.Brews.Select(Recipe),
-            new MenuRow { Label = "Leave" },
+            new MenuRow { Label = "Leave", Action = "Leave" },
         ];
 
     /// <inheritdoc />
@@ -48,6 +48,7 @@ internal sealed class AlchemyMenu(IWorkshop workshop, ISatchel satchel) : MenuBa
             Icon = info.Icon,
             Enabled = spare > 0 && pot.Values.Sum() < potSize,
             Detail = info.Description,
+            Action = "Add to the pot",
             Choose = () =>
             {
                 pot[item] = pot.GetValueOrDefault(item) + 1;
@@ -70,7 +71,9 @@ internal sealed class AlchemyMenu(IWorkshop workshop, ISatchel satchel) : MenuBa
             Value = $"have {satchel.Count(recipe.Result)}",
             Icon = result.Icon,
             Enabled = satchel.Has(recipe.Ingredients),
-            Detail = $"{result.Description}\n\nNeeds: {Describe(recipe.Ingredients)}.",
+            Detail = result.Description,
+            Needs = Needs(workshop, satchel, recipe.Ingredients),
+            Action = "Brew",
             Choose = () =>
             {
                 pot.Clear();

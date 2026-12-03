@@ -1,19 +1,34 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>The health, stamina and mana bars, the style in use and its controls.</summary>
+/// <summary>
+/// The heads-up display: health, stamina, mana and the mount at the top left, the styles at the top right, the item
+/// at hand at the bottom left and the moves of the style in use along the bottom.
+/// </summary>
 internal sealed partial class CombatHud : Control
 {
-    private readonly List<Label> styles = [];
-    private readonly Color ink = Color.Color8(232, 224, 208);
-    private readonly Color gold = Color.Color8(255, 214, 110);
-    private Label hint = null!;
-    private Label waiting = null!;
+    private readonly List<PanelContainer> styles = [];
+    private readonly List<AbilitySlot> slots = [];
+    private readonly int slotCount = 7;
+    private readonly double tipSeconds = 7;
+    private readonly Meter health = new() { Name = "Health", Caption = "HP", Tone = "health" };
+    private readonly Meter stamina = new() { Name = "Stamina", Caption = "SP", Tone = "stamina" };
+    private readonly Meter mana = new() { Name = "Mana", Caption = "MP", Tone = "mana" };
+    private readonly Meter mountHealth = new() { Name = "MountHealth", Caption = "HP", Tone = "mount" };
+    private readonly Meter mountWind = new() { Name = "MountWind", Caption = "Run", Tone = "wind" };
+    private PanelContainer mountPanel = null!;
+    private PanelContainer effectsPanel = null!;
+    private PanelContainer tipPanel = null!;
     private Label mountName = null!;
     private Label belt = null!;
+    private Label beltCount = null!;
     private Label effects = null!;
+    private Label tip = null!;
+    private KeyHint beltUse = null!;
+    private KeyHint beltNext = null!;
     private TextureRect beltIcon = null!;
     private Texture2D? icons;
-    private IMount? shown;
+    private (PlayStyle Style, bool Mounted)? tipFor;
+    private double tipLeft;
 
     /// <summary>Gets or sets what the bars show.</summary>
     [Inject]
@@ -23,34 +38,29 @@ internal sealed partial class CombatHud : Control
     [Inject(ItemKeys.Icons)]
     public IAsset<Texture2D>? IconArt { get; set; }
 
+    /// <summary>Gets the moves now on the ability bar.</summary>
+    public IReadOnlyList<AbilitySlot> Abilities => [.. slots.Where(slot => slot.Visible)];
+
     /// <inheritdoc />
     public override async void _Ready()
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        float x = 344;
-        foreach (PlayStyle style in Enum.GetValues<PlayStyle>())
-        {
-            Label label = Text($"{(int)style + 1} {style}", new Vector2(x, 6), 70);
-            styles.Add(label);
-            x += 72;
-        }
-
-        mountName = Text(string.Empty, new Vector2(115, 31), 260);
-        mountName.Name = "Mount";
-        waiting = Text(string.Empty, new Vector2(8, 50), 400);
-        belt = Text(string.Empty, new Vector2(362, 22), 274);
-        belt.Name = "Belt";
-        beltIcon = new TextureRect { Position = new Vector2(342, 19), MouseFilter = MouseFilterEnum.Ignore };
-        AddChild(beltIcon);
-        effects = Text(string.Empty, new Vector2(344, 40), 292);
-        effects.Name = "Effects";
-        hint = Text(string.Empty, new Vector2(0, 334), 640);
-        hint.Name = "Hint";
-        hint.HorizontalAlignment = HorizontalAlignment.Center;
+        BuildVitals();
+        BuildStyles();
+        BuildBelt();
+        BuildAbilities();
         if (IconArt is not null)
         {
             icons = await IconArt.Load();
         }
+    }
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+    {
+        tipLeft = Math.Max(tipLeft - delta, 0);
+        tipPanel.Visible = tipLeft > 0;
+        tipPanel.Modulate = new Color(1, 1, 1, (float)Math.Min(tipLeft, 1));
     }
 
     /// <summary>Shows the item at hand and the potion effects running.</summary>
@@ -59,8 +69,11 @@ internal sealed partial class CombatHud : Control
     /// <param name="buffs">The effects now running.</param>
     public void ShowBelt(ItemInfo? item, int count, IBuffs? buffs)
     {
-        belt.Text = item is null ? "Q: nothing to use" : $"Q: {item.Name} x{count}    Z: next";
-        belt.Modulate = item is null ? new Color(ink, 0.55f) : ink;
+        belt.Text = item?.Name ?? "Nothing to use";
+        belt.ThemeTypeVariation = item is null ? "Muted" : "Strong";
+        beltCount.Text = item is null ? string.Empty : $"x{count}";
+        beltUse.Visible = item is not null;
+        beltNext.Visible = item is not null;
         beltIcon.Visible = item is not null && icons is not null;
         if (beltIcon.Visible && beltIcon.GetMeta("icon", -1).AsInt32() != item!.Icon)
         {
@@ -71,7 +84,7 @@ internal sealed partial class CombatHud : Control
         effects.Text = buffs is null ? string.Empty : string.Join("    ", Enum.GetValues<Buff>()
             .Where(buff => buffs.Remaining(buff) > 0)
             .Select(buff => $"{buff} {Math.Ceiling(buffs.Remaining(buff))}s"));
-        effects.Modulate = gold;
+        effectsPanel.Visible = effects.Text.Length > 0;
     }
 
     /// <summary>Updates what is shown.</summary>
@@ -80,40 +93,67 @@ internal sealed partial class CombatHud : Control
     /// <param name="mount">The mount, shown while ridden or while it is away.</param>
     public void Refresh(PlayStyle style, IPlayerCombat? combat, IMount? mount = null)
     {
-        shown = mount;
+        if (Vitals is not null)
+        {
+            health.Measure(Vitals.Health, Vitals.Max);
+            stamina.Measure(Vitals.Stamina, Vitals.Max);
+            mana.Measure(Vitals.Mana, Vitals.Max);
+        }
+
+        ShowMount(mount);
+        for (int i = 0; i < styles.Count; i++)
+        {
+            styles[i].ThemeTypeVariation = i == (int)style ? "SlotSelected" : "Slot";
+            styles[i].Modulate = new Color(1, 1, 1, i == (int)style ? 1 : 0.75f);
+        }
+
+        bool mounted = mount?.Mounted == true;
+        ShowMoves(mounted ? SaddleMoves(style) : Moves(style), combat);
+        if (tipFor != (style, mounted))
+        {
+            tipFor = (style, mounted);
+            tip.Text = Tip(style, mounted);
+            tipLeft = tipSeconds;
+            tipPanel.ResetSize();
+        }
+    }
+
+    private void ShowMount(IMount? mount)
+    {
         mountName.Text = mount switch
         {
             { Mounted: true } => Called(mount.Kind),
             { Away: > 0 } => $"Your {Called(mount.Kind).ToLowerInvariant()} returns in {Math.Ceiling(mount.Away)}s",
             _ => string.Empty,
         };
-        for (int i = 0; i < styles.Count; i++)
+        mountPanel.Visible = mountName.Text.Length > 0;
+        bool mounted = mount?.Mounted == true;
+        if (mountHealth.Visible != mounted)
         {
-            styles[i].Modulate = i == (int)style ? gold : new Color(ink, 0.6f);
+            mountHealth.Visible = mounted;
+            mountWind.Visible = mounted;
+            mountPanel.ResetSize();
         }
 
-        hint.Text = mount?.Mounted == true ? SaddleHint(style) : Hint(style);
-        waiting.Text = combat is null ? string.Empty : string.Join("   ", Skills(style)
-            .Where(skill => combat.Remaining(skill.Skill) > 0)
-            .Select(skill => $"{skill.Name} {Math.Ceiling(combat.Remaining(skill.Skill))}s"));
-        QueueRedraw();
+        if (mounted)
+        {
+            mountHealth.Measure(mount!.Health, mount.Stats.Health);
+            mountWind.Measure(mount.Wind, 100);
+        }
     }
 
-    /// <inheritdoc />
-    public override void _Draw()
+    private void ShowMoves(IReadOnlyList<(string Key, string Name, Cooldown? Wait)> moves, IPlayerCombat? combat)
     {
-        if (Vitals is null)
+        for (int i = 0; i < slots.Count; i++)
         {
-            return;
-        }
+            slots[i].Visible = i < moves.Count;
+            if (i >= moves.Count)
+            {
+                continue;
+            }
 
-        Bar(8, Vitals.Health / Vitals.Max, new Color(0.84f, 0.24f, 0.24f));
-        Bar(16, Vitals.Stamina / Vitals.Max, new Color(0.9f, 0.74f, 0.26f));
-        Bar(24, Vitals.Mana / Vitals.Max, new Color(0.3f, 0.52f, 0.92f));
-        if (shown is { Mounted: true } mount)
-        {
-            Bar(34, mount.Health / mount.Stats.Health, new Color(0.62f, 0.4f, 0.24f));
-            Bar(42, mount.Wind / 100, new Color(0.55f, 0.85f, 0.8f));
+            slots[i].Assign(moves[i].Key, moves[i].Name);
+            slots[i].Cool(moves[i].Wait is Cooldown wait ? combat?.Remaining(wait) ?? 0 : 0);
         }
     }
 
@@ -125,51 +165,107 @@ internal sealed partial class CombatHud : Control
             _ => "War boar",
         };
 
-    private string SaddleHint(PlayStyle style)
-    {
-        string moves = style switch
-        {
-            PlayStyle.Warrior => "J: saddle combo (gallop to charge)   K: block   L: heavy strike",
-            PlayStyle.Mage => "J: firebolt   K: frost nova   L: lightning   I: heal",
-            PlayStyle.Ranger => "Hold J: draw, release   K: fan shot   L: volley",
-            _ => "J: slash   K: throw stone   I: smoke",
-        };
-        return $"{moves}   F: mount attack   Shift: gallop   R: dismount";
-    }
-
-    private string Hint(PlayStyle style)
+    private IReadOnlyList<(string Key, string Name, Cooldown? Wait)> Moves(PlayStyle style)
         => style switch
         {
-            PlayStyle.Warrior => "J: combo   K: block / parry   L: heavy strike   Shift: sprint (J while sprinting: lunge)",
-            PlayStyle.Mage => "J: firebolt   K: frost nova   L: lightning   I: heal   Shift: sprint",
-            PlayStyle.Ranger => "Hold J: draw, W / S aim, release   K: fan shot   L: volley   Shift: sprint",
-            _ => "S: sneak, hide in bushes   J: stab   K: throw stone   L: execute   I: smoke   Shift: sprint",
+            PlayStyle.Warrior => [("J", "Combo", null), ("K", "Block", null), ("L", "Heavy", null), ("Shift", "Sprint", null)],
+            PlayStyle.Mage => [("J", "Firebolt", null), ("K", "Frost", Cooldown.FrostNova), ("L", "Lightning", Cooldown.Lightning), ("I", "Heal", Cooldown.Heal), ("Shift", "Sprint", null)],
+            PlayStyle.Ranger => [("J", "Shoot", null), ("K", "Fan shot", null), ("L", "Volley", Cooldown.Volley), ("Shift", "Sprint", null)],
+            _ => [("J", "Stab", null), ("K", "Stone", null), ("L", "Execute", null), ("I", "Smoke", Cooldown.Smoke), ("S", "Sneak", null), ("Shift", "Sprint", null)],
         };
 
-    private IEnumerable<(Cooldown Skill, string Name)> Skills(PlayStyle style)
-        => style switch
-        {
-            PlayStyle.Mage => [(Cooldown.FrostNova, "Frost nova"), (Cooldown.Lightning, "Lightning"), (Cooldown.Heal, "Heal")],
-            PlayStyle.Ranger => [(Cooldown.Volley, "Volley")],
-            PlayStyle.Rogue => [(Cooldown.Smoke, "Smoke")],
-            _ => [],
-        };
-
-    private void Bar(float y, float share, Color color)
+    private IReadOnlyList<(string Key, string Name, Cooldown? Wait)> SaddleMoves(PlayStyle style)
     {
-        DrawRect(new Rect2(7, y - 1, 104, 7), new Color(0.09f, 0.07f, 0.09f, 0.9f));
-        DrawRect(new Rect2(8, y, 102, 5), new Color(0.25f, 0.22f, 0.28f, 0.9f));
-        DrawRect(new Rect2(8, y, Mathf.Ceil(102 * Math.Clamp(share, 0, 1)), 5), color);
-        DrawRect(new Rect2(8, y, Mathf.Ceil(102 * Math.Clamp(share, 0, 1)), 1), color.Lightened(0.4f));
+        IReadOnlyList<(string Key, string Name, Cooldown? Wait)> own = style switch
+        {
+            PlayStyle.Warrior => [("J", "Combo", null), ("K", "Block", null), ("L", "Heavy", null)],
+            PlayStyle.Mage => [("J", "Firebolt", null), ("K", "Frost", Cooldown.FrostNova), ("L", "Lightning", Cooldown.Lightning), ("I", "Heal", Cooldown.Heal)],
+            PlayStyle.Ranger => [("J", "Shoot", null), ("K", "Fan shot", null), ("L", "Volley", Cooldown.Volley)],
+            _ => [("J", "Slash", null), ("K", "Stone", null), ("I", "Smoke", Cooldown.Smoke)],
+        };
+        return [.. own, ("F", "Mount", null), ("Shift", "Gallop", null), ("R", "Dismount", null)];
     }
 
-    private Label Text(string text, Vector2 position, float width)
+    private string Tip(PlayStyle style, bool mounted)
+        => (style, mounted) switch
+        {
+            (PlayStyle.Warrior, true) => "Gallop into a foe to charge it",
+            (_, true) => "F uses your mount's own attack",
+            (PlayStyle.Warrior, _) => "Block late to parry. Attack while sprinting to lunge",
+            (PlayStyle.Mage, _) => "Spells spend mana, which returns slowly",
+            (PlayStyle.Ranger, _) => "Hold J to draw, aim with W / S, then release",
+            _ => "Sneak and hide in bushes, then execute from behind",
+        };
+
+    private void BuildVitals()
     {
-        Label label = new() { Text = text, Position = position, Size = new Vector2(width, 14), MouseFilter = MouseFilterEnum.Ignore };
-        label.AddThemeFontSizeOverride("font_size", 10);
-        label.AddThemeColorOverride("font_outline_color", new Color(0.09f, 0.07f, 0.09f));
-        label.AddThemeConstantOverride("outline_size", 4);
-        AddChild(label);
-        return label;
+        VBoxContainer column = this.Add(new VBoxContainer { Name = "Column", Position = new Vector2(8, 8), MouseFilter = MouseFilterEnum.Ignore });
+        column.AddThemeConstantOverride("separation", 3);
+        VBoxContainer bars = Stack(column.Add(Glass()));
+        bars.AddChild(health);
+        bars.AddChild(stamina);
+        bars.AddChild(mana);
+
+        mountPanel = column.Add(Glass());
+        mountPanel.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        VBoxContainer saddle = Stack(mountPanel);
+        mountName = saddle.Add(new Label { Name = "Mount", ThemeTypeVariation = "Strong" });
+        saddle.AddChild(mountHealth);
+        saddle.AddChild(mountWind);
+        mountPanel.Visible = false;
+
+        effectsPanel = column.Add(new PanelContainer { ThemeTypeVariation = "Pill", SizeFlagsHorizontal = SizeFlags.ShrinkBegin, MouseFilter = MouseFilterEnum.Ignore, Visible = false });
+        effects = effectsPanel.Add(new Label { Name = "Effects", ThemeTypeVariation = "Strong" });
+        effects.AddThemeColorOverride("font_color", effects.GetThemeColor("gold", "Palette"));
+    }
+
+    private void BuildStyles()
+    {
+        VBoxContainer column = this.Add(new VBoxContainer { AnchorLeft = 1, AnchorRight = 1, OffsetLeft = -8, OffsetRight = -8, OffsetTop = 8, GrowHorizontal = GrowDirection.Begin, MouseFilter = MouseFilterEnum.Ignore });
+        column.AddThemeConstantOverride("separation", 3);
+        HBoxContainer row = column.Add(new HBoxContainer { Name = "Styles", SizeFlagsHorizontal = SizeFlags.ShrinkEnd, MouseFilter = MouseFilterEnum.Ignore });
+        row.AddThemeConstantOverride("separation", 2);
+        foreach (PlayStyle style in Enum.GetValues<PlayStyle>())
+        {
+            PanelContainer tab = row.Add(new PanelContainer { ThemeTypeVariation = "Slot", CustomMinimumSize = new Vector2(52, 16), MouseFilter = MouseFilterEnum.Ignore });
+            tab.AddChild(new KeyHint { Cap = $"{(int)style + 1}", Text = style.ToString(), TextStyle = "Strong", Alignment = BoxContainer.AlignmentMode.Center });
+            styles.Add(tab);
+        }
+
+        tipPanel = column.Add(new PanelContainer { ThemeTypeVariation = "Pill", SizeFlagsHorizontal = SizeFlags.ShrinkEnd, MouseFilter = MouseFilterEnum.Ignore, Visible = false });
+        tip = tipPanel.Add(new Label { Name = "Tip", ThemeTypeVariation = "Muted" });
+    }
+
+    private void BuildBelt()
+    {
+        PanelContainer slot = this.Add(new PanelContainer { ThemeTypeVariation = "Slot", Position = new Vector2(8, 326), Size = new Vector2(28, 28), MouseFilter = MouseFilterEnum.Ignore });
+        beltIcon = this.Add(new TextureRect { Position = new Vector2(13, 331), TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore, Visible = false });
+        beltCount = this.Add(new Label { Name = "BeltCount", ThemeTypeVariation = "Figure", HorizontalAlignment = HorizontalAlignment.Right, Position = new Vector2(slot.Position.X, 345), Size = new Vector2(27, 10) });
+        belt = this.Add(new Label { Name = "Belt", ThemeTypeVariation = "Strong", Position = new Vector2(40, 328), Size = new Vector2(100, 12) });
+        belt.AddThemeColorOverride("font_outline_color", belt.GetThemeColor("outline", "Palette"));
+        belt.AddThemeConstantOverride("outline_size", 2);
+        HBoxContainer keys = this.Add(new HBoxContainer { Position = new Vector2(40, 342), MouseFilter = MouseFilterEnum.Ignore });
+        keys.AddThemeConstantOverride("separation", 6);
+        beltUse = keys.Add(new KeyHint { Cap = "Q", Text = "Use" });
+        beltNext = keys.Add(new KeyHint { Cap = "Z", Text = "Next" });
+    }
+
+    private void BuildAbilities()
+    {
+        HBoxContainer bar = this.Add(new HBoxContainer { Name = "Abilities", Position = new Vector2(0, 326), Size = new Vector2(640, 28), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore });
+        bar.AddThemeConstantOverride("separation", 2);
+        for (int i = 0; i < slotCount; i++)
+        {
+            slots.Add(bar.Add(new AbilitySlot { Name = $"Slot{i}", Visible = false }));
+        }
+    }
+
+    private PanelContainer Glass() => new() { ThemeTypeVariation = "Glass", MouseFilter = MouseFilterEnum.Ignore };
+
+    private VBoxContainer Stack(PanelContainer panel)
+    {
+        VBoxContainer stack = panel.Add(new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore });
+        stack.AddThemeConstantOverride("separation", 2);
+        return stack;
     }
 }

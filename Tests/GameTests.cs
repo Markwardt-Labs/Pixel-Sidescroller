@@ -19,6 +19,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private bool bag;
     private bool next;
     private bool drinking;
+    private bool pausing;
     private readonly List<SatchelState> stored = [];
     private CraftingBook book = null!;
     private readonly List<Appearance> saved = [];
@@ -32,6 +33,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         bag = false;
         next = false;
         drinking = false;
+        pausing = false;
         stored.Clear();
         move = 0;
         interact = false;
@@ -115,6 +117,9 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Mock<IInput> cycle = new Mock<IInput>();
         cycle.Setup(i => i.IsJustPressed()).Returns(() => next);
         game.NextItem = cycle.Object;
+        Mock<IInput> halt = new Mock<IInput>();
+        halt.Setup(i => i.IsJustPressed()).Returns(() => pausing);
+        game.Pause = halt.Object;
         MenuScreen menuScreen = game.GetNode<MenuScreen>("Hud/Menu");
         Mock<IInput> closeMenu = new Mock<IInput>();
         closeMenu.Setup(i => i.IsJustPressed()).Returns(() => leave);
@@ -244,7 +249,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task OffersADoorOnlyInItsDoorway()
     {
-        Label prompt = game.GetNode<Label>("Hud/Prompt");
+        PromptBanner prompt = game.GetNode<PromptBanner>("Hud/Prompt");
         await Use();
         prompt.Visible.ShouldBeFalse();
         game.Level.ShouldBeSameAs(level);
@@ -253,7 +258,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(10);
 
         prompt.Visible.ShouldBeTrue();
-        prompt.Text.ShouldBe("E: Enter the tavern");
+        Offered().ShouldBe("E: Enter the tavern");
     }
 
     /// <summary>Falling into a cave pool returns the player to the last cave checkpoint.</summary>
@@ -316,7 +321,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         DialogueBox box = game.GetNode<DialogueBox>("Hud/Dialogue");
         player.Position = smith.Position + new Vector2(24, 0);
         await Frames(10);
-        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("E: Talk to smith");
+        Offered().ShouldBe("E: Talk to smith");
 
         interact = true;
         await Frames(1);
@@ -329,7 +334,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.GetNode<Sprite2D>("Sprite").FlipH.ShouldBeTrue();
         smith.GetNode<Sprite2D>("Sprite").FlipH.ShouldBeFalse();
         game.GetNode<CanvasItem>("Hud/Controls").Visible.ShouldBeFalse();
-        game.GetNode<Label>("Hud/Prompt").Visible.ShouldBeFalse();
+        game.GetNode<PromptBanner>("Hud/Prompt").Visible.ShouldBeFalse();
         float before = player.Position.X;
         move = 1;
         customize = true;
@@ -358,7 +363,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         cat.Reaches(player.Position).ShouldBeTrue();
         await Frames(10);
 
-        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("E: Enter the cottage");
+        Offered().ShouldBe("E: Enter the cottage");
     }
 
     /// <summary>Nothing is offered away from every door and character.</summary>
@@ -367,7 +372,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     {
         await Use();
 
-        game.GetNode<Label>("Hud/Prompt").Visible.ShouldBeFalse();
+        game.GetNode<PromptBanner>("Hud/Prompt").Visible.ShouldBeFalse();
         game.GetNode<CanvasItem>("Hud/Dialogue").Visible.ShouldBeFalse();
     }
 
@@ -381,7 +386,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(5);
 
         player.Style.ShouldBe(PlayStyle.Mage);
-        game.GetNode<Label>("Hud/Combat/Hint").Text.ShouldStartWith("J: firebolt");
+        Moves()[0].ShouldBe("J Firebolt");
         worn[^1].Weapon.ShouldBe(Weapon.Staff);
         player.Weapon.ShouldBe(Weapon.Sword);
     }
@@ -452,8 +457,8 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         mount.Mounted.ShouldBeTrue();
         player.GetNode<Sprite2D>("Sprite").Texture.ResourceName.ShouldBe("Seated");
         player.GetNode<Sprite2D>("Mount").Visible.ShouldBeTrue();
-        game.GetNode<Label>("Hud/Combat/Mount").Text.ShouldBe("Horse");
-        game.GetNode<Label>("Hud/Combat/Hint").Text.ShouldEndWith("R: dismount");
+        HudText("Mount").ShouldBe("Horse");
+        Moves()[^1].ShouldBe("R Dismount");
         float start = player.Position.X;
         move = 1;
         await Frames(60);
@@ -478,7 +483,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Steed wolf = level.GetNode<Steed>("Mounts/Wolf");
         player.Position = wolf.Position;
         await Frames(10);
-        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("E: Ride the dire wolf (leaps high, pounces)");
+        Offered().ShouldBe("E: Ride the dire wolf (leaps high, pounces)");
 
         await Use();
 
@@ -502,7 +507,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.GetNode<Sprite2D>("WaitingMount").Visible.ShouldBeFalse();
         await PressRide();
         mount.Mounted.ShouldBeFalse();
-        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("There is no room to ride in here");
+        Offered().ShouldBe("There is no room to ride in here");
 
         await Use();
         game.GetNode<Sprite2D>("WaitingMount").Visible.ShouldBeTrue();
@@ -523,7 +528,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Npc smith = level.GetNode<Npc>("Npcs/Blacksmith");
         player.Position = smith.Position + new Vector2(24, 0);
         await Frames(10);
-        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("R: dismount to talk to smith");
+        Offered().ShouldBe("R: Dismount to talk to smith");
         await Use();
         game.GetNode<CanvasItem>("Hud/Dialogue").Visible.ShouldBeFalse();
 
@@ -532,7 +537,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         customize = false;
 
         game.GetNode<CanvasItem>("Hud/Customize").Visible.ShouldBeFalse();
-        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("Dismount to change your look");
+        Offered().ShouldBe("Dismount to change your look");
     }
 
     /// <summary>A bolted mount cannot be called back at once.</summary>
@@ -546,8 +551,8 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await PressRide();
 
         mount.Mounted.ShouldBeFalse();
-        game.GetNode<Label>("Hud/Prompt").Text.ShouldStartWith("Your mount has bolted");
-        game.GetNode<Label>("Hud/Combat/Mount").Text.ShouldStartWith("Your horse returns in");
+        Offered().ShouldStartWith("Your mount has bolted");
+        HudText("Mount").ShouldStartWith("Your horse returns in");
         game.GetNode<Sprite2D>("WaitingMount").Visible.ShouldBeFalse();
     }
 
@@ -558,14 +563,14 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Gatherable plant = level.Gatherables.First(p => p.Item == "redleaf");
         player.Position = plant.Position;
         await Frames(10);
-        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("E: Gather Redleaf");
+        Offered().ShouldBe("E: Gather Redleaf");
 
         await Use();
 
         satchel.Count("redleaf").ShouldBe(2);
         plant.Ripe.ShouldBeFalse();
         stored[^1].Items["redleaf"].ShouldBe(2);
-        game.GetNode<Label>("Hud/Prompt").Visible.ShouldBeFalse();
+        game.GetNode<PromptBanner>("Hud/Prompt").Visible.ShouldBeFalse();
         plant.Grow(500);
         plant.Ripe.ShouldBeTrue();
         plant.Modulate.ShouldBe(Colors.White);
@@ -579,7 +584,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         satchel.Add("timber", 1);
         player.Position = level.GetNode<Station>("Stations/Anvil").Position;
         await Frames(10);
-        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("E: Forge at the anvil");
+        Offered().ShouldBe("E: Forge at the anvil");
         MenuScreen menus = game.GetNode<MenuScreen>("Hud/Menu");
 
         await Use();
@@ -599,6 +604,59 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.Position.X.ShouldBeGreaterThan(before);
     }
 
+    /// <summary>Pausing holds the player where they are until the game is resumed.</summary>
+    [Test]
+    public async Task PausesAndResumes()
+    {
+        PauseScreen screen = game.GetNode<PauseScreen>("Hud/Pause");
+        move = 1;
+        await Frames(10);
+        pausing = true;
+        await Frames(1);
+        pausing = false;
+        await Frames(2);
+
+        screen.Visible.ShouldBeTrue();
+        game.GetNode<CanvasItem>("Hud/Controls").Visible.ShouldBeFalse();
+        game.GetNode<CanvasItem>("Hud/Combat").Visible.ShouldBeFalse();
+        float held = player.Position.X;
+        await Frames(10);
+        player.Position.X.ShouldBe(held, 0.5);
+
+        screen.FindChild("Resume", true, false).EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(10);
+
+        screen.Visible.ShouldBeFalse();
+        game.GetNode<CanvasItem>("Hud/Controls").Visible.ShouldBeTrue();
+        player.Position.X.ShouldBeGreaterThan(held);
+    }
+
+    /// <summary>The wardrobe and the satchel can be opened from the pause menu.</summary>
+    [Test]
+    public async Task OpensScreensFromThePauseMenu()
+    {
+        PauseScreen screen = game.GetNode<PauseScreen>("Hud/Pause");
+        CustomizeScreen wardrobe = game.GetNode<CustomizeScreen>("Hud/Customize");
+        foreach (string line in new[] { "Wardrobe", "Satchel" })
+        {
+            await Frames(5);
+            pausing = true;
+            await Frames(1);
+            pausing = false;
+            await Frames(2);
+            screen.FindChild(line, true, false).EmitSignal(BaseButton.SignalName.Pressed);
+            await Frames(3);
+            screen.Visible.ShouldBeFalse();
+            if (line == "Wardrobe")
+            {
+                wardrobe.Visible.ShouldBeTrue();
+                wardrobe.FindChild("DoneForward", true, false).EmitSignal(BaseButton.SignalName.Pressed);
+            }
+        }
+
+        HudMenuTitle().ShouldBe("Satchel");
+    }
+
     /// <summary>The cottage cauldron opens the alchemy menu.</summary>
     [Test]
     public async Task BrewsInTheCottage()
@@ -608,7 +666,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Use();
         player.Position = game.Level.GetNode<Station>("Stations/Cauldron").Position;
         await Frames(10);
-        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("E: Brew at the cauldron");
+        Offered().ShouldBe("E: Brew at the cauldron");
 
         await Use();
 
@@ -621,13 +679,15 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     {
         satchel.Add("mana");
         await Frames(3);
-        game.GetNode<Label>("Hud/Combat/Belt").Text.ShouldBe("Q: Healing draught x2    Z: next");
+        HudText("Belt").ShouldBe("Healing draught");
+        HudText("BeltCount").ShouldBe("x2");
         player.Quick.ShouldBe(QuickKind.Drink);
         next = true;
         await Frames(1);
         next = false;
         await Frames(3);
-        game.GetNode<Label>("Hud/Combat/Belt").Text.ShouldBe("Q: Mana draught x1    Z: next");
+        HudText("Belt").ShouldBe("Mana draught");
+        HudText("BeltCount").ShouldBe("x1");
 
         bag = true;
         await Frames(1);
@@ -679,7 +739,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         buffs.Remaining(Buff.Strength).ShouldBeGreaterThan(10);
         buffs.Remaining(Buff.Stoneskin).ShouldBeGreaterThan(10);
         buffs.Remaining(Buff.Veil).ShouldBeGreaterThan(0);
-        game.GetNode<Label>("Hud/Combat/Effects").Text.ShouldContain("Strength");
+        HudText("Effects").ShouldContain("Strength");
     }
 
     /// <summary>An enemy felled in the Wilds puts its loot in the satchel.</summary>
@@ -758,6 +818,18 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         ride = false;
         await Frames(5);
     }
+
+    private string HudMenuTitle() => game.GetNode<Label>("Hud/Menu/Title").Text;
+
+    private string Offered()
+    {
+        PromptBanner banner = game.GetNode<PromptBanner>("Hud/Prompt");
+        return banner.Key.Length > 0 ? $"{banner.Key}: {banner.Message}" : banner.Message;
+    }
+
+    private string HudText(string name) => ((Label)game.GetNode("Hud/Combat").FindChild(name, true, false)).Text;
+
+    private List<string> Moves() => [.. game.GetNode<CombatHud>("Hud/Combat").Abilities.Select(slot => $"{slot.Key} {slot.Title}")];
 
     private async Task Use()
     {

@@ -30,7 +30,8 @@ internal sealed class MenuTests(Node testScene) : TestClass(testScene)
         menu.Open();
         menu.Rows.Count.ShouldBe(workshop.Book.Upgrades.Count + 1);
         menu.Rows[0].Enabled.ShouldBeFalse();
-        menu.Rows[0].Detail.ShouldContain("Iron ore  0 / 2");
+        menu.Rows[0].Needs[0].ShouldBe(new MenuNeed { Name = "Iron ore", Icon = workshop.Book.Items["iron"].Icon, Have = 0, Need = 2 });
+        menu.Rows[0].Action.ShouldBe("Forge");
         menu.Accept().ShouldBeTrue();
         menu.Status.ShouldBe("You cannot do that yet.");
 

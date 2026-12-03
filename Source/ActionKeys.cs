@@ -86,4 +86,7 @@ internal static class ActionKeys
 
     /// <summary>Switching between fullscreen and a window.</summary>
     internal const string Fullscreen = nameof(Fullscreen);
+
+    /// <summary>Pausing the game.</summary>
+    internal const string Pause = nameof(Pause);
 }

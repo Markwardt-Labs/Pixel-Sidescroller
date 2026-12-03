@@ -64,6 +64,22 @@ internal sealed class CustomizeScreenTests(Node testScene) : TestClass(testScene
         screen.Visible.ShouldBeFalse();
     }
 
+    /// <summary>A color can be picked straight from its swatch, and the screen closed from its corner.</summary>
+    [Test]
+    public void PicksASwatch()
+    {
+        screen.FindChild("SkinSwatch4", true, false).EmitSignal(BaseButton.SignalName.Pressed);
+        screen.FindChild("SkinSwatch4", true, false).EmitSignal(BaseButton.SignalName.Pressed);
+
+        changes.ShouldBe([new Appearance { Skin = SkinTone.Brown }]);
+        ((Label)screen.FindChild("SkinPlace", true, false)).Text.ShouldBe("Brown");
+        ((Label)screen.FindChild("HatPlace", true, false)).Text.ShouldBe("1 of 7");
+
+        screen.FindChild("Dismiss", true, false).EmitSignal(BaseButton.SignalName.Pressed);
+
+        closes.ShouldBe(1);
+    }
+
     /// <summary>Each arrow fits on its own line.</summary>
     [Test]
     public void KeepsArrowsToTheirLines()

@@ -1,22 +1,25 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>Shows a menu: its lines on the left and what the highlighted one means on the right.</summary>
+/// <summary>Shows a menu: its lines on the left and what the highlighted one means on a card to the right.</summary>
 internal sealed partial class MenuScreen : Control
 {
     private readonly List<(Button Button, TextureRect Icon, Label Value)> lines = [];
-    private readonly Color ink = Color.Color8(232, 224, 208);
-    private readonly Color gold = Color.Color8(255, 214, 110);
     private readonly int visibleLines = 12;
-    private readonly int lineHeight = 20;
-    private readonly int firstLine = 66;
+    private readonly int lineHeight = 19;
+    private readonly int firstLine = 68;
     private IMenu? menu;
     private Texture2D? icons;
-    private ColorRect highlight = null!;
+    private ColorRect thumb = null!;
     private Label title = null!;
     private Label header = null!;
+    private Label subject = null!;
     private Label detail = null!;
     private Label status = null!;
     private Label more = null!;
+    private Control portrait = null!;
+    private TextureRect portraitIcon = null!;
+    private VBoxContainer needs = null!;
+    private Button action = null!;
     private int top;
     private bool opening;
 
@@ -50,27 +53,13 @@ internal sealed partial class MenuScreen : Control
     /// <inheritdoc />
     public override async void _Ready()
     {
-        Add(new ColorRect { Color = new Color(0.04f, 0.03f, 0.06f, 0.62f), Size = new Vector2(640, 360) });
-        Add(new ColorRect { Color = Color.Color8(44, 36, 52), Position = new Vector2(20, 16), Size = new Vector2(600, 328) });
-        title = Text("Title", new Vector2(20, 24), 600, HorizontalAlignment.Center, 12);
-        title.Modulate = gold;
-        header = Text("Header", new Vector2(32, 44), 576, HorizontalAlignment.Center, 10);
-        highlight = Add(new ColorRect { Color = Color.Color8(80, 64, 92), Size = new Vector2(344, 19), MouseFilter = MouseFilterEnum.Ignore });
+        BuildWindow();
         for (int i = 0; i < visibleLines; i++)
         {
             lines.Add(Line(i));
         }
 
-        Add(new ColorRect { Color = Color.Color8(34, 28, 42), Position = new Vector2(388, 66), Size = new Vector2(220, 240), MouseFilter = MouseFilterEnum.Ignore });
-        detail = Text("Detail", new Vector2(396, 72), 204, HorizontalAlignment.Left, 10);
-        detail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        detail.Size = new Vector2(204, 228);
-        status = Text("Status", new Vector2(32, 310), 576, HorizontalAlignment.Center, 10);
-        status.Modulate = gold;
-        more = Text("More", new Vector2(300, 297), 80, HorizontalAlignment.Right, 9);
-        Label hint = Text("Hint", new Vector2(32, 326), 576, HorizontalAlignment.Center, 9);
-        hint.Text = "W / S: choose    E / Enter: select    C / Esc: close";
-        hint.Modulate = new Color(ink, 0.6f);
+        BuildCard();
         Visible = false;
         if (IconArt is not null)
         {
@@ -162,53 +151,147 @@ internal sealed partial class MenuScreen : Control
         title.Text = menu.Title;
         header.Text = menu.Header;
         status.Text = menu.Status;
-        detail.Text = rows[menu.Selected].Detail;
         more.Text = rows.Count > top + visibleLines ? "more below" : top > 0 ? "more above" : string.Empty;
         for (int i = 0; i < visibleLines; i++)
         {
-            bool used = top + i < rows.Count;
-            (Button button, TextureRect icon, Label value) = lines[i];
-            button.Visible = used;
-            icon.Visible = used && rows[top + i].Icon is not null && icons is not null;
-            value.Visible = used;
-            if (!used)
-            {
-                continue;
-            }
-
-            MenuRow row = rows[top + i];
-            Color color = top + i == menu.Selected ? gold : ink;
-            color.A = row.Enabled ? 1 : 0.45f;
-            button.Text = row.Label;
-            button.Modulate = color;
-            value.Text = row.Value;
-            value.Modulate = color;
-            if (icon.Visible)
-            {
-                icon.Texture = new AtlasTexture { Atlas = icons, Region = new Rect2(row.Icon!.Value * 18, 0, 18, 18) };
-                icon.Modulate = new Color(1, 1, 1, color.A);
-            }
+            ShowLine(i, top + i < rows.Count ? rows[top + i] : null);
         }
 
-        highlight.Position = new Vector2(32, firstLine + ((menu.Selected - top) * lineHeight));
+        ShowScroll(rows.Count);
+        ShowCard(rows[menu.Selected]);
+    }
+
+    private void ShowLine(int index, MenuRow? row)
+    {
+        (Button button, TextureRect icon, Label value) = lines[index];
+        button.Visible = row is not null;
+        icon.Visible = row?.Icon is not null && icons is not null;
+        value.Visible = row is not null;
+        if (row is null)
+        {
+            return;
+        }
+
+        bool selected = top + index == menu!.Selected;
+        Color faded = new(1, 1, 1, row.Enabled ? 1 : 0.6f);
+        button.Text = row.Label;
+        button.ThemeTypeVariation = selected ? "ListRowSelected" : "ListRow";
+        button.Modulate = faded;
+        value.Text = row.Value;
+        value.Modulate = faded;
+        if (icon.Visible)
+        {
+            icon.Texture = Icon(row.Icon!.Value);
+            icon.Modulate = faded;
+        }
+    }
+
+    private void ShowScroll(int count)
+    {
+        thumb.Visible = count > visibleLines;
+        if (thumb.Visible)
+        {
+            float track = (visibleLines * lineHeight) - 1;
+            thumb.Position = new Vector2(349, firstLine + (track * top / count));
+            thumb.Size = new Vector2(2, track * visibleLines / count);
+        }
+    }
+
+    private void ShowCard(MenuRow row)
+    {
+        subject.Text = row.Label;
+        detail.Text = row.Detail;
+        bool pictured = row.Icon is not null && icons is not null;
+        portrait.Visible = pictured;
+        if (pictured)
+        {
+            portraitIcon.Texture = Icon(row.Icon!.Value);
+        }
+
+        subject.Position = new Vector2(pictured ? 414 : 372, 78);
+        subject.Size = new Vector2(pictured ? 164 : 206, 32);
+        foreach (Node old in needs.GetChildren())
+        {
+            needs.RemoveChild(old);
+            old.QueueFree();
+        }
+
+        foreach (MenuNeed need in row.Needs)
+        {
+            needs.AddChild(Requirement(need));
+        }
+
+        action.Visible = row.Action.Length > 0;
+        action.Text = row.Action;
+        action.Disabled = !row.Enabled;
+    }
+
+    private HBoxContainer Requirement(MenuNeed need)
+    {
+        HBoxContainer line = new() { MouseFilter = MouseFilterEnum.Ignore };
+        line.AddThemeConstantOverride("separation", 4);
+        if (icons is not null)
+        {
+            line.AddChild(new TextureRect { Texture = Icon(need.Icon), TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore });
+        }
+
+        line.AddChild(new Label { Text = need.Name, SizeFlagsHorizontal = SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center });
+        Label count = line.Add(new Label { Text = $"{need.Have} / {need.Need}", ThemeTypeVariation = "Strong", VerticalAlignment = VerticalAlignment.Center });
+        count.AddThemeColorOverride("font_color", GetThemeColor(need.Have >= need.Need ? "good" : "bad", "Palette"));
+        return line;
+    }
+
+    private AtlasTexture Icon(int index) => new() { Atlas = icons, Region = new Rect2(index * 18, 0, 18, 18) };
+
+    private void BuildWindow()
+    {
+        this.Add(new ColorRect { Color = new Color(0.03f, 0.02f, 0.05f, 0.66f), Size = new Vector2(640, 360) });
+        this.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(40, 20), Size = new Vector2(560, 320) });
+        title = Text("Title", "Title", new Vector2(56, 27), new Vector2(480, 20));
+        header = Text("Header", "Muted", new Vector2(56, 49), new Vector2(528, 12));
+        this.Add(new ColorRect { Color = new Color(GetThemeColor("brass", "Palette"), 0.7f), Position = new Vector2(52, 63), Size = new Vector2(536, 0.67f), MouseFilter = MouseFilterEnum.Ignore });
+        Button close = this.Add(new Button { Name = "Dismiss", Text = "×", ThemeTypeVariation = "Arrow", Position = new Vector2(573, 29), FocusMode = FocusModeEnum.None });
+        close.Size = new Vector2(16, 16);
+        close.Pressed += Close;
+        thumb = this.Add(new ColorRect { Color = GetThemeColor("brass", "Palette"), MouseFilter = MouseFilterEnum.Ignore });
+        more = Text("More", "Small", new Vector2(268, 296), new Vector2(80, 10));
+        more.HorizontalAlignment = HorizontalAlignment.Right;
+        status = Text("Status", "Strong", new Vector2(56, 305), new Vector2(528, 12));
+        status.HorizontalAlignment = HorizontalAlignment.Center;
+        status.AddThemeColorOverride("font_color", status.GetThemeColor("gold", "Palette"));
+        HBoxContainer keys = this.Add(new HBoxContainer { Name = "Keys", Position = new Vector2(52, 321), Size = new Vector2(536, 12), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore });
+        keys.AddThemeConstantOverride("separation", 12);
+        keys.AddChild(new KeyHint { Cap = "W/S", Text = "Choose" });
+        keys.AddChild(new KeyHint { Cap = "E", Text = "Select" });
+        keys.AddChild(new KeyHint { Cap = "Esc", Text = "Close" });
+    }
+
+    private void BuildCard()
+    {
+        this.Add(new PanelContainer { ThemeTypeVariation = "Card", Position = new Vector2(362, 68), Size = new Vector2(226, 228), MouseFilter = MouseFilterEnum.Ignore });
+        portrait = this.Add(new Control { MouseFilter = MouseFilterEnum.Ignore });
+        portrait.Add(new PanelContainer { ThemeTypeVariation = "Slot", Position = new Vector2(370, 76), Size = new Vector2(38, 38), MouseFilter = MouseFilterEnum.Ignore });
+
+        // Twice the size of the art, which is a whole multiple, so its pixels stay square.
+        portraitIcon = portrait.Add(new TextureRect { Position = new Vector2(371, 77), Size = new Vector2(36, 36), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore });
+        subject = Text("Subject", "Heading", new Vector2(414, 78), new Vector2(164, 32));
+        subject.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        subject.VerticalAlignment = VerticalAlignment.Center;
+        VBoxContainer body = this.Add(new VBoxContainer { Position = new Vector2(372, 120), Size = new Vector2(206, 148), MouseFilter = MouseFilterEnum.Ignore });
+        body.AddThemeConstantOverride("separation", 6);
+        detail = body.Add(new Label { Name = "Detail", AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        needs = body.Add(new VBoxContainer { Name = "Needs", MouseFilter = MouseFilterEnum.Ignore });
+        needs.AddThemeConstantOverride("separation", 1);
+        action = this.Add(new Button { Name = "Act", ThemeTypeVariation = "Primary", Position = new Vector2(372, 272), FocusMode = FocusModeEnum.None });
+        action.Size = new Vector2(206, 18);
+        action.Pressed += Choose;
     }
 
     private (Button, TextureRect, Label) Line(int index)
     {
         int y = firstLine + (index * lineHeight);
-        Button button = new() { Name = $"Line{index}", Position = new Vector2(54, y), Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None };
-        button.AddThemeFontSizeOverride("font_size", 10);
-        foreach (string state in new[] { "normal", "hover", "pressed" })
-        {
-            button.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
-        }
-
-        // Row colors come from Modulate, so the theme's own text colors are neutral.
-        foreach (string state in new[] { "font_color", "font_hover_color", "font_pressed_color" })
-        {
-            button.AddThemeColorOverride(state, Colors.White);
-        }
-
+        Button button = this.Add(new Button { Name = $"Line{index}", Position = new Vector2(52, y), Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None, ThemeTypeVariation = "ListRow", ClipText = true });
+        button.Size = new Vector2(294, lineHeight - 1);
         button.MouseEntered += () =>
         {
             menu?.Select(top + index);
@@ -219,25 +302,17 @@ internal sealed partial class MenuScreen : Control
             menu?.Select(top + index);
             Choose();
         };
-        Add(button);
-        button.Size = new Vector2(320, 19);
-        TextureRect icon = Add(new TextureRect { Position = new Vector2(34, y + 1), MouseFilter = MouseFilterEnum.Ignore });
-        Label value = Text($"Value{index}", new Vector2(260, y + 3), 112, HorizontalAlignment.Right, 10);
+        TextureRect icon = this.Add(new TextureRect { Position = new Vector2(55, y), TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore });
+        Label value = Text($"Value{index}", "Muted", new Vector2(250, y), new Vector2(90, lineHeight - 1));
+        value.HorizontalAlignment = HorizontalAlignment.Right;
+        value.VerticalAlignment = VerticalAlignment.Center;
         return (button, icon, value);
     }
 
-    private Label Text(string name, Vector2 position, float width, HorizontalAlignment alignment, int size)
+    private Label Text(string name, string variation, Vector2 position, Vector2 size)
     {
-        Label label = new() { Name = name, Position = position, Size = new Vector2(width, 14), HorizontalAlignment = alignment, MouseFilter = MouseFilterEnum.Ignore };
-        label.AddThemeFontSizeOverride("font_size", size);
-        label.AddThemeConstantOverride("line_spacing", 0);
-        return Add(label);
-    }
-
-    private T Add<T>(T child)
-        where T : Node
-    {
-        AddChild(child);
-        return child;
+        Label label = this.Add(new Label { Name = name, ThemeTypeVariation = variation, Position = position, MouseFilter = MouseFilterEnum.Ignore });
+        label.Size = size;
+        return label;
     }
 }

@@ -18,7 +18,7 @@ internal sealed class SatchelMenu(IWorkshop workshop, ISatchel satchel) : MenuBa
         [
             .. workshop.Book.Items.Where(pair => satchel.Count(pair.Key) > 0).OrderBy(pair => pair.Value.Effect == PotionEffect.None).Select(pair => Item(pair.Key, pair.Value)),
             .. workshop.Book.Upgrades.Where(upgrade => satchel.Level(upgrade.Id) > 0).Select(upgrade => new MenuRow { Label = $"Gear: {upgrade.Name}", Value = $"level {satchel.Level(upgrade.Id)}", Detail = upgrade.Description, Choose = () => string.Empty }),
-            new MenuRow { Label = "Close" },
+            new MenuRow { Label = "Close", Action = "Close" },
         ];
 
     private MenuRow Item(string id, ItemInfo info)
@@ -30,6 +30,7 @@ internal sealed class SatchelMenu(IWorkshop workshop, ISatchel satchel) : MenuBa
             Value = $"x{satchel.Count(id)}",
             Icon = info.Icon,
             Detail = info.Description + (usable ? "\n\nChoose to keep it at hand." : string.Empty),
+            Action = usable ? "Keep at hand" : string.Empty,
             Choose = () =>
             {
                 if (!usable)

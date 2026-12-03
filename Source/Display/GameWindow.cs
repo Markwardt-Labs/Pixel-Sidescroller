@@ -5,6 +5,9 @@ internal interface IGameWindow
 {
     /// <summary>Gets or sets whether the game covers the whole screen rather than sitting in a window.</summary>
     bool Fullscreen { get; set; }
+
+    /// <summary>Ends the game.</summary>
+    void Close();
 }
 
 /// <inheritdoc cref="IGameWindow" />
@@ -24,6 +27,9 @@ internal sealed class GameWindow : IGameWindow
             }
         }
     }
+
+    /// <inheritdoc />
+    public void Close() => ((SceneTree)Engine.GetMainLoop()).Quit();
 
     // A game that started fullscreen has no earlier window to go back to, so it is given one.
     private void Shrink()

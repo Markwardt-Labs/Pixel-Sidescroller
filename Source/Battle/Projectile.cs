@@ -12,6 +12,12 @@ internal sealed partial class Projectile : Node2D
     /// <summary>Gets or sets its downward acceleration.</summary>
     public float Fall { get; set; }
 
+    /// <summary>
+    /// Gets or sets a picture, pointing right, to draw turned along the flight. It is drawn here rather than by a
+    /// rotated sprite, which would turn on the screen's finer pixels instead of the art's.
+    /// </summary>
+    public Image? Shaft { get; set; }
+
     /// <summary>Gets or sets the damage it does.</summary>
     public float Damage { get; set; }
 
@@ -34,9 +40,34 @@ internal sealed partial class Projectile : Node2D
             sprite.Frame = (int)(Age * 14) % sprite.Hframes;
             sprite.FlipH = Velocity.X < 0;
         }
-        else if (Kind is ProjectileKind.Arrow or ProjectileKind.EnemyArrow)
+        else if (Shaft is not null)
         {
-            Rotation = Velocity.Angle();
+            QueueRedraw();
+        }
+    }
+
+    /// <inheritdoc />
+    public override void _Draw()
+    {
+        if (Shaft is null)
+        {
+            return;
+        }
+
+        float angle = Velocity.Angle();
+        Vector2 half = new(Shaft.GetWidth() / 2f, Shaft.GetHeight() / 2f);
+        int reach = Mathf.CeilToInt(half.Length());
+        Rect2I art = new(Vector2I.Zero, Shaft.GetSize());
+        for (int y = -reach; y < reach; y++)
+        {
+            for (int x = -reach; x < reach; x++)
+            {
+                Vector2I source = (Vector2I)(new Vector2(x + 0.5f, y + 0.5f).Rotated(-angle) + half).Floor();
+                if (art.HasPoint(source) && Shaft.GetPixelv(source) is { A: > 0 } color)
+                {
+                    DrawRect(new Rect2(x, y, 1, 1), color);
+                }
+            }
         }
     }
 }

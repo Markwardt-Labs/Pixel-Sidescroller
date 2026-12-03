@@ -12,7 +12,8 @@ animals you meet, ride a horse, dire wolf or war boar, and take the road east to
 warrior, mage, ranger or rogue, on foot or from the saddle. Gather materials, forge better gear and brew
 potions. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The art was made with an AI image generator and then
-reduced to a true pixel grid.
+reduced to a true pixel grid. The interface is drawn at the screen's own resolution, in the Cinzel and
+Alegreya Sans fonts.
 
 ## Controls
 
@@ -27,8 +28,19 @@ reduced to a true pixel grid.
 | Gather, or use an anvil or cauldron | E | Y |
 | Use the item at hand / put the next one at hand | Q / Z | Right stick up / right |
 | Open the satchel | B | Right stick down |
-| Customize your character (while standing) | C | Start |
+| Customize your character (while standing) | C | Through the pause menu |
+| Pause | Esc | Start |
 | Switch between fullscreen and a window | F11 | - |
+
+## Interface
+
+Health, stamina and mana are at the top left, with the mount's health and wind under them while you ride.
+The playstyles are at the top right, each followed by a short tip when you switch. The bottom edge holds the
+item at hand, the moves of your style with their keys and cooldowns, and the keys that work anywhere. What
+you can do where you stand is offered just above.
+
+Esc pauses and offers the wardrobe, the satchel, a list of every control, fullscreen or window, and
+quitting. Every screen works with the keys or the mouse. The key caps shown are the keyboard's.
 
 ## Playstyles
 
@@ -53,7 +65,7 @@ Change style whenever you are not in the middle of a move. These controls act ac
 
 The rogue crouches to sneak, and is hidden while crouching in bushes or tall grass. Striking an enemy that
 has not found you is a sneak attack (four times the damage), and striking an aware one from behind is a
-backstab. "L: Execute" appears over an enemy you can finish off: one that is staggered or frozen, or one
+backstab. "Execute", with its key L, appears over an enemy you can finish off: one that is staggered or frozen, or one
 that has not found you while you are behind it or hidden. A brute survives its first execution.
 
 The warrior uses the melee weapon chosen on the customization screen (axes and hammers hit harder and
@@ -68,8 +80,8 @@ Esc or C walk away (gamepad: Y or A, D-pad or left stick, B). The mouse can clic
 replies. Who you have already met is remembered until you quit.
 
 On the customization screen, W / S or Up / Down pick a line, A / D or Left / Right change it, Enter or Space
-select, and C or Esc close (gamepad: D-pad or left stick, A, B). The arrows can also be clicked. Your choices
-are saved when you close the screen. Clothes change looks only.
+select, and C or Esc close (gamepad: D-pad or left stick, A, B). The arrows and color swatches can also be
+clicked. Your choices are saved when you close the screen. Clothes change looks only.
 
 ## Mounts
 
@@ -126,9 +138,10 @@ satchel, upgrades and discovered recipes are saved as you play and kept through 
 
 ## Display
 
-The game opens fullscreen. Its 640x360 picture is enlarged by the largest whole number that fits the screen, so
-it fills 1920x1080 at three times and 2560x1440 at four; other sizes get black borders. F11 switches to a
-1280x720 window, which can be resized or closed, and back again.
+The game opens fullscreen. Its 640x360 world is enlarged by the largest whole number that fits the screen, so
+it fills 1920x1080 at three times and 2560x1440 at four; other sizes get black borders. Text and panels are
+drawn at the screen's full resolution. F11, or the pause menu, switches to a 1280x720 window, which can be
+resized or closed, and back again.
 
 ## Requirements
 

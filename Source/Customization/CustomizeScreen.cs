@@ -1,14 +1,12 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>The customization screen: the choices beside an animated preview of the character.</summary>
+/// <summary>The customization screen: an animated preview of the character beside the choices.</summary>
 internal sealed partial class CustomizeScreen : Control
 {
-    private readonly List<(Label Label, Label Value, ColorRect Swatch, Button? Back, Button Forward)> lines = [];
-    private readonly Color ink = Color.Color8(232, 224, 208);
-    private readonly Color gold = Color.Color8(255, 214, 110);
-    private readonly int lineHeight = 24;
-    private readonly int firstLine = 56;
-    private ColorRect highlight = null!;
+    private readonly List<(PanelContainer? Highlight, Label? Name, Label? Value, Label? Place, List<Button> Swatches, Button? Back, Button Forward)> lines = [];
+    private readonly int lineHeight = 26;
+    private readonly int firstLine = 52;
+    private readonly float middle = 518;
     private Sprite2D preview = null!;
     private double clock;
     private bool opening;
@@ -54,7 +52,7 @@ internal sealed partial class CustomizeScreen : Control
     /// <inheritdoc />
     public override void _Ready()
     {
-        Add(this, new ColorRect { Color = new Color(0.04f, 0.03f, 0.06f, 0.62f), Size = new Vector2(640, 360) });
+        this.Add(new ColorRect { Color = new Color(0.03f, 0.02f, 0.05f, 0.66f), Size = new Vector2(640, 360) });
         BuildPreview();
         BuildChoices();
         Visible = false;
@@ -136,6 +134,16 @@ internal sealed partial class CustomizeScreen : Control
         Refresh();
     }
 
+    private void Pick(int index)
+    {
+        if (Customizer?.Pick(index) == true)
+        {
+            Changed?.Invoke(Customizer.Appearance);
+        }
+
+        Refresh();
+    }
+
     private void Use()
     {
         if (Customizer is null)
@@ -177,104 +185,162 @@ internal sealed partial class CustomizeScreen : Control
         IReadOnlyList<CustomizerRow> rows = Customizer.Rows;
         for (int i = 0; i < rows.Count; i++)
         {
-            bool selected = rows[i].Field == Customizer.Selected;
-            lines[i].Label.Text = rows[i].Label;
-            lines[i].Label.Modulate = selected ? gold : ink;
-            lines[i].Value.Text = rows[i].Value ?? string.Empty;
-            lines[i].Swatch.Visible = rows[i].Swatch is not null;
-            lines[i].Swatch.Color = rows[i].Swatch ?? default;
-            if (selected)
+            ShowLine(i, rows[i], rows[i].Field == Customizer.Selected);
+        }
+    }
+
+    private void ShowLine(int index, CustomizerRow row, bool selected)
+    {
+        (PanelContainer? highlight, Label? name, Label? value, Label? place, List<Button> swatches, _, Button forward) = lines[index];
+        if (name is null)
+        {
+            forward.Text = row.Label;
+            forward.ThemeTypeVariation = selected ? "RowSelected" : "Button";
+            return;
+        }
+
+        highlight!.Visible = selected;
+        name.Text = row.Label;
+        name.AddThemeColorOverride("font_color", name.GetThemeColor(selected ? "gold" : "ink", "Palette"));
+        bool colored = row.Swatches.Count > 0;
+        value!.Text = row.Value ?? string.Empty;
+        value.Visible = !colored;
+        place!.Text = colored ? row.Value ?? string.Empty : $"{row.Index + 1} of {row.Count}";
+        float left = middle - (((row.Swatches.Count * 13) - 3) / 2f);
+        for (int i = 0; i < swatches.Count; i++)
+        {
+            swatches[i].Visible = i < row.Swatches.Count;
+            if (i < row.Swatches.Count)
             {
-                highlight.Position = new Vector2(328, firstLine + (i * lineHeight) - 2);
+                swatches[i].Position = new Vector2(Mathf.Round(left + (i * 13)), swatches[i].Position.Y);
+                Paint(swatches[i], row.Swatches[i], i == row.Index);
             }
         }
+    }
+
+    private void Paint(Button swatch, Color color, bool chosen)
+    {
+        StyleBoxFlat face = (StyleBoxFlat)swatch.GetThemeStylebox("normal");
+        face.BgColor = color;
+        face.BorderColor = chosen ? swatch.GetThemeColor("ink", "Palette") : new Color(0, 0, 0, 0.55f);
+        face.SetExpandMarginAll(chosen ? 1 : 0);
+        swatch.QueueRedraw();
     }
 
     private void BuildPreview()
     {
-        Add(this, new ColorRect { Color = Color.Color8(44, 36, 52), Position = new Vector2(14, 34), Size = new Vector2(292, 292) });
-        SubViewportContainer frame = Add(this, new SubViewportContainer { Position = new Vector2(16, 36), Size = new Vector2(288, 288), Stretch = true, StretchShrink = 3, TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore });
-        SubViewport view = Add(frame, new SubViewport { Size = new Vector2I(96, 96), CanvasItemDefaultTextureFilter = Viewport.DefaultCanvasItemTextureFilter.Nearest, Snap2DTransformsToPixel = true });
-        Add(view, new ColorRect { Color = Color.Color8(96, 120, 148), Size = new Vector2(96, 96) });
-        Add(view, new ColorRect { Color = Color.Color8(70, 52, 42), Position = new Vector2(0, 80), Size = new Vector2(96, 16) });
-        Add(view, new ColorRect { Color = Color.Color8(104, 160, 62), Position = new Vector2(0, 80), Size = new Vector2(96, 2) });
-        preview = Add(view, new Sprite2D { Name = "Preview", Position = new Vector2(42, 81), Centered = false, Offset = -PlayerSheet.Feet, Hframes = PlayerSheet.Columns, Vframes = PlayerSheet.Rows });
+        this.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(12, 20), Size = new Vector2(300, 320) });
+        Label caption = this.Add(new Label { Text = "Your adventurer", ThemeTypeVariation = "Heading", Position = new Vector2(12, 27), Size = new Vector2(300, 14), HorizontalAlignment = HorizontalAlignment.Center });
+        caption.MouseFilter = MouseFilterEnum.Ignore;
+
+        // 288 is a whole multiple of the 96 pixel view, so the character's pixels stay square.
+        SubViewportContainer frame = this.Add(new SubViewportContainer { Position = new Vector2(18, 45), Size = new Vector2(288, 288), Stretch = true, StretchShrink = 3, TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore });
+        SubViewport view = frame.Add(new SubViewport { Size = new Vector2I(96, 96), CanvasItemDefaultTextureFilter = Viewport.DefaultCanvasItemTextureFilter.Nearest, Snap2DTransformsToPixel = true });
+        GradientTexture2D dusk = new()
+        {
+            Width = 1,
+            Height = 80,
+            FillTo = new Vector2(0, 1),
+            Gradient = new Gradient { Offsets = [0, 0.55f, 1], Colors = [Color.Color8(40, 38, 72), Color.Color8(104, 92, 134), Color.Color8(222, 150, 124)] },
+        };
+        view.Add(new TextureRect { Texture = dusk, Size = new Vector2(96, 80), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize });
+        view.Add(new ColorRect { Color = Color.Color8(70, 50, 44), Position = new Vector2(0, 80), Size = new Vector2(96, 16) });
+        view.Add(new ColorRect { Color = Color.Color8(96, 148, 62), Position = new Vector2(0, 80), Size = new Vector2(96, 2) });
+        view.Add(new ColorRect { Color = new Color(0, 0, 0, 0.35f), Position = new Vector2(34, 81), Size = new Vector2(17, 2) });
+        preview = view.Add(new Sprite2D { Name = "Preview", Position = new Vector2(42, 81), Centered = false, Offset = -PlayerSheet.Feet, Hframes = PlayerSheet.Columns, Vframes = PlayerSheet.Rows });
     }
 
     private void BuildChoices()
     {
-        Add(this, new ColorRect { Color = Color.Color8(44, 36, 52), Position = new Vector2(320, 20), Size = new Vector2(308, 320) });
-        Add(this, Text("Customize your adventurer", new Vector2(320, 30), 308, HorizontalAlignment.Center)).Modulate = gold;
-        highlight = Add(this, new ColorRect { Color = Color.Color8(80, 64, 92), Size = new Vector2(292, 20), MouseFilter = MouseFilterEnum.Ignore });
+        this.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(320, 20), Size = new Vector2(308, 320) });
+        this.Add(new Label { Text = "Wardrobe", ThemeTypeVariation = "Title", Position = new Vector2(334, 26), Size = new Vector2(250, 20) });
+        Button dismiss = this.Add(new Button { Name = "Dismiss", Text = "×", ThemeTypeVariation = "Arrow", Position = new Vector2(602, 28), FocusMode = FocusModeEnum.None });
+        dismiss.Size = new Vector2(16, 16);
+        dismiss.Pressed += Close;
 
-        for (int i = 0; i < Enum.GetValues<CustomizerField>().Length; i++)
+        foreach (CustomizerField field in Enum.GetValues<CustomizerField>())
         {
-            CustomizerField field = (CustomizerField)i;
-            int y = firstLine + (i * lineHeight);
-            bool choice = field is not (CustomizerField.Randomize or CustomizerField.Done);
-            Label label = Add(this, Text(string.Empty, new Vector2(336, y), choice ? 92 : 276, choice ? HorizontalAlignment.Left : HorizontalAlignment.Center));
-            Label value = Add(this, Text(string.Empty, new Vector2(452, y), 108, HorizontalAlignment.Center));
-            ColorRect swatch = Add(this, new ColorRect { Position = new Vector2(570, y + 2), Size = new Vector2(11, 11) });
-            Button? back = null;
-            Button forward;
-            if (choice)
-            {
-                back = Add(this, Arrow("<", new Vector2(430, y - 1), field, () => Change(-1)));
-                forward = Add(this, Arrow(">", new Vector2(590, y - 1), field, () => Change(1)));
-
-                // Only once in the tree do the overrides count toward the smallest size a button may have.
-                back.Size = new Vector2(18, 18);
-                forward.Size = new Vector2(18, 18);
-            }
-            else
-            {
-                // Over the whole line and unpainted, so the selection shows through.
-                forward = Add(this, Arrow(string.Empty, new Vector2(400, y - 1), field, Use));
-                forward.Size = new Vector2(148, 18);
-                foreach (string state in new[] { "normal", "hover", "pressed" })
-                {
-                    forward.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
-                }
-            }
-
-            lines.Add((label, value, swatch, back, forward));
+            lines.Add(field is CustomizerField.Randomize or CustomizerField.Done ? ActionLine(field) : ChoiceLine(field));
         }
 
-        Label hint = Add(this, Text("W/S: line   A/D: change   Enter: select   C/Esc: close", new Vector2(320, 306), 308, HorizontalAlignment.Center));
-        hint.AddThemeFontSizeOverride("font_size", 9);
-        hint.Modulate = new Color(ink, 0.7f);
+        HBoxContainer keys = this.Add(new HBoxContainer { Position = new Vector2(320, 322), Size = new Vector2(308, 12), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore });
+        keys.AddThemeConstantOverride("separation", 9);
+        keys.AddChild(new KeyHint { Cap = "W/S", Text = "Line" });
+        keys.AddChild(new KeyHint { Cap = "A/D", Text = "Change" });
+        keys.AddChild(new KeyHint { Cap = "Enter", Text = "Select" });
+        keys.AddChild(new KeyHint { Cap = "Esc", Text = "Close" });
     }
 
-    private Button Arrow(string text, Vector2 position, CustomizerField field, Action pressed)
+    private (PanelContainer?, Label?, Label?, Label?, List<Button>, Button?, Button) ChoiceLine(CustomizerField field)
     {
-        Button button = new() { Name = $"{field}{(text == "<" ? "Back" : "Forward")}", Text = text, Position = position, FocusMode = FocusModeEnum.None };
-        button.AddThemeFontSizeOverride("font_size", 10);
+        int y = firstLine + ((int)field * lineHeight);
+        PanelContainer highlight = this.Add(new PanelContainer { ThemeTypeVariation = "SlotSelected", Position = new Vector2(328, y - 1), Size = new Vector2(292, lineHeight - 1), Visible = false, MouseFilter = MouseFilterEnum.Ignore });
+        Label name = this.Add(new Label { ThemeTypeVariation = "Strong", Position = new Vector2(335, y + 1), Size = new Vector2(80, 11) });
+        Label place = this.Add(new Label { Name = $"{field}Place", ThemeTypeVariation = "Small", Position = new Vector2(335, y + 12), Size = new Vector2(80, 10) });
+        Label value = this.Add(new Label { Name = $"{field}Value", Position = new Vector2(444, y), Size = new Vector2(148, lineHeight - 3), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+        List<Button> swatches = [];
+        int choices = field switch
+        {
+            CustomizerField.OutfitColor or CustomizerField.TrimColor => Enum.GetValues<ClothColor>().Length,
+            CustomizerField.Skin => Enum.GetValues<SkinTone>().Length,
+            CustomizerField.HairColor => Enum.GetValues<HairColor>().Length,
+            _ => 0,
+        };
+        for (int i = 0; i < choices; i++)
+        {
+            swatches.Add(Swatch(field, i, y + 6));
+        }
 
-        // The default theme's padding would push the button below its line.
-        button.AddThemeStyleboxOverride("normal", Face(Color.Color8(66, 54, 78)));
-        button.AddThemeStyleboxOverride("hover", Face(Color.Color8(96, 78, 110)));
-        button.AddThemeStyleboxOverride("pressed", Face(Color.Color8(120, 98, 132)));
+        Button back = Arrow($"{field}Back", "‹", new Vector2(422, y + 3), field, () => Change(-1));
+        Button forward = Arrow($"{field}Forward", "›", new Vector2(596, y + 3), field, () => Change(1));
+        return (highlight, name, value, place, swatches, back, forward);
+    }
+
+    private (PanelContainer?, Label?, Label?, Label?, List<Button>, Button?, Button) ActionLine(CustomizerField field)
+    {
+        float x = field == CustomizerField.Randomize ? 332 : 478;
+        Button button = this.Add(new Button { Name = $"{field}Forward", Position = new Vector2(x, firstLine + (8 * lineHeight) + 8), FocusMode = FocusModeEnum.None });
+        button.Size = new Vector2(138, 20);
+        button.Pressed += () =>
+        {
+            Customizer?.Select(field);
+            Use();
+        };
+        return (null, null, null, null, [], null, button);
+    }
+
+    private Button Swatch(CustomizerField field, int index, int y)
+    {
+        Button button = new() { Name = $"{field}Swatch{index}", Position = new Vector2(0, y), FocusMode = FocusModeEnum.None };
+
+        // One box of its own for every state, repainted with the color it offers.
+        StyleBoxFlat face = new() { AntiAliasingSize = 0.35f };
+        face.SetCornerRadiusAll(2);
+        face.SetBorderWidthAll(1);
+        foreach (string state in new[] { "normal", "hover", "pressed" })
+        {
+            button.AddThemeStyleboxOverride(state, face);
+        }
+
+        button.Pressed += () =>
+        {
+            Customizer?.Select(field);
+            Pick(index);
+        };
+        this.Add(button);
+        button.Size = new Vector2(10, 11);
+        return button;
+    }
+
+    private Button Arrow(string name, string text, Vector2 position, CustomizerField field, Action pressed)
+    {
+        Button button = this.Add(new Button { Name = name, Text = text, Position = position, ThemeTypeVariation = "Arrow", FocusMode = FocusModeEnum.None });
+        button.Size = new Vector2(18, 18);
         button.Pressed += () =>
         {
             Customizer?.Select(field);
             pressed();
         };
         return button;
-    }
-
-    private StyleBoxFlat Face(Color color) => new() { BgColor = color };
-
-    private Label Text(string text, Vector2 position, float width, HorizontalAlignment alignment)
-    {
-        Label label = new() { Text = text, Position = position, Size = new Vector2(width, 16), HorizontalAlignment = alignment };
-        label.AddThemeFontSizeOverride("font_size", 10);
-        return label;
-    }
-
-    private T Add<T>(Node parent, T child)
-        where T : Node
-    {
-        parent.AddChild(child);
-        return child;
     }
 }

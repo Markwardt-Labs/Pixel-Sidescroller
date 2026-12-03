@@ -3,7 +3,10 @@ namespace Markwardt.PixelSidescroller.Tests;
 /// <summary>Checks how the game fills the screen.</summary>
 internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
 {
-    /// <summary>The game opens fullscreen, where 1920x1080 is a whole multiple of what it draws.</summary>
+    /// <summary>
+    /// The game opens fullscreen, where 1920x1080 is a whole multiple of its 640x360 layout. The interface draws at
+    /// the screen's resolution, while snapping keeps the world on the 640x360 grid.
+    /// </summary>
     [Test]
     public void FillsA1080pScreenByWholePixels()
     {
@@ -11,7 +14,8 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         int height = Godot.ProjectSettings.GetSetting("display/window/size/viewport_height").AsInt32();
 
         Godot.ProjectSettings.GetSetting("display/window/size/mode").AsInt32().ShouldBe((int)DisplayServer.WindowMode.Fullscreen);
-        Godot.ProjectSettings.GetSetting("display/window/stretch/mode").AsString().ShouldBe("viewport");
+        Godot.ProjectSettings.GetSetting("display/window/stretch/mode").AsString().ShouldBe("canvas_items");
+        Godot.ProjectSettings.GetSetting("rendering/2d/snap/snap_2d_transforms_to_pixel").AsBool().ShouldBeTrue();
         Godot.ProjectSettings.GetSetting("display/window/stretch/scale_mode").AsString().ShouldBe("integer");
         (width * 3, height * 3).ShouldBe((1920, 1080));
     }

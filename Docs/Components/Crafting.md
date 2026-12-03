@@ -17,7 +17,8 @@ way. Making a potion records its recipe as discovered.
 ## Menus
 
 A menu rebuilds its rows from the satchel every time, so counts and what is affordable are always current.
-The cauldron's pot reserves ingredients without spending them, and is emptied on opening.
+The cauldron's pot reserves ingredients without spending them, and is emptied on opening. A row also says what
+materials it calls for and what its button on the item card does.
 
 ## Saving
 

@@ -10,6 +10,7 @@ internal sealed partial class Battlefield : Node2D
     private readonly List<Effect> effects = [];
     private readonly List<(double Wait, Vector2 From, float Drift, float Damage)> raining = [];
     private readonly Dictionary<ProjectileKind, Texture2D> art = new();
+    private readonly Dictionary<ProjectileKind, Image> shafts = new();
     private readonly Dictionary<Enemy, double> trampled = new();
     private readonly float saddleHeight = 22;
     private readonly float gallopImpact = 220;
@@ -440,13 +441,32 @@ internal sealed partial class Battlefield : Node2D
 
     private void Launch(ProjectileKind kind, Vector2 from, Vector2 velocity, float fall, float damage)
     {
-        Projectile projectile = new() { Kind = kind, Position = from, Velocity = velocity, Fall = fall, Damage = damage, Rotation = kind is ProjectileKind.Arrow or ProjectileKind.EnemyArrow ? velocity.Angle() : 0 };
+        Projectile projectile = new() { Kind = kind, Position = from, Velocity = velocity, Fall = fall, Damage = damage };
         // A flask is drawn as the stone, larger in hue of clay and flame.
         ProjectileKind look = kind == ProjectileKind.Flask ? ProjectileKind.Stone : kind;
-        projectile.AddChild(new Sprite2D { Texture = art.GetValueOrDefault(look), Hframes = kind == ProjectileKind.Firebolt ? 4 : 1, Modulate = kind == ProjectileKind.Flask ? new Color(2, 0.9f, 0.4f) : Colors.White });
+        if (kind is ProjectileKind.Arrow or ProjectileKind.EnemyArrow)
+        {
+            projectile.Shaft = Shaft(look);
+        }
+        else
+        {
+            projectile.AddChild(new Sprite2D { Texture = art.GetValueOrDefault(look), Hframes = kind == ProjectileKind.Firebolt ? 4 : 1, Modulate = kind == ProjectileKind.Flask ? new Color(2, 0.9f, 0.4f) : Colors.White });
+        }
+
         AddChild(projectile);
         projectile.ResetPhysicsInterpolation();
         projectiles.Add(projectile);
+    }
+
+    // Read once for each kind, since reading a texture back can stall the frame.
+    private Image? Shaft(ProjectileKind kind)
+    {
+        if (!shafts.TryGetValue(kind, out Image? shaft) && art.GetValueOrDefault(kind)?.GetImage() is Image read)
+        {
+            shaft = shafts[kind] = read;
+        }
+
+        return shaft;
     }
 
     private void AdvanceProjectiles(double delta)

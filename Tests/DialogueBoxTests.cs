@@ -58,7 +58,8 @@ internal sealed class DialogueBoxTests(Node testScene) : TestClass(testScene)
         box.LineShown.ShouldBeTrue();
         line.VisibleCharacters.ShouldBe(-1);
         Find<Label>("Speaker").Text.ShouldBe("Test");
-        Find<Button>("Reply0").Text.ShouldBe("> More");
+        Find<Button>("Reply0").Text.ShouldBe("More");
+        Find<Button>("Reply0").ThemeTypeVariation.ToString().ShouldBe("RowSelected");
         Find<Button>("Reply1").Visible.ShouldBeTrue();
         Find<Button>("Reply2").Visible.ShouldBeFalse();
     }
@@ -95,7 +96,7 @@ internal sealed class DialogueBoxTests(Node testScene) : TestClass(testScene)
     [Test]
     public void RespondsToTheMouse()
     {
-        ColorRect panel = Find<ColorRect>("Panel");
+        Control panel = Find<Control>("Panel");
         InputEventMouseButton release = new() { ButtonIndex = MouseButton.Left, Pressed = false };
         panel.EmitSignal(Control.SignalName.GuiInput, release);
         box.LineShown.ShouldBeTrue();
@@ -103,10 +104,24 @@ internal sealed class DialogueBoxTests(Node testScene) : TestClass(testScene)
         Find<Label>("Line").Text.ShouldStartWith("A line");
 
         Find<Button>("Reply1").EmitSignal(Control.SignalName.MouseEntered);
-        Find<Button>("Reply1").Text.ShouldBe("> Bye");
+        Find<Button>("Reply1").ThemeTypeVariation.ToString().ShouldBe("RowSelected");
         Find<Button>("Reply1").EmitSignal(BaseButton.SignalName.Pressed);
 
         box.Visible.ShouldBeFalse();
+    }
+
+    /// <summary>The speaker's face is shown when there is one, and the words make room for it.</summary>
+    [Test]
+    public void ShowsAFaceWhenThereIsOne()
+    {
+        Label line = Find<Label>("Line");
+        float without = line.Position.X;
+        Find<Control>("Portrait").Visible.ShouldBeFalse();
+
+        box.Open("test", speaker, new PlaceholderTexture2D());
+
+        Find<Control>("Portrait").Visible.ShouldBeTrue();
+        line.Position.X.ShouldBeGreaterThan(without);
     }
 
     /// <summary>The press that started the conversation does not also move it on.</summary>

@@ -92,4 +92,12 @@ internal abstract class MenuBase : IMenu
         Selected = Math.Min(Selected, Rows.Count - 1);
         return true;
     }
+
+    /// <summary>Lists what a cost calls for against what is carried.</summary>
+    /// <param name="workshop">Names and pictures the materials.</param>
+    /// <param name="satchel">What is carried.</param>
+    /// <param name="cost">How many of each material.</param>
+    /// <returns>One entry for each material.</returns>
+    protected IReadOnlyList<MenuNeed> Needs(IWorkshop workshop, ISatchel satchel, IReadOnlyDictionary<string, int> cost)
+        => [.. cost.Select(pair => new MenuNeed { Name = workshop.Book.Items[pair.Key].Name, Icon = workshop.Book.Items[pair.Key].Icon, Have = satchel.Count(pair.Key), Need = pair.Value })];
 }

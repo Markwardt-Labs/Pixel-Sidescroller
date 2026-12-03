@@ -60,6 +60,28 @@ internal sealed partial class Npc : Node2D
         sprite.Frame = (int)(elapsed * FramesPerSecond) % sprite.Hframes;
     }
 
+    /// <summary>Gets a small square of the character's sheet around their face.</summary>
+    /// <returns>The picture, or null when the sheet cannot be read.</returns>
+    public Texture2D? Portrait()
+    {
+        Image? sheet = sprite.Texture?.GetImage();
+        if (sheet is null)
+        {
+            return null;
+        }
+
+        int side = 24;
+        Vector2I cell = new(sheet.GetWidth() / sprite.Hframes, sheet.GetHeight() / sprite.Vframes);
+        Image first = sheet.GetRegion(new Rect2I(Vector2I.Zero, cell));
+        Rect2I used = first.GetUsedRect();
+
+        // Centred on the topmost rows, where the head is, so that a tool held out to one side does not pull it away.
+        Rect2I head = first.GetRegion(new Rect2I(0, used.Position.Y, cell.X, Math.Min(10, used.Size.Y))).GetUsedRect();
+        int x = Math.Clamp(head.Position.X + (head.Size.X / 2) - (side / 2), 0, Math.Max(cell.X - side, 0));
+        int y = Math.Clamp(used.Position.Y - 1, 0, Math.Max(cell.Y - side, 0));
+        return new AtlasTexture { Atlas = sprite.Texture, Region = new Rect2(x, y, side, side), FilterClip = true };
+    }
+
     /// <summary>Gets whether the player is close enough to talk.</summary>
     /// <param name="feet">The player's position.</param>
     /// <returns>Whether this character can be talked to from there.</returns>

@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://Source/World/Game.cs" id="1"]
 [ext_resource type="PackedScene" path="res://Scenes/Background.tscn" id="2"]
@@ -10,6 +10,10 @@
 [ext_resource type="Script" path="res://Source/Battle/CombatHud.cs" id="8"]
 [ext_resource type="Script" path="res://Source/Crafting/Menus/MenuScreen.cs" id="9"]
 [ext_resource type="Script" path="res://Source/Display/FullscreenToggle.cs" id="10"]
+[ext_resource type="Script" path="res://Source/Interface/QuickKeys.cs" id="11"]
+[ext_resource type="Script" path="res://Source/Interface/PromptBanner.cs" id="12"]
+[ext_resource type="Script" path="res://Source/Interface/PauseScreen.cs" id="13"]
+[ext_resource type="Script" path="res://Source/Interface/DefeatScreen.cs" id="14"]
 
 [node name="Game" type="Node2D"]
 script = ExtResource("1")
@@ -38,28 +42,24 @@ script = ExtResource("7")
 
 [node name="Hud" type="CanvasLayer" parent="."]
 
-[node name="Controls" type="Label" parent="Hud"]
-offset_left = 0.0
-offset_top = 346.0
-offset_right = 640.0
-offset_bottom = 360.0
-horizontal_alignment = 1
-theme_override_colors/font_outline_color = Color(0.09, 0.07, 0.09, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 10
-text = "A/D: move   Space: jump   E: use   R: ride   B: satchel   Q: use item   C: look   1-4: style   F11: window"
+[node name="Controls" type="GridContainer" parent="Hud"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -8.0
+offset_top = 326.0
+offset_right = -8.0
+offset_bottom = 354.0
+grow_horizontal = 0
+mouse_filter = 2
+script = ExtResource("11")
 
-[node name="Prompt" type="Label" parent="Hud"]
+[node name="Prompt" type="Control" parent="Hud"]
 visible = false
-offset_left = 0.0
-offset_top = 318.0
+offset_top = 305.0
 offset_right = 640.0
-offset_bottom = 334.0
-theme_override_colors/font_color = Color(1, 0.92, 0.62, 1)
-theme_override_colors/font_outline_color = Color(0.09, 0.07, 0.09, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 10
-horizontal_alignment = 1
+offset_bottom = 321.0
+mouse_filter = 2
+script = ExtResource("12")
 
 [node name="Combat" type="Control" parent="Hud"]
 offset_right = 640.0
@@ -86,18 +86,21 @@ offset_right = 640.0
 offset_bottom = 360.0
 script = ExtResource("9")
 
+[node name="Pause" type="Control" parent="Hud"]
+visible = false
+offset_right = 640.0
+offset_bottom = 360.0
+script = ExtResource("13")
+
 [node name="Shade" type="ColorRect" parent="Hud"]
 offset_right = 640.0
 offset_bottom = 360.0
 mouse_filter = 2
 color = Color(0, 0, 0, 0)
 
-[node name="Fallen" type="Label" parent="Hud"]
+[node name="Fallen" type="Control" parent="Hud"]
 visible = false
-offset_top = 170.0
 offset_right = 640.0
-offset_bottom = 190.0
-theme_override_colors/font_color = Color(0.92, 0.36, 0.32, 1)
-theme_override_font_sizes/font_size = 16
-text = "You were defeated"
-horizontal_alignment = 1
+offset_bottom = 360.0
+mouse_filter = 2
+script = ExtResource("14")

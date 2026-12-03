@@ -18,6 +18,12 @@ internal sealed record MenuRow
     /// <summary>Gets what is explained while it is highlighted.</summary>
     public string Detail { get; init; } = string.Empty;
 
+    /// <summary>Gets the materials it calls for.</summary>
+    public IReadOnlyList<MenuNeed> Needs { get; init; } = [];
+
+    /// <summary>Gets what the button under the explanation says; empty offers none.</summary>
+    public string Action { get; init; } = string.Empty;
+
     /// <summary>Gets what choosing it does, returning what to tell the player; null closes the menu.</summary>
     public Func<string>? Choose { get; init; }
 }

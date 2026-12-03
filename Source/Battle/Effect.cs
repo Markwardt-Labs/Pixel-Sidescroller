@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>A short-lived picture drawn in whole pixels.</summary>
+/// <summary>A short-lived picture. Everything but its words is drawn as whole art pixels, as the screen has finer ones.</summary>
 internal sealed partial class Effect : Node2D
 {
     private double age;
@@ -47,19 +47,20 @@ internal sealed partial class Effect : Node2D
         switch (Kind)
         {
             case EffectKind.Text:
-                Vector2 at = new(-60, -Mathf.Round(18 * t));
-                DrawStringOutline(ThemeDB.FallbackFont, at, Text, HorizontalAlignment.Center, 120, 10, 4, new Color(0.09f, 0.07f, 0.09f, 1 - (t * t)));
-                DrawString(ThemeDB.FallbackFont, at, Text, HorizontalAlignment.Center, 120, 10, new Color(Color, 1 - (t * t)));
+                Font font = ThemeDB.GetProjectTheme().GetFont("font", "Strong");
+                Vector2 at = new(-60, -18 * t);
+                DrawStringOutline(font, at, Text, HorizontalAlignment.Center, 120, 10, 3, new Color(0.06f, 0.04f, 0.07f, 1 - (t * t)));
+                DrawString(font, at, Text, HorizontalAlignment.Center, 120, 10, new Color(Color, 1 - (t * t)));
                 break;
             case EffectKind.Spark:
                 Ring(8, 3 + (14 * t), 2, Color);
                 break;
             case EffectKind.Burst:
-                DrawCircle(Vector2.Zero, 6 + (20 * t), new Color(1, 0.45f, 0.1f, 0.5f * (1 - t)));
+                Disc(Vector2.Zero, 6 + (20 * t), new Color(1, 0.45f, 0.1f, 0.5f * (1 - t)));
                 Ring(12, 4 + (28 * t), 3, new Color(1, 0.85f, 0.3f));
                 break;
             case EffectKind.Frost:
-                DrawArc(Vector2.Zero, 96 * t, 0, Mathf.Tau, 48, new Color(0.75f, 0.95f, 1, 1 - t), 2);
+                Circle(96 * t, 2, new Color(0.75f, 0.95f, 1, 1 - t));
                 Ring(20, 96 * t, 3, new Color(0.9f, 1, 1, 1 - (t * 0.5f)));
                 break;
             case EffectKind.Lightning:
@@ -78,7 +79,7 @@ internal sealed partial class Effect : Node2D
                 for (int i = 0; i < 9; i++)
                 {
                     Vector2 puff = new(((i * 17) % 50) - 25, -6 - ((i * 13) % 34) - (10 * t));
-                    DrawCircle((puff * (0.5f + t)).Round(), 9 + (i % 3 * 3), new Color(0.5f, 0.5f, 0.56f, 0.55f * (1 - t)));
+                    Disc((puff * (0.5f + t)).Round(), 9 + (i % 3 * 3), new Color(0.5f, 0.5f, 0.56f, 0.55f * (1 - t)));
                 }
 
                 break;
@@ -95,12 +96,12 @@ internal sealed partial class Effect : Node2D
         }
     }
 
-    private void Ring(int count, float radius, float size, Color color)
+    private void Ring(int count, float radius, int size, Color color)
     {
         for (int i = 0; i < count; i++)
         {
             Vector2 point = Vector2.FromAngle(i * Mathf.Tau / count) * radius;
-            DrawRect(new Rect2(point.Round() - new Vector2(size / 2, size / 2), new Vector2(size, size)), color);
+            Dot(point, size, color);
         }
     }
 
@@ -110,11 +111,48 @@ internal sealed partial class Effect : Node2D
         for (int i = 1; i <= 10; i++)
         {
             Vector2 to = new(i == 10 ? 0 : ((i * 37) % 17) - 8, -i * 22);
-            DrawLine(from, to, new Color(0.55f, 0.75f, 1, 1 - t), 5);
-            DrawLine(from, to, new Color(1, 1, 0.9f, 1 - t), 2);
+            Stroke(from, to, 5, new Color(0.55f, 0.75f, 1, 1 - t));
+            Stroke(from, to, 2, new Color(1, 1, 0.9f, 1 - t));
             from = to;
         }
 
         Ring(8, 6 + (14 * t), 3, new Color(1, 1, 0.8f));
+    }
+
+    private void Dot(Vector2 at, int size, Color color) => DrawRect(new Rect2(at.Round() - (Vector2.One * (size / 2)), Vector2.One * size), color);
+
+    private void Disc(Vector2 center, float radius, Color color)
+    {
+        int reach = Mathf.RoundToInt(radius);
+        for (int y = -reach; y < reach; y++)
+        {
+            float half = Mathf.Round(Mathf.Sqrt(Math.Max((radius * radius) - ((y + 0.5f) * (y + 0.5f)), 0)));
+            DrawRect(new Rect2(center + new Vector2(-half, y), new Vector2(half * 2, 1)), color);
+        }
+    }
+
+    private void Circle(float radius, int size, Color color)
+    {
+        // Each pixel once, so that a faint ring is equally faint all the way round.
+        HashSet<Vector2> pixels = [];
+        int steps = Mathf.CeilToInt(Mathf.Tau * radius);
+        for (int i = 0; i < steps; i++)
+        {
+            pixels.Add((Vector2.FromAngle(i * Mathf.Tau / steps) * radius / size).Round() * size);
+        }
+
+        foreach (Vector2 pixel in pixels)
+        {
+            Dot(pixel, size, color);
+        }
+    }
+
+    private void Stroke(Vector2 from, Vector2 to, int width, Color color)
+    {
+        int steps = Mathf.CeilToInt(from.DistanceTo(to) / width);
+        for (int i = 0; i < steps; i++)
+        {
+            Dot(from.Lerp(to, (float)i / steps), width, color);
+        }
     }
 }

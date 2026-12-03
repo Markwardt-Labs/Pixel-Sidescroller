@@ -74,6 +74,32 @@ internal sealed class MenuScreenTests(Node testScene) : TestClass(testScene)
         closes.ShouldBe(2);
     }
 
+    /// <summary>The card's button does what the line does, and the corner closes.</summary>
+    [Test]
+    public void ActsFromTheCard()
+    {
+        Press("down");
+        Button act = Find<Button>("Act");
+        act.Text.ShouldBe("Keep at hand");
+
+        act.EmitSignal(BaseButton.SignalName.Pressed);
+        satchel.Selected.ShouldBe("mana");
+
+        Find<Button>("Dismiss").EmitSignal(BaseButton.SignalName.Pressed);
+        closes.ShouldBe(1);
+    }
+
+    /// <summary>The anvil's card counts each material it calls for.</summary>
+    [Test]
+    public async Task ListsWhatAnUpgradeNeeds()
+    {
+        Workshop workshop = new(satchel, new Buffs()) { Book = await Books.Load() };
+        screen.Open(new ForgeMenu(workshop, satchel));
+
+        Find<VBoxContainer>("Needs").GetChildCount().ShouldBe(2);
+        Find<Button>("Act").Disabled.ShouldBeTrue();
+    }
+
     /// <summary>The press that opened the screen does nothing in it.</summary>
     [Test]
     public void IgnoresInputInTheStepItOpens()

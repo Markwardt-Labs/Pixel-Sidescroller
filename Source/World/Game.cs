@@ -12,7 +12,7 @@ internal sealed partial class Game : Node2D
     private Player player = null!;
     private CanvasItem background = null!;
     private ColorRect shade = null!;
-    private Label prompt = null!;
+    private PromptBanner prompt = null!;
     private CustomizeScreen customize = null!;
     private DialogueBox dialogue = null!;
     private CanvasItem controls = null!;
@@ -21,7 +21,8 @@ internal sealed partial class Game : Node2D
     private Door? entering;
     private Battlefield battlefield = null!;
     private CombatHud hud = null!;
-    private Label fallenNotice = null!;
+    private CanvasItem fallenNotice = null!;
+    private PauseScreen pauseMenu = null!;
     private PlayStyle style;
     private Sprite2D waitingMount = null!;
     private MenuScreen menus = null!;
@@ -152,6 +153,10 @@ internal sealed partial class Game : Node2D
     [Inject(ActionKeys.NextItem)]
     public IInput? NextItem { get; set; }
 
+    /// <summary>Gets or sets the input that pauses the game.</summary>
+    [Inject(ActionKeys.Pause)]
+    public IInput? Pause { get; set; }
+
     /// <summary>Gets the location the player is in.</summary>
     public Level Level => level;
 
@@ -163,7 +168,7 @@ internal sealed partial class Game : Node2D
         player = GetNode<Player>("Player");
         background = GetNode<CanvasItem>("Background");
         shade = GetNode<ColorRect>("Hud/Shade");
-        prompt = GetNode<Label>("Hud/Prompt");
+        prompt = GetNode<PromptBanner>("Hud/Prompt");
         respawnPoint = level.SpawnPoint;
         previousX = respawnPoint.X;
         player.LimitCamera(level.Size);
@@ -177,7 +182,11 @@ internal sealed partial class Game : Node2D
         battlefield = GetNode<Battlefield>("Battlefield");
         battlefield.PlayerFell += OnPlayerFell;
         hud = GetNode<CombatHud>("Hud/Combat");
-        fallenNotice = GetNode<Label>("Hud/Fallen");
+        fallenNotice = GetNode<CanvasItem>("Hud/Fallen");
+        pauseMenu = GetNode<PauseScreen>("Hud/Pause");
+        pauseMenu.Closed += OnPauseClosed;
+        pauseMenu.WardrobeChosen += OpenCustomization;
+        pauseMenu.SatchelChosen += OnSatchelChosen;
         waitingMount = GetNode<Sprite2D>("WaitingMount");
         menus = GetNode<MenuScreen>("Hud/Menu");
         menus.Closed += OnMenuClosed;
@@ -216,9 +225,10 @@ internal sealed partial class Game : Node2D
     /// <inheritdoc />
     public override void _PhysicsProcess(double delta)
     {
-        bool screened = customize.Visible || dialogue.Visible || menus.Visible;
+        bool screened = customize.Visible || dialogue.Visible || menus.Visible || pauseMenu.Visible;
         battlefield.Paused = screened || resuming || Fade?.Running == true;
         hud.Visible = !screened;
+        controls.Visible = !screened;
         hud.Refresh(style, player.Combat, Mount);
         ShowMounts(delta);
         ShowBelt();
@@ -240,6 +250,12 @@ internal sealed partial class Game : Node2D
         if (Fade is { Running: true })
         {
             AdvanceFade(Fade, delta);
+            return;
+        }
+
+        if (Pause?.IsJustPressed() == true)
+        {
+            OpenPause();
             return;
         }
 
@@ -289,7 +305,7 @@ internal sealed partial class Game : Node2D
         noticeLeft = Math.Max(noticeLeft - delta, 0);
         if (noticeLeft > 0 && Fade is not { Running: true } && !dialogue.Visible && !customize.Visible && !menus.Visible)
         {
-            prompt.Text = notice;
+            prompt.Say(string.Empty, notice);
             prompt.Visible = true;
         }
     }
@@ -473,6 +489,25 @@ internal sealed partial class Game : Node2D
         }
     }
 
+    // Nothing is stopped dead, so that a jump or a swing carries on where it was when the game resumes.
+    private void OpenPause()
+    {
+        bool free = player.IsOnFloor() && player.Combat?.Busy != true;
+        player.SetPhysicsProcess(false);
+        prompt.Visible = false;
+        pauseMenu.Open(free && !player.Mounted, free && SatchelMenu is not null);
+    }
+
+    private void OnPauseClosed() => resuming = true;
+
+    private void OnSatchelChosen()
+    {
+        if (SatchelMenu is not null)
+        {
+            Open(SatchelMenu);
+        }
+    }
+
     private async void OpenCustomization()
     {
         player.Velocity = Vector2.Zero;
@@ -604,7 +639,7 @@ internal sealed partial class Game : Node2D
         }
 
         // Nobody chats from the saddle.
-        prompt.Text = player.Mounted ? $"R: dismount to talk to {speaker.Name}" : $"E: Talk to {speaker.Name}";
+        prompt.Say(player.Mounted ? "R" : "E", player.Mounted ? $"Dismount to talk to {speaker.Name}" : $"Talk to {speaker.Name}");
         if (!player.Mounted && Interact?.IsJustPressed() == true)
         {
             Talk(npc, speaker);
@@ -616,7 +651,7 @@ internal sealed partial class Game : Node2D
     private void OfferStation(Station station, IMenu menu)
     {
         prompt.Visible = true;
-        prompt.Text = player.Mounted ? $"R: dismount to {station.Prompt.ToLowerInvariant()}" : $"E: {station.Prompt}";
+        prompt.Say(player.Mounted ? "R" : "E", player.Mounted ? $"Dismount to {station.Prompt.ToLowerInvariant()}" : station.Prompt);
         if (!player.Mounted && Interact?.IsJustPressed() == true)
         {
             Open(menu);
@@ -627,7 +662,7 @@ internal sealed partial class Game : Node2D
     {
         string name = workshop.Book.Items[plant.Item].Name;
         prompt.Visible = true;
-        prompt.Text = player.Mounted ? $"R: dismount to gather {name}" : $"E: Gather {name}";
+        prompt.Say(player.Mounted ? "R" : "E", player.Mounted ? $"Dismount to gather {name}" : $"Gather {name}");
         if (!player.Mounted && Interact?.IsJustPressed() == true)
         {
             int found = plant.Pick();
@@ -639,7 +674,7 @@ internal sealed partial class Game : Node2D
     private void OfferSteed(Steed steed, IMount mount)
     {
         prompt.Visible = true;
-        prompt.Text = $"E: Ride the {steed.Description}";
+        prompt.Say("E", $"Ride the {steed.Description}");
         if (Interact?.IsJustPressed() == true)
         {
             mount.Choose(steed.Kind);
@@ -653,7 +688,7 @@ internal sealed partial class Game : Node2D
     private void OfferDoor(Door door, IFade fade)
     {
         prompt.Visible = true;
-        prompt.Text = $"E: {door.Prompt}";
+        prompt.Say("E", door.Prompt);
         if (Interact?.IsJustPressed() == true)
         {
             entering = door;
@@ -670,8 +705,7 @@ internal sealed partial class Game : Node2D
         player.StopAndFace(npc.Position.X);
         npc.Attend(player.Position.X);
         prompt.Visible = false;
-        controls.Visible = false;
-        dialogue.Open(npc.Character, speaker);
+        dialogue.Open(npc.Character, speaker, npc.Portrait());
 
         // Nobody chats with a blade pointed at them: the weapon is put away until the conversation ends.
         if (Outfitter is not null && Held() != Weapon.None)
@@ -687,7 +721,6 @@ internal sealed partial class Game : Node2D
     private void OnDialogueClosed()
     {
         resuming = true;
-        controls.Visible = true;
         listener?.Dismiss();
         listener = null;
         if (sheet is not null)

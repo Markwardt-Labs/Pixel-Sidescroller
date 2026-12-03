@@ -24,11 +24,19 @@ terrain to climb, so it is a tile map.
 
 ## Pixels are only ever enlarged whole
 
-The game renders at 640x360, one art pixel per game pixel, and is scaled up by whole numbers, with nearest
-filtering and sprites snapped to pixels. Other sizes letterbox rather than stretch pixels unevenly. It opens
-fullscreen because a title bar and taskbar leave a window too little height to reach three times on a
+The game is laid out on a 640x360 canvas, one art pixel per canvas unit, and is scaled up by whole numbers,
+with nearest filtering and sprites snapped to units. Other sizes letterbox rather than stretch pixels
+unevenly. It opens fullscreen because a title bar and taskbar leave a window too little height to reach three times on a
 1920x1080 screen. Physics interpolation is on so that motion stays smooth on displays faster than the
 physics rate.
+
+## A sharp interface over a pixel world
+
+The canvas is drawn straight at the screen's resolution (`canvas_items` stretch) rather than rendered small
+and enlarged, so text and panels are smooth while snapping keeps sprites on the same grid as before. The
+alternative, a separate low resolution viewport for the world, would need no care in drawing it but would
+put every label over the world on the wrong side of the divide. The price is that nothing in the world may
+rely on the screen being coarse: rotated or smoothly drawn things are drawn unit by unit instead.
 
 ## The character is composed into one sheet
 

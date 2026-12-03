@@ -1,21 +1,23 @@
 namespace Markwardt.PixelSidescroller;
 
 /// <summary>
-/// The conversation panel. It sits at the top of the screen, clear of the characters, writes each line out and
-/// lists the replies under it.
+/// The conversation panel. It sits at the top of the screen, clear of the characters, with the speaker's face beside
+/// the line being written out and the replies under it.
 /// </summary>
 internal sealed partial class DialogueBox : Control
 {
     private readonly List<Button> replies = [];
-    private readonly Color ink = Color.Color8(232, 224, 208);
-    private readonly Color gold = Color.Color8(255, 214, 110);
     private readonly double charactersPerSecond = 70;
     private readonly int replyCount = 4;
-    private ColorRect panel = null!;
+    private PanelContainer panel = null!;
+    private Control frame = null!;
+    private TextureRect face = null!;
     private Label speakerName = null!;
     private Label line = null!;
     private Label more = null!;
+    private HBoxContainer keys = null!;
     private double revealed;
+    private double clock;
     private bool opening;
 
     /// <summary>Raised when a conversation ends, however it ends.</summary>
@@ -51,22 +53,21 @@ internal sealed partial class DialogueBox : Control
     /// <inheritdoc />
     public override void _Ready()
     {
-        panel = Add(this, new ColorRect { Name = "Panel", Color = new Color(0.17f, 0.14f, 0.2f, 0.96f), Position = new Vector2(8, 6), Size = new Vector2(624, 70) });
+        panel = this.Add(new PanelContainer { Name = "Panel", ThemeTypeVariation = "Frame", Position = new Vector2(40, 8), Size = new Vector2(560, 84) });
         panel.GuiInput += OnPanelInput;
-        speakerName = Add(this, Text(new Vector2(20, 11), new Vector2(300, 14)));
-        speakerName.Name = "Speaker";
-        speakerName.Modulate = gold;
-        Label hint = Add(this, Text(new Vector2(320, 11), new Vector2(300, 14)));
-        hint.Text = "E / Enter: continue    Esc: leave";
-        hint.HorizontalAlignment = HorizontalAlignment.Right;
-        hint.Modulate = new Color(ink, 0.55f);
-        hint.AddThemeFontSizeOverride("font_size", 9);
-        line = Add(this, Text(new Vector2(20, 28), new Vector2(600, 30)));
-        line.Name = "Line";
-        line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        more = Add(this, Text(new Vector2(610, 60), new Vector2(16, 14)));
-        more.Text = ">";
-        more.Modulate = gold;
+        frame = this.Add(new Control { Name = "Portrait", MouseFilter = MouseFilterEnum.Ignore });
+        frame.Add(new PanelContainer { ThemeTypeVariation = "SlotSelected", Position = new Vector2(48, 16), Size = new Vector2(52, 52), MouseFilter = MouseFilterEnum.Ignore });
+
+        // Twice the size of the art, which is a whole multiple, so its pixels stay square.
+        face = frame.Add(new TextureRect { Position = new Vector2(50, 18), Size = new Vector2(48, 48), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore });
+        speakerName = this.Add(new Label { Name = "Speaker", ThemeTypeVariation = "Heading", Size = new Vector2(300, 14) });
+        line = this.Add(new Label { Name = "Line", Size = new Vector2(470, 28), AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = MouseFilterEnum.Ignore });
+        line.AddThemeFontSizeOverride("font_size", 10);
+        more = this.Add(new Label { Name = "More", Text = "»", ThemeTypeVariation = "Heading", MouseFilter = MouseFilterEnum.Ignore });
+        keys = this.Add(new HBoxContainer { Size = new Vector2(542, 12), Alignment = BoxContainer.AlignmentMode.End, MouseFilter = MouseFilterEnum.Ignore });
+        keys.AddThemeConstantOverride("separation", 9);
+        keys.AddChild(new KeyHint { Cap = "E", Text = "Continue" });
+        keys.AddChild(new KeyHint { Cap = "Esc", Text = "Leave" });
 
         for (int i = 0; i < replyCount; i++)
         {
@@ -113,6 +114,7 @@ internal sealed partial class DialogueBox : Control
             Conversation.Move(1);
         }
 
+        clock += delta;
         revealed += charactersPerSecond * delta;
         Refresh();
     }
@@ -120,7 +122,8 @@ internal sealed partial class DialogueBox : Control
     /// <summary>Starts a conversation and shows the panel.</summary>
     /// <param name="id">Who with, as a key of <see cref="DialogueScript.Characters"/>.</param>
     /// <param name="speaker">What they have to say.</param>
-    public void Open(string id, DialogueSpeaker speaker)
+    /// <param name="portrait">Their face, or null to show none.</param>
+    public void Open(string id, DialogueSpeaker speaker, Texture2D? portrait = null)
     {
         if (Conversation is null)
         {
@@ -128,6 +131,8 @@ internal sealed partial class DialogueBox : Control
         }
 
         Conversation.Begin(id, speaker);
+        face.Texture = portrait;
+        frame.Visible = portrait is not null;
         Visible = true;
         opening = true;
         revealed = 0;
@@ -174,7 +179,10 @@ internal sealed partial class DialogueBox : Control
             return;
         }
 
+        float left = frame.Visible ? 110 : 52;
+        speakerName.Position = new Vector2(left, 15);
         speakerName.Text = Conversation.Name;
+        line.Position = new Vector2(left, 32);
         line.Text = Conversation.Line;
         line.VisibleCharacters = LineShown ? -1 : (int)revealed;
         IReadOnlyList<DialogueChoice> choices = Conversation.Choices;
@@ -185,14 +193,18 @@ internal sealed partial class DialogueBox : Control
             replies[i].Visible = offered;
             if (offered)
             {
-                bool selected = i == Conversation.Selected;
-                replies[i].Text = $"{(selected ? ">" : "  ")} {choices[i].Text}";
-                replies[i].Modulate = selected ? gold : ink;
+                replies[i].Text = choices[i].Text;
+                replies[i].ThemeTypeVariation = i == Conversation.Selected ? "RowSelected" : "Row";
+                replies[i].Position = new Vector2(left, 66 + (i * 17));
+                replies[i].Size = new Vector2(588 - left, 16);
             }
         }
 
         // Sized for the replies to come, so the panel does not jump when they appear.
-        panel.Size = new Vector2(panel.Size.X, choices.Count == 0 ? 70 : 62 + (choices.Count * 16));
+        float bottom = 8 + (choices.Count == 0 ? 84 : 76 + (choices.Count * 17));
+        panel.Size = new Vector2(560, bottom - 8);
+        keys.Position = new Vector2(48, bottom - 16);
+        more.Position = new Vector2(580, bottom - 32 + (int)(clock * 2 % 2));
     }
 
     private void OnPanelInput(InputEvent @event)
@@ -209,13 +221,7 @@ internal sealed partial class DialogueBox : Control
 
     private Button Reply(int index)
     {
-        Button button = new() { Name = $"Reply{index}", Position = new Vector2(24, 62 + (index * 16)), Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None };
-        button.AddThemeFontSizeOverride("font_size", 10);
-        foreach (string state in new[] { "normal", "hover", "pressed" })
-        {
-            button.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
-        }
-
+        Button button = new() { Name = $"Reply{index}", Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None, ThemeTypeVariation = "Row" };
         button.MouseEntered += () =>
         {
             Conversation?.Select(index);
@@ -226,23 +232,6 @@ internal sealed partial class DialogueBox : Control
             Conversation?.Select(index);
             Continue();
         };
-        Add(this, button);
-        button.Size = new Vector2(592, 15);
-        return button;
-    }
-
-    private Label Text(Vector2 position, Vector2 size)
-    {
-        Label label = new() { Position = position, Size = size };
-        label.AddThemeFontSizeOverride("font_size", 10);
-        label.AddThemeConstantOverride("line_spacing", 0);
-        return label;
-    }
-
-    private T Add<T>(Node parent, T child)
-        where T : Node
-    {
-        parent.AddChild(child);
-        return child;
+        return this.Add(button);
     }
 }

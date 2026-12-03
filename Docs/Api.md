@@ -32,7 +32,8 @@ satchel's. `ISatchelStore` keeps the satchel between runs.
 An `Npc` names its `Character`. `IDialogueLibrary` reads what each one says as a `DialogueScript`,
 `IConversation` follows one speaker's part of it, and `DialogueBox` shows it.
 
-`FullscreenToggle` switches `IGameWindow` between fullscreen and a window.
+`PromptBanner` shows what is on offer, `PauseScreen` pauses and `DefeatScreen` covers a revival.
+`FullscreenToggle` and the pause menu switch `IGameWindow` between fullscreen and a window.
 
 ## Flow
 
@@ -50,6 +51,7 @@ An `Npc` names its `Character`. `IDialogueLibrary` reads what each one says as a
    resumes when the conversation ends.
 8. A player standing on their own feet can open the customization screen. The player holds still while it is open, each
    change is worn at once, and closing it saves.
+9. Pausing holds everything where it is until the menu closes.
 
 ## Level contract
 

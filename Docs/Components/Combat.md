@@ -30,7 +30,8 @@ the move.
 ## Projectiles
 
 Shots are tested at points along each step's travel so that fast ones cannot pass through a body. They
-stop at ground but fly through thin plank platforms. A warrior's swing destroys enemy arrows.
+stop at ground but fly through thin plank platforms. A warrior's swing destroys enemy arrows. Arrows are
+drawn unit by unit, turned along their flight, so that they stay on the art grid.
 
 ## Leaving and defeat
 
