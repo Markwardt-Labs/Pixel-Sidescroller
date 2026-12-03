@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/Sky.png" id="1_laxsj"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/Mountains.png" id="2_etw40"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/ForestFar.png" id="3_27ak2"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/ForestNear.png" id="4_7kl6s"]
+
+[node name="Background" type="Node2D" unique_id=514355362]
+z_index = -10
+
+[node name="Sky" type="Parallax2D" parent="." unique_id=195292411]
+scroll_scale = Vector2(0, 0)
+repeat_size = Vector2(640, 0)
+autoscroll = Vector2(-4, 0)
+repeat_times = 3
+
+[node name="Sprite" type="Sprite2D" parent="Sky" unique_id=515975864]
+texture = ExtResource("1_laxsj")
+centered = false
+
+[node name="Mountains" type="Parallax2D" parent="." unique_id=666100100]
+scroll_scale = Vector2(0.08, 0)
+repeat_size = Vector2(768, 0)
+repeat_times = 3
+
+[node name="Sprite" type="Sprite2D" parent="Mountains" unique_id=532959245]
+position = Vector2(0, 105)
+texture = ExtResource("2_etw40")
+centered = false
+
+[node name="ForestFar" type="Parallax2D" parent="." unique_id=1037347145]
+scroll_scale = Vector2(0.2, 0)
+repeat_size = Vector2(1024, 0)
+repeat_times = 3
+
+[node name="Sprite" type="Sprite2D" parent="ForestFar" unique_id=180329891]
+position = Vector2(0, 150)
+texture = ExtResource("3_27ak2")
+centered = false
+
+[node name="ForestNear" type="Parallax2D" parent="." unique_id=140195454]
+scroll_scale = Vector2(0.4, 0)
+repeat_size = Vector2(1024, 0)
+repeat_times = 3
+
+[node name="Sprite" type="Sprite2D" parent="ForestNear" unique_id=1997091776]
+position = Vector2(0, 200)
+texture = ExtResource("4_7kl6s")
+centered = false
