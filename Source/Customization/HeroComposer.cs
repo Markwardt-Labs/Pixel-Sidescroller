@@ -33,7 +33,7 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
 
         for (int frame = 0; frame < PlayerSheet.Frames; frame++)
         {
-            FramePlan plan = PlayerSheet.Plan(frame, onBack);
+            FramePlan plan = PlayerSheet.Plan(frame, appearance.Weapon);
             FrameAnchor anchor = anchors[plan.Pose];
             Rect2I cell = Cell(frame);
             Rect2I pose = Cell(plan.Pose);

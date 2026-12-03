@@ -51,33 +51,41 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Get(result, windUp, swing.HandX + 1, swing.HandY).ShouldBe(Color.Color8(9, 9, 9));
     }
 
-    /// <summary>On the move the weapon passes behind the body once its hand swings back, and all through a sprint.</summary>
+    /// <summary>
+    /// On the move the weapon passes behind the body, except a dagger on the run and a bow whose hand is forward.
+    /// </summary>
     [Test]
-    public void CarriesTheWeaponBehindAHandThatHasSwungBack()
+    public void CarriesTheWeaponBehindTheBodyOnTheMove()
     {
         int run = PlayerSheet.RunRow * PlayerSheet.Columns;
         int sprint = PlayerSheet.SprintRow * PlayerSheet.Columns;
-        PixelImage body = Sheet();
-        PixelImage weapon = Image(PlayerSheet.WeaponCell * PlayerSheet.Columns, PlayerSheet.WeaponCell * PlayerSheet.Rows);
         Color cloth = Color.Color8(9, 9, 9);
         Color steel = Color.Color8(200, 200, 210);
         int[] frames = [.. Enumerable.Range(run, PlayerSheet.Columns), .. Enumerable.Range(sprint, PlayerSheet.Columns)];
-        foreach (int frame in frames)
+        foreach (Weapon kind in new[] { Weapon.Sword, Weapon.Dagger, Weapon.Bow })
         {
-            FrameAnchor anchor = BodyAnchors.Tunic[frame];
-            Put(body, frame, anchor.HandX, anchor.HandY, cloth);
-            int x = ((frame % PlayerSheet.Columns) * PlayerSheet.WeaponCell) + PlayerSheet.WeaponGrip.X;
-            int y = ((frame / PlayerSheet.Columns) * PlayerSheet.WeaponCell) + PlayerSheet.WeaponGrip.Y;
-            Set(weapon, x, y, steel);
-        }
+            PixelImage body = Sheet();
+            PixelImage weapon = Image(PlayerSheet.WeaponCell * PlayerSheet.Columns, PlayerSheet.WeaponCell * PlayerSheet.Rows);
+            foreach (int frame in frames)
+            {
+                FrameAnchor anchor = BodyAnchors.Tunic[frame];
+                Put(body, frame, anchor.HandX, anchor.HandY, cloth);
+                int held = PlayerSheet.Plan(frame, kind).Held.ShouldNotBeNull();
+                int x = ((held % PlayerSheet.Columns) * PlayerSheet.WeaponCell) + PlayerSheet.WeaponGrip.X;
+                int y = ((held / PlayerSheet.Columns) * PlayerSheet.WeaponCell) + PlayerSheet.WeaponGrip.Y;
+                Set(weapon, x, y, steel);
+                Set(weapon, x + 1, y, steel);
+            }
 
-        PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Weapon = weapon });
+            PixelImage result = new HeroComposer(palette).Compose(appearance with { Weapon = kind }, new HeroLayers { Body = body, Weapon = weapon });
 
-        foreach (int frame in frames)
-        {
-            FrameAnchor anchor = BodyAnchors.Tunic[frame];
-            bool forward = frame >= run && frame < run + (PlayerSheet.Columns / 2);
-            Get(result, frame, anchor.HandX, anchor.HandY).ShouldBe(forward ? steel : cloth, $"frame {frame}");
+            foreach (int frame in frames)
+            {
+                FrameAnchor anchor = BodyAnchors.Tunic[frame];
+                bool front = frame < sprint && (kind == Weapon.Dagger || (kind == Weapon.Bow && frame < run + (PlayerSheet.Columns / 2)));
+                Get(result, frame, anchor.HandX, anchor.HandY).ShouldBe(front ? steel : cloth, $"{kind} frame {frame}");
+                Get(result, frame, anchor.HandX + 1, anchor.HandY).ShouldBe(steel, $"{kind} frame {frame}");
+            }
         }
     }
 

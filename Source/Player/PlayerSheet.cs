@@ -113,13 +113,15 @@ internal static class PlayerSheet
 
     /// <summary>Tells what a frame of the composed sheet is made of.</summary>
     /// <param name="frame">The frame.</param>
-    /// <param name="onBack">Whether the weapon is put away on the back rather than at the hip.</param>
+    /// <param name="weapon">The weapon in hand or put away, which decides how it is carried and where it is stowed.</param>
     /// <returns>The plan.</returns>
-    public static FramePlan Plan(int frame, bool onBack)
+    public static FramePlan Plan(int frame, Weapon weapon)
     {
         if (frame < Stowed)
         {
-            return new FramePlan { Pose = frame, Legs = frame, Held = frame, Behind = PassesBehind(frame / Columns, frame % Columns) };
+            int row = frame / Columns;
+            int column = frame % Columns;
+            return new FramePlan { Pose = frame, Legs = frame, Held = row == RunRow ? Carried(weapon, column) : frame, Behind = PassesBehind(weapon, row, column) };
         }
 
         if (frame < SwitchStart)
@@ -127,6 +129,7 @@ internal static class PlayerSheet
             return new FramePlan { Pose = frame - Stowed, Legs = frame - Stowed };
         }
 
+        bool onBack = weapon.StowsOnBack;
         int legs = (frame - SwitchStart) / SwitchSteps;
         int step = (frame - SwitchStart) % SwitchSteps;
         int Of(int row, int column) => (row * Columns) + column;
@@ -136,13 +139,15 @@ internal static class PlayerSheet
             : legs < SwitchAirborne ? Of(CrouchRow, 2 + legs - SwitchCreeping)
             : Of(JumpRow, 2);
 
-        // The blade leaving its scabbard lies as it does trailed behind a runner.
+        // The blade leaving its scabbard points down and back, as the sheets draw it late in the stride.
         int trailing = Of(RunRow, 3);
 
         // Keeping low the whole figure stays as it is, and only the weapon changes places.
         if (legs >= SwitchCrouching && legs < SwitchAirborne)
         {
-            return new FramePlan { Pose = under, Legs = under, Held = step == 0 ? null : step == 1 ? trailing : under, Gripping = step == 0 };
+            // A weapon off the back comes over already facing the way it will be held.
+            int drawn = onBack ? Carried(weapon, 0) : trailing;
+            return new FramePlan { Pose = under, Legs = under, Held = step == 0 ? null : step == 1 ? drawn : under, Gripping = step == 0 };
         }
 
         // Over the shoulder, overhead and forward for the back; to the belt, up across the body and forward for the hip.
@@ -153,11 +158,21 @@ internal static class PlayerSheet
         return new FramePlan { Pose = pose, Legs = under, Held = held, Behind = onBack && step == 1, Gripping = !onBack && step == 0 };
     }
 
-    // The weapon hand is the far one: its weapon passes behind the body when swung back or carried in a sprint,
-    // as does any weapon wound up behind the head.
-    private static bool PassesBehind(int row, int column)
+    // Walking, only the hand goes front to back: the weapon faces the same way all through the stride, so one picture serves
+    // every step of it. Shafts are held upright and blades point ahead; the bow's own run pictures already agree.
+    private static int Carried(Weapon weapon, int column)
+        => weapon switch
+        {
+            Weapon.Spear or Weapon.Staff => (GuardRow * Columns) + 1,
+            Weapon.Bow => (RunRow * Columns) + column,
+            _ => (CastRow * Columns) + 2,
+        };
+
+    // The weapon hand is the far one: its weapon passes behind the body when carried on the move or wound up behind the head.
+    // Walking, a dagger is too short to show from behind, and the bow only goes behind as its hand swings back.
+    private static bool PassesBehind(Weapon weapon, int row, int column)
         => (row == AttackRow && column == 2)
             || (row == ComboRow && column == 5)
-            || (row == RunRow && column >= Columns / 2)
+            || (row == RunRow && weapon != Weapon.Dagger && (weapon != Weapon.Bow || column >= Columns / 2))
             || row == SprintRow;
 }

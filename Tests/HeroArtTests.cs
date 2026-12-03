@@ -112,6 +112,37 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>Walking, the weapon faces one way all through the stride and can be seen in every step of it.</summary>
+    [Test]
+    public void CarriesTheWeaponFacingOneWayOnTheMove()
+    {
+        HeroComposer composer = new(new Palette());
+        PixelImage body = Art("BodyTunic");
+        foreach (Weapon weapon in Enum.GetValues<Weapon>().Where(weapon => weapon != Weapon.None))
+        {
+            Image sheet = GD.Load<Texture2D>($"res://Assets/Hero/Weapon{weapon}.png").GetImage();
+            Appearance look = new() { Weapon = weapon };
+            byte[] armed = composer.Compose(look, new HeroLayers { Body = body, Weapon = Art($"Weapon{weapon}") }).Pixels.ToArray();
+            byte[] unarmed = composer.Compose(look, new HeroLayers { Body = body }).Pixels.ToArray();
+            byte[]? first = null;
+            for (int column = 0; column < PlayerSheet.Columns; column++)
+            {
+                int frame = (PlayerSheet.RunRow * PlayerSheet.Columns) + column;
+                int held = PlayerSheet.Plan(frame, weapon).Held.ShouldNotBeNull();
+                byte[] picture = sheet.GetRegion(new Rect2I((held % 6) * 96, (held / 6) * 96, 96, 96)).GetData();
+                first ??= picture;
+                picture.ShouldBe(first, $"{weapon} {column}");
+
+                int seen = Enumerable.Range(0, 96).Sum(y => Enumerable.Range(0, 128).Count(x =>
+                {
+                    int at = (((((frame / 6) * 96) + y) * 768) + ((frame % 6) * 128) + x) * 4;
+                    return !armed.AsSpan(at, 4).SequenceEqual(unarmed.AsSpan(at, 4));
+                }));
+                seen.ShouldBeGreaterThan(8, $"{weapon} {column}");
+            }
+        }
+    }
+
     /// <summary>Every pose is a single figure, and grounded ones reach the bottom of the frame.</summary>
     [Test]
     public void KeepsEveryPoseWholeAndGrounded()
@@ -167,6 +198,13 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     }
 
     private int Poses => PlayerSheet.Columns * PlayerSheet.PoseRows;
+
+    private PixelImage Art(string key)
+    {
+        Image image = GD.Load<Texture2D>($"res://Assets/Hero/{key}.png").GetImage();
+        image.Convert(Image.Format.Rgba8);
+        return new PixelImage(image.GetWidth(), image.GetHeight(), image.GetData());
+    }
 
     private bool IsHand(Color color) => color.A8 == 254 && color.R8 == 160;
 

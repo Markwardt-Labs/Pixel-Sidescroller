@@ -200,11 +200,11 @@ internal sealed class SheatheTests(Node testScene) : TestClass(testScene)
 
         PlayerSheet.Frames.ShouldBe(PlayerSheet.Switching(PlayerSheet.SwitchAirborne, PlayerSheet.SwitchSteps));
         PlayerSheet.Frames.ShouldBeLessThanOrEqualTo(PlayerSheet.Columns * PlayerSheet.Rows);
-        foreach (bool onBack in new[] { false, true })
+        foreach (Weapon weapon in Enum.GetValues<Weapon>())
         {
             for (int frame = 0; frame < PlayerSheet.Frames; frame++)
             {
-                FramePlan plan = PlayerSheet.Plan(frame, onBack);
+                FramePlan plan = PlayerSheet.Plan(frame, weapon);
 
                 plan.Pose.ShouldBeInRange(0, poses - 1);
                 plan.Legs.ShouldBeInRange(0, poses - 1);

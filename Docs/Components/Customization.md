@@ -14,8 +14,9 @@ The weapon hand takes the skin color, or gauntlet grey in armor.
 
 Body, hair, hat, weapon, then the weapon hand again so that it wraps the grip (a weapon put away is covered
 under its own heading). The weapon is instead drawn
-first, behind everything, in the wound-up frames of a swing, when its hand swings back in the second half of the
-run, and throughout the sprint. The bow is a weapon sheet like any other, but belongs to
+first, behind everything, in the wound-up frames of a swing, throughout the run and throughout the sprint. On the run
+the dagger is the exception, drawn in front as it would vanish behind the body, and the bow goes behind only as its
+hand swings back. The bow is a weapon sheet like any other, but belongs to
 the ranger and is not offered on the screen. `Game` composes the sheet with whatever the style carries; the
 screen's preview shows the chosen melee weapon. A hat hides the rows of hair above its brim.
 
@@ -49,8 +50,12 @@ frame's angle, so nothing is rotated at run time. The bow's frames are drawn ben
 archery poses.
 
 The weapon stays in one hand, the far one, on the move: it is carried forward in the first half of the run, swings
-back with the weapon trailing in the second half, and pumps in front of the body in the sprint. The marker for
-the weapon hand and the anchor follow that hand in every one of those frames, not whichever hand is in front.
+back in the second half, and pumps in front of the body in the sprint. The marker for the weapon hand and the anchor
+follow that hand in every one of those frames, not whichever hand is in front.
+
+Only the hand travels on the run: the weapon faces one way all through the stride, as a held weapon does. So every run
+frame borrows one picture from another pose (staff and spear upright, blades pointed ahead) rather than the one drawn
+for it; the bow's run pictures already agree.
 
 ## Screen input
 
