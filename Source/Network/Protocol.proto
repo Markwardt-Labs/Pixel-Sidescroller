@@ -61,6 +61,7 @@ message Look {
   int32 hair_color = 6;
   int32 hat = 7;
   int32 weapon = 8;
+  int32 body = 9;
 }
 
 message Moved {

@@ -8,14 +8,19 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     public async Task ComposesEveryChoice()
     {
         Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
-        List<Appearance> looks = [.. Enum.GetValues<Outfit>().Select(outfit => new Appearance { Outfit = outfit })];
-        looks.AddRange(Enum.GetValues<HairStyle>().Select(hair => new Appearance { Hair = hair }));
-        looks.AddRange(Enum.GetValues<Hat>().Select(hat => new Appearance { Hat = hat }));
-        looks.AddRange(Enum.GetValues<Weapon>().Select(weapon => new Appearance { Weapon = weapon }));
+        List<Appearance> looks = [];
+        foreach (BodyType body in Enum.GetValues<BodyType>())
+        {
+            looks.AddRange(Enum.GetValues<Outfit>().Select(outfit => new Appearance { Body = body, Outfit = outfit }));
+            looks.AddRange(Enum.GetValues<HairStyle>().Select(hair => new Appearance { Body = body, Hair = hair }));
+            looks.AddRange(Enum.GetValues<Hat>().Select(hat => new Appearance { Body = body, Hat = hat }));
+            looks.AddRange(Enum.GetValues<Weapon>().Select(weapon => new Appearance { Body = body, Weapon = weapon }));
+        }
 
         foreach (Appearance look in looks)
         {
-            Image image = (await outfitter.Dress(look)).GetImage();
+            using Texture2D texture = await outfitter.Dress(look);
+            using Image image = texture.GetImage();
 
             image.GetSize().ShouldBe(new Vector2I(768, PlayerSheet.Rows * 96));
             byte[] pixels = image.GetData();
@@ -23,7 +28,8 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
             for (int frame = 0; frame < PlayerSheet.Frames; frame++)
             {
                 Rect2I cell = new((frame % 6) * 128, (frame / 6) * 96, 128, 96);
-                image.GetRegion(cell).GetUsedRect().Size.Y.ShouldBeGreaterThan(24, look.ToString());
+                using Image figure = image.GetRegion(cell);
+                figure.GetUsedRect().Size.Y.ShouldBeGreaterThan(24, look.ToString());
             }
         }
     }
@@ -37,7 +43,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         byte[] before = (await outfitter.Dress(plain)).GetImage().GetData();
         Appearance[] changes =
         [
-            plain with { Outfit = Outfit.Robe }, plain with { OutfitColor = ClothColor.Green }, plain with { TrimColor = ClothColor.Blue },
+            plain with { Body = BodyType.Feminine }, plain with { Outfit = Outfit.Robe }, plain with { OutfitColor = ClothColor.Green }, plain with { TrimColor = ClothColor.Blue },
             plain with { Skin = SkinTone.Deep }, plain with { Hair = HairStyle.Bald }, plain with { HairColor = HairColor.Blue },
             plain with { Hat = Hat.Crown }, plain with { Weapon = Weapon.Spear },
         ];
@@ -77,12 +83,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AnchorsMatchTheBodySheets()
     {
-        (string Name, IReadOnlyList<FrameAnchor> Anchors)[] bodies =
-        [
-            ("Tunic", BodyAnchors.Tunic), ("Armor", BodyAnchors.Armor), ("Robe", BodyAnchors.Robe), ("Dress", BodyAnchors.Dress),
-        ];
-
-        foreach ((string name, IReadOnlyList<FrameAnchor> anchors) in bodies)
+        foreach ((string name, IReadOnlyList<FrameAnchor> anchors) in Bodies)
         {
             Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{name}.png").GetImage();
             anchors.Count.ShouldBe(Poses);
@@ -91,6 +92,44 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
                 Vector2I at = new(((frame % 6) * 128) + anchors[frame].HandX, ((frame / 6) * 96) + anchors[frame].HandY);
                 bool onHand = Enumerable.Range(-2, 5).Any(dx => Enumerable.Range(-2, 5).Any(dy => IsHand(image.GetPixelv(at + new Vector2I(dx, dy)))));
                 onHand.ShouldBeTrue($"{name} frame {frame}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Each feminine sheet is another figure with the same hands and the same crown of the head, so that weapons, hair and
+    /// hats sit on it as they do on the masculine one.
+    /// </summary>
+    [Test]
+    public void ReshapesTheFigureAroundTheSameHeadAndHands()
+    {
+        foreach ((string name, IReadOnlyList<FrameAnchor> anchors) in Bodies.Where(body => !body.Name.EndsWith("Feminine", StringComparison.Ordinal)))
+        {
+            using Image masculine = GD.Load<Texture2D>($"res://Assets/Hero/Body{name}.png").GetImage();
+            using Image feminine = GD.Load<Texture2D>($"res://Assets/Hero/Body{name}Feminine.png").GetImage();
+            feminine.GetSize().ShouldBe(masculine.GetSize());
+            for (int frame = 0; frame < Poses; frame++)
+            {
+                Rect2I cell = new((frame % 6) * 128, (frame / 6) * 96, 128, 96);
+                using Image one = masculine.GetRegion(cell);
+                using Image other = feminine.GetRegion(cell);
+                IEnumerable<Vector2I> pixels = Enumerable.Range(0, 96).SelectMany(y => Enumerable.Range(0, 128).Select(x => new Vector2I(x, y)));
+
+                pixels.Where(at => IsHand(one.GetPixelv(at)) || IsHand(other.GetPixelv(at)))
+                    .ShouldAllBe(at => one.GetPixelv(at) == other.GetPixelv(at), $"{name} hands, frame {frame}");
+                Rect2I crown = new(anchors[frame].HeadX - 6, anchors[frame].HeadY - 2, 12, 5);
+                using Image head = one.GetRegion(crown);
+                using Image otherHead = other.GetRegion(crown);
+                otherHead.GetData().ShouldBe(head.GetData(), $"{name} crown, frame {frame}");
+            }
+
+            // Standing, running and swinging all show it, not only the face.
+            foreach (int frame in new[] { 0, 7, 18 })
+            {
+                Rect2I torso = new(((frame % 6) * 128) + anchors[frame].HeadX - 12, ((frame / 6) * 96) + anchors[frame].HeadY + 10, 24, 18);
+                using Image chest = masculine.GetRegion(torso);
+                using Image otherChest = feminine.GetRegion(torso);
+                otherChest.GetData().ShouldNotBe(chest.GetData(), $"{name} torso, frame {frame}");
             }
         }
     }
@@ -147,7 +186,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public void KeepsEveryPoseWholeAndGrounded()
     {
-        foreach (Outfit outfit in Enum.GetValues<Outfit>())
+        foreach ((string outfit, _) in Bodies)
         {
             Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{outfit}.png").GetImage();
             for (int frame = 0; frame < Poses; frame++)
@@ -169,9 +208,9 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     public async Task SeatsARiderInEveryOutfit()
     {
         Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
-        foreach (Outfit outfit in Enum.GetValues<Outfit>())
+        foreach ((BodyType body, Outfit outfit) in Enum.GetValues<BodyType>().SelectMany(body => Enum.GetValues<Outfit>().Select(outfit => (body, outfit))))
         {
-            Appearance look = new() { Outfit = outfit, Weapon = Weapon.None };
+            Appearance look = new() { Body = body, Outfit = outfit, Weapon = Weapon.None };
             Image standing = (await outfitter.Dress(look)).GetImage();
             Image seated = (await outfitter.DressRider(look)).GetImage();
             Rect2I frame = new(0, 0, PlayerSheet.CellWidth, PlayerSheet.CellHeight);
@@ -198,6 +237,13 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     }
 
     private int Poses => PlayerSheet.Columns * PlayerSheet.PoseRows;
+
+    // Every body sheet by the rest of its file name, each pair of figures sharing one set of anchors.
+    private IEnumerable<(string Name, IReadOnlyList<FrameAnchor> Anchors)> Bodies
+        => new (string Name, IReadOnlyList<FrameAnchor> Anchors)[]
+        {
+            ("Tunic", BodyAnchors.Tunic), ("Armor", BodyAnchors.Armor), ("Robe", BodyAnchors.Robe), ("Dress", BodyAnchors.Dress),
+        }.SelectMany(body => new[] { body, (body.Name + "Feminine", body.Anchors) });
 
     private PixelImage Art(string key)
     {

@@ -3,6 +3,9 @@ namespace Markwardt.PixelSidescroller;
 /// <summary>Everything the player has chosen about how their character looks.</summary>
 internal sealed record Appearance
 {
+    /// <summary>Gets the figure.</summary>
+    public BodyType Body { get; init; } = BodyType.Masculine;
+
     /// <summary>Gets the outfit.</summary>
     public Outfit Outfit { get; init; } = Outfit.Tunic;
 
@@ -50,6 +53,7 @@ internal static class AppearanceExtensions
         public Look ToLook()
             => new()
             {
+                Body = (int)appearance.Body,
                 Outfit = (int)appearance.Outfit,
                 OutfitColor = (int)appearance.OutfitColor,
                 TrimColor = (int)appearance.TrimColor,
@@ -70,6 +74,7 @@ internal static class AppearanceExtensions
             Appearance start = new();
             return new Appearance
             {
+                Body = Known((BodyType)look.Body, start.Body),
                 Outfit = Known((Outfit)look.Outfit, start.Outfit),
                 OutfitColor = Known((ClothColor)look.OutfitColor, start.OutfitColor),
                 TrimColor = Known((ClothColor)look.TrimColor, start.TrimColor),

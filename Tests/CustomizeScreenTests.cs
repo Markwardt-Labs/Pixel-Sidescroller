@@ -41,13 +41,14 @@ internal sealed class CustomizeScreenTests(Node testScene) : TestClass(testScene
     [Test]
     public void ReportsChanges()
     {
-        Press("down");
         Press("right");
         Press("down");
+        Press("down");
         Press("up");
-        Press("left");
+        Press("down");
+        Press("right");
 
-        changes.ShouldBe([new Appearance { OutfitColor = ClothColor.Red }, new Appearance()]);
+        changes.ShouldBe([new Appearance { Body = BodyType.Feminine }, new Appearance { Body = BodyType.Feminine, OutfitColor = ClothColor.Red }]);
     }
 
     /// <summary>The arrows work with the mouse.</summary>

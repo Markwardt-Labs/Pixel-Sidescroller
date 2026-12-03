@@ -29,7 +29,7 @@ internal sealed class Outfitter(IHeroComposer composer, IServiceProvider service
     {
         HeroLayers layers = new()
         {
-            Body = await Read(Body(appearance.Outfit), cancellation),
+            Body = await Read(Figure(appearance.Body, appearance.Outfit), cancellation),
             Hair = Hair(appearance.Hair) is string hair ? await Read(hair, cancellation) : null,
             Hat = Headwear(appearance.Hat) is string hat ? await Read(hat, cancellation) : null,
             Weapon = Held(appearance.Weapon) is string weapon ? await Read(weapon, cancellation) : null,
@@ -56,13 +56,17 @@ internal sealed class Outfitter(IHeroComposer composer, IServiceProvider service
         return new PixelImage(image.GetWidth(), image.GetHeight(), image.GetData());
     }
 
-    private string Body(Outfit outfit)
-        => outfit switch
+    private string Figure(BodyType body, Outfit outfit)
+        => (body, outfit) switch
         {
-            Outfit.Tunic => TextureKeys.BodyTunic,
-            Outfit.Armor => TextureKeys.BodyArmor,
-            Outfit.Robe => TextureKeys.BodyRobe,
-            _ => TextureKeys.BodyDress,
+            (BodyType.Masculine, Outfit.Tunic) => TextureKeys.BodyTunic,
+            (BodyType.Masculine, Outfit.Armor) => TextureKeys.BodyArmor,
+            (BodyType.Masculine, Outfit.Robe) => TextureKeys.BodyRobe,
+            (BodyType.Masculine, _) => TextureKeys.BodyDress,
+            (_, Outfit.Tunic) => TextureKeys.BodyTunicFeminine,
+            (_, Outfit.Armor) => TextureKeys.BodyArmorFeminine,
+            (_, Outfit.Robe) => TextureKeys.BodyRobeFeminine,
+            _ => TextureKeys.BodyDressFeminine,
         };
 
     private string Seat(Outfit outfit)

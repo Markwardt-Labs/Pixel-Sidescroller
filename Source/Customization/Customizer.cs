@@ -54,6 +54,7 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
     /// <inheritdoc />
     public IReadOnlyList<CustomizerRow> Rows =>
     [
+        Row(CustomizerField.Body, "Body", Appearance.Body),
         Row(CustomizerField.Outfit, "Outfit", Appearance.Outfit),
         Row(CustomizerField.OutfitColor, "Outfit color", Appearance.OutfitColor, palette.Of),
         Row(CustomizerField.TrimColor, "Trim color", Appearance.TrimColor, palette.Of),
@@ -70,7 +71,7 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
     public void Open(Appearance appearance)
     {
         Appearance = appearance;
-        Selected = CustomizerField.Outfit;
+        Selected = CustomizerField.Body;
     }
 
     /// <inheritdoc />
@@ -85,6 +86,7 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
         Appearance before = Appearance;
         Appearance = Selected switch
         {
+            CustomizerField.Body => before with { Body = Cycle(before.Body, step) },
             CustomizerField.Outfit => before with { Outfit = Cycle(before.Outfit, step) },
             CustomizerField.OutfitColor => before with { OutfitColor = Cycle(before.OutfitColor, step) },
             CustomizerField.TrimColor => before with { TrimColor = Cycle(before.TrimColor, step) },
@@ -117,6 +119,7 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
         {
             Appearance = new Appearance
             {
+                Body = AnyOf<BodyType>(),
                 Outfit = AnyOf<Outfit>(),
                 OutfitColor = AnyOf<ClothColor>(),
                 TrimColor = AnyOf<ClothColor>(),

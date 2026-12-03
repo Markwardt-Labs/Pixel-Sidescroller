@@ -89,6 +89,10 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<Texture2D>(TextureKeys.BodyArmor, "res://Assets/Hero/BodyArmor.png");
         services.AddAsset<Texture2D>(TextureKeys.BodyRobe, "res://Assets/Hero/BodyRobe.png");
         services.AddAsset<Texture2D>(TextureKeys.BodyDress, "res://Assets/Hero/BodyDress.png");
+        services.AddAsset<Texture2D>(TextureKeys.BodyTunicFeminine, "res://Assets/Hero/BodyTunicFeminine.png");
+        services.AddAsset<Texture2D>(TextureKeys.BodyArmorFeminine, "res://Assets/Hero/BodyArmorFeminine.png");
+        services.AddAsset<Texture2D>(TextureKeys.BodyRobeFeminine, "res://Assets/Hero/BodyRobeFeminine.png");
+        services.AddAsset<Texture2D>(TextureKeys.BodyDressFeminine, "res://Assets/Hero/BodyDressFeminine.png");
         services.AddAsset<Texture2D>(TextureKeys.HairShort, "res://Assets/Hero/HairShort.png");
         services.AddAsset<Texture2D>(TextureKeys.HairLong, "res://Assets/Hero/HairLong.png");
         services.AddAsset<Texture2D>(TextureKeys.HairPonytail, "res://Assets/Hero/HairPonytail.png");

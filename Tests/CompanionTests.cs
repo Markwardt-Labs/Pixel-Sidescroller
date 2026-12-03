@@ -128,10 +128,11 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
     [Test]
     public void CarriesALook()
     {
-        Appearance chosen = new() { Hat = Hat.Wizard, Hair = HairStyle.Bob, Outfit = Outfit.Robe, Weapon = Weapon.Axe };
+        Appearance chosen = new() { Body = BodyType.Feminine, Hat = Hat.Wizard, Hair = HairStyle.Bob, Outfit = Outfit.Robe, Weapon = Weapon.Axe };
 
         chosen.ToLook().ToAppearance().ShouldBe(chosen);
         new Look { Hat = 500, Skin = -1 }.ToAppearance().Hat.ShouldBe(new Appearance().Hat);
+        new Look { Body = 7 }.ToAppearance().Body.ShouldBe(BodyType.Masculine);
         chosen.Holding(PlayStyle.Warrior).Weapon.ShouldBe(Weapon.Axe);
         chosen.Holding(PlayStyle.Mage).Weapon.ShouldBe(Weapon.Staff);
         chosen.Holding(PlayStyle.Rogue).Weapon.ShouldBe(Weapon.Dagger);

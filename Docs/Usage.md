@@ -171,9 +171,10 @@ key and case like the weapon's own) and its place, back or hip, in `Weapon.Stows
 
 ## Adding an outfit
 
-An outfit is a body sheet drawn with color markers and bald, plus the head and hand position of each of its
-60 frames in `BodyAnchors`. Add the `Outfit` value, the texture key, and its cases in `Outfitter` and
-`HeroComposer`. Add its name to the bodies in `Scripts/MakeSprites.cs` so that its head matches the others.
+An outfit is a body sheet of the masculine figure, drawn with color markers and bald, plus the head and hand
+position of each of its 60 frames in `BodyAnchors`. Add its name to the bodies in `Scripts/MakeSprites.cs`, both
+where heads are put on and where the feminine sheet is made, and run it. Then add the `Outfit` value, a texture
+key for each of the two sheets, and their cases in `Outfitter` and `HeroComposer`.
 
 ## Writing dialogue
 

@@ -7,7 +7,7 @@
 
 A pixel art side-scrolling game: guide an adventurer through a village, a forest and a river crossing,
 past villagers and animals, into the cottage and the tavern, and through a slime-ridden cave that runs under the river, where something larger waits to be called.
-Choose the adventurer's outfit, colors, skin, hair, hat and weapon at any time, talk with the people and
+Choose the adventurer's body (masculine or feminine), outfit, colors, skin, hair, hat and weapon at any time, talk with the people and
 animals you meet, ride a horse, dire wolf or war boar, and take the road east to the Wilds to fight as a
 warrior, mage, ranger or rogue, on foot or from the saddle. Beyond the ruins lies a barrow, with great bats
 and a dead king to unseat. Gain levels and choose talents, gather materials, forge better gear and brew
@@ -159,7 +159,8 @@ replies. Who you have already met is remembered in your saved game.
 
 On the customization screen, W / S or Up / Down pick a line, A / D or Left / Right change it, Enter or Space
 select, and C or Esc close (gamepad: D-pad or left stick, A, B). The arrows and color swatches can also be
-clicked. Your choices are saved when you close the screen. Clothes change looks only.
+clicked. Every outfit, hairstyle, hat and weapon goes with either body. Your choices are saved when you close the
+screen. Body and clothes change looks only.
 
 ## Slimes and poison
 

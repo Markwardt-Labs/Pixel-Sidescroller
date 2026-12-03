@@ -35,7 +35,8 @@ using System.IO.Compression;
 // back are cut from their own sheets.
 //
 // Hero: the same head is put on every pose of every body, and the head anchors are rewritten to match it, so that
-// the face does not change from frame to frame and hair and hats sit on it exactly.
+// the face does not change from frame to frame and hair and hats sit on it exactly. Each feminine body sheet is then
+// reshaped from the masculine one, pose by pose, leaving the head and hands where they are.
 
 int columns = 6;
 int[] idleDip = [0, 0, 0, 1, 1, 1];
@@ -163,6 +164,7 @@ foreach (Creature creature in creatures)
 HoldEye("Assets/Enemies/Bat.png", 48, 2, new(32, 31));
 
 Heads.Make(columns);
+Figures.Make(columns);
 Drawn.Slime("Assets/Enemies/Slime.png");
 Drawn.Queen("Assets/Enemies/SlimeQueen.png");
 Drawn.Font("Assets/Props/QueensFont.png");
@@ -755,13 +757,15 @@ internal static class Heads
     // The rows from here down are neck, which gives way to a collar.
     private static readonly int Neck = 9;
 
-    private static readonly uint Outline = 0xFF0A0705;
+    public static readonly uint Outline = 0xFF0A0705;
     private static readonly uint White = 0xFFF0F0F0;
     private static readonly uint Skin = 0xFE2802FF;
     private static readonly uint Shaded = 0xFE2801FF;
 
     // Poses whose heads are tipped too far over for an upright one: flinching back and slumped.
     private static readonly HashSet<(int Row, int Column)> Tipped = [(5, 3), (5, 5)];
+
+    public static bool IsTipped(int row, int column) => Tipped.Contains((row, column));
 
     public static void Make(int columns)
     {
@@ -933,6 +937,263 @@ internal static class Heads
 }
 
 /// <summary>Takes out what keying and resampling generated art left behind.</summary>
+internal static class Figures
+{
+    private static readonly uint Lip = 0xFFB05054;
+
+    public static void Make(int columns)
+    {
+        string anchors = File.ReadAllText(Path.Combine("Source", "Customization", "BodyAnchors.cs"));
+        foreach (string outfit in new[] { "Tunic", "Armor", "Robe", "Dress" })
+        {
+            Image sheet = Png.Read($"Assets/Hero/Body{outfit}.png");
+            int start = anchors.IndexOf($"> {outfit} {{ get; }}", StringComparison.Ordinal);
+            string block = anchors[start..anchors.IndexOf("];", start, StringComparison.Ordinal)];
+            System.Text.RegularExpressions.Match[] heads = System.Text.RegularExpressions.Regex.Matches(block, @"new\((\d+), (\d+), (\d+), (\d+)\)").ToArray();
+            for (int pose = 0; pose < heads.Length; pose++)
+            {
+                (int left, int top) = (pose % columns * 128, pose / columns * 96);
+                Image cell = sheet.Crop(left, top, 128, 96);
+
+                // Skirts and plate flare enough already, and widened they only grow notches.
+                Shape(cell, int.Parse(heads[pose].Groups[1].Value), int.Parse(heads[pose].Groups[2].Value), Of(pose), outfit == "Tunic");
+                if (!Heads.IsTipped(pose / columns, pose % columns))
+                {
+                    Face(cell, int.Parse(heads[pose].Groups[1].Value), int.Parse(heads[pose].Groups[2].Value));
+                }
+
+                sheet.Paste(cell, left, top);
+            }
+
+            Png.Write($"Assets/Hero/Body{outfit}Feminine.png", sheet);
+        }
+    }
+
+    // Where the chest and waist show in each pose, in rows below the head anchor; null where an arm or the lean hides it.
+    private static (int? Bust, int? Waist, bool Hips, bool Arm) Of(int pose)
+        => pose switch
+        {
+            <= 5 or 18 or 23 => (15, 20, true, true),
+            6 or 8 => (13, 20, true, false),
+            7 => (14, 20, true, false),
+            19 or 55 => (null, 20, true, true),
+            20 or 43 or 59 => (15, 20, true, false),
+            21 or 44 or 45 or 54 or 56 => (17, 20, true, false),
+            >= 37 and <= 41 => (16, 20, true, false),
+            9 or 10 or 11 or 22 or 30 or 31 or 32 or 36 or 42 or 46 or 58 => (null, 20, true, false),
+            12 or 17 => (13, null, false, false),
+            >= 13 and <= 16 => (13, 19, false, false),
+            _ => (null, null, false, false),
+        };
+
+    private static void Shape(Image cell, int x, int y, (int? Bust, int? Waist, bool Hips, bool Arm) plan, bool widens)
+    {
+        if (plan.Arm)
+        {
+            for (int row = y + 11; row <= y + 18; row++)
+            {
+                if (Edge(cell, x, row, -1, 11) is int back)
+                {
+                    Pinch(cell, back, row, -1);
+                }
+            }
+        }
+
+        if (plan.Waist is int waist)
+        {
+            for (int row = y + waist - 1; row <= y + waist + 2; row++)
+            {
+                foreach (int side in new[] { -1, 1 })
+                {
+                    if (Edge(cell, x, row, side, 9) is int edge)
+                    {
+                        Pinch(cell, edge, row, side);
+                    }
+                }
+            }
+
+            if (plan.Hips && widens)
+            {
+                // No lower than the body dips when standing, or a pixel of the legs would come and go with each breath.
+                for (int row = y + waist + 3; row <= y + waist + 6; row++)
+                {
+                    foreach (int side in new[] { -1, 1 })
+                    {
+                        if (Outermost(cell, x, row, side, 10) is int edge)
+                        {
+                            Swell(cell, edge, row, side, 1, 0);
+                        }
+                    }
+                }
+            }
+        }
+
+        if (plan.Bust is int bust)
+        {
+            bool grown = false;
+            foreach ((int row, int reach, int light) in new[] { (bust - 1, 1, 0), (bust, 2, 0), (bust + 1, 2, 0), (bust + 2, 1, -1) })
+            {
+                if (Edge(cell, x, y + row, 1, 9) is int edge)
+                {
+                    grown |= Swell(cell, edge, y + row, 1, reach, light);
+                }
+            }
+
+            // A shadow under it, so that it reads as round rather than as a wider body.
+            if (grown && Edge(cell, x, y + bust + 3, 1, 9) is int under)
+            {
+                for (int column = under - 3; column < under; column++)
+                {
+                    uint pixel = At(cell, column, y + bust + 3);
+                    if (Zone(pixel) is 2 or 3)
+                    {
+                        Put(cell, column, y + bust + 3, Shade(pixel, -1));
+                    }
+                }
+            }
+        }
+
+        // Whatever now meets open air gets a line around it.
+        List<(int X, int Y)> bare = [];
+        for (int row = 0; row < cell.Height; row++)
+        {
+            for (int column = 0; column < cell.Width; column++)
+            {
+                if (At(cell, column, row) >> 24 == 0
+                    && new[] { (column - 1, row), (column + 1, row), (column, row - 1), (column, row + 1) }.Any(next => At(cell, next.Item1, next.Item2) >> 24 == 254))
+                {
+                    bare.Add((column, row));
+                }
+            }
+        }
+
+        bare.ForEach(point => cell.Set(point.X, point.Y, Heads.Outline));
+    }
+
+    // A lash, lip color and a smaller chin, painted only over face skin since a hand may be raised in front of it.
+    private static void Face(Image cell, int x, int y)
+    {
+        if (Zone(At(cell, x + 1, y + 3)) == 1)
+        {
+            Put(cell, x + 1, y + 3, Heads.Outline);
+        }
+
+        if (Zone(At(cell, x + 4, y + 7)) == 1)
+        {
+            Put(cell, x + 4, y + 7, Lip);
+        }
+
+        if (Zone(At(cell, x + 3, y + 8)) == 1 && IsDark(At(cell, x + 4, y + 8)) && At(cell, x + 5, y + 8) >> 24 == 0)
+        {
+            Put(cell, x + 3, y + 8, Heads.Outline);
+            Put(cell, x + 4, y + 8, 0);
+        }
+    }
+
+    // The last pixel of the unbroken run from a point inside the body, or null if it goes on too far to be the body.
+    private static int? Edge(Image cell, int x, int y, int side, int limit)
+    {
+        if (At(cell, x, y) >> 24 == 0)
+        {
+            return null;
+        }
+
+        for (int step = 1; step <= limit; step++)
+        {
+            if (At(cell, x + (side * step), y) >> 24 == 0)
+            {
+                return x + (side * (step - 1));
+            }
+        }
+
+        return null;
+    }
+
+    // As Edge, but past any gap, such as the one between the legs.
+    private static int? Outermost(Image cell, int x, int y, int side, int limit)
+    {
+        for (int step = limit + 2; step >= 0; step--)
+        {
+            if (At(cell, x + (side * step), y) >> 24 != 0)
+            {
+                return step <= limit ? x + (side * step) : null;
+            }
+        }
+
+        return null;
+    }
+
+    // Takes a pixel off an edge, moving the outline in. Hands are never cut into, since weapons are held to them.
+    private static void Pinch(Image cell, int edge, int y, int side)
+    {
+        uint line = At(cell, edge, y);
+        if (IsDark(line) && !NearSkin(cell, edge, y, side, 4) && At(cell, edge - (side * 2), y) >> 24 != 0)
+        {
+            Put(cell, edge - side, y, line);
+            Put(cell, edge, y, 0);
+        }
+    }
+
+    private static bool Swell(Image cell, int edge, int y, int side, int by, int light)
+    {
+        // Dyed cloth or skin before anything painted on it, so that lacing and buckles are not smeared outward.
+        uint[] inward = [.. Enumerable.Range(1, 5).Select(step => At(cell, edge - (side * step), y))];
+        uint fill = inward.FirstOrDefault(pixel => pixel >> 24 == 254);
+        if (fill == 0)
+        {
+            fill = inward.Take(3).FirstOrDefault(pixel => pixel >> 24 != 0 && !IsDark(pixel));
+        }
+
+        if (fill == 0 || NearSkin(cell, edge, y, side, 3) || Enumerable.Range(1, by).Any(step => At(cell, edge + (side * step), y) >> 24 != 0))
+        {
+            return false;
+        }
+
+        uint line = At(cell, edge, y);
+        for (int step = 0; step < by; step++)
+        {
+            Put(cell, edge + (side * step), y, Shade(fill, light));
+        }
+
+        Put(cell, edge + (side * by), y, IsDark(line) ? line : Shade(fill, -1));
+        return true;
+    }
+
+    private static uint At(Image cell, int x, int y)
+        => x < 0 || y < 0 || x >= cell.Width || y >= cell.Height ? 0 : cell.Get(x, y);
+
+    private static void Put(Image cell, int x, int y, uint pixel)
+    {
+        if (x >= 0 && y >= 0 && x < cell.Width && y < cell.Height)
+        {
+            cell.Set(x, y, pixel);
+        }
+    }
+
+    // A marker pixel names what it is in its red and how light it is in its green.
+    private static int Zone(uint pixel) => pixel >> 24 == 254 ? (int)((pixel >> 16) & 0xFF) / 40 : 0;
+
+    private static uint Shade(uint pixel, int by)
+    {
+        if (pixel >> 24 != 254)
+        {
+            return pixel;
+        }
+
+        int level = (int)((pixel >> 8) & 0xFF);
+        int shaded = Math.Clamp(level + by, Math.Min(level, 1), Math.Max(level, 3));
+        return (pixel & 0xFFFF00FF) | ((uint)shaded << 8);
+    }
+
+    private static bool IsSkin(uint pixel) => Zone(pixel) is 1 or 4;
+
+    private static bool IsDark(uint pixel)
+        => pixel >> 24 == 255 && ((pixel >> 16) & 0xFF) + ((pixel >> 8) & 0xFF) + (pixel & 0xFF) < 80;
+
+    private static bool NearSkin(Image cell, int edge, int y, int side, int reach)
+        => Enumerable.Range(0, reach).Any(step => IsSkin(At(cell, edge - (side * step), y)));
+}
+
 internal static class Tidy
 {
     // Magenta spilt from the keyed background becomes the warm brown it was spilt on.

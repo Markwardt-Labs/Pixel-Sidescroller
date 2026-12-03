@@ -3,6 +3,9 @@ namespace Markwardt.PixelSidescroller;
 /// <summary>A line of the customization screen, in the order shown.</summary>
 internal enum CustomizerField
 {
+    /// <summary>The figure.</summary>
+    Body,
+
     /// <summary>The outfit.</summary>
     Outfit,
 

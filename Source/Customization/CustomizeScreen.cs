@@ -309,7 +309,9 @@ internal sealed partial class CustomizeScreen : Control
     private (PanelContainer?, Label?, Label?, Label?, List<Button>, Button?, Button) ActionLine(CustomizerField field)
     {
         float x = field == CustomizerField.Randomize ? 332 : 478;
-        Button button = this.Add(new Button { Name = $"{field}Forward", Position = new Vector2(x, firstLine + (8 * lineHeight) + 8), FocusMode = FocusModeEnum.None });
+        // Both buttons sit under the last of the choice lines, whose number is that of the first button's field.
+        int top = firstLine + ((int)CustomizerField.Randomize * lineHeight) + 8;
+        Button button = this.Add(new Button { Name = $"{field}Forward", Position = new Vector2(x, top), FocusMode = FocusModeEnum.None });
         button.Size = new Vector2(138, 20);
         button.Pressed += () =>
         {

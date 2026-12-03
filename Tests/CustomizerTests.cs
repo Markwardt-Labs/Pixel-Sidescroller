@@ -20,7 +20,7 @@ internal sealed class CustomizerTests(Node testScene) : TestClass(testScene)
         customizer.Move(-1);
         customizer.Selected.ShouldBe(CustomizerField.Done);
         customizer.Move(1);
-        customizer.Selected.ShouldBe(CustomizerField.Outfit);
+        customizer.Selected.ShouldBe(CustomizerField.Body);
     }
 
     /// <summary>Changing a line cycles only that choice, wrapping at the ends.</summary>
@@ -36,6 +36,22 @@ internal sealed class CustomizerTests(Node testScene) : TestClass(testScene)
         customizer.Rows.Single(row => row.Field == CustomizerField.Hat).Value.ShouldBe("Bandana");
         customizer.Change(1);
         customizer.Appearance.ShouldBe(new Appearance());
+    }
+
+    /// <summary>The body switches between the two figures and leaves everything else as chosen.</summary>
+    [Test]
+    public void SwitchesTheBodyAlone()
+    {
+        Customizer customizer = Opened();
+        Appearance chosen = new() { Outfit = Outfit.Dress, Hair = HairStyle.Mohawk, Hat = Hat.Helmet, Weapon = Weapon.Axe };
+        customizer.Open(chosen);
+
+        customizer.Change(1).ShouldBeTrue();
+
+        customizer.Appearance.ShouldBe(chosen with { Body = BodyType.Feminine });
+        customizer.Rows.Single(row => row.Field == CustomizerField.Body).Value.ShouldBe("Feminine");
+        customizer.Change(1);
+        customizer.Appearance.ShouldBe(chosen);
     }
 
     /// <summary>Each choice line changes its own part of the appearance.</summary>

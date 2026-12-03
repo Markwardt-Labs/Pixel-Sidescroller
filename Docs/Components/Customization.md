@@ -3,6 +3,14 @@
 `CustomizeScreen`, `Customizer`, `Appearance`, `Outfitter`, `HeroComposer`, `Palette` and `BodyAnchors`:
 choosing and drawing the player's look.
 
+## Two figures
+
+Each outfit has a masculine and a feminine body sheet, and the choice of body only picks between them. The feminine
+sheet is the masculine one reshaped by a script (shoulders and arm, waist, bust, face, and hips under the tunic),
+pose by pose, so it never has to be drawn or animated separately. The head's crown and the hands stay exactly where
+they are: both figures share one set of anchors, and every hairstyle, hat, weapon and seat fits both. Where an arm
+or the lean of a pose hides the chest or waist, that pose is left alone there.
+
 ## Color markers
 
 In body and hair art, a pixel with alpha 254 is a marker: red / 40 is the zone (1 skin, 2 outfit color,
