@@ -277,6 +277,7 @@ internal sealed partial class CoopSync : Node2D
             BodyWidth = local.Body.Size.X,
             BodyHeight = local.Body.Size.Y,
             Traits = local.Traits.Bits,
+            Coating = (int)local.Coating,
             Melee = local.Melee,
             Arrows = local.Arrows,
             Spells = local.Spells,

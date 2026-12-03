@@ -40,7 +40,17 @@ afterwards, so a combo is not dropped. Deaths leave a puff, and jumping, landing
 ## Boons
 
 Forged gear, potions, traits and charms reach the fight as `Boons`: factors on damage dealt by melee, arrows and
-spells, on damage taken by player and mount, whether the player is veiled, and the traits that change how moves work.
+spells, on damage taken by player and mount, whether the player is veiled, the oil on their weapons, and the traits
+that change how moves work.
+
+## Fire, ice and oils
+
+A blow carries its `Coating`, and the target's brain judges what ice does to it (`Meet` gives the blow a
+`Reaction`): fire thaws, and a heavy blow or finisher shatters anything but a boss. The battlefield then leaves behind
+flames or chill, so every source of damage gets the same rules. Flames are a timer in the brain whose bites come back
+to the battlefield as blows of their own kind, which neither flinch, stagger nor meet armour, so that rewards and
+death are handled in one place. Oil goes on melee swings and arrows (volleys too), not on spells, flasks or mounts.
+Oil takes even on a glancing blow, which is what makes frost an answer to armour.
 
 ## Poison
 
@@ -85,8 +95,8 @@ the move.
 ## Projectiles
 
 Shots are tested at points along each step's travel so that fast ones cannot pass through a body. They
-stop at ground but fly through thin plank platforms. A warrior's swing destroys enemy arrows and gobs of gel; a boss's wave
-along the ground cannot be cut down, only jumped, dodged or blocked, and stops at a step. Arrows are
+stop at ground but fly through thin plank platforms. A warrior's swing destroys enemy arrows and gobs of gel; a wave
+along the ground, a boss's or a golem's, cannot be cut down, only jumped, dodged or blocked, and stops at a step. Arrows are
 drawn unit by unit, turned along their flight, so that they stay on the art grid.
 
 ## Bosses

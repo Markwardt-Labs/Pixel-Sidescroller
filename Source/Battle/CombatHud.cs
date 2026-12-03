@@ -171,7 +171,7 @@ internal sealed partial class CombatHud : Control
 
         effects.Text = buffs is null ? string.Empty : string.Join("    ", Enum.GetValues<Buff>()
             .Where(buff => buffs.Remaining(buff) > 0)
-            .Select(buff => $"{buff} {Math.Ceiling(buffs.Remaining(buff))}s"));
+            .Select(buff => $"{buff}{(buff is Buff.Cinder or Buff.Rime ? " oil" : string.Empty)} {Math.Ceiling(buffs.Remaining(buff))}s"));
         effectsPanel.Visible = effects.Text.Length > 0;
     }
 

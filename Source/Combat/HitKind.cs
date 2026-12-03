@@ -35,4 +35,7 @@ internal enum HitKind
 
     /// <summary>Rock falling on someone or spikes rising under them, which no guard stops.</summary>
     Crush,
+
+    /// <summary>The wearing of flames on whoever is alight, which neither staggers nor is turned by armour.</summary>
+    Burn,
 }

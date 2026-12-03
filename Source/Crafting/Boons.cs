@@ -24,6 +24,9 @@ internal sealed record Boons
     /// <summary>Gets whether the player is hidden from enemies.</summary>
     public bool Veiled { get; init; }
 
+    /// <summary>Gets what is smeared on the player's blades and arrowheads.</summary>
+    public Coating Coating { get; init; }
+
     /// <summary>Gets what the distance coins fly to the player from is multiplied by.</summary>
     public float CoinPull { get; init; } = 1;
 

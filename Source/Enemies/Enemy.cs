@@ -11,6 +11,10 @@ internal sealed partial class Enemy : Node2D
     private readonly Color silk = new(0.85f, 0.88f, 0.92f, 0.7f);
     private double flash;
     private Webbing? webbing;
+    private Blaze? blaze;
+    private Casing? casing;
+    private Texture2D? flameArt;
+    private Texture2D? iceArt;
     private float overhead;
 
     /// <summary>Gets or sets what sort of enemy this is.</summary>
@@ -44,6 +48,14 @@ internal sealed partial class Enemy : Node2D
     [Inject]
     public IEnemyBrain? Brain { get; set; }
 
+    /// <summary>Gets or sets the picture of the flames on one that is alight.</summary>
+    [Inject(EffectKeys.Flames)]
+    public IAsset<Texture2D>? FlameArt { get; set; }
+
+    /// <summary>Gets or sets the picture of the ice on one that is frozen.</summary>
+    [Inject(EffectKeys.Ice)]
+    public IAsset<Texture2D>? IceArt { get; set; }
+
     /// <summary>Gets or sets whether the player could execute it now, which is shown over it.</summary>
     public bool Marked { get; set; }
 
@@ -52,7 +64,7 @@ internal sealed partial class Enemy : Node2D
         => Kind switch
         {
             EnemyKind.SlimeQueen => 34,
-            EnemyKind.Brute or EnemyKind.BarrowKing => 22,
+            EnemyKind.Brute or EnemyKind.BarrowKing or EnemyKind.Golem => 22,
             EnemyKind.Shellback or EnemyKind.Spider => 20,
             EnemyKind.Mimic => 19,
             EnemyKind.Slime => 18,
@@ -89,6 +101,7 @@ internal sealed partial class Enemy : Node2D
                 EnemyKind.Shellback => (new Vector2(36, 32), 0f),
                 EnemyKind.Mimic => (new Vector2(36, 36), 0f),
                 EnemyKind.Spider => (new Vector2(30, 24), 0f),
+                EnemyKind.Golem => (new Vector2(36, 64), 0f),
                 _ => (new Vector2(20, 48), 0f),
             };
             return new Rect2(Position.X - (size.X / 2), Position.Y - size.Y - lift, size.X, size.Y);
@@ -96,10 +109,19 @@ internal sealed partial class Enemy : Node2D
     }
 
     /// <inheritdoc />
-    public override void _Ready()
+    public override async void _Ready()
     {
         sprite = GetNode<Sprite2D>("Sprite");
         post = Position;
+        if (FlameArt is not null)
+        {
+            flameArt = await FlameArt.Load();
+        }
+
+        if (IceArt is not null)
+        {
+            iceArt = await IceArt.Load();
+        }
     }
 
     /// <summary>Puts it back at its post, unhurt and unaware.</summary>
@@ -209,6 +231,8 @@ internal sealed partial class Enemy : Node2D
             Sleeping = Sleeping,
             Sway = sprite.Position.X,
             Flashing = flash > 0,
+            Alight = Brain.Alight,
+            Chilled = Brain.Chilled,
         };
 
     /// <summary>Shows itself as another machine reports it.</summary>
@@ -221,7 +245,7 @@ internal sealed partial class Enemy : Node2D
             return;
         }
 
-        Brain!.Adopt((EnemyState)update.State, update.Health, update.X, update.FacingRight, update.Height, update.Awareness);
+        Brain!.Adopt((EnemyState)update.State, update.Health, update.X, update.FacingRight, update.Height, update.Awareness, update.Alight, update.Chilled);
         Position = new Vector2(update.X, update.Y);
         sprite.Position = new Vector2(update.Sway, 0);
         sprite.FlipH = Kind != EnemyKind.Dummy && !update.FacingRight;
@@ -229,8 +253,7 @@ internal sealed partial class Enemy : Node2D
         Sleeping = update.Sleeping;
         Visible = !Sleeping;
         Douse();
-        Color tint = Brain.State == EnemyState.Frozen ? new Color(0.55f, 0.85f, 1.5f) : Colors.White;
-        sprite.Modulate = update.Flashing ? new Color(2.2f, 2.2f, 2.2f) : tint;
+        sprite.Modulate = update.Flashing ? new Color(2.2f, 2.2f, 2.2f) : Tint();
         Wrap();
         QueueRedraw();
     }
@@ -292,9 +315,41 @@ internal sealed partial class Enemy : Node2D
         }
     }
 
-    // Web wound over one held fast.
+    private Color Tint()
+        => Brain?.State == EnemyState.Frozen ? new Color(0.55f, 0.85f, 1.5f)
+            : Brain?.Chilled == true ? new Color(0.78f, 0.92f, 1.25f)
+            : Colors.White;
+
+    // Web wound over one held fast, flames on one alight and ice about one frozen.
     private void Wrap()
     {
+        bool alight = Brain?.Alight == true;
+        if (alight && blaze is null && flameArt is not null)
+        {
+            blaze = new Blaze { Name = "Blaze", Art = flameArt, Size = (Vector2I)Body.Size };
+            AddChild(blaze);
+        }
+
+        if (blaze is not null)
+        {
+            blaze.Visible = alight;
+
+            // Fire is its own light, so the dark of night does not take it.
+            blaze.Modulate = SelfModulate;
+        }
+
+        bool frozen = Brain?.State == EnemyState.Frozen;
+        if (frozen && casing is null && iceArt is not null)
+        {
+            casing = new Casing { Name = "Casing", Art = iceArt, Size = (Vector2I)Body.Size };
+            AddChild(casing);
+        }
+
+        if (casing is not null)
+        {
+            casing.Visible = frozen;
+        }
+
         bool held = Brain?.State == EnemyState.Snared;
         if (held && webbing is null)
         {
@@ -337,8 +392,7 @@ internal sealed partial class Enemy : Node2D
             sprite.Frame = (step.Row * sprite.Hframes) + step.Column;
         }
 
-        Color tint = Brain?.State == EnemyState.Frozen ? new Color(0.55f, 0.85f, 1.5f) : Colors.White;
-        sprite.Modulate = flash > 0 ? new Color(2.2f, 2.2f, 2.2f) : tint;
+        sprite.Modulate = flash > 0 ? new Color(2.2f, 2.2f, 2.2f) : Tint();
         Douse();
         Wrap();
         QueueRedraw();

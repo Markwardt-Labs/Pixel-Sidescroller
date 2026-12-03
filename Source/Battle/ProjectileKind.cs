@@ -38,4 +38,7 @@ internal enum ProjectileKind
 
     /// <summary>A gob of the Slime Queen's gel, lobbed high, which poisons and can be cut down.</summary>
     Glob,
+
+    /// <summary>A ridge of broken rock running along the ground from a golem's fists, which has to be jumped.</summary>
+    Quake,
 }

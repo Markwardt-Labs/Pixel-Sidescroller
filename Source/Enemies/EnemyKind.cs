@@ -41,4 +41,7 @@ internal enum EnemyKind
 
     /// <summary>The boss of the cave, called up at her font: a great slime that slams, lobs gel and calls her brood.</summary>
     SlimeQueen,
+
+    /// <summary>A walking heap of boulders that blades glance off, and that slams a wave along the ground.</summary>
+    Golem,
 }

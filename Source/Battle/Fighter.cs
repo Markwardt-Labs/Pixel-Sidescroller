@@ -48,6 +48,9 @@ internal sealed record Fighter
     /// <summary>Gets the space they can be hit in.</summary>
     public Rect2 Body { get; init; }
 
+    /// <summary>Gets what is smeared on their blades and arrowheads.</summary>
+    public Coating Coating { get; init; }
+
     /// <summary>Gets their traits that count just now.</summary>
     public TraitSet Traits { get; init; }
 

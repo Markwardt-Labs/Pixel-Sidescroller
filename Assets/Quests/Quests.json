@@ -63,6 +63,32 @@
       "reward": { "coins": 10, "items": { "iron": 2, "timber": 1 } }
     },
     {
+      "id": "heart",
+      "name": "A warm stone",
+      "giver": "smith",
+      "after": "word",
+      "objective": { "kind": "Collect", "target": "heartstone", "count": 1 },
+      "summary": "Bram wants the stone a golem walks by, to bank the forge with. Golems stand in the Wilds and the Barrow.",
+      "goal": "Heartstone",
+      "report": "Take it to Bram",
+      "offer": [
+        "Know what holds heat all night? The heart out of a walking stone.",
+        "Blades just ring off them. Hit them hard, or freeze them first and then hit them hard."
+      ],
+      "accept": "I'll bring you one.",
+      "accepted": [
+        "They raise both fists before they strike. When the ground comes up at you, jump it."
+      ],
+      "waiting": [
+        "One heartstone. Grey fellow, moss on top, fists like anvils. You'll know it."
+      ],
+      "thanks": [
+        "Still warm! That'll see the forge through winter.",
+        "Here's something for the next one: my mother's cold oil. Freezes what it cuts."
+      ],
+      "reward": { "coins": 50, "items": { "rimeoil": 2 }, "recipe": "rimeoil" }
+    },
+    {
       "id": "lamp",
       "name": "Light in the dark",
       "giver": "miner",

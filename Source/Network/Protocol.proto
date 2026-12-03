@@ -112,6 +112,8 @@ message PlayerUpdate {
   int32 worn = 29;
   // One bit for each trait that counts, for what the simulating player resolves.
   uint64 traits = 30;
+  // What is smeared on their blades and arrowheads.
+  int32 coating = 31;
 }
 
 // A level as its simulating player has it.
@@ -138,6 +140,8 @@ message EnemyUpdate {
   bool sleeping = 10;
   float sway = 11;
   bool flashing = 12;
+  bool alight = 13;
+  bool chilled = 14;
 }
 
 message ProjectileUpdate {
@@ -148,6 +152,7 @@ message ProjectileUpdate {
   float velocity_x = 5;
   float velocity_y = 6;
   float fall = 7;
+  int32 coating = 8;
 }
 
 message NpcUpdate {

@@ -13,7 +13,8 @@ while crouched, or smoke) stops noticing altogether, even by a hunter.
 
 A hunter that loses the player for a few seconds searches the last place and then returns to its rounds.
 Light blows flinch, a finisher, heavy blow or lightning staggers, frost freezes. A brute does not flinch.
-Staggered and frozen enemies are open to execution.
+Staggered and frozen enemies are open to execution. Burning and chill are kept beside the state rather than as
+states, so that they never interrupt what an enemy is doing; `Blaze` and `Casing` draw the flames and ice over it.
 
 ## Flyers
 
@@ -65,6 +66,13 @@ what it lost. It turns about slowly while hunting, which with its recovery after
 behind it. A heavy blow, lightning or a parry throws it on its back for a fixed few seconds, however it got there,
 with no armour and open to execution. Fire and frost ignore the shell. So a warrior has the heavy blow, a mage
 frost and lightning, a rogue the way round behind, and a ranger the same or a fire flask. Its walk quickens with its legs so that the feet do not slide.
+
+## Golems
+
+A golem is armoured all round: light blows, finishers and arrows glance off unless it is already helpless, so it asks
+for a heavy blow, lightning, a parry or frost. Stone does not catch fire. Its one attack drives both fists into the
+ground: its wave covers the distance, and the fists themselves strike only whoever is too close for the wave. Its
+patrol steps are slowed with its pace so that planted feet do not slide.
 
 ## Mimics
 

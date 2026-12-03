@@ -27,6 +27,9 @@ internal sealed partial class Projectile : Node2D
     /// <summary>Gets or sets the player who sent it, or zero for an enemy's.</summary>
     public int Shooter { get; set; }
 
+    /// <summary>Gets or sets what is smeared on its head.</summary>
+    public Coating Coating { get; set; }
+
     /// <summary>Gets or sets the sender's traits as they were on sending it.</summary>
     public TraitSet Traits { get; set; }
 
@@ -46,7 +49,7 @@ internal sealed partial class Projectile : Node2D
     public double Age { get; set; }
 
     /// <summary>Gets whether it has flown too long to matter.</summary>
-    public bool Spent => Age > (Kind == ProjectileKind.Shockwave ? 1.6 : 3);
+    public bool Spent => Age > (Kind is ProjectileKind.Shockwave or ProjectileKind.Quake ? 1.6 : 3);
 
     /// <summary>Flies for one step.</summary>
     /// <param name="delta">Seconds since the previous step.</param>
@@ -61,7 +64,7 @@ internal sealed partial class Projectile : Node2D
             sprite.Frame = (int)(Age * 14) % sprite.Hframes;
             sprite.FlipH = Velocity.X < 0;
         }
-        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob)
+        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob)
         {
             QueueRedraw();
         }
@@ -73,6 +76,12 @@ internal sealed partial class Projectile : Node2D
         if (Kind == ProjectileKind.Shockwave)
         {
             Wave();
+            return;
+        }
+
+        if (Kind == ProjectileKind.Quake)
+        {
+            Quake();
             return;
         }
 
@@ -114,7 +123,12 @@ internal sealed partial class Projectile : Node2D
     {
         Color fletching = art.GetPixel(0, 0);
         Color wood = art.GetPixel(art.GetWidth() / 2, art.GetHeight() / 2);
-        Color steel = art.GetPixel(art.GetWidth() - 1, art.GetHeight() / 2);
+        Color steel = Coating switch
+        {
+            Coating.Cinder => new Color(1, 0.55f, 0.15f),
+            Coating.Rime => new Color(0.6f, 0.88f, 1),
+            _ => art.GetPixel(art.GetWidth() - 1, art.GetHeight() / 2),
+        };
         Vector2 ahead = Velocity.IsZeroApprox() ? Vector2.Right : Velocity.Normalized();
         Vector2 aside = ahead.Orthogonal();
         Stroke(ahead * -7, ahead * 5, wood);
@@ -234,6 +248,27 @@ internal sealed partial class Projectile : Node2D
             Color cord = new(0.55f, 0.36f, 0.2f);
             DrawRect(new Rect2(-size, -1, size * 2, 2), cord);
         }
+    }
+
+    // Stones thrown up in turn along the ground, highest at the front, over the dust of their going.
+    private void Quake()
+    {
+        float ahead = Math.Sign(Velocity.X);
+        int jolt = (int)(Age * 18);
+        Color line = new(0.09f, 0.07f, 0.11f);
+        Color stone = new(0.45f, 0.45f, 0.48f);
+        Color lit = new(0.74f, 0.73f, 0.7f);
+        for (int i = 0; i < 5; i++)
+        {
+            int size = Math.Max(7 - i, 3);
+            int heave = Math.Max(7 - (i * 2) + (((i * 2) + jolt) % 3), 0);
+            float left = ((8 - (i * 5)) * ahead) - (size / 2);
+            DrawRect(new Rect2(left - 1, -heave - size - 1, size + 2, size + 2), line);
+            DrawRect(new Rect2(left, -heave - size, size, size), stone);
+            DrawRect(new Rect2(left, -heave - size, size - 1, 1), lit);
+        }
+
+        DrawRect(new Rect2(-12, -2, 24, 2), new Color(0.55f, 0.47f, 0.38f));
     }
 
     // Flickering tongues, tallest at the front, drawn in whole pixels with the position on the ground.

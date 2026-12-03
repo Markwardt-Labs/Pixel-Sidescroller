@@ -32,4 +32,10 @@ internal enum PotionEffect
 
     /// <summary>Thrown, and holds fast what it bursts over.</summary>
     Snare,
+
+    /// <summary>Smeared on blades and arrowheads, which then set alight for a while.</summary>
+    Cinder,
+
+    /// <summary>Smeared on blades and arrowheads, which then chill for a while.</summary>
+    Rime,
 }

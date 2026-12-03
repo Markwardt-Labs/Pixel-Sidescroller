@@ -100,6 +100,7 @@ internal sealed class Workshop(ISatchel satchel, IBuffs buffs) : IWorkshop
                 Taken = (1 - Bonus(UpgradeStat.Armor)) * (buffs.Remaining(Buff.Stoneskin) > 0 ? stoneskin : 1),
                 MountTaken = 1 - Bonus(UpgradeStat.Barding),
                 Veiled = buffs.Remaining(Buff.Veil) > 0,
+                Coating = buffs.Remaining(Buff.Cinder) > 0 ? Coating.Cinder : buffs.Remaining(Buff.Rime) > 0 ? Coating.Rime : Coating.None,
             };
         }
     }

@@ -1228,7 +1228,13 @@ internal sealed partial class Game : Node2D
         ItemInfo item = Traits?.Brewed(consumed) ?? consumed;
 
         Color color = new(0.6f, 1, 0.7f);
-        Sounds?.Play(item.Effect is PotionEffect.Fire or PotionEffect.Snare ? Sound.Swing : Sound.Drink);
+        Sounds?.Play(item.Effect switch
+        {
+            PotionEffect.Fire or PotionEffect.Snare => Sound.Swing,
+            PotionEffect.Cinder => Sound.Fire,
+            PotionEffect.Rime => Sound.Frost,
+            _ => Sound.Drink,
+        });
         switch (item.Effect)
         {
             case PotionEffect.Heal:
@@ -1249,6 +1255,15 @@ internal sealed partial class Game : Node2D
             case PotionEffect.Veil:
                 Buffs?.Apply(Buff.Veil, item.Seconds);
                 battlefield.Vanish();
+                break;
+            case PotionEffect.Cinder:
+                // One oil wipes off the other.
+                Buffs?.End(Buff.Rime);
+                Buffs?.Apply(Buff.Cinder, item.Seconds);
+                break;
+            case PotionEffect.Rime:
+                Buffs?.End(Buff.Cinder);
+                Buffs?.Apply(Buff.Rime, item.Seconds);
                 break;
             case PotionEffect.Cure:
                 Buffs?.End(Buff.Poison);

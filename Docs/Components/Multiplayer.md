@@ -29,7 +29,8 @@ Players send their state 30 times a second, and a level's simulator sends its wo
 while someone is there to see it.
 
 A player's state carries the frame they are showing and, apart from their style, the style whose weapon they
-show: the two differ while one weapon is being put away for another, and others dress them by the second.
+show: the two differ while one weapon is being put away for another, and others dress them by the second. It also
+carries the oil on their weapons, since the simulator resolves their blows.
 
 ## Who decides what
 

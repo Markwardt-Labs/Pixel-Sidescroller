@@ -152,7 +152,7 @@ The warrior uses the melee weapon chosen in the wardrobe (axes and hammers hit h
 slower, spears reach further). The other styles carry their own staff, bow or dagger.
 
 Practise on the dummy by the smithy; it never hits back. Slimes, shellbacks and cave spiders haunt the cave, and the Wilds hold
-skeletons, bandit archers, spitting briars and a brute, and wisps at night. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
+skeletons, bandit archers, spitting briars, a brute and a stone golem (another stands in the Barrow), and wisps at night. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
 without enemies restores your health, stamina and mana.
 
 In a conversation, E, Enter or Space finish the line and then continue, W / S or Up / Down pick a reply, and
@@ -165,6 +165,22 @@ the wardrobe with the choices already stepped into (gamepad: D-pad or left stick
 and color swatches can also be clicked. Every hairstyle, hat and weapon goes with either body, as does every outfit
 but the dress, which is for the feminine one. Your choices are saved when you close the screens. Body and clothes
 change looks only.
+
+## Fire and ice
+
+- Fire that lands sets an enemy **alight**: the flames wear at it for 3 seconds. Frost puts them out.
+- Fire **thaws** a frozen enemy, hitting half as hard again.
+- A heavy blow or the finisher of a combo **shatters** the ice on a frozen enemy: it hits 40% harder and the
+  splinters cut whoever stands near. Bosses are too big to shatter.
+- **Cinder oil** and **rime oil** put fire and frost on your blades and arrows for 30 seconds. Cinder sets alight;
+  rime chills, and a third chill in quick succession freezes. One oil wipes off the other.
+
+## Stone golems
+
+A golem is a walking heap of boulders. Blades and arrows glance off it from any side, and it does not burn. Its
+answers are a heavy blow, lightning, a parry or frost: while it is staggered or frozen everything bites. It raises both
+fists and brings them down, sending a ridge of broken rock along the ground: jump it, dodge through it or block it.
+It survives its first execution, as a brute does. It leaves iron ore and a heartstone.
 
 ## Slimes and poison
 
@@ -251,6 +267,7 @@ at a time, fell what it asks for, and return to claim its coins and experience. 
 | Hard shells | 2 shellbacks |
 | Cobwebs | 3 cave spiders |
 | Night wings | 4 great bats |
+| Walking stones | 2 stone golems |
 | Big game | The brute |
 
 ## Fishing
@@ -338,7 +355,8 @@ Journal tab (J) lists every quest. Quests are saved with your game.
 | Village cat, Lark the bard | The village and the tavern: both are after fish |
 
 The forest guard has further errands once their first one is done, and so has the miner: slimes in the cave, then
-the spiders there and then the Slime Queen, and the bats of the Barrow. The wizard, once helped, has a use for grave relics.
+the spiders there and then the Slime Queen, and the bats of the Barrow. The wizard, once helped, has a use for
+grave relics, and the smith, once his word is carried, for a heartstone.
 
 ## Waystones
 
@@ -376,7 +394,7 @@ You cannot talk or customize from the saddle. Resting anywhere without enemies r
 Press E beside a plant, ore vein, log pile or crystal to gather it; it grows back after two minutes.
 Enemies leave materials behind when they fall: bones from skeletons, leather and timber from bandits, a
 tusk and iron from the brute, leather from great bats, gel from slimes, chitin from shellbacks, silk from cave spiders, redleaf and timber from briars, a crystal
-shard and iron from mimics, embers from wisps, and a hoard from the Barrow King.
+shard and iron from mimics, embers from wisps, iron and a heartstone from golems, and a hoard from the Barrow King.
 
 | Material | Where |
 |----------|-------|
@@ -384,6 +402,7 @@ shard and iron from mimics, embers from wisps, and a hoard from the Barrow King.
 | Glowcap, crystal shard, iron ore | The cave (crystal also grows in the Wilds) |
 | Crystal shard, iron ore | The Barrow |
 | Bone, leather, orc tusk, slime gel, chitin, spider silk | Fallen enemies |
+| Heartstone (sell it, or take it to the smith) | Stone golems |
 | Wisp ember | Wisps, in the Wilds at night |
 | Redleaf, timber | Also fallen briars |
 | Grave relic (sell it, or take it to the wizard) | Urns in the Barrow |
@@ -397,7 +416,7 @@ plants in your saved game.
 (spells), reinforced armor and mount barding. Most have three levels, and the last of those needs a tusk.
 
 **Brew** at the cauldron in Gran's cottage or at the wizard's camp. Put up to three ingredients in the pot
-and boil them. Five recipes are in the book from the start; the others you discover, helped by a clue for
+and boil them. Six recipes are in the book from the start; the others you discover, helped by a clue for
 each. A mixture that makes nothing is lost.
 
 | Potion | Effect |
@@ -408,6 +427,8 @@ each. A mixture that makes nothing is lost.
 | Nightfall draught (wisp ember) | Enemies lose sight of you for 16 seconds |
 | Antidote | Ends poison and restores a little health |
 | Fire flask | Thrown; bursts into flame |
+| Cinder oil (timber and redleaf) | Blades and arrows set alight for 30 seconds |
+| Rime oil | Blades and arrows chill for 30 seconds, and the third chill freezes |
 | Snare (spider silk) | Thrown; holds enemies fast for 4 seconds, open to execution |
 | Fisher's chowder (trout) | Restores more health than a healing draught |
 | Deepwater tonic (glowfin) | Restores all your mana |
@@ -421,7 +442,7 @@ kept through defeat.
 ## Coins, trade and treasure
 
 Fallen enemies scatter coins, which fly to you when you are close, and quests pay them. At the market stall
-in the village you can buy potions, antidotes, fire flasks, timber, iron, leather and two charms, and sell the
+in the village you can buy potions, antidotes, fire flasks, cinder oil, timber, iron, leather and two charms, and sell the
 materials and fish you carry.
 
 Four treasure chests, each with coins and something more, are hidden about: up in the village's heights, on a

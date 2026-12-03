@@ -64,6 +64,7 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         Rect2I pose = Cell(plan.Pose);
         int waist = Math.Min(anchor.HeadY + PlayerSheet.TorsoHeight, PlayerSheet.CellHeight);
         int middle = Middle(layers.Body, pose, waist, anchor.HeadX);
+        int overlap = plan.Pose != plan.Legs && plan.Legs == PlayerSheet.IdleRow * PlayerSheet.Columns ? Overlap(appearance.Outfit) : 0;
 
         // A figure joined from two poses has the upper one moved to sit on the lower one's waist.
         Vector2I shift = plan.Pose == plan.Legs
@@ -108,14 +109,20 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         }
         else if (plan.Pose != plan.Legs)
         {
-            int cut = Math.Min(anchors[plan.Legs].HeadY + PlayerSheet.TorsoHeight, PlayerSheet.CellHeight);
+            int cut = Math.Min(anchors[plan.Legs].HeadY + PlayerSheet.TorsoHeight + overlap, PlayerSheet.CellHeight);
             Rect2I legs = Cell(plan.Legs);
             Draw(canvas, width, cell, layers.Body, new Rect2I(legs.Position + new Vector2I(0, cut), new Vector2I(legs.Size.X, legs.Size.Y - cut)), cell.Position + new Vector2I(0, cut), zones);
-            Draw(canvas, width, cell, layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist)), cell.Position + shift, zones);
+            Draw(canvas, width, cell, layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist + overlap)), cell.Position + shift, zones);
         }
         else
         {
             Draw(canvas, width, cell, layers.Body, pose, cell.Position, zones);
+        }
+
+        // A rider's hand hangs below the waist, over the seated legs.
+        if (layers.Seat is not null)
+        {
+            Draw(canvas, width, cell, layers.Body, pose, cell.Position + shift, zones, onlyArm: true);
         }
 
         bool wielded = false;
@@ -134,8 +141,8 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             }
 
             // The outer arm goes back over the scabbard, and over whatever is coming out of it.
-            bool whole = layers.Seat is null && plan.Pose == plan.Legs;
-            Rect2I upper = whole ? pose : new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist));
+            bool whole = layers.Seat is not null || plan.Pose == plan.Legs;
+            Rect2I upper = whole ? pose : new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist + overlap));
             Draw(canvas, width, cell, layers.Body, upper, cell.Position + shift, zones, onlyArm: true);
         }
 
@@ -222,6 +229,16 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             Outfit.Armor => HipAnchors.Armor,
             Outfit.Robe => HipAnchors.Robe,
             _ => HipAnchors.Dress,
+        };
+
+    // Standing legs have a hand hanging just below the waist, which would be a third one over another pose's upper
+    // body: that body is kept this many rows further down. A plate skirt and a dress show none, and would gape.
+    private int Overlap(Outfit outfit)
+        => outfit switch
+        {
+            Outfit.Tunic => 2,
+            Outfit.Robe => 3,
+            _ => 0,
         };
 
     // How many rows from the top of the hair image the hat hides.

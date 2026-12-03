@@ -70,6 +70,20 @@
       "effect": "Snare",
       "seconds": 4
     },
+    "cinderoil": {
+      "name": "Cinder oil",
+      "description": "Smear it on: blades and arrows set alight for 30 seconds.",
+      "icon": 40,
+      "effect": "Cinder",
+      "seconds": 30
+    },
+    "rimeoil": {
+      "name": "Rime oil",
+      "description": "Smear it on: blades and arrows chill for 30 seconds. Three chills freeze.",
+      "icon": 41,
+      "effect": "Rime",
+      "seconds": 30
+    },
     "antidote": {
       "name": "Antidote",
       "description": "Ends poison and restores 15 health.",
@@ -197,6 +211,11 @@
       "name": "Grave relic",
       "description": "A medallion of the barrow folk. Collectors pay well.",
       "icon": 38
+    },
+    "heartstone": {
+      "name": "Heartstone",
+      "description": "The warm stone a golem walks by. Merchants pay well.",
+      "icon": 42
     }
   },
   "brews": [
@@ -229,6 +248,22 @@
         "redleaf": 1
       },
       "known": true
+    },
+    {
+      "result": "cinderoil",
+      "ingredients": {
+        "timber": 1,
+        "redleaf": 1
+      },
+      "known": true
+    },
+    {
+      "result": "rimeoil",
+      "ingredients": {
+        "crystal": 1,
+        "moonflower": 1
+      },
+      "hint": "Something that hums in the cold, ground with a blue bloom."
     },
     {
       "result": "chowder",
@@ -449,6 +484,10 @@
       "crystal": 1,
       "iron": 1
     },
+    "Golem": {
+      "heartstone": 1,
+      "iron": 2
+    },
     "SlimeQueen": {
       "gel": 6,
       "crystal": 2,
@@ -473,7 +512,8 @@
     "Spider": 3,
     "Mimic": 40,
     "BarrowKing": 120,
-    "SlimeQueen": 70
+    "SlimeQueen": 70,
+    "Golem": 20
   },
   "market": {
     "stock": {
@@ -482,6 +522,7 @@
       "stamina": 14,
       "antidote": 12,
       "firepot": 24,
+      "cinderoil": 20,
       "timber": 7,
       "iron": 14,
       "leather": 12
@@ -499,6 +540,7 @@
       "ember": 9,
       "silk": 6,
       "relic": 15,
+      "heartstone": 25,
       "glowcap": 3,
       "moonflower": 3,
       "timber": 3,

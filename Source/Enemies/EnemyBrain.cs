@@ -33,6 +33,15 @@ internal interface IEnemyBrain
     /// <summary>Gets whether it still stands.</summary>
     bool Alive { get; }
 
+    /// <summary>Gets whether it is on fire.</summary>
+    bool Alight { get; }
+
+    /// <summary>Gets whether frost has begun to take it, short of freezing it.</summary>
+    bool Chilled { get; }
+
+    /// <summary>Gets where whoever set it alight stood.</summary>
+    float KindledFrom { get; }
+
     /// <summary>Gets how far above its post it is, in pixels.</summary>
     float Height { get; }
 
@@ -55,7 +64,7 @@ internal interface IEnemyBrain
     /// <returns>What it did.</returns>
     EnemyStep Step(EnemyView view, double delta);
 
-    /// <summary>Gets a blow as it would land, which armour may turn.</summary>
+    /// <summary>Gets a blow as it would land, which armour may turn and ice may answer.</summary>
     /// <param name="hit">The blow as it was dealt.</param>
     /// <returns>The blow as it lands.</returns>
     Hit Meet(Hit hit);
@@ -64,6 +73,14 @@ internal interface IEnemyBrain
     /// <param name="hit">The blow.</param>
     /// <returns>Whether it died of it.</returns>
     bool Take(Hit hit);
+
+    /// <summary>Sets it alight, or feeds the flames already on it. Stone and ice do not take.</summary>
+    /// <param name="from">Where whoever lit it stands.</param>
+    void Ignite(float from);
+
+    /// <summary>Chills it, which puts out flames; chilled often enough in a short while it freezes.</summary>
+    /// <returns>Whether this froze it.</returns>
+    bool Chill();
 
     /// <summary>Reels, open to attack.</summary>
     /// <param name="seconds">For how long.</param>
@@ -89,7 +106,9 @@ internal interface IEnemyBrain
     /// <param name="facingRight">Whether it faces right.</param>
     /// <param name="height">How far above its post it flies.</param>
     /// <param name="awareness">How far it has noticed someone.</param>
-    void Adopt(EnemyState state, float health, float x, bool facingRight, float height, float awareness);
+    /// <param name="alight">Whether it is on fire.</param>
+    /// <param name="chilled">Whether frost has begun to take it.</param>
+    void Adopt(EnemyState state, float health, float x, bool facingRight, float height, float awareness, bool alight = false, bool chilled = false);
 
     /// <summary>Sets it hunting at once, as a call for help does.</summary>
     /// <param name="x">Where the player is.</param>
@@ -126,6 +145,19 @@ internal sealed class EnemyBrain : IEnemyBrain
     private readonly float lobHeight = 170;
     private readonly double lobEvery = 2.6;
     private readonly double slowHopRate = 6.5;
+    private readonly double burnsFor = 3;
+    private readonly double burnEvery = 0.5;
+    private readonly double chillLasts = 4;
+    private readonly int chillsToFreeze = 3;
+    private readonly float thawing = 1.5f;
+    private readonly float shattering = 1.4f;
+    private readonly float stoneAside = 0.25f;
+    private readonly float quakeReach = 100;
+    private readonly float fistReach = 20;
+    private double alight;
+    private double burnWait;
+    private double chill;
+    private int chills;
     private float perch;
     private double spitWait;
     private bool spitting;
@@ -184,6 +216,15 @@ internal sealed class EnemyBrain : IEnemyBrain
     public float Height { get; private set; }
 
     /// <inheritdoc />
+    public bool Alight => Alive && alight > 0;
+
+    /// <inheritdoc />
+    public bool Chilled => Alive && chills > 0;
+
+    /// <inheritdoc />
+    public float KindledFrom { get; private set; }
+
+    /// <inheritdoc />
     public bool Enraged => Stats.Boss && Health <= Stats.Health / 2;
 
     /// <inheritdoc />
@@ -208,6 +249,7 @@ internal sealed class EnemyBrain : IEnemyBrain
             EnemyKind.Wisp => new EnemyStats(26, 9, 45, 150, 0.7, 1.4, 190, Ranged: true, Flies: true),
             EnemyKind.Spider => new EnemyStats(44, 10, 40, 30, 0.55, 0.7, 170, Hangs: true),
             EnemyKind.SlimeQueen => new EnemyStats(420, 18, 40, 48, 0.7, 1, 320, Sturdy: true, Boss: true),
+            EnemyKind.Golem => new EnemyStats(160, 22, 24, 24, 0.9, 1.3, 150, Sturdy: true),
             _ => new EnemyStats(1000, 0, 0, 0, 0, 0, 0, Sturdy: true),
         };
         Health = Stats.Health;
@@ -228,6 +270,9 @@ internal sealed class EnemyBrain : IEnemyBrain
         this.perch = Stats.Hangs ? perch : 0;
         spitWait = 1;
         spitting = false;
+        alight = 0;
+        chill = 0;
+        chills = 0;
         Height = Stats.Flies ? hover : this.perch;
     }
 
@@ -238,6 +283,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         cooldown = Math.Max(cooldown - delta, 0);
         slamWait = Math.Max(slamWait - delta, 0);
         spitWait = Math.Max(spitWait - delta, 0);
+        bool burns = Smoulder(delta);
         EnemyStep step = Think(view, delta);
         if (Stats.Flies)
         {
@@ -250,7 +296,7 @@ internal sealed class EnemyBrain : IEnemyBrain
 
         bool calls = callDue && Alive;
         callDue = false;
-        return step with { Height = Height, Calls = calls };
+        return step with { Height = Height, Calls = calls, Burns = burns };
     }
 
     private EnemyStep Think(EnemyView view, double delta)
@@ -313,9 +359,27 @@ internal sealed class EnemyBrain : IEnemyBrain
 
     /// <inheritdoc />
     public Hit Meet(Hit hit)
-        => kind == EnemyKind.Shellback && Alive && !Helpless && hit.Kind is HitKind.Light or HitKind.Finisher or HitKind.Arrow && (hit.FromX >= X) == FacingRight
-            ? hit with { Damage = hit.Damage * turnedAside, Knockback = 0, Glanced = true }
-            : hit;
+    {
+        if (State == EnemyState.Frozen)
+        {
+            if (hit.Kind == HitKind.Fire)
+            {
+                return hit with { Damage = hit.Damage * thawing, Reaction = Reaction.Thaw };
+            }
+
+            if (!Stats.Boss && hit.Kind is HitKind.Heavy or HitKind.Finisher)
+            {
+                return hit with { Damage = hit.Damage * shattering, Reaction = Reaction.Shatter };
+            }
+        }
+
+        // A shellback's armour is in front; a golem is stone all round.
+        float? turned = !Alive || Helpless || hit.Kind is not (HitKind.Light or HitKind.Finisher or HitKind.Arrow) ? null
+            : kind == EnemyKind.Golem ? stoneAside
+            : kind == EnemyKind.Shellback && (hit.FromX >= X) == FacingRight ? turnedAside
+            : null;
+        return turned is float share ? hit with { Damage = hit.Damage * share, Knockback = 0, Glanced = true } : hit;
+    }
 
     /// <inheritdoc />
     public bool Take(Hit hit)
@@ -333,6 +397,17 @@ internal sealed class EnemyBrain : IEnemyBrain
         }
 
         Health -= hit.Damage;
+        if (hit.Kind == HitKind.Burn)
+        {
+            // Flames wear at it without telling it where anyone is.
+            if (Health > 0)
+            {
+                Hear(hit.FromX);
+                CallBrood();
+                return false;
+            }
+        }
+
         Awareness = 1;
         lastSeen = hit.FromX;
         unseen = 0;
@@ -346,16 +421,17 @@ internal sealed class EnemyBrain : IEnemyBrain
             return true;
         }
 
-        if (!called && Enraged)
+        CallBrood();
+        if (hit.Reaction != Reaction.None)
         {
-            called = true;
-            callDue = true;
+            // The ice is gone, and what follows is judged without it.
+            State = EnemyState.Alert;
         }
 
         if (hit.Kind == HitKind.Frost)
         {
-            State = EnemyState.Frozen;
-            timer = Stats.Boss ? 0.6 : Stats.Sturdy ? 1.2 : 2.5;
+            alight = 0;
+            Freeze();
         }
         else if (hit.Glanced || (Stats.Boss && hit.Kind != HitKind.Lightning))
         {
@@ -383,6 +459,45 @@ internal sealed class EnemyBrain : IEnemyBrain
     }
 
     /// <inheritdoc />
+    public void Ignite(float from)
+    {
+        if (!Alive || kind == EnemyKind.Golem || State == EnemyState.Frozen)
+        {
+            return;
+        }
+
+        if (alight <= 0)
+        {
+            burnWait = burnEvery;
+        }
+
+        alight = burnsFor;
+        chill = 0;
+        chills = 0;
+        KindledFrom = from;
+    }
+
+    /// <inheritdoc />
+    public bool Chill()
+    {
+        if (!Alive || kind == EnemyKind.Dummy || State == EnemyState.Frozen)
+        {
+            return false;
+        }
+
+        alight = 0;
+        chill = chillLasts;
+        chills++;
+        if (chills < chillsToFreeze)
+        {
+            return false;
+        }
+
+        Freeze();
+        return true;
+    }
+
+    /// <inheritdoc />
     public void Stagger(double seconds)
     {
         if (Alive && kind != EnemyKind.Dummy)
@@ -405,7 +520,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     }
 
     /// <inheritdoc />
-    public void Adopt(EnemyState state, float health, float x, bool facingRight, float height, float awareness)
+    public void Adopt(EnemyState state, float health, float x, bool facingRight, float height, float awareness, bool alight = false, bool chilled = false)
     {
         if (state != State)
         {
@@ -423,6 +538,11 @@ internal sealed class EnemyBrain : IEnemyBrain
         Awareness = Math.Clamp(awareness, 0, 1);
         lastSeen = X;
         unseen = 0;
+
+        // Long enough to carry on with, should this machine take over.
+        this.alight = alight ? Math.Max(this.alight, 1) : 0;
+        chills = chilled ? Math.Max(chills, 1) : 0;
+        chill = chilled ? Math.Max(chill, 1) : 0;
 
         // The brood is only called once, whoever was watching when it was.
         called |= Enraged;
@@ -465,6 +585,51 @@ internal sealed class EnemyBrain : IEnemyBrain
             lastSeen = X;
             timer = 1.5;
         }
+    }
+
+    private void CallBrood()
+    {
+        if (!called && Enraged)
+        {
+            called = true;
+            callDue = true;
+        }
+    }
+
+    private void Freeze()
+    {
+        State = EnemyState.Frozen;
+        timer = Stats.Boss ? 0.6 : Stats.Sturdy ? 1.2 : 2.5;
+        chill = 0;
+        chills = 0;
+    }
+
+    // Counts down the flames and the frost, and says when the flames bite.
+    private bool Smoulder(double delta)
+    {
+        if (chills > 0)
+        {
+            chill -= delta;
+            if (chill <= 0)
+            {
+                chills = 0;
+            }
+        }
+
+        if (!Alive || alight <= 0)
+        {
+            return false;
+        }
+
+        alight -= delta;
+        burnWait -= delta;
+        if (burnWait > 0)
+        {
+            return false;
+        }
+
+        burnWait += burnEvery;
+        return true;
     }
 
     // A mimic neither looks nor listens: it waits to be stood by. Now and then its lid gives it away.
@@ -532,6 +697,13 @@ internal sealed class EnemyBrain : IEnemyBrain
         }
 
         bool level = Math.Abs(view.PlayerDy) < (Stats.Ranged || Stats.Flies ? 100 : 40);
+
+        // A golem has one attack: both fists into the ground, from as far off as its wave is worth sending.
+        if (kind == EnemyKind.Golem && unseen <= 0 && level && distance <= quakeReach && cooldown <= 0)
+        {
+            BeginAttack(true);
+            return Pose(2, 0);
+        }
 
         // The queen lobs gel at whoever keeps far off or has climbed out of her reach.
         if (kind == EnemyKind.SlimeQueen && unseen <= 0 && spitWait <= 0 && cooldown <= 0 && (!level || distance >= lobFrom) && distance <= lobTo && Math.Abs(view.PlayerDy) < lobHeight)
@@ -632,7 +804,9 @@ internal sealed class EnemyBrain : IEnemyBrain
         if (slamming)
         {
             slamWait = Enraged ? 3.5 : 5;
-            return Pose(2, 3) with { Slams = true };
+
+            // Whoever is right under a golem's fists is struck by them rather than by the wave, which starts beyond.
+            return Pose(2, 3) with { Slams = true, Strikes = kind == EnemyKind.Golem && Math.Abs(view.PlayerX - X) <= fistReach };
         }
 
         // A briar snaps at whoever has come too close to spit at.
@@ -866,6 +1040,8 @@ internal sealed class EnemyBrain : IEnemyBrain
                 // Short legs have to scuttle to keep up, a spider's at the rate that keeps its planted feet from sliding.
                 EnemyKind.Shellback => framesPerSecond * 1.6,
                 EnemyKind.Spider => framesPerSecond * 2.25,
+                // On its rounds a golem goes half as fast, and its planted feet must not slide.
+                EnemyKind.Golem when framesPerSecond < 6 => framesPerSecond * 0.8,
                 _ => framesPerSecond,
             },
             6);

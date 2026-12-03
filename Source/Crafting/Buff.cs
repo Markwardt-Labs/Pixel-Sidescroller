@@ -17,4 +17,10 @@ internal enum Buff
 
     /// <summary>Caught in web: slow, and unable to sprint or leap, until a dodge tears free.</summary>
     Webbed,
+
+    /// <summary>Blades and arrowheads that set alight.</summary>
+    Cinder,
+
+    /// <summary>Blades and arrowheads that chill.</summary>
+    Rime,
 }

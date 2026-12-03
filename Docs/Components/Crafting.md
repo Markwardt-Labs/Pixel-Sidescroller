@@ -9,6 +9,8 @@ The move set knows only whether the item at hand is drunk or thrown. It raises a
 move, and only then is the item taken from the satchel, so an interrupted drink costs nothing. `Game` applies
 the effect, as strengthened by traits.
 
+Oils are drunk as far as the move set knows; the timed effect they leave reaches the fight as the player's coating.
+
 ## Brewing
 
 A mixture matches a recipe only with exactly its ingredients and counts. The ingredients are spent either

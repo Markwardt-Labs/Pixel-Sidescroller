@@ -10,4 +10,5 @@ namespace Markwardt.PixelSidescroller;
 /// <param name="Height">How far above its post it is, in pixels; 0 on the ground.</param>
 /// <param name="Slams">Whether a wave is sent along the ground now.</param>
 /// <param name="Calls">Whether it calls others to its side now.</param>
-internal readonly record struct EnemyStep(float X, bool FacingRight, int Row, int Column, bool Strikes = false, bool Shoots = false, float Height = 0, bool Slams = false, bool Calls = false);
+/// <param name="Burns">Whether the flames on it wear at it now.</param>
+internal readonly record struct EnemyStep(float X, bool FacingRight, int Row, int Column, bool Strikes = false, bool Shoots = false, float Height = 0, bool Slams = false, bool Calls = false, bool Burns = false);

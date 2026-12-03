@@ -46,6 +46,7 @@
 [ext_resource type="Texture2D" path="res://Assets/Props/Springcap.png" id="spring_art"]
 [ext_resource type="Script" path="res://Source/World/Keg.cs" id="keg_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Keg.png" id="keg_art"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Golem.png" id="golem"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_cou5c"]
 atlas = ExtResource("16_wgyor")
@@ -944,3 +945,17 @@ position = Vector2(0, -18)
 script = ExtResource("glow")
 Radius = 40.0
 Cold = true
+
+[node name="Golem" type="Node2D" parent="Enemies"]
+position = Vector2(2840, 358)
+script = ExtResource("18_gvnmn")
+Kind = 13
+PatrolRange = 40.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Golem"]
+texture = ExtResource("golem")
+centered = false
+offset = Vector2(-48, -96)
+hframes = 6
+vframes = 4

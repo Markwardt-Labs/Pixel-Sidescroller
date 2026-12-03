@@ -226,6 +226,45 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Get(result, PlayerSheet.Facing(0, false), 10, 20).ShouldBe(Color.Color8(9, 9, 9));
     }
 
+    /// <summary>
+    /// Changing a weapon over while standing keeps a tunic's upper pose far enough down to hide the hand hanging by
+    /// the legs, which armor, showing none there, does not do.
+    /// </summary>
+    [Test]
+    public void HidesTheHangingHandOfStandingLegsInATunic()
+    {
+        int changing = PlayerSheet.Switching(PlayerSheet.SwitchStanding, 0);
+        int waist = BodyAnchors.Tunic[0].HeadY + PlayerSheet.TorsoHeight;
+        Color hanging = Color.Color8(9, 9, 9);
+        PixelImage body = Sheet();
+        Put(body, 0, 40, waist + 1, hanging);
+        Put(body, 0, 40, waist + 8, hanging);
+
+        PixelImage tunic = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body });
+        PixelImage armor = new HeroComposer(palette).Compose(appearance with { Outfit = Outfit.Armor }, new HeroLayers { Body = body });
+
+        Get(tunic, changing, 40, waist + 1).A.ShouldBe(0);
+        Get(tunic, changing, 40, waist + 8).ShouldBe(hanging);
+        Get(armor, changing, 40, BodyAnchors.Armor[0].HeadY + PlayerSheet.TorsoHeight + 1).ShouldBe(hanging);
+    }
+
+    /// <summary>A rider's outer arm hangs below the waist, in front of the seated legs.</summary>
+    [Test]
+    public void KeepsTheOuterArmOverTheSeatedLegs()
+    {
+        int below = BodyAnchors.Tunic[0].HeadY + PlayerSheet.TorsoHeight + 4;
+        Color arm = Color.Color8(9, 9, 9, 253);
+        Color trunk = Color.Color8(8, 8, 8);
+        PixelImage body = Sheet();
+        Put(body, 0, 40, below, arm);
+        Put(body, 0, 41, below, trunk);
+
+        PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Seat = Image(24, 24) });
+
+        Get(result, 0, 40, below).ShouldBe(Color.Color8(9, 9, 9));
+        Get(result, 0, 41, below).A.ShouldBe(0);
+    }
+
     private (int X, int Y) Mouth(int pose)
         => (BodyAnchors.Tunic[pose].HeadX + HipAnchors.Tunic[pose].X, BodyAnchors.Tunic[pose].HeadY + HipAnchors.Tunic[pose].Y);
 

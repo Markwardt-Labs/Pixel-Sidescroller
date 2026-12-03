@@ -14,20 +14,25 @@ using System.IO.Compression;
 // Walking villagers and animals: the first frame's head is carried by all the others, and the dog's coat keeps its
 // shading. The sitting cat is its first frame with only the tail taken from the others.
 //
-// Slime, the Slime Queen and her font, briar, shellback, wisp, spider, cobweb, breakable urns, floor spikes, loose
-// dripstone, springcap, bounty board, waystone, garden bed, the stars and moon of the night sky and the newer item and
-// charm icons: drawn from scratch here (a ripe garden bed from the art of the wild plants, the mimic from that of the
-// treasure chest and the powder keg from that of the barrel). The clouds are also cut out of the sky, to be laid in
-// front of the stars.
+// Slime, the Slime Queen and her font, briar, shellback, wisp, spider, stone golem, the flames and ice laid over
+// enemies, cobweb, breakable urns, floor spikes, loose dripstone, springcap, bounty board, waystone, garden bed, the
+// stars and moon of the night sky and the newer item and charm icons: drawn from scratch here (a ripe garden bed from
+// the art of the wild plants, the mimic from that of the treasure chest and the powder keg from that of the barrel).
+// The clouds are also cut out of the sky, to be laid in front of the stars.
 //
-// Repairs: the posts at the corners of grass ledges are cut level with the grass, the wall left round the interior door
-// is cleared away, and the patched bay of the tavern wall is laid afresh.
+// Repairs: loose rein ends are taken off the horse, slivers off the bookshelf and the cottage bat's wing tip rounded;
+// the Brute and the Barrow King are set down on the ground; the posts at the corners of grass ledges are cut level
+// with the grass, the wall left round the interior door is cleared away, and the patched bay of the tavern wall is
+// laid afresh.
 //
 // Cleanup: tints left over from keying out a magenta background are turned back to the color around them, and dark
 // single pixels jutting out of an outline are taken off. The guard's spear and the wizard's staff are held still
 // while their holder breathes, and the firebolt's flat leading face and the flat top of the staff's smear are rounded.
 // Scraps floating clear of the near forest, clouds, crystals and dead tree are taken away, and the breaks in the
 // bandit's drawn bowstring are closed.
+//
+// Hero: in the dress's lunge the weapon fist is taken off the face to the arm that is thrown back, the slumped pose
+// gets shut eyes, and the dress a pinhole by the neck closed.
 //
 // Skeleton: being hurt and sinking are posed from the standing frame, so that the sword stays in the same hand.
 //
@@ -81,7 +86,7 @@ Creature[] creatures =
     Biped("Skeleton", 96, 80, 66, 74, new(34, 45), new(50, 63), 45, 51, 8, 4),
     Biped("Bandit", 96, 80, 70, 76, new(37, 47), new(47, 60), 44, 50, 7, 3),
     Biped("Brute", 128, 96, 86, 91, new(42, 60), new(71, 86), 56, 68, 7, 3),
-    Biped("BarrowKing", 144, 96, 86, 91, new(52, 69), new(75, 90), 64, 75, 8, 4),
+    Biped("BarrowKing", 144, 96, 86, 91, new(52, 69), new(75, 90), 64, 75, 8, 4) with { Cloth = (x, y) => x is 75 or 76 && y < 90 },
     Mount("Horse", 78, 91, [new(38, 45), new(45, 53), new(68, 75), new(75, 83)], 5, 4, (61, 55)),
     Mount("Wolf", 84, 91, [new(40, 49), new(49, 62), new(68, 78), new(78, 88)], 4, 3, (62, 59)),
     Mount("Boar", 87, 92, [new(33, 43), new(43, 54), new(60, 70), new(70, 80)], 4, 3, (54, 59)),
@@ -105,6 +110,18 @@ foreach (Creature creature in creatures)
         }
     }
 
+    // Ends of rein left hanging in open air as the horse gallops and rears.
+    if (name is "Horse")
+    {
+        foreach ((int Row, int Left, int Right, int Line) rein in new[] { (2, 83, 85, 63), (2, 83, 85, 64), (2, 83, 85, 65), (3, 72, 74, 41), (3, 71, 74, 42), (3, 71, 73, 43) })
+        {
+            for (int at = rein.Left; at <= rein.Right; at++)
+            {
+                sheet.Set((3 * creature.Width) + at, (rein.Row * creature.Height) + rein.Line, 0);
+            }
+        }
+    }
+
     // Steel and ivory rather than cyan.
     if (name is "Boar")
     {
@@ -123,6 +140,24 @@ foreach (Creature creature in creatures)
         {
             Plant(sheet, creature, column, row, from, to);
         }
+    }
+
+    // Struck, the brute stood a pixel clear of the ground on its rear boot, with one pixel left beneath it.
+    if (name is "Brute")
+    {
+        (int left, int top) = (51, (4 * creature.Height) - 1);
+        if (sheet.Alpha(left - 1, top) == 0 && sheet.Alpha(left + 1, top) == 0)
+        {
+            sheet.Set(left, top, 0);
+        }
+
+        Plant(sheet, creature, 0, 3, 47, 60);
+    }
+
+    // The king's fall opened a pixel clear of the ground.
+    if (name is "BarrowKing")
+    {
+        Ground(sheet, creature, 2, 3);
     }
 
     Image master = sheet.Crop(0, 0, creature.Width, creature.Height);
@@ -169,7 +204,60 @@ foreach (Creature creature in creatures)
 // The flying bat hangs from its eye, which the flapping rows let drift and jump.
 HoldEye("Assets/Enemies/Bat.png", 48, 2, new(32, 31));
 
+
+// The lunge in a dress was drawn with its weapon fist on its face and nothing at the end of the arm thrown back. The
+// fist goes there, as the other outfits have it, before the heads are put on.
+Image dress = Png.Read("Assets/Hero/BodyDress.png");
+(int lungeLeft, int lungeTop) = ((46 % columns) * 128, (46 / columns) * 96);
+uint knuckle = 0xFEA002FF;
+if (dress.Get(lungeLeft + 79, lungeTop + 68) == knuckle)
+{
+    for (int y = 66; y <= 70; y++)
+    {
+        for (int x = 77; x <= 81; x++)
+        {
+            if (x >= 80 || dress.Get(lungeLeft + x, lungeTop + y) == knuckle)
+            {
+                dress.Set(lungeLeft + x, lungeTop + y, 0);
+            }
+        }
+    }
+
+    string[] fist = ["#oooo#", "#oooo#", "#soo#.", ".###.."];
+    for (int row = 0; row < fist.Length; row++)
+    {
+        for (int column = 0; column < fist[row].Length; column++)
+        {
+            if (fist[row][column] != '.')
+            {
+                dress.Set(lungeLeft + 57 + column, lungeTop + 74 + row, fist[row][column] switch { 'o' => knuckle, 's' => 0xFEA001FF, _ => 0xFF0A0A06 });
+            }
+        }
+    }
+
+    Png.Write("Assets/Hero/BodyDress.png", dress);
+}
+
 Heads.Make(columns);
+
+// Slumped, the head is tipped too far for the upright face to be put on it, which left it without eyes: it has them shut.
+foreach ((string outfit, int x, int y) in new[] { ("Tunic", 72, 67), ("Armor", 70, 71), ("Robe", 73, 67), ("Dress", 71, 70) })
+{
+    string path = $"Assets/Hero/Body{outfit}.png";
+    Image body = Png.Read(path);
+    (int left, int top) = ((35 % columns) * 128, (35 / columns) * 96);
+    body.Set(left + x, top + y, 0xFF0A0A06);
+    body.Set(left + x + 1, top + y, 0xFF0A0A06);
+
+    // In a dress, short hair also left a pinhole between itself and the neck.
+    if (outfit == "Dress")
+    {
+        body.Set(left + 66, top + 71, 0xFF0A0A06);
+    }
+
+    Png.Write(path, body);
+}
+
 Carrying.Make(columns);
 Figures.Make(columns);
 Drawn.Slime("Assets/Enemies/Slime.png");
@@ -183,6 +271,9 @@ Drawn.Garden("Assets/Props/GardenBed.png", "Assets/Props/Redleaf.png", "Assets/P
 Drawn.Mimic("Assets/Enemies/Mimic.png", "Assets/Props/TreasureChest.png");
 Drawn.Wisp("Assets/Enemies/Wisp.png");
 Drawn.Spider("Assets/Enemies/Spider.png");
+Drawn.Golem("Assets/Enemies/Golem.png");
+Drawn.Flames("Assets/Effects/Flames.png");
+Drawn.Ice("Assets/Effects/Ice.png");
 Drawn.Cobweb("Assets/Props/Cobweb.png");
 Drawn.Urns("Assets/Props/Urn.png");
 Drawn.Keg("Assets/Props/Keg.png", "Assets/Props/Barrel.png");
@@ -211,6 +302,8 @@ Png.Write("Assets/Terrain/Terrain.png", turf);
 
 Repairs.Doorway("Assets/Props/Door.png");
 Repairs.TavernBay("Assets/Backgrounds/TavernRoom.png");
+Repairs.Bookshelf("Assets/Props/Bookshelf.png");
+Repairs.WingTip("Assets/Characters/Bat.png");
 
 // Scraps of a few pixels floating clear of the thing they belong to. This comes after the clouds are cut from the sky.
 foreach (string path in new[] { "Assets/Backgrounds/ForestNear.png", "Assets/Backgrounds/Clouds.png", "Assets/Props/Crystals.png", "Assets/Props/DeadTree.png" })
@@ -454,7 +547,7 @@ bool Near(uint a, uint b)
 
 string Points(int x, int y, int[] dips) => string.Join(", ", dips.Select(dip => $"new({x}, {y + dip})"));
 
-bool InLeg(Creature creature, int x, int y) => y >= creature.Cut && creature.Legs.Any(leg => x >= leg.From && x < leg.To);
+bool InLeg(Creature creature, int x, int y) => y >= creature.Cut && creature.Legs.Any(leg => x >= leg.From && x < leg.To) && creature.Cloth?.Invoke(x, y) != true;
 
 // Everything that is not a leg, drawn a little lower while it breathes or lands.
 void Body(Image frame, Creature creature, Image master, int dip)
@@ -654,7 +747,7 @@ void Stride(Image frame, Creature creature, Image master, Gait gait, double phas
         for (int x = leg.From; x < leg.To; x++)
         {
             int to = x + shift;
-            if (master.Alpha(x, from) == 0 || to < 0 || to >= creature.Width)
+            if (master.Alpha(x, from) == 0 || to < 0 || to >= creature.Width || creature.Cloth?.Invoke(x, from) == true)
             {
                 continue;
             }
@@ -740,7 +833,11 @@ internal readonly record struct Span(int From, int To);
 internal sealed record Gait(int Leg, double Phase, int? Hip, double Light);
 
 /// <summary>A sheet to rebuild and how its creature is put together.</summary>
-internal sealed record Creature(string Path, int Width, int Height, int Cut, int Ankle, int Stride, int Lift, Span[] Legs, Gait[] Gaits, (int X, int Y)? Saddle);
+internal sealed record Creature(string Path, int Width, int Height, int Cut, int Ankle, int Stride, int Lift, Span[] Legs, Gait[] Gaits, (int X, int Y)? Saddle)
+{
+    // What hangs in among the legs without being one, and so stays with the body.
+    public Func<int, int, bool>? Cloth { get; init; }
+}
 
 /// <summary>
 /// Puts one head on every frame of the body sheets. Their marker pixels have alpha 254, red naming the zone (40 is
@@ -2023,6 +2120,359 @@ internal static class Drawn
         }
     }
 
+    // The cairn golem, 96 by 96: boulders standing on end, which a rune holds together. Rows are as for every enemy.
+    // Every stone is its own picture, carried whole from frame to frame, so that its grain never crawls; dying, they
+    // let go of one another and fall into a heap.
+    public static void Golem(string path)
+    {
+        Image sheet = new(96 * 6, 96 * 4);
+        int[] breath = [0, 0, 0, 1, 1, 1];
+        int[] stride = [5, 2, -1, -4, -1, 3];
+        int[] lift = [0, 0, 0, 0, 3, 3];
+        int[] bob = [1, 0, 0, 1, 0, 0];
+
+        void Put(int column, int row, Image cell) => sheet.Paste(cell, column * 96, row * 96);
+
+        Stance rest = new();
+        for (int frame = 0; frame < 6; frame++)
+        {
+            Put(frame, 0, Cairn(rest with { Dip = breath[frame], Bright = frame is 2 or 3 or 4 }));
+
+            // A planted foot goes back three pixels a frame, which is how far the golem comes forward in that time.
+            int other = (frame + 3) % 6;
+            Put(frame, 1, Cairn(rest with
+            {
+                Dip = bob[frame],
+                NearStep = (stride[frame], lift[frame]),
+                FarStep = (stride[other], lift[other]),
+                NearFist = (-stride[frame] / 2, 0),
+                FarFist = (-stride[other] / 2, 0),
+            }));
+        }
+
+        // Both fists heaved up over its head and brought down on the ground before it.
+        Stance[] blow =
+        [
+            rest with { Lean = -1, Dip = 1, NearFist = (8, -10), FarFist = (8, -10) },
+            rest with { Lean = -3, NearFist = (6, -34), FarFist = (6, -33), Bright = true },
+            rest with { Lean = -4, Dip = -1, NearFist = (-4, -46), FarFist = (-2, -45), Bright = true },
+            rest with { Lean = 4, Dip = 5, NearFist = (18, 6), FarFist = (14, 6), Bright = true },
+            rest with { Lean = 3, Dip = 4, NearFist = (17, 6), FarFist = (13, 6) },
+            rest with { Lean = 1, Dip = 2, NearFist = (9, -2), FarFist = (8, -2) },
+        ];
+        for (int frame = 0; frame < 6; frame++)
+        {
+            Put(frame, 2, Cairn(blow[frame]));
+        }
+
+        Put(0, 3, Cairn(rest with { Lean = -4, Dip = -1, NearFist = (-4, -6), FarFist = (-3, -6), Shut = true }));
+        Put(1, 3, Cairn(rest with { Lean = 3, Dip = 5, HeadDip = 3, NearFist = (3, 6), FarFist = (2, 6), Dim = true }));
+        double[] fallen = [0.3, 0.62, 0.86, 1];
+        for (int frame = 0; frame < 4; frame++)
+        {
+            Put(frame + 2, 3, Cairn(rest with { Dip = 3, HeadDip = 2, Fall = fallen[frame], Dim = true, Shut = frame > 0 }));
+        }
+
+        Png.Write(path, sheet);
+    }
+
+    private static Image Cairn(Stance pose)
+    {
+        uint line = 0xFF17131B;
+        uint[] near = [0xFF3B3945, 0xFF565562, 0xFF73737E, 0xFF97969C, 0xFFBDBAB6];
+        uint[] far = [0xFF2C2A34, 0xFF3E3D49, 0xFF53535F, 0xFF6C6C77, 0xFF86858C];
+        Image cell = new(96, 96);
+
+        // Where a stone has got to on its way from where it was to where it comes to rest.
+        (int X, int Y) Settle((int X, int Y) from, (int X, int Y) to)
+            => (from.X + (int)Math.Round((to.X - from.X) * pose.Fall), from.Y + (int)Math.Round((to.Y - from.Y) * pose.Fall * pose.Fall));
+
+        void Stone((int X, int Y) at, (int X, int Y)[] shape, uint[] tones, Action<Image, int, int>? details = null)
+        {
+            Image layer = new(96, 96);
+            Boulder(layer, [.. shape.Select(point => (point.X + at.X, point.Y + at.Y))], tones);
+            details?.Invoke(layer, at.X, at.Y);
+            Lay(cell, layer, line);
+        }
+
+        void Mark(Image layer, int x, int y, uint color)
+        {
+            if (layer.Alpha(x, y) != 0)
+            {
+                layer.Set(x, y, color);
+            }
+        }
+
+        int lean = pose.Lean;
+        int dip = pose.Dip;
+
+        (int X, int Y)[] thigh = [(-6, -7), (4, -8), (7, 0), (5, 7), (-5, 7), (-7, 0)];
+        (int X, int Y)[] foot = [(-7, -8), (3, -9), (6, -4), (11, -3), (12, 2), (-8, 2), (-9, -3)];
+        (int X, int Y)[] hips = [(-13, -5), (11, -6), (14, 1), (7, 7), (-9, 7), (-14, 1)];
+        (int X, int Y)[] chest = [(-18, -9), (-8, -17), (8, -17), (18, -8), (17, 5), (9, 13), (-9, 14), (-18, 6)];
+        (int X, int Y)[] head = [(-8, -4), (-4, -9), (5, -9), (9, -3), (9, 4), (3, 7), (-6, 6), (-9, 1)];
+        (int X, int Y)[] shoulder = [(-8, -3), (-3, -9), (5, -8), (9, -1), (6, 6), (-4, 7), (-9, 3)];
+        (int X, int Y)[] upper = [(-5, -6), (4, -6), (5, 4), (1, 7), (-5, 4)];
+        (int X, int Y)[] fist = [(-8, -6), (-1, -9), (7, -7), (10, 0), (8, 6), (-5, 7), (-9, 1)];
+
+        void Leg(int hipX, (int X, int Y) step, uint[] tones, (int X, int Y) thighRest, (int X, int Y) footRest)
+        {
+            (int x, int lifted) = step;
+            Stone(Settle((hipX + (x / 2), 78 - (lifted / 2) + Math.Max(dip - 3, 0)), thighRest), thigh, tones);
+            Stone(Settle((hipX + x, 92 - lifted), footRest), foot, tones);
+        }
+
+        // Two lesser stones hang between a shoulder and its fist, wherever the fist has got to.
+        void Arm((int X, int Y) top, (int X, int Y) hand, uint[] tones, (int X, int Y) elbowRest, (int X, int Y) handRest, (int X, int Y) topRest)
+        {
+            (int X, int Y) Between(double along)
+                => (top.X + (int)Math.Round((hand.X - top.X) * along), top.Y + (int)Math.Round((hand.Y - top.Y) * along));
+
+            Stone(Settle(Between(0.34), elbowRest), upper, tones);
+            Stone(Settle(Between(0.66), (elbowRest.X + 6, elbowRest.Y + 3)), upper, tones);
+            Stone(Settle(top, topRest), shoulder, tones, (layer, x, y) =>
+            {
+                // Moss has settled along the tops.
+                foreach ((int dx, int dy) in new[] { (-4, -6), (-3, -7), (-2, -7), (-1, -8), (0, -8), (1, -8), (2, -7), (-3, -6), (0, -7), (3, -7), (-2, -5) })
+                {
+                    Mark(layer, x + dx, y + dy, dy < -6 ? 0xFF6E9A45 : 0xFF46702F);
+                }
+            });
+            Stone(Settle(hand, handRest), fist, tones, (layer, x, y) =>
+            {
+                foreach ((int dx, int dy) in new[] { (3, -3), (4, -2), (4, -1), (4, 3), (5, 3), (-2, 3), (-2, 4) })
+                {
+                    Mark(layer, x + dx, y + dy, tones[0]);
+                }
+            });
+        }
+
+        // The far side, in its own shadow.
+        (int X, int Y) farTop = (57 + lean, 53 + dip);
+        Arm(farTop, (66 + lean + pose.FarFist.X, 77 + dip + pose.FarFist.Y), far, (66, 87), (75, 87), (62, 80));
+        Leg(53, pose.FarStep, far, (60, 86), (66, 92));
+
+        Stone(Settle((47 + (lean / 2), 71 + Math.Min(dip, 3)), (48, 86)), hips, near);
+        Leg(39, pose.NearStep, near, (32, 87), (24, 92));
+
+        uint glow = pose.Dim ? 0xFF2C5A56 : pose.Bright ? 0xFFB8FFEA : 0xFF5FE0C4;
+        uint halo = pose.Dim ? 0xFF26403F : pose.Bright ? 0xFF48BCA6 : 0xFF2E8A7C;
+        Stone(Settle((47 + lean, 55 + dip), (45, 81)), chest, near, (layer, x, y) =>
+        {
+            // The rune that holds it together, and the cracks it has not managed to.
+            string[] rune = ["...o...", "..o#o..", ".o#.#o.", "o#.#.#o", ".o#.#o.", "..o#o..", "...o..."];
+            for (int row = 0; row < rune.Length; row++)
+            {
+                for (int column = 0; column < rune[row].Length; column++)
+                {
+                    if (rune[row][column] != '.')
+                    {
+                        Mark(layer, x + 1 + column, y - 5 + row, rune[row][column] == '#' ? glow : halo);
+                    }
+                }
+            }
+
+            foreach ((int dx, int dy) in new[] { (-12, -2), (-11, -1), (-11, 0), (-10, 1), (-10, 2), (-9, 3), (-8, 3), (12, 6), (11, 7), (11, 8), (-3, 10), (-2, 9), (-1, 9), (-1, 8) })
+            {
+                Mark(layer, x + dx, y + dy, near[0]);
+            }
+
+            foreach ((int dx, int dy) in new[] { (-14, -9), (-13, -10), (-12, -11), (-11, -12), (-10, -13), (-9, -14), (-8, -15), (-7, -15), (-6, -16), (-5, -16), (-4, -16), (-13, -9), (-11, -11), (-9, -13), (-6, -15), (-12, -8), (-8, -13), (-5, -14) })
+            {
+                Mark(layer, x + dx, y + dy, (dx + dy) % 3 == 0 ? 0xFF8DBA55 : 0xFF5C8A39);
+            }
+        });
+
+        uint eye = pose.Dim ? 0xFF6A4A22 : 0xFFFFD45A;
+        Stone(Settle((60 + lean + (lean / 2), 40 + dip + pose.HeadDip), (74, 87)), head, near, (layer, x, y) =>
+        {
+            // A heavy brow over two lamps.
+            for (int dx = -1; dx <= 8; dx++)
+            {
+                Mark(layer, x + dx, y - 2, near[0]);
+            }
+
+            foreach (int dx in new[] { 1, 2, 6, 7 })
+            {
+                Mark(layer, x + dx, y - 1, pose.Shut ? near[0] : eye);
+                Mark(layer, x + dx, y, pose.Shut ? near[1] : dx is 1 or 6 ? eye : 0xFFE08A2C);
+            }
+
+            foreach (int dx in new[] { 0, 1, 2, 3, 4, 5, 6 })
+            {
+                Mark(layer, x + dx, y + 4, near[0]);
+            }
+        });
+
+        (int X, int Y) nearTop = (37 + lean, 51 + dip);
+        Arm(nearTop, (37 + lean + pose.NearFist.X, 77 + dip + pose.NearFist.Y), near, (20, 87), (13, 87), (30, 84));
+        return cell;
+    }
+
+    // A faceted stone: lit from above and ahead, shaded beneath, with its edges picked out.
+    private static void Boulder(Image layer, (int X, int Y)[] corners, uint[] tones)
+    {
+        int left = corners.Min(point => point.X);
+        int right = corners.Max(point => point.X);
+        int top = corners.Min(point => point.Y);
+        int bottom = corners.Max(point => point.Y);
+
+        bool Inside(double x, double y)
+        {
+            bool inside = false;
+            for (int i = 0, j = corners.Length - 1; i < corners.Length; j = i++)
+            {
+                if ((corners[i].Y > y) != (corners[j].Y > y) && x < ((corners[j].X - corners[i].X) * (y - corners[i].Y) / (double)(corners[j].Y - corners[i].Y)) + corners[i].X)
+                {
+                    inside = !inside;
+                }
+            }
+
+            return inside;
+        }
+
+        bool Filled(int x, int y) => Inside(x + 0.5, y + 0.5);
+        for (int y = Math.Max(top, 0); y <= Math.Min(bottom, layer.Height - 2); y++)
+        {
+            for (int x = Math.Max(left, 0); x <= Math.Min(right, layer.Width - 1); x++)
+            {
+                if (!Filled(x, y))
+                {
+                    continue;
+                }
+
+                double across = (x - left + 0.5) / Math.Max(right - left, 1);
+                double down = (y - top + 0.5) / Math.Max(bottom - top, 1);
+                int tone = down - (across * 0.35) > 0.52 ? 1 : down - (across * 0.2) < 0.18 ? 3 : 2;
+                if (!Filled(x, y - 1) || !Filled(x, y - 2))
+                {
+                    tone = across > 0.3 ? 4 : 3;
+                }
+                else if (!Filled(x, y + 1) || !Filled(x, y + 2))
+                {
+                    tone = 0;
+                }
+                else if (!Filled(x - 1, y) || !Filled(x - 2, y))
+                {
+                    tone = Math.Max(tone - 1, 0);
+                }
+                else if (!Filled(x + 1, y))
+                {
+                    tone = Math.Min(tone + 1, 4);
+                }
+
+                layer.Set(x, y, tones[tone]);
+            }
+        }
+    }
+
+    // How the golem holds itself: how far its upper body leans and sinks, where its feet and fists are from rest, how
+    // far it has come apart and how its rune and eyes burn.
+    private sealed record Stance
+    {
+        public int Lean { get; init; }
+
+        public int Dip { get; init; }
+
+        public int HeadDip { get; init; }
+
+        public (int X, int Y) NearStep { get; init; }
+
+        public (int X, int Y) FarStep { get; init; }
+
+        public (int X, int Y) NearFist { get; init; }
+
+        public (int X, int Y) FarFist { get; init; }
+
+        public double Fall { get; init; }
+
+        public bool Bright { get; init; }
+
+        public bool Dim { get; init; }
+
+        public bool Shut { get; init; }
+    }
+
+    // What clings to whoever is alight: six frames of one tongue of flame, 12 by 18.
+    public static void Flames(string path)
+    {
+        Image sheet = new(12 * 6, 18);
+        (int Lean, int High, int Wide)[] frames = [(0, 15, 4), (1, 16, 4), (2, 13, 5), (0, 12, 5), (-1, 14, 4), (-2, 16, 3)];
+        for (int frame = 0; frame < frames.Length; frame++)
+        {
+            (int lean, int high, int wide) = frames[frame];
+            for (int up = 0; up < high; up++)
+            {
+                double along = (double)up / high;
+                double half = wide * (along < 0.25 ? 0.5 + (along * 2) : 1 - ((along - 0.25) / 0.75));
+                int middle = 6 + (int)Math.Round(lean * along * along * 2);
+                int from = middle - (int)Math.Round(half);
+                int to = middle + (int)Math.Round(half) - 1;
+                for (int x = from; x <= to; x++)
+                {
+                    double core = half <= 0 ? 1 : Math.Abs(x + 0.5 - middle) / half;
+                    uint color = along < 0.45 && core < 0.45 ? 0xFFFFF2B0 : along < 0.65 && core < 0.7 ? 0xFFFFB42C : along < 0.85 ? 0xFFF26A18 : 0xFFC8361A;
+                    sheet.Set((frame * 12) + x, 17 - up, color);
+                }
+            }
+        }
+
+        Png.Write(path, sheet);
+    }
+
+    // Ice grown about whoever is frozen: a cluster for the feet and a smaller one for the shoulders, side by side,
+    // 18 by 16 each.
+    public static void Ice(string path)
+    {
+        Image sheet = new(36, 16);
+        Dictionary<char, uint> colors = new() { ['#'] = 0xFF2A4E86, ['d'] = 0xFF4E86C0, ['m'] = 0xFF86C4EA, ['l'] = 0xFFC4ECFF, ['w'] = 0xFFFFFFFF };
+        Stamp(
+            sheet,
+            0,
+            colors,
+            [
+                "..................",
+                "........#.........",
+                ".......#w#........",
+                ".......#lm#.......",
+                "...#...#lm#.......",
+                "..#w#..#lmd#......",
+                "..#lm#.#lmd#..#...",
+                "..#lmd##lmd#.#w#..",
+                "...#lm##lmd##lm#..",
+                "...#lmd#llmd#lm#..",
+                ".##.#lm#llmd#md#..",
+                ".#w##lmdllmdlmd#..",
+                ".#lm#lmdlmmdlmd##.",
+                "#llmmlmdlmmdlmdmd#",
+                "#lmmddmdmmddmddddd",
+                "##################",
+            ]);
+        Stamp(
+            sheet,
+            18,
+            colors,
+            [
+                "..................",
+                "..................",
+                "..................",
+                "..................",
+                "..................",
+                ".........#........",
+                "........#w#.......",
+                ".....#..#lm#......",
+                "....#w#.#lm#......",
+                "....#lm##lmd#.....",
+                ".....#lmllmd#.#...",
+                ".....#lmllmd##w#..",
+                "......#mllmdlm#...",
+                "....##llmmmdmd#...",
+                "...#llmmmddddd#...",
+                "....##########....",
+            ]);
+        Png.Write(path, sheet);
+    }
+
     // One unbroken stroke a pixel wide.
     private static void Thread(Image layer, (int X, int Y) from, (int X, int Y) to, uint color)
     {
@@ -2508,7 +2958,7 @@ internal static class Drawn
         });
 
         // Feelers are single pixels without a line round them, which would make clubs of them.
-        Stroke(cell, 44 + body, 21 + dip + headDip, 47 + body, 17 + dip + headDip - feeler, ShellBelly);
+        Stroke(cell, 43 + body, 23 + dip + headDip, 47 + body, 17 + dip + headDip - feeler, ShellBelly);
         Stroke(cell, 47 + body, 17 + dip + headDip - feeler, 50 + body, 16 + dip + headDip - feeler, ShellBelly);
         return cell;
     }
@@ -3090,7 +3540,7 @@ internal static class Drawn
     public static void Icons(string path)
     {
         Image old = Png.Read(path);
-        Image sheet = new(40 * 18, 18);
+        Image sheet = new(43 * 18, 18);
         sheet.Paste(old.Crop(0, 0, 16 * 18, 18), 0, 0);
         Charms(sheet, 18 * 18);
         Catches(sheet, 23 * 18);
@@ -3099,6 +3549,8 @@ internal static class Drawn
         Webs(sheet, 36 * 18);
         Relic(sheet, 38 * 18);
         Jelly(sheet, 39 * 18);
+        Oils(sheet, 40 * 18);
+        Heartstone(sheet, 42 * 18);
         Dictionary<char, uint> colors = new() { ['#'] = Line, ['d'] = Deep, ['g'] = Body, ['l'] = Light, ['s'] = Shine, ['c'] = 0xFF8A5A2E, ['k'] = 0xFFB9D6DE, ['t'] = 0xFF2FC1B0, ['u'] = 0xFF15796F, ['w'] = 0xFFF4FFFF };
         Stamp(
             sheet,
@@ -3150,6 +3602,84 @@ internal static class Drawn
             ]);
         Png.Write(path, sheet);
     }
+
+    // Cinder oil and rime oil: the same stoppered flask, one with a flame on its label and one with a flake of frost.
+    private static void Oils(Image sheet, int left)
+    {
+        string[] flask =
+        [
+            "..................",
+            "..................",
+            ".......####.......",
+            ".......#cc#.......",
+            ".......####.......",
+            "........##........",
+            ".....########.....",
+            "....#sllllllg#....",
+            "...#slllllllggd#..",
+            "...#slggggggggd#..",
+            "...#lgggggggggd#..",
+            "...#lgggggggggd#..",
+            "...#lgggggggggd#..",
+            "...#lggggggggdd#..",
+            "....#dddddddddd#..",
+            ".....##########...",
+            "..................",
+            "..................",
+        ];
+        string[][] marks =
+        [
+            ["...x...", "..xx...", "..xyx..", ".xyyx..", ".xyyyx.", "..xxx.."],
+            ["...x...", ".x.x.x.", "..xyx..", "xxyyyxx", "..xyx..", ".x.x.x."],
+        ];
+        Dictionary<char, uint>[] colors =
+        [
+            new() { ['#'] = 0xFF1A1018, ['c'] = 0xFF8A5A2E, ['s'] = 0xFFFFE0B0, ['l'] = 0xFFE8893A, ['g'] = 0xFFB4501E, ['d'] = 0xFF73290F, ['x'] = 0xFFFFD45A, ['y'] = 0xFFFFF2C0 },
+            new() { ['#'] = 0xFF1A1018, ['c'] = 0xFF8A5A2E, ['s'] = 0xFFF4FFFF, ['l'] = 0xFF9CD4F0, ['g'] = 0xFF4E8CC4, ['d'] = 0xFF2A4E86, ['x'] = 0xFFD8F4FF, ['y'] = 0xFFFFFFFF },
+        ];
+        for (int oil = 0; oil < colors.Length; oil++)
+        {
+            int at = left + (oil * 18);
+            Stamp(sheet, at, colors[oil], flask);
+            for (int y = 0; y < marks[oil].Length; y++)
+            {
+                for (int x = 0; x < marks[oil][y].Length; x++)
+                {
+                    if (marks[oil][y][x] != '.')
+                    {
+                        sheet.Set(at + 5 + x, 8 + y, colors[oil][marks[oil][y][x]]);
+                    }
+                }
+            }
+        }
+    }
+
+    // A rough grey stone split to show the light inside it.
+    private static void Heartstone(Image sheet, int left)
+        => Stamp(
+            sheet,
+            left,
+            new() { ['#'] = 0xFF17131B, ['a'] = 0xFFBDBAB6, ['b'] = 0xFF97969C, ['c'] = 0xFF73737E, ['d'] = 0xFF565562, ['t'] = 0xFF5FE0C4, ['u'] = 0xFF2E8A7C, ['w'] = 0xFFB8FFEA },
+            [
+                "..................",
+                "..................",
+                "......#####.......",
+                "....##aaabb##.....",
+                "...#aaabbbbbc#....",
+                "..#aabbbutbbcc#...",
+                "..#abbbutwtbccc#..",
+                ".#abbbutwwtubccd#.",
+                ".#bbbutwwtubcccd#.",
+                ".#bbccutwtucccdd#.",
+                ".#bcccccutccccdd#.",
+                "..#ccccccucccddd#.",
+                "..#cddccccccdddd#.",
+                "...#ddddddddddd#..",
+                "....##ddddddd##...",
+                "......#######.....",
+                "..................",
+                "..................",
+            ]);
 
     // Minnow, trout, eel, glowfin, goldscale and boot, then chowder, deepwater tonic and eel broth.
     private static void Catches(Image sheet, int left)
@@ -4656,6 +5186,31 @@ internal static class Arms
 
 internal static class Repairs
 {
+    // Slivers of something else stood out from the left side of the bookshelf.
+    public static void Bookshelf(string path)
+    {
+        Image picture = Png.Read(path);
+        foreach ((int top, int bottom) in new[] { (7, 11), (85, 90) })
+        {
+            for (int y = top; y <= bottom; y++)
+            {
+                picture.Set(1, y, 0);
+                picture.Set(2, y, 0);
+            }
+        }
+
+        Png.Write(path, picture);
+    }
+
+    // The bat's raised wing ran off the top of its first frame, which left bare colour along the edge.
+    public static void WingTip(string path)
+    {
+        Image sheet = Png.Read(path);
+        sheet.Set(8, 0, sheet.Get(7, 0));
+        sheet.Set(9, 0, sheet.Get(7, 0));
+        Png.Write(path, sheet);
+    }
+
     // The door was cut out of a wall, and kept the plaster and beam ends round its arch, which showed as a pale box
     // wherever it stood. Everything above the arch is cleared and the arch given an unbroken outline.
     public static void Doorway(string path)

@@ -16,7 +16,7 @@ internal sealed partial class Battlefield : Node2D
     private readonly int mostCoins = 8;
     private readonly float coinReach = 72;
     private Texture2D? coinSheet;
-    private readonly List<(double Wait, Vector2 From, float Drift, float Damage, int Owner, float Ward)> raining = [];
+    private readonly List<(double Wait, Vector2 From, float Drift, float Damage, int Owner, float Ward, Coating Coating)> raining = [];
     private readonly Dictionary<ProjectileKind, Texture2D> art = new();
     private readonly Dictionary<ProjectileKind, Image> shafts = new();
     private readonly Dictionary<(Enemy Enemy, int Rider), double> trampled = new();
@@ -24,6 +24,9 @@ internal sealed partial class Battlefield : Node2D
     private readonly Dictionary<int, Enemy> doomed = new();
     private readonly float saddleHeight = 22;
     private readonly float crushDamage = 22;
+    private readonly float burnDamage = 3;
+    private readonly float splinterDamage = 15;
+    private readonly float splinterReach = 56;
     private readonly float crushOnEnemies = 45;
     private readonly float underDrip = 12;
     private readonly float blastReach = 56;
@@ -368,6 +371,7 @@ internal sealed partial class Battlefield : Node2D
             Executing = local.Pose.Kind == PoseKind.Execute,
             Body = local.Body,
             Traits = Boons.Traits,
+            Coating = Boons.Coating,
             Melee = Boons.Melee,
             Arrows = Boons.Arrows,
             Spells = Boons.Spells,
@@ -472,6 +476,7 @@ internal sealed partial class Battlefield : Node2D
             VelocityX = projectile.Velocity.X,
             VelocityY = projectile.Velocity.Y,
             Fall = projectile.Fall,
+            Coating = (int)projectile.Coating,
         }));
         List<Npc> npcs = [.. level.Npcs];
         for (int i = 0; i < npcs.Count; i++)
@@ -543,6 +548,7 @@ internal sealed partial class Battlefield : Node2D
             projectile.Position = at;
             projectile.Velocity = new Vector2(update.VelocityX, update.VelocityY);
             projectile.Fall = update.Fall;
+            projectile.Coating = Enum.IsDefined((Coating)update.Coating) ? (Coating)update.Coating : Coating.None;
         }
 
         foreach (int gone in reflected.Keys.Where(id => !aloft.Contains(id)).ToList())
@@ -1119,7 +1125,7 @@ internal sealed partial class Battlefield : Node2D
             }
 
             float knockback = kind switch { HitKind.Heavy => 22, HitKind.Finisher => 14, _ => 5 };
-            Wound(enemy, new Hit(damage, kind, feet.X, knockback), feet.X);
+            Wound(enemy, new Hit(damage, kind, feet.X, knockback, Coating: actor.Coating), feet.X);
             heavy |= kind == HitKind.Heavy;
             landed = true;
         }
@@ -1162,10 +1168,13 @@ internal sealed partial class Battlefield : Node2D
         }
 
         // A briar is dry wood and sap: fire takes to it.
-        if (enemy.Kind == EnemyKind.Briar && hit.Kind == HitKind.Fire)
+        if (enemy.Kind == EnemyKind.Briar && hit.Kind is HitKind.Fire or HitKind.Burn)
         {
             hit = hit with { Damage = hit.Damage * 2 };
-            Tell(enemy.Position + new Vector2(0, -14), "SCORCHED", new Color(1, 0.65f, 0.25f));
+            if (hit.Kind == HitKind.Fire)
+            {
+                Tell(enemy.Position + new Vector2(0, -14), "SCORCHED", new Color(1, 0.65f, 0.25f));
+            }
         }
 
         hit = enemy.Brain!.Meet(hit);
@@ -1189,10 +1198,30 @@ internal sealed partial class Battlefield : Node2D
             Display(EffectKind.Dust, enemy.Position);
         }
 
-        Display(EffectKind.Spark, enemy.Position + new Vector2(0, -28));
+        // Flames only tick away: no blow landed.
+        bool burn = hit.Kind == HitKind.Burn;
+        if (!burn)
+        {
+            Display(EffectKind.Spark, enemy.Position + new Vector2(0, -28));
+        }
+
         string amount = Mathf.RoundToInt(hit.Damage).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        Tell(enemy.Position + new Vector2(0, 16), amount, died ? new Color(1, 0.8f, 0.3f) : Colors.White);
-        if (died)
+        Tell(enemy.Position + new Vector2(0, 16), amount, died ? new Color(1, 0.8f, 0.3f) : burn ? new Color(1, 0.6f, 0.25f) : Colors.White);
+        if (hit.Reaction == Reaction.Shatter)
+        {
+            Shatter(enemy, from);
+        }
+        else if (hit.Reaction == Reaction.Thaw)
+        {
+            Tell(enemy.Position + new Vector2(0, -14), "THAWED", new Color(0.85f, 0.92f, 1));
+            Display(EffectKind.Poof, enemy.Position + new Vector2(0, -20), new Color(0.88f, 0.92f, 0.96f));
+        }
+
+        if (!died)
+        {
+            Afflict(enemy, hit, from);
+        }
+        else
         {
             Color scraps = enemy.Kind switch
             {
@@ -1206,6 +1235,7 @@ internal sealed partial class Battlefield : Node2D
                 EnemyKind.Wisp => new Color(0.38f, 0.9f, 0.88f),
                 EnemyKind.Spider => new Color(0.5f, 0.38f, 0.62f),
                 EnemyKind.SlimeQueen => new Color(0.31f, 0.82f, 0.66f),
+                EnemyKind.Golem => new Color(0.58f, 0.57f, 0.6f),
                 _ => new Color(0.55f, 0.36f, 0.25f),
             };
             Display(EffectKind.Poof, enemy.Position + new Vector2(0, -20), scraps);
@@ -1216,6 +1246,32 @@ internal sealed partial class Battlefield : Node2D
             }
 
             EnemyDefeated?.Invoke(enemy);
+        }
+    }
+
+    // What a blow leaves behind. Fire that has just melted ice finds nothing dry enough to light.
+    private void Afflict(Enemy enemy, Hit hit, float from)
+    {
+        if (hit.Reaction != Reaction.Thaw && (hit.Kind == HitKind.Fire || hit.Coating == Coating.Cinder))
+        {
+            enemy.Brain!.Ignite(from);
+        }
+        else if (hit.Coating == Coating.Rime && enemy.Brain!.Chill())
+        {
+            Tell(enemy.Position + new Vector2(0, -14), "FROZEN", new Color(0.7f, 0.9f, 1));
+            Noise(Sound.Frost);
+        }
+    }
+
+    // Ice broken by a heavy blow flies into whoever stands near.
+    private void Shatter(Enemy broken, float from)
+    {
+        Tell(broken.Position + new Vector2(0, -14), "SHATTER!", new Color(0.7f, 0.9f, 1));
+        Display(EffectKind.Shards, broken.Position + new Vector2(0, -24), new Color(0.55f, 0.8f, 0.95f));
+        Noise(Sound.Frost);
+        foreach (Enemy near in Living.Where(enemy => enemy != broken && enemy.Position.DistanceTo(broken.Position) <= splinterReach).ToList())
+        {
+            Wound(near, new Hit(splinterDamage, HitKind.Light, broken.Position.X), from);
         }
     }
 
@@ -1268,7 +1324,7 @@ internal sealed partial class Battlefield : Node2D
         bool assassin = actor.Traits.Has(Trait.Assassin);
         float damage = target.Kind switch
         {
-            EnemyKind.Brute => assassin ? target.Brain!.Health : target.Brain!.Stats.Health * 0.6f,
+            EnemyKind.Brute or EnemyKind.Golem => assassin ? target.Brain!.Health : target.Brain!.Stats.Health * 0.6f,
             EnemyKind.BarrowKing or EnemyKind.SlimeQueen => target.Brain!.Stats.Health * (assassin ? 0.3f : 0.2f),
             _ => target.Brain!.Health,
         };
@@ -1326,7 +1382,7 @@ internal sealed partial class Battlefield : Node2D
         {
             // A fixed scatter, so that a volley covers its ground evenly.
             float x = ((i * 37) % 121) - 60;
-            raining.Add((0.45 + (i * 0.06), ground + new Vector2(x - (24 * Direction(actor)), -230 - ((i * 11) % 30)), 52 * Direction(actor), move.Damage, actor.Id, actor.Position.X));
+            raining.Add((0.45 + (i * 0.06), ground + new Vector2(x - (24 * Direction(actor)), -230 - ((i * 11) % 30)), 52 * Direction(actor), move.Damage, actor.Id, actor.Position.X, actor.Coating));
         }
     }
 
@@ -1334,16 +1390,16 @@ internal sealed partial class Battlefield : Node2D
     {
         for (int i = raining.Count - 1; i >= 0; i--)
         {
-            (double wait, Vector2 from, float drift, float damage, int owner, float ward) = raining[i];
+            (double wait, Vector2 from, float drift, float damage, int owner, float ward, Coating coating) = raining[i];
             wait -= delta;
             if (wait > 0)
             {
-                raining[i] = (wait, from, drift, damage, owner, ward);
+                raining[i] = (wait, from, drift, damage, owner, ward, coating);
                 continue;
             }
 
             raining.RemoveAt(i);
-            Launch(ProjectileKind.Arrow, from, new Vector2(drift, 480), 300, damage, owner, ward);
+            Launch(ProjectileKind.Arrow, from, new Vector2(drift, 480), 300, damage, owner, ward).Coating = coating;
         }
     }
 
@@ -1351,6 +1407,9 @@ internal sealed partial class Battlefield : Node2D
     {
         Projectile projectile = Launch(kind, from, velocity, fall, damage, actor.Id, actor.Position.X);
         projectile.Traits = actor.Traits;
+
+        // Oil is for edges and arrowheads: what else is thrown or cast carries none.
+        projectile.Coating = kind == ProjectileKind.Arrow ? actor.Coating : Coating.None;
         return projectile;
     }
 
@@ -1374,7 +1433,7 @@ internal sealed partial class Battlefield : Node2D
         {
             projectile.Shaft = Shaft(look);
         }
-        else if (kind is not (ProjectileKind.Shockwave or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob))
+        else if (kind is not (ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob))
         {
             projectile.AddChild(new Sprite2D { Texture = art.GetValueOrDefault(look), Hframes = kind == ProjectileKind.Firebolt ? 4 : 1, Modulate = kind == ProjectileKind.Flask ? new Color(2, 0.9f, 0.4f) : Colors.White });
         }
@@ -1427,7 +1486,7 @@ internal sealed partial class Battlefield : Node2D
 
     private bool Land(Projectile projectile, Vector2 point, IReadOnlyList<Fighter> fighters)
     {
-        if (projectile.Kind == ProjectileKind.Shockwave)
+        if (projectile.Kind is ProjectileKind.Shockwave or ProjectileKind.Quake)
         {
             return Sweep(projectile, point, fighters);
         }
@@ -1604,7 +1663,7 @@ internal sealed partial class Battlefield : Node2D
     {
         Noise(Sound.ArrowHit);
         float damage = arrow.Damage * (target.Brain!.Unaware ? 1.5f : 1);
-        Wound(target, new Hit(damage, HitKind.Arrow, point.X - Math.Sign(arrow.Velocity.X), 4), from);
+        Wound(target, new Hit(damage, HitKind.Arrow, point.X - Math.Sign(arrow.Velocity.X), 4, Coating: arrow.Coating), from);
     }
 
     // What a swing reaches besides whoever is in its way.
@@ -1877,7 +1936,16 @@ internal sealed partial class Battlefield : Node2D
                 Unmask(enemy);
             }
 
-            bool heavy = enemy.Kind is EnemyKind.Brute or EnemyKind.BarrowKing;
+            if (step.Burns)
+            {
+                Wound(enemy, new Hit(burnDamage, HitKind.Burn, brain.KindledFrom), brain.KindledFrom);
+                if (!brain.Alive)
+                {
+                    continue;
+                }
+            }
+
+            bool heavy = enemy.Kind is EnemyKind.Brute or EnemyKind.BarrowKing or EnemyKind.Golem;
             bool slimy = enemy.Kind is EnemyKind.Slime or EnemyKind.SlimeQueen;
             if (step.Strikes)
             {
@@ -1942,7 +2010,7 @@ internal sealed partial class Battlefield : Node2D
     }
 
     private void Wave(Enemy enemy, float direction)
-        => Launch(ProjectileKind.Shockwave, enemy.Position + new Vector2((enemy.Footing + 8) * direction, 0), new Vector2(170 * direction, 0), 0, enemy.Brain!.Stats.Damage * 0.75f);
+        => Launch(enemy.Kind == EnemyKind.Golem ? ProjectileKind.Quake : ProjectileKind.Shockwave, enemy.Position + new Vector2((enemy.Footing + 8) * direction, 0), new Vector2(170 * direction, 0), 0, enemy.Brain!.Stats.Damage * 0.75f);
 
     private void Call(Enemy caller, Fighter target)
     {
@@ -1985,7 +2053,7 @@ internal sealed partial class Battlefield : Node2D
         Rect2 body = player!.Body;
         if ((Mirrored ? reflected.Values : projectiles.AsEnumerable()).Any(shot => shot.Kind switch
         {
-            ProjectileKind.Shockwave => body.Intersects(new Rect2(shot.Position.X - 8, shot.Position.Y - 14, 16, 13)),
+            ProjectileKind.Shockwave or ProjectileKind.Quake => body.Intersects(new Rect2(shot.Position.X - 8, shot.Position.Y - 14, 16, 13)),
             ProjectileKind.EnemyArrow or ProjectileKind.Seed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Glob => body.HasPoint(shot.Position),
             _ => false,
         }))

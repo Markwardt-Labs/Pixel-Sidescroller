@@ -17,4 +17,10 @@ internal static class EffectKeys
 
     /// <summary>The spinning coin.</summary>
     internal const string Coin = nameof(Coin);
+
+    /// <summary>The frames of a flame on whoever is alight.</summary>
+    internal const string Flames = nameof(Flames);
+
+    /// <summary>The ice that grows about whoever is frozen.</summary>
+    internal const string Ice = nameof(Ice);
 }

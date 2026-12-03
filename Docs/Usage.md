@@ -81,12 +81,15 @@ and `Cold` for a pale light. Under an enemy, a child named `Glow` goes out when 
 sheet's first frame), the skeleton's flinch and fall, the head on every hero body pose (with `BodyAnchors`), the row
 of each hero body for running armed, the feminine hero bodies, the marks on the outer arm of every hero body, the
 head of the walking farmer and dog (and the dog's coat), the sitting cat (all but its tail from one frame), the
-slime, the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the cobweb, the urns, the powder keg (from the barrel), the floor spikes, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
+slime, the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the stone golem, the flames and ice laid over enemies, the cobweb, the urns, the powder keg (from the barrel), the floor spikes, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
 board, the waystone, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`), the
 item icons from slime gel on and the art of each weapon put away (from its weapon sheet, or drawn as a scabbard).
 It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's
-spear and the wizard's staff held still), the firebolt and the top of the hero staff's smear. It also clears loose
-scraps from the near forest, clouds, crystals and dead tree, closes breaks in the bandit's bowstring, and repairs
+spear and the wizard's staff held still), the firebolt and the top of the hero staff's smear. It also keeps the
+Brute's and the Barrow King's feet on the ground, takes loose rein ends off the horse, repairs the bookshelf and the
+cottage bat's wing tip, clears loose
+scraps from the near forest, clouds, crystals and dead tree, closes breaks in the bandit's bowstring, moves the weapon
+fist of the lunge in a dress off its face, shuts the eyes of the slumped hero, and repairs
 the corners of the grass ledges, the wall left round the interior door and the tavern's bay behind it. Edits to
 pixels it draws are lost when it next runs, so change the source frame or the script instead, run
 `dotnet run --file Scripts/MakeSprites.cs` and reimport. A mount's saddle points for the two loops are printed,

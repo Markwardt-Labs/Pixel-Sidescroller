@@ -66,7 +66,9 @@ The composed sheet holds every pose with the weapon in hand, every pose again wi
 pictures of changing it over for each way the legs can be (standing, each running, crouching and creeping frame,
 airborne). `PlayerSheet.Plan` says what every frame is made of. No poses were drawn for this: the arms and torso of
 existing swing and cast poses are laid over the legs of whatever is going on, which is why a weapon can be drawn on
-the run. Keeping low, only the weapon changes places.
+the run. Keeping low, only the weapon changes places. Over standing legs, the tunic and robe keep the upper pose a
+couple of rows below the waist, or the hand hanging beside those legs would show as a third one; armor and the dress
+would gape if they did.
 
 All of that is in the sheet twice, for facing right and then for facing left, because mirroring a picture would
 carry the scabbard to the other hip; with nothing at the hip the second half is a copy. Facing left is still drawn
@@ -81,7 +83,8 @@ change would otherwise stall the game. Several changes can be in flight; only th
 ## Riders
 
 The seated sheet draws the body only above the waist, then a seated-legs image (`Seat*`, in the same color
-markers) joined at the middle of the clothing there. Hair, hat and weapon are drawn as for a standing figure.
+markers) joined at the middle of the clothing there, and the outer arm is drawn again over those legs, which its hand
+hangs in front of. Hair, hat and weapon are drawn as for a standing figure.
 
 ## Anchors
 
