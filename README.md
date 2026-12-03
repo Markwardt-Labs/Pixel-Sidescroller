@@ -16,6 +16,26 @@ potions, trade at the village stall, hunt for treasure and run errands for the p
 reduced to a true pixel grid, and the sound effects and music are synthesized by scripts. The interface is drawn at the screen's own resolution, in the Cinzel and
 Alegreya Sans fonts.
 
+## Main menu and saving
+
+The game opens on a menu:
+
+| Choice | Does |
+|--------|------|
+| Continue | Takes up the game saved last (shown only when there is one) |
+| Start | Begins a new game, leaving earlier ones as they are |
+| Load | Lists every saved game; choosing its cross twice deletes one |
+| Settings | Fullscreen or window, sound and music volumes, and the list of controls |
+| Quit | Closes the game |
+
+The game saves by itself as you play (when you gain or spend anything, reach a checkpoint, go through a door
+or pause, and every few seconds besides) and again when you leave for the menu, quit or close the window.
+It keeps where you are, your health, stamina and mana, style, mount, look, satchel, coins, opened chests,
+upgrades, recipes, quests and who you have met. Where there are enemies you resume at your last checkpoint,
+with the enemies restored. Plants and ore regrow and potion effects end when a game is taken up.
+
+A game played before saved games had a menu appears as the first one.
+
 ## Controls
 
 | Action | Keyboard / mouse | Gamepad |
@@ -43,7 +63,8 @@ item at hand, the moves of your style with their keys and cooldowns, and the key
 you can do where you stand is offered just above.
 
 Esc pauses and offers the wardrobe, the satchel, the journal, a list of every control, fullscreen or window,
-the sound and music volumes (full, 70%, 40% or off, remembered) and quitting. Every screen works with the keys or the mouse. The key caps shown are the keyboard's.
+the sound and music volumes (full, 70%, 40% or off, remembered), the main menu and quitting. Every screen works
+with the keys or the mouse. The key caps shown are the keyboard's.
 
 ## Playstyles
 
@@ -86,7 +107,7 @@ without enemies restores your health, stamina and mana.
 
 In a conversation, E, Enter or Space finish the line and then continue, W / S or Up / Down pick a reply, and
 Esc or C walk away (gamepad: Y or A, D-pad or left stick, B). The mouse can click through lines and pick
-replies. Who you have already met is remembered until you quit.
+replies. Who you have already met is remembered in your saved game.
 
 On the customization screen, W / S or Up / Down pick a line, A / D or Left / Right change it, Enter or Space
 select, and C or Esc close (gamepad: D-pad or left stick, A, B). The arrows and color swatches can also be
@@ -112,7 +133,7 @@ A gold `!` over someone's head means they have an errand for you: talk to them a
 Errands ask you to gather materials, defeat enemies or carry word. A gold `?` marks who to report to once it
 is done, and a grey one an errand of theirs still under way. Rewards are coins, potions, materials, free
 upgrades and a recipe. The first three quests are tracked at the top right, and the journal on the pause menu lists
-them all. Quests are saved with your satchel.
+them all. Quests are saved with your game.
 
 | Quest giver | Where |
 |-------------|-------|
@@ -175,8 +196,7 @@ each. A mixture that makes nothing is lost.
 | Fire flask | Thrown; bursts into flame |
 
 Using a potion takes a moment and then a second before the next. You start with two healing draughts. The
-satchel, coins, opened chests, upgrades, discovered recipes and quests are saved as you play and kept
-through defeat.
+satchel, coins, opened chests, upgrades, discovered recipes and quests are kept through defeat.
 
 ## Coins, trade and treasure
 
@@ -188,7 +208,7 @@ high ledge in the cave, at the far end of the Wilds and in the Barrow King's hal
 
 ## Display
 
-The game opens fullscreen. Its 640x360 world is enlarged to fit the screen or window while keeping its 16:9
+The game opens fullscreen the first time, and afterwards as you last had it. Its 640x360 world is enlarged to fit the screen or window while keeping its 16:9
 shape, with black bars only where the shapes differ. Pixels are sharpest at whole multiples, such as three
 times on 1920x1080 and four on 2560x1440. Text and panels are drawn at the screen's full resolution. F11, or
 the pause menu, switches to a 1280x720 window, which can be resized, maximized or closed, and back again.

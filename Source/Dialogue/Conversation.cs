@@ -18,6 +18,13 @@ internal interface IConversation
     /// <summary>Gets the index of the highlighted reply.</summary>
     int Selected { get; }
 
+    /// <summary>Gets the characters who have been talked to.</summary>
+    IReadOnlyList<string> Met { get; }
+
+    /// <summary>Ends any conversation and replaces who has been talked to.</summary>
+    /// <param name="characters">The characters already met.</param>
+    void Recall(IEnumerable<string> characters);
+
     /// <summary>Starts talking.</summary>
     /// <param name="id">Who with, as a key of <see cref="DialogueScript.Characters"/>.</param>
     /// <param name="speaker">What they have to say.</param>
@@ -60,6 +67,17 @@ internal sealed class Conversation : IConversation
 
     /// <inheritdoc />
     public int Selected { get; private set; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Met => [.. met.Order()];
+
+    /// <inheritdoc />
+    public void Recall(IEnumerable<string> characters)
+    {
+        Leave();
+        met.Clear();
+        met.UnionWith(characters);
+    }
 
     /// <inheritdoc />
     public void Begin(string id, DialogueSpeaker speaker)

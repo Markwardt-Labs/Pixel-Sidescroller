@@ -41,6 +41,9 @@ internal sealed partial class Battlefield : Node2D
     /// <summary>Raised when an enemy falls.</summary>
     public event Action<Enemy>? EnemyDefeated;
 
+    /// <summary>Gets how many coins are out and not yet picked up.</summary>
+    public int Dropped => coins.Sum(coin => coin.Value);
+
     /// <summary>Raised as coins are picked up, with how many.</summary>
     public event Action<int>? CoinsCollected;
 

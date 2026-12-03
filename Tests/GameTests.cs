@@ -20,9 +20,13 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private bool next;
     private bool drinking;
     private bool pausing;
-    private readonly List<SatchelState> stored = [];
+    private readonly List<Campaign> kept = [];
     private CraftingBook book = null!;
-    private readonly List<Appearance> saved = [];
+    private Campaign start = null!;
+    private CampaignSession session = null!;
+    private Conversation talks = null!;
+    private int closes;
+    private int menus;
     private readonly List<Appearance> worn = [];
 
     /// <summary>Loads a fresh game with the player's input under the test's control.</summary>
@@ -34,15 +38,21 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         next = false;
         drinking = false;
         pausing = false;
-        stored.Clear();
+        kept.Clear();
+        closes = menus = 0;
+        start = new Campaign { Id = "test", Appearance = new Appearance { Hat = Hat.Straw } };
         move = 0;
         interact = false;
         customize = false;
         leave = false;
         mage = false;
         ride = false;
-        saved.Clear();
         worn.Clear();
+        await Open();
+    }
+
+    private async Task Open()
+    {
         game = GD.Load<PackedScene>("res://Scenes/Game.tscn").Instantiate<Game>();
         player = game.GetNode<Player>("Player");
         Mock<IInputAxis> axis = new Mock<IInputAxis>();
@@ -62,15 +72,6 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Mock<IInput> open = new Mock<IInput>();
         open.Setup(i => i.IsJustPressed()).Returns(() => customize);
         game.Customize = open.Object;
-        Mock<IAppearanceStore> store = new Mock<IAppearanceStore>();
-        store.Setup(s => s.Load(The<CancellationToken>.IsAnyValue)).Returns(Task.FromResult(new Appearance { Hat = Hat.Straw }));
-        store.Setup(s => s.Save(The<Appearance>.IsAnyValue, The<CancellationToken>.IsAnyValue))
-            .Returns<Appearance, CancellationToken>((appearance, _) =>
-            {
-                saved.Add(appearance);
-                return Task.CompletedTask;
-            });
-        game.Store = store.Object;
         Mock<IOutfitter> outfitter = new Mock<IOutfitter>();
         outfitter.Setup(o => o.Dress(The<Appearance>.IsAnyValue, The<CancellationToken>.IsAnyValue))
             .Returns<Appearance, CancellationToken>((appearance, _) =>
@@ -99,15 +100,28 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Mock<IRecipeLibrary> recipes = new Mock<IRecipeLibrary>();
         recipes.Setup(r => r.Load(The<CancellationToken>.IsAnyValue)).Returns(Task.FromResult(book));
         game.Recipes = recipes.Object;
-        Mock<ISatchelStore> bags = new Mock<ISatchelStore>();
-        bags.Setup(b => b.Load(The<CancellationToken>.IsAnyValue)).Returns(Task.FromResult(new SatchelState()));
-        bags.Setup(b => b.Save(The<SatchelState>.IsAnyValue, The<CancellationToken>.IsAnyValue))
-            .Returns<SatchelState, CancellationToken>((state, _) =>
+        Mock<ICampaignStore> campaigns = new Mock<ICampaignStore>();
+        campaigns.Setup(c => c.Save(The<Campaign>.IsAnyValue, The<CancellationToken>.IsAnyValue))
+            .Returns<Campaign, CancellationToken>((campaign, _) =>
             {
-                stored.Add(state);
+                kept.Add(campaign);
                 return Task.CompletedTask;
             });
-        game.SatchelStore = bags.Object;
+        game.Campaigns = campaigns.Object;
+        session = new CampaignSession { Current = start };
+        game.Session = session;
+        talks = new Conversation();
+        game.Talks = talks;
+        Mock<IGameWindow> window = new Mock<IGameWindow>();
+        window.Setup(w => w.Close()).Callback(() => closes++);
+        game.View = window.Object;
+        Mock<ISceneAsset> menu = new Mock<ISceneAsset>();
+        menu.Setup(m => m.Open()).Returns(() =>
+        {
+            menus++;
+            return Task.CompletedTask;
+        });
+        game.MenuScene = menu.Object;
         game.ForgeMenu = new ForgeMenu(workshop, satchel);
         game.AlchemyMenu = new AlchemyMenu(workshop, satchel);
         game.ShopMenu = new ShopMenu(workshop, satchel);
@@ -148,6 +162,198 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     /// <summary>Removes the game.</summary>
     [Cleanup]
     public void Unload() => game.Free();
+
+    /// <summary>A campaign is saved as soon as it is taken up, so that it can be continued.</summary>
+    [Test]
+    public void SavesACampaignAsItStarts()
+    {
+        kept.ShouldNotBeEmpty();
+        Campaign first = kept[0];
+
+        (first.Id, first.Location, first.Appearance.Hat).ShouldBe(("test", Location.Village, Hat.Straw));
+        first.Position!.X.ShouldBe(level.SpawnPoint.X, 1);
+        first.Saved.ShouldBeGreaterThan(DateTimeOffset.Now.AddMinutes(-1));
+        session.Current!.Id.ShouldBe("test");
+        game.GetNode<ColorRect>("Hud/Shade").Color.A.ShouldBe(0);
+        game.GetTree().AutoAcceptQuit.ShouldBeFalse();
+    }
+
+    /// <summary>Pausing saves where the player stands, how they are and what they have.</summary>
+    [Test]
+    public async Task SavesOnPausing()
+    {
+        move = 1;
+        await Frames(30);
+        move = 0;
+        await Frames(30);
+        vitals.Damage(30);
+        satchel.Earn(12);
+        talks.Recall(["smith"]);
+
+        pausing = true;
+        await Frames(2);
+
+        Campaign latest = kept[^1];
+        latest.Position!.X.ShouldBe(player.Position.X, 1);
+        (latest.Health, latest.Satchel.Coins).ShouldBe((70, 12));
+        latest.Met.ShouldBe(["smith"]);
+    }
+
+    /// <summary>The game is saved before the window is closed.</summary>
+    [Test]
+    public async Task SavesBeforeTheWindowCloses()
+    {
+        satchel.Earn(3);
+        kept.Clear();
+
+        game.Notification((int)Node.NotificationWMCloseRequest);
+        game.Notification((int)Node.NotificationWMCloseRequest);
+        await Frames(2);
+
+        kept.ShouldHaveSingleItem().Satchel.Coins.ShouldBe(3);
+        closes.ShouldBe(1);
+    }
+
+    /// <summary>Quitting from the pause menu saves first, and leaving for the main menu does too.</summary>
+    [Test]
+    public async Task SavesOnLeavingFromThePauseMenu()
+    {
+        PauseScreen screen = game.GetNode<PauseScreen>("Hud/Pause");
+        kept.Clear();
+        screen.Find<Button>("Quit").EmitSignal(BaseButton.SignalName.Pressed);
+        screen.Find<Button>("Quit").EmitSignal(BaseButton.SignalName.Pressed);
+
+        (kept.Count, closes, menus).ShouldBe((1, 1, 0));
+
+        await Reopen(start);
+        screen = game.GetNode<PauseScreen>("Hud/Pause");
+        kept.Clear();
+        screen.Find<Button>("MainMenu").EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(5);
+
+        (kept.Count, closes, menus).ShouldBe((1, 0, 1));
+    }
+
+    /// <summary>Closing the window is left to the engine again once the game is gone.</summary>
+    [Test]
+    public async Task HandsBackTheWindowsClosing()
+    {
+        game.GetParent().RemoveChild(game);
+
+        game.GetTree().ShouldBeNull();
+        ((SceneTree)Engine.GetMainLoop()).AutoAcceptQuit.ShouldBeTrue();
+        TestScene.AddChild(game);
+        await Frames(2);
+    }
+
+    /// <summary>A saved campaign puts the player, and everything about them, back as they were.</summary>
+    [Test]
+    public async Task ResumesWhereItWasLeft()
+    {
+        await Reopen(new Campaign
+        {
+            Id = "older",
+            Location = Location.Cottage,
+            Position = new SavedPoint { X = 300, Y = 316 },
+            Style = PlayStyle.Mage,
+            Health = 40,
+            Mana = 25,
+            Mount = MountKind.Wolf,
+            MountLocation = Location.Village,
+            MountPosition = new SavedPoint { X = 200, Y = 320 },
+            Met = ["farmer"],
+            Satchel = new SatchelState { Coins = 8, Looted = ["somewhere"] },
+        });
+
+        game.Level.Name.ToString().ShouldBe("Cottage");
+        player.Position.X.ShouldBe(300, 2);
+        player.Style.ShouldBe(PlayStyle.Mage);
+        vitals.Health.ShouldBe(40);
+        vitals.Mana.ShouldBeInRange(25, 40);
+        (mount.Kind, mount.Out, mount.Mounted).ShouldBe((MountKind.Wolf, true, false));
+        (satchel.Coins, satchel.Looted("somewhere")).ShouldBe((8, true));
+        talks.Met.ShouldBe(["farmer"]);
+        game.GetNode<CanvasItem>("Background").Visible.ShouldBeFalse();
+        Campaign latest = kept[^1];
+        (latest.Id, latest.Location, latest.MountLocation, latest.MountPosition!.X).ShouldBe(("older", Location.Cottage, Location.Village, 200));
+    }
+
+    /// <summary>A rider resumes in the saddle.</summary>
+    [Test]
+    public async Task ResumesInTheSaddle()
+    {
+        await Reopen(new Campaign { Id = "older", Mount = MountKind.Boar, Riding = true });
+
+        (mount.Kind, mount.Mounted).ShouldBe((MountKind.Boar, true));
+        kept[^1].Riding.ShouldBeTrue();
+    }
+
+    /// <summary>In enemy country a save resumes from the checkpoint, not from among the enemies.</summary>
+    [Test]
+    public async Task SavesTheCheckpointWhereThereAreEnemies()
+    {
+        await Reopen(new Campaign { Id = "older", Location = Location.Wilds });
+        Vector2 arrival = player.Position;
+        move = 1;
+        await Frames(20);
+        move = 0;
+        await Frames(10);
+        kept.Clear();
+
+        pausing = true;
+        await Frames(2);
+
+        player.Position.X.ShouldBeGreaterThan(arrival.X + 10);
+        kept[^1].Position.ShouldBe(kept[^1].Checkpoint);
+        kept[^1].Position!.X.ShouldBeLessThan(player.Position.X - 10);
+    }
+
+    /// <summary>A saved spot that is no longer within the level gives way to the starting one.</summary>
+    [Test]
+    public async Task IgnoresASpotOutsideTheLevel()
+    {
+        SavedPoint outside = new() { X = -500, Y = 9000 };
+
+        await Reopen(new Campaign { Id = "older", Position = outside, Checkpoint = outside });
+
+        player.Position.X.ShouldBe(game.Level.SpawnPoint.X, 1);
+        player.IsOnFloor().ShouldBeTrue();
+    }
+
+    /// <summary>A save made after a defeat is of the player already recovered.</summary>
+    [Test]
+    public void SavesADefeatAsRecovered()
+    {
+        vitals.Damage(vitals.Max);
+        kept.Clear();
+
+        game.Notification((int)Node.NotificationWMCloseRequest);
+
+        (kept[^1].Health, kept[^1].Riding).ShouldBe((vitals.Max, false));
+        kept[^1].Position.ShouldBe(kept[^1].Checkpoint);
+    }
+
+    /// <summary>Coins still lying about are counted into the save.</summary>
+    [Test]
+    public void SavesCoinsStillLyingAbout()
+    {
+        game.GetNode<Battlefield>("Battlefield").Scatter(player.Position + new Vector2(200, -40), 9);
+        satchel.Earn(1);
+        kept.Clear();
+
+        game.Notification((int)Node.NotificationWMCloseRequest);
+
+        kept[^1].Satchel.Coins.ShouldBe(10);
+    }
+
+    private async Task Reopen(Campaign campaign)
+    {
+        game.Free();
+        start = campaign;
+        kept.Clear();
+        closes = menus = 0;
+        await Open();
+    }
 
     /// <summary>The player starts standing on the ground at the spawn point.</summary>
     [Test]
@@ -310,7 +516,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
 
         Appearance chosen = new() { Hat = Hat.Straw, Weapon = Weapon.Axe };
         worn[^1].ShouldBe(chosen);
-        saved.ShouldBe([chosen]);
+        kept[^1].Appearance.ShouldBe(chosen);
         screen.Visible.ShouldBeFalse();
         player.Position.X.ShouldBeGreaterThan(before.X);
     }
@@ -401,7 +607,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         satchel.Count("healing").ShouldBe(healing + 2);
         Offered().ShouldBe("Reward: 2 x Healing draught");
         hud.Find<Control>("Quests").Visible.ShouldBeFalse();
-        stored[^1].Completed.ShouldBe(["herbs"]);
+        kept[^1].Satchel.Completed.ShouldBe(["herbs"]);
     }
 
     /// <summary>Fallen enemies count towards a quest.</summary>
@@ -492,7 +698,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(120);
         satchel.Coins.ShouldBe(chest.Coins);
         game.GetNode<CombatHud>("Hud/Combat").Find<Label>("Coins").Text.ShouldBe($"{chest.Coins}");
-        stored[^1].Looted.ShouldBe([chest.Id]);
+        kept[^1].Satchel.Looted.ShouldBe([chest.Id]);
         await Use();
         satchel.Count("healing").ShouldBe(healing + chest.Amount);
     }
@@ -774,7 +980,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
 
         satchel.Count("redleaf").ShouldBe(2);
         plant.Ripe.ShouldBeFalse();
-        stored[^1].Items["redleaf"].ShouldBe(2);
+        kept[^1].Satchel.Items["redleaf"].ShouldBe(2);
         game.GetNode<PromptBanner>("Hud/Prompt").Visible.ShouldBeFalse();
         plant.Grow(500);
         plant.Ripe.ShouldBeTrue();

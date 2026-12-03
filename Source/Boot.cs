@@ -1,11 +1,15 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>The first scene: opens the game, unless this launch is a test run.</summary>
+/// <summary>The first scene: applies the display choice and opens the main menu, unless this launch is a test run.</summary>
 internal sealed partial class Boot : Node
 {
-    /// <summary>Gets or sets the playable scene.</summary>
-    [Inject(SceneKeys.Game)]
-    public ISceneAsset? GameScene { get; set; }
+    /// <summary>Gets or sets the main menu's scene.</summary>
+    [Inject(SceneKeys.MainMenu)]
+    public ISceneAsset? MenuScene { get; set; }
+
+    /// <summary>Gets or sets the remembered choice between fullscreen and a window.</summary>
+    [Inject]
+    public IDisplayChoice? Display { get; set; }
 
     /// <inheritdoc />
     [ExcludeFromCodeCoverage]
@@ -17,9 +21,14 @@ internal sealed partial class Boot : Node
             return;
         }
 #endif
-        if (GameScene is not null)
+        if (Display is not null)
         {
-            await GameScene.Open();
+            await Display.Restore();
+        }
+
+        if (MenuScene is not null)
+        {
+            await MenuScene.Open();
         }
     }
 }

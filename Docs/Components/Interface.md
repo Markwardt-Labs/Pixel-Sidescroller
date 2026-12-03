@@ -1,6 +1,7 @@
 # Interface
 
-`Assets/Interface/`, `CombatHud`, `PromptBanner`, `QuickKeys`, `PauseScreen`, `DefeatScreen`, the shared
+`Assets/Interface/`, `MainMenu`, `CombatHud`, `PromptBanner`, `QuickKeys`, `PauseScreen`, `DefeatScreen`,
+`ControlsPage`, the shared
 pieces `KeyHint`, `Meter`, `AbilitySlot` and `IconButton`, and the look of `MenuScreen`, `CustomizeScreen` and `DialogueBox`.
 
 ## One theme
@@ -30,11 +31,19 @@ stands); the full list of keys is on the pause menu. The purse appears with the 
 health the edges of the view pulse red, behind the rest of the display, so that danger is seen without
 looking away from the fight.
 
+## Main menu
+
+The menu stands in front of the village, unplayed. Continue takes up the campaign saved last and is hidden
+when there is none; Load lists them all and is then disabled. A save is deleted only by choosing its cross
+twice. Settings holds what also sits on the pause menu: display, volumes and the list of controls.
+
 ## Pausing
 
 `Game` pauses as it does for any screen, without stopping the player dead, so a jump carries on afterwards.
 The wardrobe, satchel and journal lines are only enabled for a player standing still on the floor, and the
-wardrobe only on foot. The sound and music lines change their volumes without leaving the menu. Quitting takes two choices.
+wardrobe only on foot. The sound and music lines change their volumes without leaving the menu. Quitting takes two choices; going to the
+main menu takes one, as Continue undoes it. The choice between fullscreen and a window is remembered however
+it is made.
 Closing a screen with Esc does not also pause: `Game` skips the step in which a screen closes.
 
 ## Pixel art inside the interface

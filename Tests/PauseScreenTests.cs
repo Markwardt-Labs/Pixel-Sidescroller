@@ -10,6 +10,7 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
     private int closes;
     private int wardrobes;
     private int satchels;
+    private int remembered;
 
     /// <summary>Opens a fresh menu.</summary>
     [Setup]
@@ -17,13 +18,19 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
     {
         pressed.Clear();
         fullscreen = true;
-        quits = closes = wardrobes = satchels = 0;
+        quits = closes = wardrobes = satchels = remembered = 0;
         Mock<IGameWindow> window = new Mock<IGameWindow>();
         window.Setup(view => view.Fullscreen).Returns(() => fullscreen);
         window.ArrangeSetter(view => view.Fullscreen = The<bool>.IsAnyValue).Callback<bool>(value => fullscreen = value);
-        window.Setup(view => view.Close()).Callback(() => quits++);
+        Mock<IDisplayChoice> display = new Mock<IDisplayChoice>();
+        display.Setup(d => d.Remember(The<CancellationToken>.IsAnyValue)).Returns(() =>
+        {
+            remembered++;
+            return Task.CompletedTask;
+        });
         screen = new PauseScreen
         {
+            Display = display.Object,
             View = window.Object,
             Up = Input("up"),
             Down = Input("down"),
@@ -35,6 +42,7 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
         screen.Closed += () => closes++;
         screen.WardrobeChosen += () => wardrobes++;
         screen.SatchelChosen += () => satchels++;
+        screen.QuitChosen += () => quits++;
         TestScene.AddChild(screen);
         screen.Open();
         Step();
@@ -193,6 +201,7 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
 
         fullscreen.ShouldBeFalse();
         screen.Find<Button>("Display").Text.ShouldBe("Display: window");
+        remembered.ShouldBe(1);
     }
 
     /// <summary>Quitting takes two choices in a row.</summary>
@@ -211,6 +220,21 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
 
         Press("accept");
         quits.ShouldBe(1);
+    }
+
+    /// <summary>Leaving for the main menu closes the pause menu and says the game is saved.</summary>
+    [Test]
+    public void AsksForTheMainMenu()
+    {
+        int menus = 0;
+        screen.MainMenuChosen += () => menus++;
+        screen.Find<Button>("MainMenu").EmitSignal(Control.SignalName.MouseEntered);
+        screen.Find<Label>("Note").Text.ShouldContain("saved");
+
+        screen.Find<Button>("MainMenu").EmitSignal(BaseButton.SignalName.Pressed);
+
+        (menus, closes).ShouldBe((1, 1));
+        screen.Visible.ShouldBeFalse();
     }
 
     private void Step() => screen._PhysicsProcess(1.0 / 60);

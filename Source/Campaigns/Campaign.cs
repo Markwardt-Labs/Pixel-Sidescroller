@@ -1,0 +1,56 @@
+namespace Markwardt.PixelSidescroller;
+
+/// <summary>One playthrough, as saved: where it stands and everything the player has made of it.</summary>
+internal sealed record Campaign
+{
+    /// <summary>Gets what tells this campaign from the others, which also names its file.</summary>
+    public required string Id { get; init; }
+
+    /// <summary>Gets when the campaign was begun.</summary>
+    public DateTimeOffset Started { get; init; }
+
+    /// <summary>Gets when the campaign was last saved.</summary>
+    public DateTimeOffset Saved { get; init; }
+
+    /// <summary>Gets the level the player is in.</summary>
+    public Location Location { get; init; }
+
+    /// <summary>Gets where the player resumes, or null for the level's starting spot.</summary>
+    public SavedPoint? Position { get; init; }
+
+    /// <summary>Gets where the player returns to after a fall, or null for the level's starting spot.</summary>
+    public SavedPoint? Checkpoint { get; init; }
+
+    /// <summary>Gets the way of fighting in use.</summary>
+    public PlayStyle Style { get; init; }
+
+    /// <summary>Gets the player's health.</summary>
+    public float Health { get; init; } = 100;
+
+    /// <summary>Gets the player's stamina.</summary>
+    public float Stamina { get; init; } = 100;
+
+    /// <summary>Gets the player's mana.</summary>
+    public float Mana { get; init; } = 100;
+
+    /// <summary>Gets the chosen mount.</summary>
+    public MountKind Mount { get; init; }
+
+    /// <summary>Gets whether the player is in the saddle.</summary>
+    public bool Riding { get; init; }
+
+    /// <summary>Gets the level the mount was left standing in, if it was left anywhere.</summary>
+    public Location? MountLocation { get; init; }
+
+    /// <summary>Gets where the mount was left standing, if it was left anywhere.</summary>
+    public SavedPoint? MountPosition { get; init; }
+
+    /// <summary>Gets the characters who have been talked to.</summary>
+    public IReadOnlyList<string> Met { get; init; } = [];
+
+    /// <summary>Gets how the player looks.</summary>
+    public Appearance Appearance { get; init; } = new();
+
+    /// <summary>Gets what the player carries, has made and has done.</summary>
+    public SatchelState Satchel { get; init; } = new();
+}

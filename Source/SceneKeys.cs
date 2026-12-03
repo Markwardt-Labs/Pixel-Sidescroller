@@ -6,6 +6,9 @@ internal static class SceneKeys
     /// <summary>The playable scene.</summary>
     internal const string Game = nameof(Game);
 
+    /// <summary>The main menu.</summary>
+    internal const string MainMenu = nameof(MainMenu);
+
     /// <summary>The inside of the cottage.</summary>
     internal const string Cottage = nameof(Cottage);
 

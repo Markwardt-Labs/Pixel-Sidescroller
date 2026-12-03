@@ -83,4 +83,21 @@ internal sealed class ConversationTests(Node testScene) : TestClass(testScene)
         conversation.Begin("other", speaker with { Again = null });
         conversation.Line.ShouldBe("One.");
     }
+
+    /// <summary>Who has been met can be read, and replaced when another saved game is taken up.</summary>
+    [Test]
+    public void RecallsWhoWasMet()
+    {
+        Conversation conversation = Begun();
+        conversation.Met.ShouldBe(["test"]);
+
+        conversation.Recall(["other"]);
+
+        conversation.Active.ShouldBeFalse();
+        conversation.Met.ShouldBe(["other"]);
+        conversation.Begin("test", speaker);
+        conversation.Line.ShouldBe("One.");
+        conversation.Begin("other", speaker);
+        conversation.Line.ShouldBe("Back.");
+    }
 }

@@ -26,4 +26,4 @@ panel knows nothing of quests.
 
 ## Memory
 
-`Conversation` remembers who has been met for as long as the game runs. It is not saved.
+`Conversation` remembers who has been met, which is saved with the campaign.

@@ -45,6 +45,13 @@ internal sealed partial class Game : Node2D
     private bool questsSeen;
     private Quest? rewarded;
     private Location location;
+    private readonly double autosaveSeconds = 15;
+    private Campaign? campaign;
+    private bool loading;
+    private bool leaving;
+    private double sinceSaved;
+    private Vector2 lastStood;
+    private Vector2 savedCheckpoint;
 
     /// <summary>Gets or sets the cottage's scene.</summary>
     [Inject(SceneKeys.Cottage)]
@@ -70,9 +77,25 @@ internal sealed partial class Game : Node2D
     [Inject(ActionKeys.Customize)]
     public IInput? Customize { get; set; }
 
-    /// <summary>Gets or sets where the player's appearance is kept.</summary>
+    /// <summary>Gets or sets where campaigns are saved. Without it nothing is saved.</summary>
     [Inject]
-    public IAppearanceStore? Store { get; set; }
+    public ICampaignStore? Campaigns { get; set; }
+
+    /// <summary>Gets or sets which campaign was chosen to be played.</summary>
+    [Inject]
+    public ICampaignSession? Session { get; set; }
+
+    /// <summary>Gets or sets who has been talked to.</summary>
+    [Inject]
+    public IConversation? Talks { get; set; }
+
+    /// <summary>Gets or sets the game's window.</summary>
+    [Inject]
+    public IGameWindow? View { get; set; }
+
+    /// <summary>Gets or sets the main menu's scene.</summary>
+    [Inject(SceneKeys.MainMenu)]
+    public ISceneAsset? MenuScene { get; set; }
 
     /// <summary>Gets or sets what turns an appearance into the player's art.</summary>
     [Inject]
@@ -133,10 +156,6 @@ internal sealed partial class Game : Node2D
     /// <summary>Gets or sets what the player carries.</summary>
     [Inject]
     public ISatchel? Satchel { get; set; }
-
-    /// <summary>Gets or sets where the satchel is kept.</summary>
-    [Inject]
-    public ISatchelStore? SatchelStore { get; set; }
 
     /// <summary>Gets or sets the potion effects running.</summary>
     [Inject]
@@ -225,6 +244,8 @@ internal sealed partial class Game : Node2D
         pauseMenu.WardrobeChosen += OpenCustomization;
         pauseMenu.SatchelChosen += OnSatchelChosen;
         pauseMenu.JournalChosen += OnJournalChosen;
+        pauseMenu.MainMenuChosen += OnMainMenuChosen;
+        pauseMenu.QuitChosen += OnQuitChosen;
         dialogue.Replied += OnReply;
         waitingMount = GetNode<Sprite2D>("WaitingMount");
         menus = GetNode<MenuScreen>("Hud/Menu");
@@ -233,15 +254,27 @@ internal sealed partial class Game : Node2D
         battlefield.EnemyDefeated += OnEnemyDefeated;
         battlefield.CoinsCollected += OnCoinsCollected;
         battlefield.Enter(level, player);
+        lastStood = respawnPoint;
+        campaign = Campaigns is null ? null : Session?.Current ?? Campaigns.Begin();
+        loading = campaign is not null;
+        if (loading)
+        {
+            // Closing the window has to wait for the save, and the village is not to be seen before the saved spot is.
+            GetTree().AutoAcceptQuit = false;
+            shade.Color = Colors.Black;
+            player.SetPhysicsProcess(false);
+        }
 
         if (Dialogue is not null)
         {
             script = await Dialogue.Load();
         }
 
-        if (Store is not null)
+        if (campaign is not null)
         {
-            appearance = await Store.Load();
+            appearance = campaign.Appearance;
+            style = campaign.Style;
+            player.Style = style;
         }
 
         if (Recipes is not null && Workshop is not null)
@@ -249,10 +282,9 @@ internal sealed partial class Game : Node2D
             Workshop.Book = await Recipes.Load();
         }
 
-        if (Satchel is not null && SatchelStore is not null)
+        if (campaign is not null)
         {
-            Satchel.Restore(await SatchelStore.Load());
-            savedRevision = Satchel.Revision;
+            Satchel?.Restore(campaign.Satchel);
         }
 
         if (QuestLibrary is not null && Quests is not null)
@@ -271,11 +303,38 @@ internal sealed partial class Game : Node2D
         await Load(Location.Cave, CaveScene);
         await Load(Location.Wilds, WildsScene);
         await Load(Location.Barrow, BarrowScene);
+        if (campaign is null || !IsInstanceValid(this) || !IsInsideTree())
+        {
+            return;
+        }
+
+        Resume(campaign);
+        loading = false;
+        shade.Color = Colors.Transparent;
+        player.SetPhysicsProcess(true);
+
+        // At once, so that a campaign just started is there to be continued.
+        await SaveGame();
+    }
+
+    /// <inheritdoc />
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest && campaign is not null)
+        {
+            Leave(false);
+        }
     }
 
     /// <inheritdoc />
     public override void _PhysicsProcess(double delta)
     {
+        if (loading || leaving)
+        {
+            battlefield.Paused = true;
+            return;
+        }
+
         bool screened = customize.Visible || dialogue.Visible || menus.Visible || pauseMenu.Visible;
         battlefield.Paused = screened || resuming || Fade?.Running == true;
         hud.Visible = !screened;
@@ -286,7 +345,7 @@ internal sealed partial class Game : Node2D
         ShowBelt();
         ShowChests();
         ShowQuests();
-        SaveSatchel();
+        AutoSave(delta);
         if (screened)
         {
             return;
@@ -493,15 +552,158 @@ internal sealed partial class Game : Node2D
         }
     }
 
-    private async void SaveSatchel()
+    // Whatever changes the satchel is saved at once, as is a new checkpoint; the rest every so often.
+    private void AutoSave(double delta)
     {
-        if (Satchel is null || SatchelStore is null || Satchel.Revision == savedRevision)
+        if (player.IsOnFloor())
+        {
+            lastStood = player.Position;
+        }
+
+        sinceSaved += delta;
+        if (sinceSaved >= autosaveSeconds || respawnPoint != savedCheckpoint || (Satchel is not null && Satchel.Revision != savedRevision))
+        {
+            SaveNow();
+        }
+    }
+
+    private async void SaveNow() => await SaveGame();
+
+    private Task SaveGame()
+    {
+        // Until the campaign has been taken up, what is on screen is not what is saved.
+        if (loading || campaign is null || Campaigns is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        sinceSaved = 0;
+        savedRevision = Satchel?.Revision ?? 0;
+        savedCheckpoint = respawnPoint;
+        campaign = Capture(campaign);
+        if (Session is not null)
+        {
+            Session.Current = campaign;
+        }
+
+        return Campaigns.Save(campaign);
+    }
+
+    private Campaign Capture(Campaign previous)
+    {
+        // A defeat is saved as already recovered from, so that closing the game does not undo the return.
+        bool fallen = dying || player.Combat?.Defeated == true || Vitals?.Health <= 0;
+
+        // Enemies are all back on resuming, so in their country that is from the checkpoint, not among them.
+        Vector2 at = fallen || level.Hostile ? respawnPoint : lastStood;
+        bool waiting = !fallen && Mount is { Mounted: false, Out: true } && Mount.Away <= 0 && waitingLevel is not null;
+        SatchelState satchel = Satchel?.Snapshot() ?? previous.Satchel;
+        return previous with
+        {
+            Saved = DateTimeOffset.Now,
+            Location = location,
+            Position = SavedPoint.At(at),
+            Checkpoint = SavedPoint.At(respawnPoint),
+            Style = style,
+            Health = fallen ? Vitals?.Max ?? previous.Health : Vitals?.Health ?? previous.Health,
+            Stamina = fallen ? Vitals?.Max ?? previous.Stamina : Vitals?.Stamina ?? previous.Stamina,
+            Mana = fallen ? Vitals?.Max ?? previous.Mana : Vitals?.Mana ?? previous.Mana,
+            Mount = Mount?.Kind ?? previous.Mount,
+            Riding = !fallen && Mount?.Mounted == true,
+            MountLocation = waiting ? levels.First(pair => pair.Value == waitingLevel).Key : null,
+            MountPosition = waiting ? SavedPoint.At(waitingAt) : null,
+            Met = Talks?.Met ?? previous.Met,
+            Appearance = appearance,
+
+            // Coins still lying about are the player's, and would otherwise be lost with the level.
+            Satchel = satchel with { Coins = satchel.Coins + battlefield.Dropped },
+        };
+    }
+
+    // Puts everything that outlives the scene as the campaign has it, whatever was played before.
+    private void Resume(Campaign saved)
+    {
+        bool known = levels.ContainsKey(saved.Location);
+        Show(known ? saved.Location : Location.Village);
+        Vector2 start = location == Location.Village ? level.SpawnPoint : level.GetNode("Doors").GetChildren().OfType<Door>().First().Position;
+        respawnPoint = known ? Within(saved.Checkpoint) ?? start : start;
+        Vector2 at = known ? Within(saved.Position) ?? respawnPoint : start;
+        previousX = at.X;
+        lastStood = at;
+        player.LimitCamera(level.Size);
+        player.Respawn(at);
+        battlefield.Enter(level, player);
+        Buffs?.Clear();
+        player.Combat?.Reset();
+        if (Vitals is not null)
+        {
+            Vitals.Restore();
+            Vitals.Damage(Vitals.Max - Math.Clamp(saved.Health, 1, Vitals.Max));
+            Vitals.DrainStamina(Vitals.Max - Math.Clamp(saved.Stamina, 0, Vitals.Max));
+            Vitals.SpendMana(Vitals.Max - Math.Clamp(saved.Mana, 0, Vitals.Max));
+        }
+
+        Talks?.Recall(saved.Met);
+        ResumeMount(saved);
+    }
+
+    private void ResumeMount(Campaign saved)
+    {
+        if (Mount is null)
         {
             return;
         }
 
-        savedRevision = Satchel.Revision;
-        await SatchelStore.Save(Satchel.Snapshot());
+        Mount.Choose(saved.Mount);
+        waitingLevel = null;
+        if (saved.Riding && level.Outdoors)
+        {
+            Mount.Ride();
+        }
+        else if (saved.MountLocation is Location parked && saved.MountPosition is SavedPoint spot && levels.TryGetValue(parked, out Level? there))
+        {
+            Mount.Ride();
+            Mount.Dismount();
+            waitingLevel = there;
+            waitingAt = spot.Position;
+        }
+
+        wasMounted = Mount.Mounted;
+        player.ShowMount();
+    }
+
+    // A spot saved before a level was reshaped may be outside it now.
+    private Vector2? Within(SavedPoint? point)
+        => point is not null && point.X >= 0 && point.X <= level.Size.X && point.Y >= 0 && point.Y < level.KillHeight ? point.Position : null;
+
+    private void OnMainMenuChosen() => Leave(true);
+
+    private void OnQuitChosen() => Leave(false);
+
+    private async void Leave(bool toMenu)
+    {
+        if (leaving)
+        {
+            return;
+        }
+
+        leaving = true;
+        player.SetPhysicsProcess(false);
+        battlefield.Paused = true;
+        await SaveGame();
+        if (!IsInstanceValid(this) || !IsInsideTree())
+        {
+            return;
+        }
+
+        if (!toMenu)
+        {
+            View?.Close();
+        }
+        else if (MenuScene is not null)
+        {
+            await MenuScene.Open();
+        }
     }
 
     private void Open(IMenu menu)
@@ -641,6 +843,11 @@ internal sealed partial class Game : Node2D
     /// <inheritdoc />
     public override void _ExitTree()
     {
+        if (campaign is not null)
+        {
+            GetTree().AutoAcceptQuit = true;
+        }
+
         foreach (Level other in levels.Values.Where(other => other.GetParent() is null))
         {
             other.Free();
@@ -671,6 +878,7 @@ internal sealed partial class Game : Node2D
         prompt.Visible = false;
         pauseMenu.Open(free && !player.Mounted, free && SatchelMenu is not null, free && JournalMenu is not null);
         Sounds?.Play(Sound.MenuSelect);
+        SaveNow();
     }
 
     private void OnPauseClosed() => resuming = true;
@@ -739,13 +947,10 @@ internal sealed partial class Game : Node2D
         await Dress();
     }
 
-    private async void OnCustomizeClosed()
+    private void OnCustomizeClosed()
     {
         resuming = true;
-        if (Store is not null)
-        {
-            await Store.Save(appearance);
-        }
+        SaveNow();
     }
 
     private async Task Dress()
@@ -981,7 +1186,6 @@ internal sealed partial class Game : Node2D
     private void Enter(Door door)
     {
         Level next = levels[door.Destination];
-        location = door.Destination;
 
         // A mount goes where there is room for it; at an indoor doorway it is left waiting outside.
         if (Mount?.Mounted == true && !next.Outdoors)
@@ -991,13 +1195,9 @@ internal sealed partial class Game : Node2D
             waitingAt = player.Position;
             wasMounted = false;
         }
-        RemoveChild(level);
-        AddChild(next);
-        MoveChild(next, background.GetIndex() + 1);
-        level = next;
-        level.ResetPhysicsInterpolation();
-        background.Visible = level.Outdoors;
+        Show(door.Destination);
         respawnPoint = level.Door(door.DestinationDoor).Position;
+        lastStood = respawnPoint;
         previousX = respawnPoint.X;
         player.LimitCamera(level.Size);
         player.Respawn(respawnPoint);
@@ -1012,6 +1212,25 @@ internal sealed partial class Game : Node2D
             Mount?.Rest();
             player.Combat?.Reset();
         }
+
+        SaveNow();
+    }
+
+    private void Show(Location place)
+    {
+        location = place;
+        Level next = levels[place];
+        if (next == level)
+        {
+            return;
+        }
+
+        RemoveChild(level);
+        AddChild(next);
+        MoveChild(next, background.GetIndex() + 1);
+        level = next;
+        level.ResetPhysicsInterpolation();
+        background.Visible = level.Outdoors;
     }
 
     private void Revive()
@@ -1025,7 +1244,10 @@ internal sealed partial class Game : Node2D
         wasMounted = false;
         player.Held = true;
         player.Respawn(respawnPoint);
+        lastStood = respawnPoint;
         previousX = respawnPoint.X;
         battlefield.Enter(level, player);
+
+        SaveNow();
     }
 }

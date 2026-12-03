@@ -27,6 +27,9 @@ internal enum PauseChoice
     /// <summary>Change how loud the music is.</summary>
     Music,
 
-    /// <summary>Close the game.</summary>
+    /// <summary>Save and go back to the main menu.</summary>
+    MainMenu,
+
+    /// <summary>Save and close the game.</summary>
     Quit,
 }

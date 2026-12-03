@@ -6,7 +6,7 @@ document covers the design and flow of its shape.
 ## Shape
 
 `GameServices` is the composition root, an autoload that registers the player's tuning (`PlayerSettings`)
-and save files, the game and location scenes, the character art, the dialogue and quest files, the sound
+and save files, the menu, game and location scenes, the character art, the dialogue and quest files, the sound
 effects, the music and the inputs; classes named `Thing` implementing `IThing` are registered by
 convention. Nodes are the glue between the engine and plain classes that hold the rules: `Player` moves
 a body using `IPlayerMotor` and picks its frame with `IPlayerAnimator`, `Npc` walks with `IPatrol`, and
@@ -14,8 +14,10 @@ a body using `IPlayerMotor` and picks its frame with `IPlayerAnimator`, `Npc` wa
 `Door` markers lead to doors of other locations.
 
 The player's look is an `Appearance`. `CustomizeScreen` shows the choices held by `ICustomizer`,
-`IOutfitter` turns an appearance into an animation sheet using `IHeroComposer`, and `IAppearanceStore`
-keeps it between runs.
+`IOutfitter` turns an appearance into an animation sheet using `IHeroComposer`.
+
+A `Campaign` is everything saved of one playthrough. `ICampaignStore` keeps them, `MainMenu` puts the chosen
+one in `ICampaignSession`, and `Game` takes it up and saves it as play goes on.
 
 How the player fights is `IPlayerCombat`: given a command and the `PlayStyle`, it returns a pose, limits on
 movement and the `CombatEvent`s that happen. `Battlefield` turns those events into hits, projectiles and
@@ -28,7 +30,7 @@ level's `Mounts` node is one waiting to be chosen.
 `IRecipeLibrary` reads items, recipes, upgrades, loot and prices as a `CraftingBook`. `IWorkshop` holds the
 rules of forging, brewing, using, looting and trading over what `ISatchel` holds, and sums gear and `IBuffs` into the
 `Boons` the battlefield applies. `MenuScreen` shows an `IMenu`: the anvil's, the cauldron's, the stall's or
-the satchel's. `ISatchelStore` keeps the satchel between runs.
+the satchel's.
 
 An `Npc` names its `Character`. `IDialogueLibrary` reads what each one says as a `DialogueScript`,
 `IConversation` follows one speaker's part of it, and `DialogueBox` shows it.
@@ -41,13 +43,14 @@ Sound effects are asked of `ISounds` and the music wanted is set on `ISoundtrack
 `MusicPlayer` nodes play them at the `ILoudness` volumes.
 
 `PromptBanner` shows what is on offer, `PauseScreen` pauses and `DefeatScreen` covers a revival.
-`FullscreenToggle` and the pause menu switch `IGameWindow` between fullscreen and a window.
+`FullscreenToggle`, the pause menu and the main menu switch `IGameWindow` between fullscreen and a window, and
+`IDisplayChoice` remembers which.
 
 ## Flow
 
-1. `Boot` opens the game scene, which starts in the village, loads the dialogue, quests, saved volumes and
-   satchel, dresses the player as last saved and loads the other locations.
-2. `Game` limits the camera to the level and puts the player on the spawn point.
+1. `Boot` restores the display choice and opens the main menu, which opens the game scene with a campaign.
+2. `Game` loads the dialogue, recipes, quests and locations behind a black screen, then puts the player, the
+   level and everything carried as the campaign has them.
 3. Each physics step `Player` reads the inputs into a `PlayerCommand`, asks the move set what it does, asks
    the motor for a velocity, moves, and asks the animator for a frame.
 4. `Battlefield` then resolves what the move did, advances enemies and projectiles, and reports a defeated
@@ -59,7 +62,8 @@ Sound effects are asked of `ISounds` and the music wanted is set on `ISoundtrack
    character's quests are worked into what they say, and play resumes when the conversation ends.
 8. A player standing on their own feet can open the customization screen. The player holds still while it is open, each
    change is worn at once, and closing it saves.
-9. Pausing holds everything where it is until the menu closes.
+9. Pausing holds everything where it is until the menu closes. From it the player can leave for the main menu
+   or quit, either of which saves first, as closing the window does.
 
 ## Level contract
 

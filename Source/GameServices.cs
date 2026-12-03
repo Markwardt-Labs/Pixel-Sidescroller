@@ -15,9 +15,15 @@ internal sealed partial class GameServices : ServiceManager
     protected override void Configure(IServiceCollection services)
     {
         services.AddSingleton(new PlayerSettings());
-        services.AddSingleton(new AppearanceFile { Path = Godot.ProjectSettings.GlobalizePath("user://appearance.json") });
-        services.AddSingleton(new SatchelFile { Path = Godot.ProjectSettings.GlobalizePath("user://satchel.json") });
+        services.AddSingleton(new CampaignFolder
+        {
+            Path = Godot.ProjectSettings.GlobalizePath("user://saves"),
+            EarlierSatchel = Godot.ProjectSettings.GlobalizePath("user://satchel.json"),
+            EarlierAppearance = Godot.ProjectSettings.GlobalizePath("user://appearance.json"),
+        });
+        services.AddSingleton(new DisplayFile { Path = Godot.ProjectSettings.GlobalizePath("user://display.txt") });
         services.AddSingleton(new LoudnessFile { Path = Godot.ProjectSettings.GlobalizePath("user://volume.txt") });
+        services.AddScene(SceneKeys.MainMenu, "res://Scenes/MainMenu.tscn");
         services.AddScene(SceneKeys.Game, "res://Scenes/Game.tscn");
         services.AddAsset<Json>(DataKeys.Dialogue, "res://Assets/Dialogue/Dialogue.json");
         services.AddAsset<Json>(DataKeys.Quests, "res://Assets/Quests/Quests.json");

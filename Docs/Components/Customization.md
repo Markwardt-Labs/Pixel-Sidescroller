@@ -1,7 +1,7 @@
 # Customization
 
-`CustomizeScreen`, `Customizer`, `Appearance`, `Outfitter`, `HeroComposer`, `Palette`, `BodyAnchors` and
-`AppearanceStore`: choosing, drawing and keeping the player's look.
+`CustomizeScreen`, `Customizer`, `Appearance`, `Outfitter`, `HeroComposer`, `Palette` and `BodyAnchors`:
+choosing and drawing the player's look.
 
 ## Color markers
 
@@ -43,8 +43,3 @@ the weapon hand and the anchor follow that hand in every one of those frames, no
 
 The screen ignores input in the physics step it opens, and the game resumes the player one step after it
 closes, so that one key press is never read as both a menu action and a game action.
-
-## Saving
-
-The appearance is written as JSON under `user://` when the screen closes, with choices stored by name. A
-missing, damaged or unrecognised file gives the starting appearance.

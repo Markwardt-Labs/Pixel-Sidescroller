@@ -11,12 +11,20 @@ internal sealed partial class FullscreenToggle : Node
     [Inject]
     public IGameWindow? View { get; set; }
 
+    /// <summary>Gets or sets where the choice is remembered.</summary>
+    [Inject]
+    public IDisplayChoice? Choice { get; set; }
+
     /// <inheritdoc />
-    public override void _Process(double delta)
+    public override async void _Process(double delta)
     {
         if (View is not null && Toggle?.IsJustPressed() == true)
         {
             View.Fullscreen = !View.Fullscreen;
+            if (Choice is not null)
+            {
+                await Choice.Remember();
+            }
         }
     }
 }
