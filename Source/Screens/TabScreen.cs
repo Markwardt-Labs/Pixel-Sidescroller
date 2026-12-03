@@ -1,7 +1,7 @@
 namespace Markwardt.PixelSidescroller;
 
 /// <summary>
-/// The screens about the player, one tab each: character, wardrobe, inventory, talents, journal, recipes and map.
+/// The screens about the player, one tab each: character, wardrobe, inventory, traits, journal, recipes and map.
 /// Apart from the pause menu, which is about the game.
 /// </summary>
 internal sealed partial class TabScreen : Control
@@ -12,6 +12,7 @@ internal sealed partial class TabScreen : Control
     private CharacterPage character = null!;
     private WardrobePage wardrobe = null!;
     private MapPage map = null!;
+    private TraitsPage traits = null!;
     private KeyHint turn = null!;
     private KeyHint choose = null!;
     private KeyHint change = null!;
@@ -81,9 +82,9 @@ internal sealed partial class TabScreen : Control
     [Inject(ActionKeys.Satchel)]
     public IInput? InventoryKey { get; set; }
 
-    /// <summary>Gets or sets the talents' own key.</summary>
-    [Inject(ActionKeys.Talents)]
-    public IInput? TalentsKey { get; set; }
+    /// <summary>Gets or sets the traits' own key.</summary>
+    [Inject(ActionKeys.Traits)]
+    public IInput? TraitsKey { get; set; }
 
     /// <summary>Gets or sets the journal's own key.</summary>
     [Inject(ActionKeys.Journal)]
@@ -125,6 +126,10 @@ internal sealed partial class TabScreen : Control
         {
             wardrobe.Animate(delta);
         }
+        else if (Current == ScreenTab.Traits)
+        {
+            traits.Watch();
+        }
 
         // The press that opened the screen is still "just pressed" during the step it opened in.
         if (opening)
@@ -135,7 +140,7 @@ internal sealed partial class TabScreen : Control
 
         ScreenTab? own = WardrobeKey?.IsJustPressed() == true ? ScreenTab.Wardrobe
             : InventoryKey?.IsJustPressed() == true ? ScreenTab.Inventory
-            : TalentsKey?.IsJustPressed() == true ? ScreenTab.Talents
+            : TraitsKey?.IsJustPressed() == true ? ScreenTab.Traits
             : JournalKey?.IsJustPressed() == true ? ScreenTab.Journal
             : MapKey?.IsJustPressed() == true ? ScreenTab.Map
             : null;
@@ -143,10 +148,7 @@ internal sealed partial class TabScreen : Control
         if (own is ScreenTab tab && tab != Current && Has(tab))
         {
             Turn(tab);
-            if (tab == ScreenTab.Wardrobe)
-            {
-                wardrobe.Enter();
-            }
+            StepIn();
         }
         else if (Back?.IsJustPressed() == true || Toggle?.IsJustPressed() == true || own == Current)
         {
@@ -177,7 +179,7 @@ internal sealed partial class TabScreen : Control
     /// <summary>Shows the screen.</summary>
     /// <param name="shown">What there is to show.</param>
     /// <param name="tab">The tab asked for, or null for the one last shown.</param>
-    /// <param name="inside">Whether to open the wardrobe with its choices already stepped into.</param>
+    /// <param name="inside">Whether to open the wardrobe or the traits with the keys already stepped into them.</param>
     public void Open(TabContent shown, ScreenTab? tab = null, bool inside = false)
     {
         content = shown;
@@ -186,6 +188,8 @@ internal sealed partial class TabScreen : Control
         wardrobe.Sounds = Sounds;
         wardrobe.Animator = Animator;
         wardrobe.Preview(shown.Portrait);
+        traits.Traits = shown.Traits;
+        traits.Sounds = Sounds;
         for (int i = 0; i < tabs.Count; i++)
         {
             tabs[i].Disabled = !Has((ScreenTab)i);
@@ -195,9 +199,9 @@ internal sealed partial class TabScreen : Control
         Visible = true;
         opening = true;
         Show(Has(wanted) ? wanted : Enum.GetValues<ScreenTab>().FirstOrDefault(Has));
-        if (inside && Current == ScreenTab.Wardrobe)
+        if (inside)
         {
-            wardrobe.Enter();
+            StepIn();
         }
     }
 
@@ -215,6 +219,7 @@ internal sealed partial class TabScreen : Control
         {
             ScreenTab.Character => content.Character is not null,
             ScreenTab.Wardrobe => content.Look is not null,
+            ScreenTab.Traits => content.Traits is not null,
             ScreenTab.Map => content.Map is not null,
             _ => Menu(tab) is not null,
         };
@@ -223,7 +228,6 @@ internal sealed partial class TabScreen : Control
         => tab switch
         {
             ScreenTab.Inventory => content.Inventory,
-            ScreenTab.Talents => content.Talents,
             ScreenTab.Journal => content.Journal,
             ScreenTab.Recipes => content.Recipes,
             _ => null,
@@ -242,6 +246,7 @@ internal sealed partial class TabScreen : Control
         character.Visible = tab == ScreenTab.Character && content.Character is not null;
         wardrobe.Visible = tab == ScreenTab.Wardrobe && content.Look is not null;
         map.Visible = tab == ScreenTab.Map && content.Map is not null;
+        traits.Visible = tab == ScreenTab.Traits && content.Traits is not null;
         ShowKeys();
         if (menu is not null)
         {
@@ -260,17 +265,38 @@ internal sealed partial class TabScreen : Control
         {
             map.Present(content.Map!);
         }
+        else if (traits.Visible)
+        {
+            traits.Present(content.Style);
+        }
     }
 
-    // The hints say what the keys do now, which in the wardrobe depends on whether its choices are stepped into.
+    // The hints say what the keys do now, which in the wardrobe and the traits depends on how far they are stepped into.
     private void ShowKeys()
     {
-        bool inside = wardrobe.Visible && wardrobe.Inside;
+        bool dressing = wardrobe.Visible && wardrobe.Inside;
+        bool training = traits.Visible && traits.Focus != TraitFocus.None;
+        bool inside = dressing || training;
         turn.Visible = !inside;
         choose.Visible = pane.Visible || inside;
         change.Visible = inside;
-        enter.Visible = wardrobe.Visible && !inside && content.CanDress;
+        change.Text = dressing ? "Change" : traits.Focus == TraitFocus.Tree ? "Branch" : "Path";
+        enter.Visible = !inside && ((wardrobe.Visible && content.CanDress) || traits.Visible);
         select.Visible = pane.Visible || inside;
+        select.Text = traits.Visible && traits.Selected is Trait trait ? content.Traits!.Trained(trait) ? "Untrain" : "Train" : "Select";
+    }
+
+    // A tab's own key, and opening on one by its key, leave the keys ready on what it offers.
+    private void StepIn()
+    {
+        if (wardrobe.Visible)
+        {
+            wardrobe.Enter();
+        }
+        else if (traits.Visible)
+        {
+            traits.Enter();
+        }
     }
 
     private void ShowCharacter(double delta)
@@ -303,6 +329,10 @@ internal sealed partial class TabScreen : Control
         {
             wardrobe.Change(step);
         }
+        else if (traits.Visible && traits.Focus != TraitFocus.None)
+        {
+            traits.Change(step);
+        }
         else
         {
             Step(step);
@@ -329,6 +359,10 @@ internal sealed partial class TabScreen : Control
         {
             wardrobe.Move(step);
         }
+        else if (traits.Visible)
+        {
+            traits.Move(step);
+        }
         else if (pane.Visible && pane.Move(step))
         {
             Sounds?.Play(Sound.MenuMove);
@@ -344,6 +378,10 @@ internal sealed partial class TabScreen : Control
         else if (wardrobe.Visible)
         {
             wardrobe.Use();
+        }
+        else if (traits.Visible)
+        {
+            traits.Use();
         }
     }
 
@@ -381,6 +419,8 @@ internal sealed partial class TabScreen : Control
         wardrobe.Changed += appearance => LookChanged?.Invoke(appearance);
         wardrobe.Stepped += ShowKeys;
         map = this.Add(new MapPage { Name = "MapPage" });
+        traits = this.Add(new TraitsPage { Name = "TraitsPage" });
+        traits.Stepped += ShowKeys;
         IconButton close = this.Add(new IconButton { Name = "Dismiss", Mark = ButtonIcon.Close, Position = new Vector2(573, 28) });
         close.Size = new Vector2(16, 16);
         close.Pressed += Close;

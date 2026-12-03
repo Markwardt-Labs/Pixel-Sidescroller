@@ -7,6 +7,7 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
     private TabScreen screen = null!;
     private Satchel satchel = null!;
     private Vitals vitals = null!;
+    private Traits trained = null!;
     private TabContent content = null!;
     private int closes;
     private readonly List<Appearance> looks = [];
@@ -27,14 +28,15 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
         Workshop workshop = new(satchel, buffs) { Book = await Books.Load() };
         Progression progression = new(satchel);
         Charms charms = new(satchel, progression);
-        CharacterSheet sheet = new(vitals, progression, satchel, workshop, charms, buffs, new Mount());
+        trained = new Traits(satchel, progression);
+        CharacterSheet sheet = new(vitals, progression, trained, satchel, workshop, charms, buffs, new Mount());
         content = new TabContent
         {
             Character = () => sheet.Describe(PlayStyle.Warrior, new Appearance()),
             Look = () => new Appearance(),
             CanDress = true,
             Inventory = new SatchelMenu(workshop, satchel, charms),
-            Talents = new TalentMenu(progression),
+            Traits = trained,
             Journal = new JournalMenu(new QuestLog(satchel, workshop) { List = SampleQuests.All }, workshop),
             Recipes = new RecipesMenu(workshop, satchel),
             Map = new MapState { Here = Location.Village, Places = [Location.Village, Location.Cave], Ways = [(Location.Village, Location.Cave), (Location.Cave, Location.Village)], Stones = [(Location.Village, true), (Location.Cave, false)] },
@@ -53,7 +55,7 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
             Customizer = new Customizer(new Palette()),
             Animator = new PlayerAnimator(),
             InventoryKey = Input("inventory"),
-            TalentsKey = Input("talents"),
+            TraitsKey = Input("traits"),
             JournalKey = Input("journal"),
             MapKey = Input("map"),
         };
@@ -83,7 +85,13 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
         screen.Current.ShouldBe(ScreenTab.Wardrobe);
         Page("WardrobePage").Visible.ShouldBeTrue();
         Page("CharacterPage").Visible.ShouldBeFalse();
-        foreach (ScreenTab tab in new[] { ScreenTab.Inventory, ScreenTab.Talents, ScreenTab.Journal, ScreenTab.Recipes })
+        Press("right");
+        screen.Current.ShouldBe(ScreenTab.Inventory);
+        Press("right");
+        screen.Current.ShouldBe(ScreenTab.Traits);
+        Page("TraitsPage").Visible.ShouldBeTrue();
+        Page("Pane").Visible.ShouldBeFalse();
+        foreach (ScreenTab tab in new[] { ScreenTab.Journal, ScreenTab.Recipes })
         {
             Press("right");
             screen.Current.ShouldBe(tab);
@@ -126,7 +134,7 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TurnsToATabByItsKey()
     {
-        foreach ((string key, ScreenTab tab) in new[] { ("inventory", ScreenTab.Inventory), ("talents", ScreenTab.Talents), ("journal", ScreenTab.Journal), ("map", ScreenTab.Map) })
+        foreach ((string key, ScreenTab tab) in new[] { ("inventory", ScreenTab.Inventory), ("traits", ScreenTab.Traits), ("journal", ScreenTab.Journal), ("map", ScreenTab.Map) })
         {
             Press(key);
             screen.Current.ShouldBe(tab);
@@ -283,15 +291,60 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
     [Test]
     public void PassesOverAMissingTab()
     {
-        screen.Open(content with { Character = null, Look = null, Talents = null }, ScreenTab.Talents);
+        screen.Open(content with { Character = null, Look = null, Traits = null }, ScreenTab.Traits);
         Step();
         screen.Current.ShouldBe(ScreenTab.Inventory);
-        Find<Button>("TalentsTab").Disabled.ShouldBeTrue();
+        Find<Button>("TraitsTab").Disabled.ShouldBeTrue();
 
         Press("right");
         screen.Current.ShouldBe(ScreenTab.Journal);
-        Press("talents");
+        Press("traits");
         screen.Current.ShouldBe(ScreenTab.Journal);
+    }
+
+    /// <summary>The traits let the tab keys pass until stepped into, then take them for paths and branches.</summary>
+    [Test]
+    public void StepsIntoTheTraits()
+    {
+        satchel.Train(1000);
+        screen.Open(content, ScreenTab.Traits);
+        Step();
+        Shown("TurnKey", "EnterKey").ShouldBe([true, true]);
+        Shown("ChooseKey", "ChangeKey", "SelectKey").ShouldBe([false, false, false]);
+
+        Press("down");
+        Shown("TurnKey", "EnterKey").ShouldBe([false, false]);
+        Shown("ChooseKey", "ChangeKey", "SelectKey").ShouldBe([true, true, true]);
+        Find<KeyHint>("ChangeKey").Text.ShouldBe("Path");
+        Press("right");
+        screen.Current.ShouldBe(ScreenTab.Traits);
+        Find<TraitsPage>("TraitsPage").Path.ShouldBe(TraitPath.Mage);
+
+        Press("down");
+        Find<KeyHint>("ChangeKey").Text.ShouldBe("Branch");
+        Find<KeyHint>("SelectKey").Text.ShouldBe("Train");
+        Press("interact");
+        trained.Trained(Trait.ArcaneStudy).ShouldBeTrue();
+        Find<KeyHint>("SelectKey").Text.ShouldBe("Untrain");
+        Press("accept");
+        trained.Trained(Trait.ArcaneStudy).ShouldBeFalse();
+
+        Press("down");
+        Press("up");
+        Press("right");
+        screen.Current.ShouldBe(ScreenTab.Journal);
+    }
+
+    /// <summary>The traits' key goes straight to the paths, and then closes.</summary>
+    [Test]
+    public void TurnsToTheTraitsByItsKey()
+    {
+        Press("traits");
+        Find<TraitsPage>("TraitsPage").Focus.ShouldBe(TraitFocus.Paths);
+
+        Press("traits");
+
+        (screen.Visible, closes).ShouldBe((false, 1));
     }
 
     /// <summary>The map marks where the player is and draws each way once.</summary>

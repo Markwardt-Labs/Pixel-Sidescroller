@@ -78,6 +78,18 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         companion.Describe()!.Style.ShouldBe(PlayStyle.Mage);
     }
 
+    /// <summary>Their traits arrive with them, for what is resolved here.</summary>
+    [Test]
+    public void BringsTheirTraits()
+    {
+        PlayerUpdate trained = Report(100);
+        trained.Traits = TraitSet.Of(Trait.Wildfire, Trait.Paragon).Bits;
+
+        companion.Apply(trained);
+
+        companion.Describe()!.Traits.ShouldBe(TraitSet.Of(Trait.Wildfire, Trait.Paragon));
+    }
+
     /// <summary>Between reports they carry on the way they were going, and no further than a moment.</summary>
     [Test]
     public void CarriesOnBetweenReports()

@@ -44,10 +44,10 @@ internal sealed class CombatHudTests(Node testScene) : TestClass(testScene)
         hud.ShowLevel(3, 30, 180, 2);
         Meter experience = hud.Find<Meter>("Experience");
         (progress.Visible, hud.Find<Label>("Level").Text, experience.Reading).ShouldBe((true, "Level 3", "30 / 180"));
-        hud.Find<KeyHint>("Points").Text.ShouldBe("2 talent points");
+        hud.Find<KeyHint>("Points").Text.ShouldBe("2 trait points");
 
         hud.ShowLevel(3, 30, 180, 1);
-        hud.Find<KeyHint>("Points").Text.ShouldBe("1 talent point");
+        hud.Find<KeyHint>("Points").Text.ShouldBe("1 trait point");
 
         hud.ShowLevel(12, 0, 0, 0);
         hud.Find<Label>("Level").Text.ShouldBe("Level 12, the highest");

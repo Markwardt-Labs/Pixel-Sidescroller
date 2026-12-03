@@ -99,11 +99,11 @@ internal sealed partial class CombatHud : Control
         }
     }
 
-    /// <summary>Shows the level reached, how far the next is and whether talent points are waiting.</summary>
+    /// <summary>Shows the level reached, how far the next is and whether trait points are waiting.</summary>
     /// <param name="level">The level.</param>
     /// <param name="into">Experience earned towards the next level.</param>
     /// <param name="needed">Experience the next level takes, or 0 at the top level.</param>
-    /// <param name="unspent">Talent points not yet spent.</param>
+    /// <param name="unspent">Trait points not yet spent.</param>
     public void ShowLevel(int level, int into, int needed, int unspent)
     {
         progress.Visible = true;
@@ -115,7 +115,7 @@ internal sealed partial class CombatHud : Control
         }
 
         points.Visible = unspent > 0;
-        points.Text = unspent == 1 ? "1 talent point" : $"{unspent} talent points";
+        points.Text = unspent == 1 ? "1 trait point" : $"{unspent} trait points";
     }
 
     /// <summary>Shows the coins carried, once there are any.</summary>

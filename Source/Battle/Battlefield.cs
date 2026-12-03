@@ -45,6 +45,9 @@ internal sealed partial class Battlefield : Node2D
     private Player? player;
     private int launched;
     private bool mirrored;
+    private readonly double shadowSeconds = 1.5;
+    private readonly float chainReach = 120;
+    private readonly float fullDrawSpeed = 539;
     private double smoke;
     private double fallen;
     private bool reported;
@@ -364,6 +367,7 @@ internal sealed partial class Battlefield : Node2D
             Evading = combat?.Evading == true,
             Executing = local.Pose.Kind == PoseKind.Execute,
             Body = local.Body,
+            Traits = Boons.Traits,
             Melee = Boons.Melee,
             Arrows = Boons.Arrows,
             Spells = Boons.Spells,
@@ -598,15 +602,24 @@ internal sealed partial class Battlefield : Node2D
         }
 
         // Smoke hides its thrower, which only this machine tracks.
-        if (move.Kind == CombatEventKind.Smoke)
-        {
-            smoke = 3;
-        }
+        Cloak(move, Boons.Traits);
 
         Asked?.Invoke(new Deed
         {
             Move = new Move { Kind = (int)move.Kind, Damage = move.Damage, Reach = move.Reach, Angle = move.Angle, Speed = move.Speed, Hit = (int)move.Hit },
         });
+    }
+
+    private void Cloak(CombatEvent move, TraitSet traits)
+    {
+        if (move.Kind == CombatEventKind.Smoke)
+        {
+            smoke = traits.Has(Trait.SmokeMaster) ? 6 : 3;
+        }
+        else if (move.Kind == CombatEventKind.Dodge && traits.Has(Trait.Shadowstep))
+        {
+            smoke = Math.Max(smoke, shadowSeconds);
+        }
     }
 
     private void Simulate(double delta)
@@ -885,7 +898,10 @@ internal sealed partial class Battlefield : Node2D
             case CombatEventKind.Arrow:
                 Noise(Sound.Bow);
                 float angle = Mathf.DegToRad(move.Angle);
-                Launch(ProjectileKind.Arrow, feet + new Vector2(14 * direction, -31 - (lift * 0.8f)), new Vector2(Mathf.Cos(angle) * direction, -Mathf.Sin(angle)) * move.Speed, 230, move.Damage * actor.Arrows, actor);
+                Projectile shot = Launch(ProjectileKind.Arrow, feet + new Vector2(14 * direction, -31 - (lift * 0.8f)), new Vector2(Mathf.Cos(angle) * direction, -Mathf.Sin(angle)) * move.Speed, 230, move.Damage * actor.Arrows, actor);
+
+                // Only a full draw leaves this fast.
+                shot.Pierce = actor.Traits.Has(Trait.PiercingArrows) && move.Speed >= fullDrawSpeed ? 2 : 0;
                 break;
             case CombatEventKind.Firebolt:
                 Noise(Sound.Fire);
@@ -927,6 +943,10 @@ internal sealed partial class Battlefield : Node2D
                 if (struck is not null)
                 {
                     Wound(struck, new Hit(move.Damage * actor.Spells, HitKind.Lightning, feet.X), feet.X);
+                    if (actor.Traits.Has(Trait.ChainLightning))
+                    {
+                        Leap(struck, move.Damage * actor.Spells * 0.5f, feet.X);
+                    }
                 }
 
                 break;
@@ -941,7 +961,7 @@ internal sealed partial class Battlefield : Node2D
             case CombatEventKind.Smoke:
                 if (actor.Id == Self)
                 {
-                    smoke = 3;
+                    Cloak(move, actor.Traits);
                 }
 
                 Display(EffectKind.Smoke, feet);
@@ -955,6 +975,20 @@ internal sealed partial class Battlefield : Node2D
             case CombatEventKind.Dodge:
                 Noise(Sound.Dodge);
                 Display(EffectKind.Dust, feet);
+                if (actor.Traits.Has(Trait.Shadowstep))
+                {
+                    if (actor.Id == Self)
+                    {
+                        Cloak(move, actor.Traits);
+                    }
+
+                    Display(EffectKind.Smoke, feet);
+                    foreach (Enemy enemy in Living.Where(enemy => enemy.Position.DistanceTo(feet) < 220))
+                    {
+                        enemy.Brain!.Forget();
+                    }
+                }
+
                 break;
             case CombatEventKind.Execute:
                 Execute(actor);
@@ -965,6 +999,16 @@ internal sealed partial class Battlefield : Node2D
             case CombatEventKind.UseItem:
                 ItemUsed?.Invoke();
                 break;
+        }
+    }
+
+    // Lightning that chains goes on from whoever it struck to the nearest other.
+    private void Leap(Enemy from, float damage, float ward)
+    {
+        if (Living.Where(enemy => enemy != from && enemy.Position.DistanceTo(from.Position) <= chainReach).MinBy(enemy => enemy.Position.DistanceTo(from.Position)) is Enemy next)
+        {
+            Display(EffectKind.Lightning, next.Position);
+            Wound(next, new Hit(damage, HitKind.Lightning, ward), ward);
         }
     }
 
@@ -1021,7 +1065,7 @@ internal sealed partial class Battlefield : Node2D
             {
                 trampled[(enemy, rider.Id)] = 1;
                 Tell(enemy.Position + new Vector2(0, -28), "TRAMPLED", new Color(1, 0.75f, 0.4f));
-                Wound(enemy, new Hit(rider.TrampleDamage, rider.TrampleHit, feet.X, 22), feet.X);
+                Wound(enemy, new Hit(rider.TrampleDamage * (rider.Traits.Has(Trait.ThunderCharge) ? 1.5f : 1), rider.TrampleHit, feet.X, 22), feet.X);
                 Noise(Sound.HeavyHit);
                 Weigh(rider, 0, 2);
             }
@@ -1034,6 +1078,11 @@ internal sealed partial class Battlefield : Node2D
         float direction = Direction(actor);
         float top = actor.Mounted ? 66 : 50;
         Rect2 swing = new Rect2(feet.X - (6 * direction), feet.Y - top, (move.Reach + 6) * direction, top + 2).Abs();
+        if (move.Hit == HitKind.Finisher && actor.Traits.Has(Trait.Whirlwind))
+        {
+            swing = swing.Merge(new Rect2(feet.X - (move.Reach * direction), feet.Y - top, move.Reach * direction, top + 2).Abs());
+        }
+
         bool landed = false;
         bool heavy = move.Hit is HitKind.Heavy or HitKind.Finisher;
         Noise(heavy ? Sound.HeavySwing : Sound.Swing);
@@ -1048,12 +1097,12 @@ internal sealed partial class Battlefield : Node2D
             bool behind = Behind(actor, enemy);
             if (actor.Style == PlayStyle.Rogue && brain.Unaware)
             {
-                damage *= 4;
+                damage *= actor.Traits.Has(Trait.Ambusher) ? 6 : 4;
                 Tell(enemy.Position, "SNEAK ATTACK!", new Color(1, 0.45f, 0.45f));
             }
             else if (actor.Style == PlayStyle.Rogue && behind)
             {
-                damage *= 1.5f;
+                damage *= actor.Traits.Has(Trait.Cutthroat) ? 2.5f : 1.5f;
                 Tell(enemy.Position, "BACKSTAB", new Color(1, 0.7f, 0.5f));
             }
             else if (brain.Helpless)
@@ -1064,7 +1113,7 @@ internal sealed partial class Battlefield : Node2D
             HitKind kind = move.Hit;
             if (charging)
             {
-                damage *= lance ? 2.2f : 1.6f;
+                damage *= (lance ? 2.2f : 1.6f) * (actor.Traits.Has(Trait.ThunderCharge) ? 1.5f : 1);
                 kind = lance ? HitKind.Heavy : kind;
                 Tell(enemy.Position + new Vector2(0, -14), lance ? "LANCE!" : "CHARGE!", new Color(1, 0.8f, 0.3f));
             }
@@ -1216,10 +1265,11 @@ internal sealed partial class Battlefield : Node2D
             return;
         }
 
+        bool assassin = actor.Traits.Has(Trait.Assassin);
         float damage = target.Kind switch
         {
-            EnemyKind.Brute => target.Brain!.Stats.Health * 0.6f,
-            EnemyKind.BarrowKing or EnemyKind.SlimeQueen => target.Brain!.Stats.Health * 0.2f,
+            EnemyKind.Brute => assassin ? target.Brain!.Health : target.Brain!.Stats.Health * 0.6f,
+            EnemyKind.BarrowKing or EnemyKind.SlimeQueen => target.Brain!.Stats.Health * (assassin ? 0.3f : 0.2f),
             _ => target.Brain!.Health,
         };
         Display(EffectKind.Flash, target.Position);
@@ -1271,7 +1321,8 @@ internal sealed partial class Battlefield : Node2D
         Enemy? target = Ahead(actor, 400, 130);
         Vector2 ground = target?.Position ?? actor.Position + new Vector2(move.Reach * Direction(actor), 0);
         Display(EffectKind.Target, ground);
-        for (int i = 0; i < 14; i++)
+        int arrows = actor.Traits.Has(Trait.ArrowStorm) ? 22 : 14;
+        for (int i = 0; i < arrows; i++)
         {
             // A fixed scatter, so that a volley covers its ground evenly.
             float x = ((i * 37) % 121) - 60;
@@ -1296,10 +1347,14 @@ internal sealed partial class Battlefield : Node2D
         }
     }
 
-    private void Launch(ProjectileKind kind, Vector2 from, Vector2 velocity, float fall, float damage, Fighter actor)
-        => Launch(kind, from, velocity, fall, damage, actor.Id, actor.Position.X);
+    private Projectile Launch(ProjectileKind kind, Vector2 from, Vector2 velocity, float fall, float damage, Fighter actor)
+    {
+        Projectile projectile = Launch(kind, from, velocity, fall, damage, actor.Id, actor.Position.X);
+        projectile.Traits = actor.Traits;
+        return projectile;
+    }
 
-    private void Launch(ProjectileKind kind, Vector2 from, Vector2 velocity, float fall, float damage, int owner = 0, float ward = 0)
+    private Projectile Launch(ProjectileKind kind, Vector2 from, Vector2 velocity, float fall, float damage, int owner = 0, float ward = 0)
     {
         Projectile projectile = Make(kind, from, velocity, fall, damage);
         projectile.Id = ++launched;
@@ -1307,6 +1362,7 @@ internal sealed partial class Battlefield : Node2D
         projectile.Ward = ward;
         projectile.Origin = from;
         projectiles.Add(projectile);
+        return projectile;
     }
 
     private Projectile Make(ProjectileKind kind, Vector2 from, Vector2 velocity, float fall, float damage)
@@ -1401,8 +1457,14 @@ internal sealed partial class Battlefield : Node2D
         }
         else
         {
-            Enemy? target = Living.FirstOrDefault(enemy => enemy.Body.HasPoint(point));
-            if (target is not null)
+            Enemy? target = Living.FirstOrDefault(enemy => enemy.Body.HasPoint(point) && !projectile.Passed.Contains(enemy));
+            if (target is not null && projectile.Pierce > 0)
+            {
+                projectile.Pierce--;
+                projectile.Passed.Add(target);
+                Pierce(projectile, point, target, fighters.FirstOrDefault(fighter => fighter.Id == projectile.Shooter)?.Position.X ?? projectile.Ward);
+            }
+            else if (target is not null)
             {
                 Impact(projectile, point, target, fighters);
                 return true;
@@ -1507,12 +1569,13 @@ internal sealed partial class Battlefield : Node2D
             case ProjectileKind.Firebolt:
                 Noise(Sound.Explosion);
                 Display(EffectKind.Burst, point);
-                foreach (Enemy enemy in Living.Where(enemy => enemy == target || enemy.Body.Grow(18).HasPoint(point)).ToList())
+                float blaze = projectile.Traits.Has(Trait.Wildfire) ? 44 : 18;
+                foreach (Enemy enemy in Living.Where(enemy => enemy == target || enemy.Body.Grow(blaze).HasPoint(point)).ToList())
                 {
                     Wound(enemy, new Hit(projectile.Damage, HitKind.Fire, point.X - Math.Sign(projectile.Velocity.X), 6), from);
                 }
 
-                Burst(point, 18, projectile.Shooter, from);
+                Burst(point, blaze, projectile.Shooter, from);
                 break;
             case ProjectileKind.ReturnedSeed:
                 Noise(Sound.ArrowHit);
@@ -1524,15 +1587,24 @@ internal sealed partial class Battlefield : Node2D
 
                 break;
             default:
-                Noise(Sound.ArrowHit);
                 if (target is not null)
                 {
-                    float damage = projectile.Damage * (target.Brain!.Unaware ? 1.5f : 1);
-                    Wound(target, new Hit(damage, HitKind.Arrow, point.X - Math.Sign(projectile.Velocity.X), 4), from);
+                    Pierce(projectile, point, target, from);
+                }
+                else
+                {
+                    Noise(Sound.ArrowHit);
                 }
 
                 break;
         }
+    }
+
+    private void Pierce(Projectile arrow, Vector2 point, Enemy target, float from)
+    {
+        Noise(Sound.ArrowHit);
+        float damage = arrow.Damage * (target.Brain!.Unaware ? 1.5f : 1);
+        Wound(target, new Hit(damage, HitKind.Arrow, point.X - Math.Sign(arrow.Velocity.X), 4), from);
     }
 
     // What a swing reaches besides whoever is in its way.
@@ -2059,6 +2131,12 @@ internal sealed partial class Battlefield : Node2D
                 Say(player.Position, "GUARD BROKEN", new Color(1, 0.5f, 0.3f));
                 player.Shove(hit.FromX >= player.Position.X ? -160 : 160);
                 break;
+            case HitOutcome.Rallied:
+                Sounds?.Play(Sound.Parry);
+                Weigh(Local(), 0.12f, 3);
+                Show(EffectKind.Spark, at, new Color(1, 0.8f, 0.3f));
+                Say(player.Position, "LAST STAND", new Color(1, 0.8f, 0.3f));
+                break;
             case HitOutcome.Hurt:
             case HitOutcome.Died:
                 Sounds?.Play(outcome == HitOutcome.Died ? Sound.Defeat : Sound.Hurt);
@@ -2089,14 +2167,15 @@ internal sealed partial class Battlefield : Node2D
 
     private void Unseat(Hit hit, HitOutcome outcome)
     {
-        if (outcome is not (HitOutcome.Hurt or HitOutcome.GuardBroken or HitOutcome.Died))
+        if (outcome is not (HitOutcome.Hurt or HitOutcome.GuardBroken or HitOutcome.Rallied or HitOutcome.Died))
         {
             return;
         }
 
         IMount mount = player!.Mount!;
-        bool bolted = mount.Take(hit.Damage * 0.5f * Boons.MountTaken);
-        bool thrown = bolted || outcome != HitOutcome.Hurt || (hit.Kind == HitKind.Heavy && !mount.Stats.Steadfast);
+        bool bolted = mount.Take(hit.Damage * 0.5f * Boons.MountTaken, Boons.Traits);
+        bool jolted = outcome == HitOutcome.GuardBroken || (hit.Kind == HitKind.Heavy && !mount.Stats.Steadfast);
+        bool thrown = bolted || outcome == HitOutcome.Died || (jolted && !Boons.Traits.Has(Trait.SureSeat));
         if (!thrown)
         {
             return;

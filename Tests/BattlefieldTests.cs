@@ -503,6 +503,41 @@ internal sealed class BattlefieldTests(Node testScene) : TestClass(testScene)
         mount.Health.ShouldBeLessThan(mount.Stats.Health);
     }
 
+    /// <summary>With a Sure Seat even a brute does not throw the rider from a horse.</summary>
+    [Test]
+    public async Task KeepsASureSeat()
+    {
+        Enemy brute = level.Enemies.First(enemy => enemy.Kind == EnemyKind.Brute);
+        field.Boons = new Boons { Traits = TraitSet.Of(Trait.SureSeat) };
+        await Saddle(MountKind.Horse, brute, -50);
+        for (int i = 0; i < 200 && mount.Health >= mount.Stats.Health; i++)
+        {
+            await Frames(1);
+        }
+
+        mount.Health.ShouldBeLessThan(mount.Stats.Health);
+        mount.Mounted.ShouldBeTrue();
+    }
+
+    /// <summary>A Last Stand is called out, and the player fights on.</summary>
+    [Test]
+    public async Task CallsOutALastStand()
+    {
+        player.Traits = TraitSet.Of(Trait.LastStand);
+        List<Sound> heard = [];
+        Sounds sounds = new();
+        sounds.Played += heard.Add;
+        field.Sounds = sounds;
+        await Frames(2);
+
+        field.Suffer(new Blow { Damage = 500, Hit = (int)HitKind.Light, FromX = player.Position.X - 20, Attacker = -1 });
+        await Frames(90);
+
+        heard.ShouldContain(Sound.Parry);
+        vitals.Health.ShouldBe(25);
+        falls.ShouldBe(0);
+    }
+
     /// <summary>A mount worn out by blows bolts from under its rider.</summary>
     [Test]
     public async Task LosesAMountThatBolts()

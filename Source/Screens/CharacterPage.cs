@@ -51,8 +51,8 @@ internal sealed partial class CharacterPage : Control
             experience.Measure(summary.Into, summary.Needed);
         }
 
-        points.Text = summary.Needed == 0 ? "The highest level" : summary.Points == 0 ? "No talent points to spend"
-            : summary.Points == 1 ? "1 talent point to spend" : $"{summary.Points} talent points to spend";
+        points.Text = summary.Needed == 0 ? "The highest level" : summary.Points == 0 ? "No trait points to spend"
+            : summary.Points == 1 ? "1 trait point to spend" : $"{summary.Points} trait points to spend";
         health.Measure(summary.Health, summary.Max);
         stamina.Measure(summary.Stamina, summary.Max);
         mana.Measure(summary.Mana, summary.Max);

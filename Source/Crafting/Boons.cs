@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>What gear, potions, talents and charms do to a fight.</summary>
+/// <summary>What gear, potions, traits and charms do to a fight.</summary>
 internal sealed record Boons
 {
     /// <summary>Gets a fight with no help at all.</summary>
@@ -29,4 +29,7 @@ internal sealed record Boons
 
     /// <summary>Gets whether poison cannot take hold of the player.</summary>
     public bool PoisonProof { get; init; }
+
+    /// <summary>Gets the traits that count just now, for what changes how a move works rather than how much it does.</summary>
+    public TraitSet Traits { get; init; }
 }

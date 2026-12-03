@@ -94,6 +94,13 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private readonly Dictionary<Cooldown, double> cooldowns = new();
     private readonly List<CombatEvent> events = [];
     private readonly double parryWindow = 0.2;
+    private readonly double keenParryWindow = 0.35;
+    private readonly float shieldArmCost = 0.6f;
+    private readonly float manaWardShare = 0.4f;
+    private readonly float lastStandShare = 0.25f;
+    private readonly double lastStandWait = 90;
+    private readonly double drawSeconds = 0.8;
+    private readonly double quickDrawSeconds = 0.5;
     private readonly double chainWindow = 0.35;
     private readonly float sprintCost = 18;
     private readonly float saddleReach = 16;
@@ -128,6 +135,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private PlayerCommand? waiting;
     private bool? wanted;
     private bool redraw;
+    private TraitSet traits;
 
     /// <inheritdoc />
     public bool Busy => action != PoseKind.None || reaction != PoseKind.None;
@@ -163,7 +171,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     public float Aim { get; private set; }
 
     /// <inheritdoc />
-    public float Charge => action == PoseKind.Draw ? (float)Math.Min(drawing / 0.8, 1) : 0;
+    public float Charge => action == PoseKind.Draw ? (float)Math.Min(drawing / (traits.Has(Trait.QuickDraw) ? quickDrawSeconds : drawSeconds), 1) : 0;
 
     /// <inheritdoc />
     public double Remaining(Cooldown skill) => cooldowns.GetValueOrDefault(skill);
@@ -172,6 +180,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     public CombatStep Step(PlayerCommand command, CombatSituation situation, double delta)
     {
         events.Clear();
+        traits = situation.Traits;
         Tick(delta);
 
         if (reaction != PoseKind.None)
@@ -222,19 +231,20 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
 
         if (action == PoseKind.Guard && facing)
         {
-            if (guarding <= parryWindow)
+            if (guarding <= (traits.Has(Trait.KeenGuard) ? keenParryWindow : parryWindow))
             {
                 shieldLeft = 0.3;
+                riposte = traits.Has(Trait.KeenGuard) ? riposteFor : riposte;
                 return HitOutcome.Parried;
             }
 
-            float cost = hit.Damage * 1.5f;
+            float cost = hit.Damage * 1.5f * (traits.Has(Trait.ShieldArm) ? shieldArmCost : 1);
             bool broken = vitals.Stamina < cost;
             vitals.DrainStamina(cost);
             vitals.Damage(hit.Damage * (broken ? 0.5f : 0.15f));
             if (vitals.Health <= 0)
             {
-                return Fall();
+                return Defeat();
             }
 
             React(broken ? PoseKind.Hurt : PoseKind.GuardImpact, broken ? 0.8 : 0.18);
@@ -242,10 +252,18 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             return broken ? HitOutcome.GuardBroken : HitOutcome.Blocked;
         }
 
-        vitals.Damage(hit.Damage);
+        float harm = hit.Damage;
+        if (traits.Has(Trait.ManaWard))
+        {
+            float soaked = Math.Min(harm * manaWardShare, vitals.Mana);
+            vitals.SpendMana(soaked);
+            harm -= soaked;
+        }
+
+        vitals.Damage(harm);
         if (vitals.Health <= 0)
         {
-            return Fall();
+            return Defeat();
         }
 
         Cancel();
@@ -310,6 +328,21 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         Crouching = false;
         Sprinting = false;
         Aim = 0;
+    }
+
+    // Health has run out: a last stand gets back up, once in a while.
+    private HitOutcome Defeat()
+    {
+        if (!traits.Has(Trait.LastStand) || !Ready(Cooldown.LastStand, lastStandWait, () => true))
+        {
+            return Fall();
+        }
+
+        vitals.Heal(vitals.Max * lastStandShare);
+        Cancel();
+        React(PoseKind.Hurt, 0.28);
+        shieldLeft = 1.5;
+        return HitOutcome.Rallied;
     }
 
     private HitOutcome Fall()
@@ -505,9 +538,10 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
 
         // A rider swings out past the mount's head.
         weapon = weapon with { Reach = weapon.Reach + (situation.Mounted ? saddleReach : 0) };
-        if (command.SpecialPressed && situation.OnFloor && vitals.SpendStamina(30))
+        bool sunder = traits.Has(Trait.Sunder);
+        if (command.SpecialPressed && situation.OnFloor && vitals.SpendStamina(sunder ? 20 : 30))
         {
-            Begin(PoseKind.Heavy, 0.75 * weapon.Time, 0.6, new CombatEvent(CombatEventKind.Strike, 34 * weapon.Damage, weapon.Reach + 8, Hit: HitKind.Heavy));
+            Begin(PoseKind.Heavy, 0.75 * weapon.Time, 0.6, new CombatEvent(CombatEventKind.Strike, 34 * weapon.Damage * (sunder ? 1.25f : 1), weapon.Reach + 8, Hit: HitKind.Heavy));
         }
         else if (command.AttackPressed && Sprinting)
         {
@@ -554,19 +588,21 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
 
     private void StartMage(PlayerCommand command)
     {
-        if (command.AttackPressed && vitals.SpendMana(10))
+        float thrift = traits.Has(Trait.ClearMind) ? 0.75f : 1;
+        bool winter = traits.Has(Trait.DeepWinter);
+        if (command.AttackPressed && vitals.SpendMana(10 * thrift))
         {
             Cast(0.34, 0, new CombatEvent(CombatEventKind.Firebolt, 18, Speed: 330, Hit: HitKind.Fire));
         }
-        else if (command.SecondaryPressed && Ready(Cooldown.FrostNova, 5, () => vitals.SpendMana(30)))
+        else if (command.SecondaryPressed && Ready(Cooldown.FrostNova, winter ? 3.5 : 5, () => vitals.SpendMana(30 * thrift)))
         {
-            Cast(0.5, 1, new CombatEvent(CombatEventKind.FrostNova, 12, 96, Hit: HitKind.Frost));
+            Cast(0.5, 1, new CombatEvent(CombatEventKind.FrostNova, 12, winter ? 135 : 96, Hit: HitKind.Frost));
         }
-        else if (command.SpecialPressed && Ready(Cooldown.Lightning, 3, () => vitals.SpendMana(26)))
+        else if (command.SpecialPressed && Ready(Cooldown.Lightning, 3, () => vitals.SpendMana(26 * thrift)))
         {
             Cast(0.5, 2, new CombatEvent(CombatEventKind.Lightning, 34, 240, Hit: HitKind.Lightning));
         }
-        else if (command.ExtraPressed && Ready(Cooldown.Heal, 8, () => vitals.SpendMana(35)))
+        else if (command.ExtraPressed && Ready(Cooldown.Heal, 8, () => vitals.SpendMana(35 * thrift)))
         {
             Cast(0.7, 3, new CombatEvent(CombatEventKind.Heal, 45));
         }
@@ -574,12 +610,13 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
 
     private void StartRanger(PlayerCommand command, CombatSituation situation)
     {
-        if (command.SpecialPressed && situation.OnFloor && Ready(Cooldown.Volley, 7, () => vitals.SpendStamina(35)))
+        float thrift = traits.Has(Trait.Fletcher) ? 0.5f : 1;
+        if (command.SpecialPressed && situation.OnFloor && Ready(Cooldown.Volley, traits.Has(Trait.ArrowStorm) ? 5 : 7, () => vitals.SpendStamina(35 * thrift)))
         {
             Begin(PoseKind.Loose, 0.6, 0.4, new CombatEvent(CombatEventKind.Volley, 11, 220, Hit: HitKind.Arrow));
             variant = 1;
         }
-        else if (command.SecondaryPressed && vitals.SpendStamina(20))
+        else if (command.SecondaryPressed && vitals.SpendStamina(20 * thrift))
         {
             Begin(PoseKind.Loose, 0.4, 0.2, new CombatEvent(CombatEventKind.Arrow, 10, Angle: Aim, Speed: 420, Hit: HitKind.Arrow));
             variant = 2;
@@ -616,7 +653,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         {
             Cast(0.35, 0, new CombatEvent(CombatEventKind.Stone, 1, Angle: 32, Speed: 290));
         }
-        else if (command.ExtraPressed && Ready(Cooldown.Smoke, 10, () => vitals.SpendStamina(30)))
+        else if (command.ExtraPressed && Ready(Cooldown.Smoke, traits.Has(Trait.SmokeMaster) ? 6 : 10, () => vitals.SpendStamina(30)))
         {
             Cast(0.35, 1, new CombatEvent(CombatEventKind.Smoke));
         }
@@ -769,7 +806,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
 
         float charge = Charge;
         action = PoseKind.None;
-        if (drawing < 0.15 || !vitals.SpendStamina(7))
+        if (drawing < 0.15 || !vitals.SpendStamina(traits.Has(Trait.Fletcher) ? 3.5f : 7))
         {
             return;
         }
@@ -793,11 +830,16 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             riposte = 0;
         }
 
-        // A fan shot is three arrows at once.
+        // A fan shot is three arrows at once, or five.
         if (effect.Kind == CombatEventKind.Arrow && variant == 2)
         {
             events.Add(effect with { Angle = effect.Angle - 8 });
             events.Add(effect with { Angle = effect.Angle + 8 });
+            if (traits.Has(Trait.WideFan))
+            {
+                events.Add(effect with { Angle = effect.Angle - 16 });
+                events.Add(effect with { Angle = effect.Angle + 16 });
+            }
         }
 
         events.Add(effect);
@@ -818,10 +860,10 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         };
         Movement movement = action switch
         {
-            PoseKind.None => new Movement { SpeedFactor = Crouching ? 0.45f : Sprinting ? 1.55f : 1, CanJump = !Crouching, Sprinting = Sprinting },
+            PoseKind.None => new Movement { SpeedFactor = Crouching ? CrouchPace() : Sprinting ? 1.55f : 1, CanJump = !Crouching, Sprinting = Sprinting },
 
             // A weapon is changed on the move, though not at a sprint.
-            PoseKind.Sheathe or PoseKind.Unsheathe => new Movement { SpeedFactor = Crouching ? 0.45f : 1, CanJump = !Crouching },
+            PoseKind.Sheathe or PoseKind.Unsheathe => new Movement { SpeedFactor = Crouching ? CrouchPace() : 1, CanJump = !Crouching },
             PoseKind.Guard => new Movement { SpeedFactor = 0.3f, CanJump = false, CanTurn = false },
             PoseKind.Draw => new Movement { SpeedFactor = 0.3f, CanJump = false },
             PoseKind.Drink => new Movement { SpeedFactor = 0.35f, CanJump = false },
@@ -841,6 +883,8 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
 
         return new CombatStep(pose, movement, now);
     }
+
+    private float CrouchPace() => traits.Has(Trait.LightFeet) ? 0.75f : 0.45f;
 
     private WeaponProfile Profile(Weapon weapon)
         => weapon switch

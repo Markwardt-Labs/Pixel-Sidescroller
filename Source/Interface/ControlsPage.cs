@@ -24,7 +24,7 @@ internal sealed partial class ControlsPage : Control
             ("Styles", [("1 - 4", "Choose a style"), ("MMB", "Next style")]));
         Column(
             420,
-            ("Screens", [("Tab", "Character screens"), ("B/T", "Inventory, talents"), ("J/M", "Journal, map"), ("W/S", "Choose"), ("A/D", "Change tab or choice"), ("Enter", "Select"), ("Esc", "Back")]),
+            ("Screens", [("Tab", "Character screens"), ("B/T", "Inventory, traits"), ("J/M", "Journal, map"), ("W/S", "Choose"), ("A/D", "Change tab or choice"), ("Enter", "Select"), ("Esc", "Back")]),
             ("Game", [("Esc", "Pause"), ("F11", "Fullscreen or window")]));
         Button back = this.Add(new Button { Name = "ControlsBack", Text = "Back", ThemeTypeVariation = "Primary", Position = new Vector2(270, 297), FocusMode = FocusModeEnum.None });
         back.Size = new Vector2(100, 18);

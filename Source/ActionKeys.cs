@@ -90,8 +90,8 @@ internal static class ActionKeys
     /// <summary>Opening the inventory.</summary>
     internal const string Satchel = nameof(Satchel);
 
-    /// <summary>Opening the talents.</summary>
-    internal const string Talents = nameof(Talents);
+    /// <summary>Opening the traits.</summary>
+    internal const string Traits = nameof(Traits);
 
     /// <summary>Opening the tabbed screens, and closing them.</summary>
     internal const string Screens = nameof(Screens);

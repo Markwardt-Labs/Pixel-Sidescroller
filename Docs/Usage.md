@@ -131,10 +131,12 @@ is 3 pixels higher than turf in the same row.
 
 Add a `Node2D` with `Ambience.cs` before a level's `Terrain` and choose its `Kind`.
 
-## Adding a talent
+## Changing a trait
 
-Add a value to `Talent`, say what its ranks do in `Progression` and describe it in `TalentMenu`. Saved games
-remember talents by name.
+Rename or add the value in `Trait`, keeping six to a path in tree order, give it its words in `Traits` and put what
+it does there (a plain factor) or where the move is resolved (asking `TraitSet.Has`). Saved games remember traits
+by name, and a renamed one simply returns its points. A new path also needs a value in `TraitPath`, its text and
+room in `TraitsPage`, and `TraitSet` holds 64 traits at most.
 
 ## Adding a tab
 
@@ -156,7 +158,7 @@ its `Id`. The charms given for claims are listed beside it.
 
 Moves, costs, damage and cooldowns are in `PlayerCombat`; weapon differences in its weapon profiles; each
 enemy's health, damage, speed, reach, timing and sight in `EnemyBrain.Begin`; each mount's in `Mount`; what
-enemies and quests are worth, the levels and the talents in `Progression`.
+enemies and quests are worth and the levels in `Progression`; trait costs and plain factors in `Traits`.
 
 ## Adding a color
 

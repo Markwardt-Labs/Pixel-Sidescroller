@@ -19,7 +19,7 @@ internal sealed class VitalsTests(Node testScene) : TestClass(testScene)
         vitals.Mana.ShouldBe(0);
     }
 
-    /// <summary>Raising the most adds what it grew by to all three, but does not raise the fallen.</summary>
+    /// <summary>A change of the most leaves each as full as it was, so it cannot be used to heal.</summary>
     [Test]
     public void GrowsWithVigor()
     {
@@ -29,9 +29,18 @@ internal sealed class VitalsTests(Node testScene) : TestClass(testScene)
         vitals.Strengthen(20);
         vitals.Strengthen(20);
 
-        (vitals.Max, vitals.Health, vitals.Stamina, vitals.Mana).ShouldBe((120, 60, 120, 120));
+        (vitals.Max, vitals.Health, vitals.Stamina, vitals.Mana).ShouldBe((120, 48, 120, 120));
+        for (int i = 0; i < 5; i++)
+        {
+            vitals.Strengthen(0);
+            vitals.Strengthen(20);
+        }
+
+        vitals.Health.ShouldBe(48, 0.001f);
         vitals.Strengthen(0);
-        (vitals.Max, vitals.Health, vitals.Mana).ShouldBe((100, 40, 100));
+        vitals.Max.ShouldBe(100);
+        vitals.Health.ShouldBe(40, 0.001f);
+        vitals.Mana.ShouldBe(100, 0.001f);
 
         vitals.Damage(100);
         vitals.Strengthen(30);

@@ -48,6 +48,9 @@ internal sealed record Fighter
     /// <summary>Gets the space they can be hit in.</summary>
     public Rect2 Body { get; init; }
 
+    /// <summary>Gets their traits that count just now.</summary>
+    public TraitSet Traits { get; init; }
+
     /// <summary>Gets the factor on their melee damage.</summary>
     public float Melee { get; init; } = 1;
 

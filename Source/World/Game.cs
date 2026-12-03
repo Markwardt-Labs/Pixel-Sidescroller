@@ -295,13 +295,13 @@ internal sealed partial class Game : Node2D
     [Inject]
     public IProgression? Progression { get; set; }
 
-    /// <summary>Gets or sets the talents' menu.</summary>
+    /// <summary>Gets or sets the trait trees.</summary>
     [Inject]
-    public ITalentMenu? TalentMenu { get; set; }
+    public ITraits? Traits { get; set; }
 
-    /// <summary>Gets or sets the input that opens the talents.</summary>
-    [Inject(ActionKeys.Talents)]
-    public IInput? OpenTalents { get; set; }
+    /// <summary>Gets or sets the input that opens the traits.</summary>
+    [Inject(ActionKeys.Traits)]
+    public IInput? OpenTraits { get; set; }
 
     /// <summary>Gets or sets the rules of fishing.</summary>
     [Inject]
@@ -560,13 +560,14 @@ internal sealed partial class Game : Node2D
         ScreenTab? last = OpenScreens?.IsJustPressed() == true ? tabs.Current : null;
         ScreenTab? asked = last
             ?? (OpenSatchel?.IsJustPressed() == true ? ScreenTab.Inventory
-            : OpenTalents?.IsJustPressed() == true ? ScreenTab.Talents
+            : OpenTraits?.IsJustPressed() == true ? ScreenTab.Traits
             : OpenJournal?.IsJustPressed() == true ? ScreenTab.Journal
             : OpenMap?.IsJustPressed() == true ? ScreenTab.Map
             : null);
         if (idle && player.IsOnFloor() && asked is ScreenTab tab)
         {
-            OpenTabs(tab);
+            // Its own key opens the traits with the keys already on them.
+            OpenTabs(tab, last is null && tab == ScreenTab.Traits);
         }
 
         if (idle && !tabs.Visible && player.IsOnFloor() && Customize?.IsJustPressed() == true)
@@ -878,17 +879,18 @@ internal sealed partial class Game : Node2D
 
         string? hand = Workshop.Hand;
         player.Quick = Workshop.HandKind;
-        Boons boons = Progression?.Enhance(Workshop.Boons) ?? Workshop.Boons;
+        Boons boons = Traits?.Enhance(Workshop.Boons, player.Style) ?? Workshop.Boons;
         battlefield.Boons = Charms?.Enhance(boons, Vitals is null ? 1 : Vitals.Health / Vitals.Max) ?? boons;
+        player.Traits = battlefield.Boons.Traits;
         if (Vitals is not null)
         {
-            Vitals.Haste = Charms?.Recovery ?? 1;
+            Vitals.Haste = (Charms?.Recovery ?? 1) * (Traits?.Haste ?? 1);
         }
 
         hud.ShowBelt(hand is null ? null : Workshop.Book.Items[hand], hand is null ? 0 : Satchel.Count(hand), Buffs);
     }
 
-    // Keeps what talents add in force, and says when a level is reached, once there is nothing in the way of seeing it.
+    // Keeps what traits add in force, and says when a level is reached, once there is nothing in the way of seeing it.
     private void ShowProgress(bool screened)
     {
         if (Progression is null)
@@ -896,8 +898,8 @@ internal sealed partial class Game : Node2D
             return;
         }
 
-        Vitals?.Strengthen(Progression.Vigor);
-        hud.ShowLevel(Progression.Level, Progression.Into, Progression.Needed, Progression.Points);
+        Vitals?.Strengthen(Traits?.Vigor ?? 0);
+        hud.ShowLevel(Progression.Level, Progression.Into, Progression.Needed, Traits?.Points ?? 0);
         if (seenLevel is null)
         {
             seenLevel = Progression.Level;
@@ -907,7 +909,7 @@ internal sealed partial class Game : Node2D
             seenLevel = Progression.Level;
             Sounds?.Play(Sound.QuestReady);
             battlefield.Announce(player.Position + new Vector2(0, -14), "LEVEL UP", new Color(0.65f, 1, 0.55f));
-            levelWord = Progression.Points > 0 ? $"Level {Progression.Level}: press T to choose a talent" : $"Level {Progression.Level}";
+            levelWord = Traits?.Points > 0 ? $"Level {Progression.Level}: press T to train a trait" : $"Level {Progression.Level}";
         }
     }
 
@@ -1061,7 +1063,7 @@ internal sealed partial class Game : Node2D
         stowedForNow = false;
         if (Vitals is not null)
         {
-            Vitals.Strengthen(Progression?.Vigor ?? 0);
+            Vitals.Strengthen(Traits?.Vigor ?? 0);
             Vitals.Restore();
             Vitals.Damage(Vitals.Max - Math.Clamp(saved.Health, 1, Vitals.Max));
             Vitals.DrainStamina(Vitals.Max - Math.Clamp(saved.Stamina, 0, Vitals.Max));
@@ -1188,7 +1190,8 @@ internal sealed partial class Game : Node2D
             Look = () => appearance,
             CanDress = !player.Mounted,
             Inventory = SatchelMenu,
-            Talents = TalentMenu,
+            Traits = Traits,
+            Style = style,
             Journal = JournalMenu,
             Recipes = RecipesMenu,
             Map = Chart(),
@@ -1222,7 +1225,7 @@ internal sealed partial class Game : Node2D
             return;
         }
 
-        ItemInfo item = Progression?.Brewed(consumed) ?? consumed;
+        ItemInfo item = Traits?.Brewed(consumed) ?? consumed;
 
         Color color = new(0.6f, 1, 0.7f);
         Sounds?.Play(item.Effect is PotionEffect.Fire or PotionEffect.Snare ? Sound.Swing : Sound.Drink);
@@ -1300,7 +1303,7 @@ internal sealed partial class Game : Node2D
         }
 
         int bounty = Workshop.Bounty(enemy.Kind);
-        battlefield.Scatter(enemy.Position + new Vector2(0, -20), Progression?.Fortunate(bounty) ?? bounty);
+        battlefield.Scatter(enemy.Position + new Vector2(0, -20), Traits?.Fortunate(bounty) ?? bounty);
         foreach ((string item, int amount) in Workshop.Loot(enemy.Kind))
         {
             battlefield.Announce(enemy.Position + new Vector2(0, -26 - (12 * line++)), $"+{amount} {Workshop.Book.Items[item].Name}", new Color(0.75f, 0.9f, 1));

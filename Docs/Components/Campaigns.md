@@ -24,7 +24,7 @@ The main menu puts the chosen campaign in `ICampaignSession` and opens the game 
 Without one, as when the game scene is run by itself, a new campaign is begun.
 
 Services outlive the scene, so `Game` sets every one holding progress from the campaign (satchel, vitals,
-buffs, mount, who has been met), including to empty. Talents raise the most health can be, so that is set
+buffs, mount, who has been met), including to empty. Traits raise the most health can be, so that is set
 before the saved health is. A service that comes to hold progress must be set there
 too, or it carries from one campaign into the next.
 

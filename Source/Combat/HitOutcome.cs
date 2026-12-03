@@ -20,4 +20,7 @@ internal enum HitOutcome
 
     /// <summary>Landed and defeated the player.</summary>
     Died,
+
+    /// <summary>Would have defeated the player, who stood anyway.</summary>
+    Rallied,
 }

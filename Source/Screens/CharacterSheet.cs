@@ -11,19 +11,19 @@ internal interface ICharacterSheet
 }
 
 /// <inheritdoc cref="ICharacterSheet" />
-internal sealed class CharacterSheet(IVitals vitals, IProgression progression, ISatchel satchel, IWorkshop workshop, ICharms charms, IBuffs buffs, IMount mount) : ICharacterSheet
+internal sealed class CharacterSheet(IVitals vitals, IProgression progression, ITraits traits, ISatchel satchel, IWorkshop workshop, ICharms charms, IBuffs buffs, IMount mount) : ICharacterSheet
 {
     /// <inheritdoc />
     public CharacterSummary Describe(PlayStyle style, Appearance appearance)
     {
         // The same sum a fight is fought with.
-        Boons boons = charms.Enhance(progression.Enhance(workshop.Boons), vitals.Max > 0 ? vitals.Health / vitals.Max : 1);
+        Boons boons = charms.Enhance(traits.Enhance(workshop.Boons, style), vitals.Max > 0 ? vitals.Health / vitals.Max : 1);
         return new CharacterSummary
         {
             Title = $"Level {progression.Level} {style.ToString().ToLowerInvariant()}",
             Into = progression.Into,
             Needed = progression.Needed,
-            Points = progression.Points,
+            Points = traits.Points,
             Health = vitals.Health,
             Stamina = vitals.Stamina,
             Mana = vitals.Mana,

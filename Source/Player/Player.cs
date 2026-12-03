@@ -113,6 +113,9 @@ internal sealed partial class Player : CharacterBody2D
     /// <summary>Gets or sets how the item at hand is used, if there is one.</summary>
     public QuickKind Quick { get; set; }
 
+    /// <summary>Gets or sets the traits that count just now.</summary>
+    public TraitSet Traits { get; set; }
+
     /// <summary>Gets whether the player is in the saddle.</summary>
     public bool Mounted => Mount?.Mounted == true;
 
@@ -210,13 +213,13 @@ internal sealed partial class Player : CharacterBody2D
         }
 
         bool mounted = Mounted;
-        CombatStep? step = Combat?.Step(command, new CombatSituation(Style, Weapon, IsOnFloor(), Math.Abs(Velocity.X) > 20, CanExecute, mounted, Quick), delta);
+        CombatStep? step = Combat?.Step(command, new CombatSituation(Style, Weapon, IsOnFloor(), Math.Abs(Velocity.X) > 20, CanExecute, mounted, Quick, Traits), delta);
         events.AddRange(step?.Events ?? []);
         Pose = (step?.Pose ?? default) with { Mounted = mounted, Stowed = Combat?.Sheathed == true };
         Movement? movement = step?.Movement;
         if (mounted)
         {
-            MountStep ride = Mount!.Step(command, delta);
+            MountStep ride = Mount!.Step(command, delta, Traits);
             events.AddRange(ride.Events);
             movement = ride.Movement.With(movement);
         }

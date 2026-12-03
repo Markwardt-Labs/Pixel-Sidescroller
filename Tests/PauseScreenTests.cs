@@ -78,7 +78,7 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
     public void OffersOnlyTheGame()
     {
         Enum.GetValues<PauseChoice>().ShouldBe([PauseChoice.Resume, PauseChoice.Controls, PauseChoice.Display, PauseChoice.Sound, PauseChoice.Music, PauseChoice.Multiplayer, PauseChoice.MainMenu, PauseChoice.Quit]);
-        foreach (string line in new[] { "Wardrobe", "Satchel", "Journal", "Talents" })
+        foreach (string line in new[] { "Wardrobe", "Satchel", "Journal", "Traits" })
         {
             screen.FindChild(line, true, false).ShouldBeNull(line);
         }

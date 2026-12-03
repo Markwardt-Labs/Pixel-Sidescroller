@@ -12,7 +12,7 @@ internal sealed record CharacterSummary
     /// <summary>Gets the experience the next level takes, or 0 at the top level.</summary>
     public required int Needed { get; init; }
 
-    /// <summary>Gets the talent points not yet spent.</summary>
+    /// <summary>Gets the trait points not yet spent.</summary>
     public required int Points { get; init; }
 
     /// <summary>Gets the health left.</summary>

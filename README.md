@@ -10,7 +10,7 @@ past villagers and animals, into the cottage and the tavern, and through a slime
 Choose the adventurer's body (masculine or feminine), outfit, colors, skin, hair, hat and weapon at any time, talk with the people and
 animals you meet, ride a horse, dire wolf or war boar, and take the road east to the Wilds to fight as a
 warrior, mage, ranger or rogue, on foot or from the saddle. Beyond the ruins lies a barrow, with great bats
-and a dead king to unseat. Gain levels and choose talents, gather materials, forge better gear and brew
+and a dead king to unseat. Gain levels and train traits, gather materials, forge better gear and brew
 potions, grow herbs, wear charms, fish the streams and the cave lake, trade at the village stall, hunt for treasure, take
 bounties and run errands for the people you meet, by day or night, in sun or rain, alone or with up to three
 friends joining over the network. Built with Godot 4.7 and C#; dependency licenses are in
@@ -34,7 +34,7 @@ The game opens on a menu:
 The game saves by itself as you play (when you gain or spend anything, reach a checkpoint, go through a door
 or pause, and every few seconds besides) and again when you leave for the menu, quit or close the window.
 It keeps where you are, your health, stamina and mana, style, whether your weapon is away, mount, look, satchel, coins, opened chests,
-upgrades, recipes, quests, bounties, charms, experience, talents, attuned waystones, garden beds and who you have met. Where there are enemies you resume at your last checkpoint,
+upgrades, recipes, quests, bounties, charms, experience, traits, attuned waystones, garden beds and who you have met. Where there are enemies you resume at your last checkpoint,
 with the enemies restored. Plants and ore regrow and potion effects end when a game is taken up.
 
 A game played before saved games had a menu appears as the first one.
@@ -55,7 +55,7 @@ is not encrypted: anyone who can reach an open port can join, so open it for peo
 You can go your separate ways or fight side by side. Everyone in a place where an enemy falls gets their own
 coins, loot, experience, quest credit and bounty credit. A plant or ore picked by one is picked for all, and a pot broken by one is broken for all (its contents going to
 whoever broke it); chests, satchels,
-upgrades, talents, charms, bounties, quests, attuned waystones and garden beds are each player's own. While others are in the game, menus and conversations do not stop the world,
+upgrades, traits, charms, bounties, quests, attuned waystones and garden beds are each player's own. While others are in the game, menus and conversations do not stop the world,
 though you cannot be hurt while in one. As a joiner you arrive beside the host, and your character for that
 host's game is saved on your own machine, to be taken up when you join it again. Everyone needs the same
 version of the game.
@@ -75,7 +75,7 @@ version of the game.
 | Use the item at hand / put the next one at hand | X / Z | Right stick up / right |
 | Open or close the character screens | Tab | Back |
 | Open the inventory | B | Right stick down |
-| Open the talents, journal or map | T / J / M | Through the character screens |
+| Open the traits, journal or map | T / J / M | Through the character screens |
 | Open the wardrobe (while standing) | C | Through the character screens |
 | Pause | Esc | Start |
 | Switch between fullscreen and a window | F11 | - |
@@ -96,13 +96,13 @@ Tab opens the character screens, one tab each:
 | Character | Level, experience, health, stamina and mana, what you carry and wear, your fighting numbers and forged gear |
 | Wardrobe | Your look: body, outfit and colors, skin, hair, hat and melee weapon, on foot only |
 | Inventory | Items, materials, charms and gear; choose one to keep at hand, or a charm to wear |
-| Talents | Your talents, and where points are spent |
+| Traits | The trait trees, where points are spent and taken back |
 | Journal | Every quest |
 | Recipes | The potions you know, clues to the rest, and what the next forging costs |
 | Map | How the places join, where you are and which waystones are attuned |
 
 A / D or Left / Right (or a click) change tab, W / S or Up / Down choose a line, E or Enter select, and Tab or Esc
-close. C, B, T, J and M go straight to the wardrobe, inventory, talents, journal and map. The screens open while
+close. C, B, T, J and M go straight to the wardrobe, inventory, traits, journal and map. The screens open while
 you stand or run on the ground, and the game remembers the tab you left.
 
 Esc pauses, and offers only what concerns the game: a list of every control, fullscreen or window, the sound and
@@ -284,18 +284,29 @@ Wisps walk the Wilds after nightfall. They hang in the air at a distance and thr
 dodged, blocked or struck down, and they are gone again by day. A felled one leaves a wisp ember: sell it, or
 brew it with a moonflower into a Nightfall draught.
 
-## Levels and talents
+## Levels and traits
 
 Felled enemies and finished quests give experience, and each level (up to 12) takes more than the last and
-brings a talent point. Press T, or open the Talents tab, to spend it. Each talent has three ranks:
+brings two trait points. Press T, or open the Traits tab, to spend them. Traits can be trained and given up at
+any time, at no cost: giving one up also gives up those that stand on it, and every point comes back.
 
-| Talent | Each rank |
-|--------|-----------|
-| Vigor | 10 more health, stamina and mana |
-| Might | Blows, arrows and spells hurt 8% more |
-| Warding | Enemies hurt you 7% less |
-| Fortune | Enemies scatter 25% more coins |
-| Alchemy | Potions and flasks are 20% stronger and last longer |
+There are six paths, each a tree: a root (1 point), two branches that each rise through two traits (1 point,
+then 2) and a crown (3 points) that needs both branches. A whole path costs 10 points and the highest level
+brings 22, so you cannot have everything. Warrior, Mage, Ranger and Rogue traits count only while you fight
+that way; Rider and Wayfarer traits always count.
+
+| Path | Root | One branch | Other branch | Crown |
+|------|------|------------|--------------|-------|
+| Warrior | Heavy Hands: melee +10% | Shield Arm: cheaper blocking; Keen Guard: easier parry, then a stronger attack | Sunder: cheaper, harder heavy blow; Whirlwind: finishers strike behind too | Last Stand: survive a defeating blow, once in 90s |
+| Mage | Arcane Study: spells +10% | Wildfire: wider firebolt burst; Chain Lightning: leaps to a second foe | Clear Mind: spells cost less; Deep Winter: wider, quicker frost nova | Mana Ward: mana takes part of each blow |
+| Ranger | Steady Aim: arrows +10% | Quick Draw: faster draw; Piercing Arrows: full draws pass through foes | Fletcher: bow costs half the stamina; Wide Fan: five arrows | Arrow Storm: thicker, more frequent volley |
+| Rogue | Light Feet: faster creeping | Ambusher: stronger sneak attack; Assassin: executions fell brutes, hurt bosses more | Cutthroat: stronger backstab; Smoke Master: longer, more frequent smoke | Shadowstep: a dodge slips out of sight |
+| Rider | Horsemanship: mount takes less harm | Long Wind: mount tires less; Thunder Charge: charges and trampling +50% | Sure Seat: not thrown by heavy blows; Loyal Beast: a bolted mount returns sooner | War Beast: mount hits harder and is tougher |
+| Wayfarer | Vigor: +20 health, stamina and mana | Warding: take 10% less; Renewal: stamina and mana return faster | Fortune: coins +50%; Alchemy: potions and flasks +40% | Paragon: +20 more of each and all harm +10% |
+
+The game shows each trait's exact numbers. On the Traits tab, S steps onto the row of paths, where A / D choose
+one, and S again into its tree: W climbs from the root, A / D change branch, and E trains or untrains. S from the
+root, or W from the crown, goes back to the paths. T goes straight to them, and a click does any of it.
 
 ## The Barrow
 
@@ -404,7 +415,7 @@ each. A mixture that makes nothing is lost.
 | Ironhide draught (chitin) | Be hurt less for 45 seconds |
 
 Using a potion takes a moment and then a second before the next. You start with two healing draughts. The
-satchel, coins, opened chests, upgrades, discovered recipes, quests, bounties, charms, experience and talents are
+satchel, coins, opened chests, upgrades, discovered recipes, quests, bounties, charms, experience and traits are
 kept through defeat.
 
 ## Coins, trade and treasure

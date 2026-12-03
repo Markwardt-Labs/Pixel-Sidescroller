@@ -48,7 +48,7 @@ internal interface ICharms
     bool Toggle(Charm charm);
 
     /// <summary>Adds what the worn charms do for a fight.</summary>
-    /// <param name="boons">What gear, potions and talents already do.</param>
+    /// <param name="boons">What gear, potions and traits already do.</param>
     /// <param name="health">The share of health left, from 0 to 1.</param>
     /// <returns>All of it together.</returns>
     Boons Enhance(Boons boons, float health);

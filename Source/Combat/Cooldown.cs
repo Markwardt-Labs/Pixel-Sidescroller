@@ -23,4 +23,7 @@ internal enum Cooldown
 
     /// <summary>Dodging again.</summary>
     Dodge,
+
+    /// <summary>Surviving another defeating blow.</summary>
+    LastStand,
 }

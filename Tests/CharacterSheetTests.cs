@@ -7,6 +7,7 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
     private Buffs buffs = null!;
     private Workshop workshop = null!;
     private Progression progression = null!;
+    private Traits traits = null!;
     private Charms charms = null!;
     private Mount mount = null!;
     private CharacterSheet sheet = null!;
@@ -19,9 +20,10 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
         buffs = new Buffs();
         workshop = new Workshop(satchel, buffs) { Book = await Books.Load() };
         progression = new Progression(satchel);
+        traits = new Traits(satchel, progression);
         charms = new Charms(satchel, progression);
         mount = new Mount();
-        sheet = new CharacterSheet(new Vitals(), progression, satchel, workshop, charms, buffs, mount);
+        sheet = new CharacterSheet(new Vitals(), progression, traits, satchel, workshop, charms, buffs, mount);
     }
 
     /// <summary>A new character has nothing to show for themselves.</summary>
@@ -39,25 +41,26 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
         Said(summary, "Forged gear").Count.ShouldBe(5);
     }
 
-    /// <summary>Talents, gear, charms and potions all show, and add up as they do in a fight.</summary>
+    /// <summary>Traits, gear, charms and potions all show, and add up as they do in a fight.</summary>
     [Test]
     public void AddsUpWhatTheCharacterHasGained()
     {
         satchel.Train(1000);
-        progression.Learn(Talent.Might);
-        progression.Learn(Talent.Warding);
+        traits.Train(Trait.HeavyHands).ShouldBeTrue();
+        traits.Train(Trait.Vigor).ShouldBeTrue();
+        traits.Train(Trait.Warding).ShouldBeTrue();
         satchel.Raise("blade");
         charms.Grant(Charm.Toadstone);
         buffs.Apply(Buff.Strength, 12);
 
         CharacterSummary summary = sheet.Describe(PlayStyle.Warrior, new Appearance { Weapon = Weapon.Axe });
 
-        Boons boons = charms.Enhance(progression.Enhance(workshop.Boons), 1);
+        Boons boons = charms.Enhance(traits.Enhance(workshop.Boons, PlayStyle.Warrior), 1);
         Said(summary, "Carried")[0].ShouldBe("Weapon=Axe");
         Said(summary, "Charms (1 of 2)").ShouldBe(["Toadstone="]);
         Said(summary, "Effects").ShouldBe(["Strength=12s"]);
         Said(summary, "In a fight")[0].ShouldBe($"Melee damage=+{Mathf.RoundToInt((boons.Melee - 1) * 100)}%");
-        Said(summary, "In a fight")[3].ShouldBe("Damage taken=-7%");
+        Said(summary, "In a fight")[3].ShouldBe("Damage taken=-10%");
         Said(summary, "Forged gear")[0].ShouldStartWith("Weapon edge=1 / ");
     }
 

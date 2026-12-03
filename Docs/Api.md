@@ -47,8 +47,9 @@ and lights each level's `Glow`s.
 
 `IWaystones` records which `Waystone`s are attuned, and `WaystoneMenu` offers the others; `Game` does the travelling.
 
-`IProgression` turns experience into levels and talent points and says what the talents held do: to `Boons`, to
-vitals, to coins found and to items used. `TalentMenu` is where points are spent.
+`IProgression` turns experience into levels and trait points. `ITraits` trains and untrains `Trait`s and says what
+those held do: to `Boons`, to vitals, to coins found and to items used. A `TraitSet` carries the ones that count to
+wherever a move is resolved.
 
 An `Npc` names its `Character`. `IDialogueLibrary` reads what each one says as a `DialogueScript`,
 `IConversation` follows one speaker's part of it, and `DialogueBox` shows it.

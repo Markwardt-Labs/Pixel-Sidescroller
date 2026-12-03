@@ -18,7 +18,10 @@ internal interface IVitals
     /// <summary>Gets or sets what the recovery of stamina and mana is multiplied by.</summary>
     float Haste { get; set; }
 
-    /// <summary>Sets what talents add to the most of all three, adding to each what the most grows by. The fallen stay fallen.</summary>
+    /// <summary>
+    /// Sets what traits add to the most of all three. Each stays as full as it was, so that giving a trait up and
+    /// training it again gains nothing. The fallen stay fallen.
+    /// </summary>
     /// <param name="bonus">What is added to the most everyone starts with.</param>
     void Strengthen(float bonus);
 
@@ -85,11 +88,16 @@ internal sealed class Vitals : IVitals
     public void Strengthen(float bonus)
     {
         float max = baseMax + bonus;
-        float grown = max - Max;
+        if (max == Max)
+        {
+            return;
+        }
+
+        float share = max / Max;
         Max = max;
-        Health = Health > 0 ? Math.Clamp(Health + grown, 1, max) : 0;
-        Stamina = Math.Clamp(Stamina + grown, 0, max);
-        Mana = Math.Clamp(Mana + grown, 0, max);
+        Health = Math.Min(Health * share, max);
+        Stamina = Math.Min(Stamina * share, max);
+        Mana = Math.Min(Mana * share, max);
     }
 
     /// <inheritdoc />

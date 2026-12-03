@@ -6,7 +6,7 @@ internal sealed record SatchelState
     /// <summary>Gets how many of each item are carried.</summary>
     public Dictionary<string, int> Items { get; init; } = new() { ["healing"] = 2 };
 
-    /// <summary>Gets the level of each upgrade, and of each talent learned.</summary>
+    /// <summary>Gets the level of each upgrade, and of whatever else is counted by name.</summary>
     public Dictionary<string, int> Upgrades { get; init; } = new();
 
     /// <summary>Gets the potions whose recipes have been discovered.</summary>
@@ -29,6 +29,9 @@ internal sealed record SatchelState
 
     /// <summary>Gets the charms worn, the longest worn first.</summary>
     public List<string> Worn { get; init; } = [];
+
+    /// <summary>Gets the traits trained, in the order they were.</summary>
+    public List<string> Traits { get; init; } = [];
 
     /// <summary>Gets what is growing in each garden bed that is not bare.</summary>
     public Dictionary<string, Planting> Garden { get; init; } = new();

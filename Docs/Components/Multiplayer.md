@@ -50,7 +50,7 @@ The fight, where everyone is, what has been picked, which pots are broken, the p
 companion's fishing line is not shown. Coins, loot, experience and quest and bounty
 credit for a kill go to every player in the level, so nobody competes for them; what a pot held goes to whoever
 broke it. Chests, satchel, coins, upgrades,
-talents, charms, quests, bounties, talks, shops and garden beds are each player's own.
+traits, charms, quests, bounties, talks, shops and garden beds are each player's own.
 
 ## No pausing
 

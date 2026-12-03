@@ -39,8 +39,8 @@ afterwards, so a combo is not dropped. Deaths leave a puff, and jumping, landing
 
 ## Boons
 
-Forged gear, potions and talents reach the fight as `Boons`: factors on damage dealt by melee, arrows and spells, on
-damage taken by player and mount, and whether the player is veiled.
+Forged gear, potions, traits and charms reach the fight as `Boons`: factors on damage dealt by melee, arrows and
+spells, on damage taken by player and mount, whether the player is veiled, and the traits that change how moves work.
 
 ## Poison
 

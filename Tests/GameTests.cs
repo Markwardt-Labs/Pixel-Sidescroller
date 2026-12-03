@@ -27,6 +27,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private bool lowering;
     private bool accepting;
     private Progression progression = null!;
+    private Traits traits = null!;
     private readonly List<Campaign> kept = [];
     private CraftingBook book = null!;
     private Campaign start = null!;
@@ -149,16 +150,17 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.MenuScene = menu.Object;
         progression = new Progression(satchel);
         game.Progression = progression;
-        game.TalentMenu = new TalentMenu(progression);
+        traits = new Traits(satchel, progression);
+        game.Traits = traits;
         Mock<IInput> learn = new Mock<IInput>();
         learn.Setup(i => i.IsJustPressed()).Returns(() => training);
-        game.OpenTalents = learn.Object;
+        game.OpenTraits = learn.Object;
         game.OpenScreens = Held(() => screening);
         game.OpenJournal = Held(() => reading);
         game.RecipesMenu = new RecipesMenu(workshop, satchel);
         TabScreen tabbed = game.GetNode<TabScreen>("Hud/Tabs");
         tabbed.Toggle = Held(() => screening);
-        tabbed.TalentsKey = Held(() => training);
+        tabbed.TraitsKey = Held(() => training);
         tabbed.InventoryKey = Held(() => bag);
         tabbed.JournalKey = Held(() => reading);
         tabbed.Back = Held(() => leave);
@@ -175,7 +177,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.ForgeMenu = new ForgeMenu(workshop, satchel);
         game.AlchemyMenu = new AlchemyMenu(workshop, satchel);
         game.ShopMenu = new ShopMenu(workshop, satchel, charms);
-        game.CharacterSheet = new CharacterSheet(vitals, progression, satchel, workshop, charms, buffs, mount);
+        game.CharacterSheet = new CharacterSheet(vitals, progression, traits, satchel, workshop, charms, buffs, mount);
         game.SatchelMenu = new SatchelMenu(workshop, satchel, charms);
         Mock<IInput> open2 = new Mock<IInput>();
         open2.Setup(i => i.IsJustPressed()).Returns(() => bag);
@@ -801,32 +803,42 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         HudText("Progress0").ShouldBe("Count bones 1 / 2");
     }
 
-    /// <summary>Enough experience is a new level, announced with its talent point, and talents take effect at once.</summary>
+    /// <summary>Enough experience is a new level, announced with its trait points, and traits take effect at once.</summary>
     [Test]
-    public async Task LevelsUpAndTakesATalent()
+    public async Task LevelsUpAndTrainsATrait()
     {
         await Frames(3);
         satchel.Train(60);
         await Frames(3);
         HudText("Level").ShouldBe("Level 2");
-        Offered().ShouldBe("Level 2: press T to choose a talent");
+        Offered().ShouldBe("Level 2: press T to train a trait");
 
         training = true;
         await Frames(1);
         training = false;
         await Frames(3);
-        ShownTab().ShouldBe(ScreenTab.Talents);
-        progression.Learn(Talent.Vigor).ShouldBeTrue();
+        ShownTab().ShouldBe(ScreenTab.Traits);
+        game.GetNode<TabScreen>("Hud/Tabs").FindChild("TraitsPage", true, false).ShouldBeOfType<TraitsPage>().Focus.ShouldBe(TraitFocus.Paths);
+        traits.Train(Trait.Vigor).ShouldBeTrue();
+        traits.Train(Trait.Warding).ShouldBeTrue();
         await Frames(3);
 
-        (vitals.Max, vitals.Health).ShouldBe((110, 110));
+        (vitals.Max, vitals.Health).ShouldBe((120, 120));
+        game.GetNode<Battlefield>("Battlefield").Boons.Taken.ShouldBe(0.9f, 0.001f);
+        player.Traits.Has(Trait.Warding).ShouldBeTrue();
+
+        traits.Untrain(Trait.Vigor).ShouldBeTrue();
+        await Frames(3);
+
+        (vitals.Max, vitals.Health).ShouldBe((100, 100));
+        player.Traits.ShouldBe(default);
     }
 
-    /// <summary>A campaign resumes with what its talents add, so that health above the usual most is kept.</summary>
+    /// <summary>A campaign resumes with what its traits add, so that health above the usual most is kept.</summary>
     [Test]
-    public async Task ResumesWithItsTalents()
+    public async Task ResumesWithItsTraits()
     {
-        await Reopen(new Campaign { Id = "older", Health = 115, Satchel = new SatchelState { Experience = 1000, Upgrades = new() { ["talent:Vigor"] = 2 } } });
+        await Reopen(new Campaign { Id = "older", Health = 115, Satchel = new SatchelState { Experience = 1000, Traits = ["Vigor"] } });
         await Frames(3);
 
         (vitals.Max, vitals.Health).ShouldBe((120, 115));

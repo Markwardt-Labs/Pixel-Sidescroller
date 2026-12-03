@@ -12,8 +12,8 @@ internal enum ScreenTab
     /// <summary>What is carried.</summary>
     Inventory,
 
-    /// <summary>The talents and the points to spend on them.</summary>
-    Talents,
+    /// <summary>The trait trees and the points to spend on them.</summary>
+    Traits,
 
     /// <summary>The quests.</summary>
     Journal,

@@ -71,7 +71,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddInput(ActionKeys.UseItem, "use_item");
         services.AddInput(ActionKeys.NextItem, "next_item");
         services.AddInput(ActionKeys.Satchel, "satchel");
-        services.AddInput(ActionKeys.Talents, "talents");
+        services.AddInput(ActionKeys.Traits, "traits");
         services.AddInput(ActionKeys.Screens, "screens");
         services.AddInput(ActionKeys.Journal, "journal");
         services.AddInput(ActionKeys.Map, "map");

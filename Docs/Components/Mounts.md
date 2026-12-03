@@ -18,7 +18,8 @@ head, so the rider only uses upright poses: a running, jumping or lunging one wo
 
 The rider's defences are applied to half of the blow and, if any of it gets through, the mount takes the
 other half. A parry or block therefore protects both. The rider is thrown by a broken guard, by defeat, by
-a heavy blow unless the mount is steadfast, and when the mount's health runs out, which makes it bolt.
+a heavy blow unless the mount is steadfast, and when the mount's health runs out, which makes it bolt. A trait
+can spare the rider the first and third.
 
 ## Charging
 

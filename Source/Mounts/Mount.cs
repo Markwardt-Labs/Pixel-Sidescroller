@@ -44,8 +44,9 @@ internal interface IMount
     /// <summary>Advances one physics step while ridden.</summary>
     /// <param name="command">What the player is asking for.</param>
     /// <param name="delta">Seconds since the previous step.</param>
+    /// <param name="traits">The rider's traits that count.</param>
     /// <returns>How the player moves and what happens.</returns>
-    MountStep Step(PlayerCommand command, double delta);
+    MountStep Step(PlayerCommand command, double delta, TraitSet traits = default);
 
     /// <summary>Recovers while not ridden.</summary>
     /// <param name="delta">Seconds since the previous update.</param>
@@ -53,8 +54,9 @@ internal interface IMount
 
     /// <summary>Wounds the mount.</summary>
     /// <param name="damage">How much.</param>
+    /// <param name="traits">The rider's traits that count.</param>
     /// <returns>Whether it bolted, throwing its rider.</returns>
-    bool Take(float damage);
+    bool Take(float damage, TraitSet traits = default);
 
     /// <summary>Restores health and wind, and brings back a mount that bolted.</summary>
     void Rest();
@@ -64,6 +66,9 @@ internal interface IMount
 internal sealed class Mount : IMount
 {
     private readonly double boltedFor = 20;
+    private readonly double loyalBoltedFor = 8;
+    private readonly float longWind = 0.65f;
+    private readonly float warBeast = 1.5f;
     private readonly float attackCost = 15;
     private readonly double attackWait = 0.5;
     private double elapsed;
@@ -130,9 +135,10 @@ internal sealed class Mount : IMount
     }
 
     /// <inheritdoc />
-    public MountStep Step(PlayerCommand command, double delta)
+    public MountStep Step(PlayerCommand command, double delta, TraitSet traits = default)
     {
         MountStats stats = Stats;
+        float effort = traits.Has(Trait.LongWind) ? longWind : 1;
         List<CombatEvent> events = [];
         waiting = Math.Max(waiting - delta, 0);
         if (attacking)
@@ -141,7 +147,7 @@ internal sealed class Mount : IMount
             if (!struck && elapsed >= stats.AttackTime * 0.55)
             {
                 struck = true;
-                events.Add(new CombatEvent(CombatEventKind.MountStrike, stats.AttackDamage, stats.AttackReach, Hit: stats.AttackHit));
+                events.Add(new CombatEvent(CombatEventKind.MountStrike, stats.AttackDamage * (traits.Has(Trait.WarBeast) ? warBeast : 1), stats.AttackReach, Hit: stats.AttackHit));
             }
 
             if (elapsed >= stats.AttackTime)
@@ -150,18 +156,18 @@ internal sealed class Mount : IMount
                 waiting = attackWait;
             }
         }
-        else if (command.MountAttackPressed && waiting <= 0 && Wind >= attackCost)
+        else if (command.MountAttackPressed && waiting <= 0 && Wind >= attackCost * effort)
         {
             attacking = true;
             struck = false;
             elapsed = 0;
-            Spend(attackCost);
+            Spend(attackCost * effort);
         }
 
         Galloping = command.Sprint && command.Move != 0 && !attacking && Wind > 1;
         if (Galloping)
         {
-            Spend(20 * (float)delta);
+            Spend(20 * effort * (float)delta);
         }
         else
         {
@@ -198,7 +204,7 @@ internal sealed class Mount : IMount
     }
 
     /// <inheritdoc />
-    public bool Take(float damage)
+    public bool Take(float damage, TraitSet traits = default)
     {
         Health = Math.Max(Health - damage, 0);
         if (Health > 0)
@@ -207,7 +213,7 @@ internal sealed class Mount : IMount
         }
 
         Dismount();
-        Away = boltedFor;
+        Away = traits.Has(Trait.LoyalBeast) ? loyalBoltedFor : boltedFor;
         Out = true;
         return true;
     }

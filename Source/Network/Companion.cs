@@ -107,6 +107,7 @@ internal sealed partial class Companion : Node2D
             Evading = state.Evading,
             Executing = state.Executing,
             Body = new Rect2(target.X - (width / 2), target.Y - height, width, height),
+            Traits = new TraitSet(state.Traits),
             Melee = Sane(state.Melee, 5),
             Arrows = Sane(state.Arrows, 5),
             Spells = Sane(state.Spells, 5),

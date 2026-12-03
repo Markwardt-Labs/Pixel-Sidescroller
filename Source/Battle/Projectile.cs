@@ -27,6 +27,15 @@ internal sealed partial class Projectile : Node2D
     /// <summary>Gets or sets the player who sent it, or zero for an enemy's.</summary>
     public int Shooter { get; set; }
 
+    /// <summary>Gets or sets the sender's traits as they were on sending it.</summary>
+    public TraitSet Traits { get; set; }
+
+    /// <summary>Gets or sets how many more it can pass through.</summary>
+    public int Pierce { get; set; }
+
+    /// <summary>Gets whom it has passed through, who are not struck by it again.</summary>
+    public List<Enemy> Passed { get; } = [];
+
     /// <summary>Gets or sets where its sender stood, for what is warded against the distant.</summary>
     public float Ward { get; set; }
 
