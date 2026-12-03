@@ -55,6 +55,8 @@
 [ext_resource type="Script" path="res://Source/World/Ambience.cs" id="ambience_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/BountyBoard.png" id="bounty_board"]
 [ext_resource type="Script" path="res://Source/Fishing/FishingSpot.cs" id="fishing_script"]
+[ext_resource type="Script" path="res://Source/Travel/Waystone.cs" id="waystone_script"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Waystone.png" id="waystone_art"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_aufyu"]
 atlas = ExtResource("24_dbgx2")
@@ -314,7 +316,7 @@ centered = false
 offset = Vector2(-107, -126)
 
 [node name="CaveMouthEast" type="Sprite2D" parent="Scenery"]
-position = Vector2(3134, 359)
+position = Vector2(3137, 359)
 texture = ExtResource("cave_mouth")
 centered = false
 offset = Vector2(-107, -126)
@@ -572,7 +574,7 @@ centered = false
 offset = Vector2(-24, -27)
 
 [node name="PaddockFence4" type="Sprite2D" parent="Decor"]
-position = Vector2(1716, 359)
+position = Vector2(1708, 359)
 texture = ExtResource("11_sr8e6")
 centered = false
 offset = Vector2(-24, -27)
@@ -592,6 +594,20 @@ texture = ExtResource("chest_art")
 centered = false
 offset = Vector2(-20, -44)
 hframes = 2
+
+[node name="Waystones" type="Node2D" parent="."]
+
+[node name="Stone" type="Marker2D" parent="Waystones"]
+position = Vector2(310, 359)
+script = ExtResource("waystone_script")
+Id = "village"
+Title = "Village square"
+
+[node name="Sprite" type="Sprite2D" parent="Waystones/Stone"]
+texture = ExtResource("waystone_art")
+centered = false
+offset = Vector2(-16, -60)
+hframes = 5
 
 [node name="Npcs" type="Node2D" parent="." unique_id=1483357842]
 

@@ -27,6 +27,9 @@ internal sealed record MenuRow
     /// <summary>Gets what choosing it sounds like.</summary>
     public Sound Sound { get; init; } = Sound.MenuSelect;
 
+    /// <summary>Gets whether the menu closes once what it does is done.</summary>
+    public bool Closes { get; init; }
+
     /// <summary>Gets what choosing it does, returning what to tell the player; null closes the menu.</summary>
     public Func<string>? Choose { get; init; }
 }

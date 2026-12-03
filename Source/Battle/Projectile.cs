@@ -13,8 +13,8 @@ internal sealed partial class Projectile : Node2D
     public float Fall { get; set; }
 
     /// <summary>
-    /// Gets or sets a picture, pointing right, to draw turned along the flight. It is drawn here rather than by a
-    /// rotated sprite, which would turn on the screen's finer pixels instead of the art's.
+    /// Gets or sets the picture of an arrow, pointing right, whose colors it is drawn in along its flight. It is
+    /// drawn here rather than by a rotated sprite, which would turn on the screen's finer pixels instead of the art's.
     /// </summary>
     public Image? Shaft { get; set; }
 
@@ -78,20 +78,44 @@ internal sealed partial class Projectile : Node2D
             return;
         }
 
-        float angle = Velocity.Angle();
-        Vector2 half = new(Shaft.GetWidth() / 2f, Shaft.GetHeight() / 2f);
-        int reach = Mathf.CeilToInt(half.Length());
-        Rect2I art = new(Vector2I.Zero, Shaft.GetSize());
-        for (int y = -reach; y < reach; y++)
+        Arrow(Shaft);
+    }
+
+    // Drawn along the flight as joined strokes: turning the picture itself pixel by pixel breaks a shaft this thin
+    // and strews loose dots about its ends.
+    private void Arrow(Image art)
+    {
+        Color fletching = art.GetPixel(0, 0);
+        Color wood = art.GetPixel(art.GetWidth() / 2, art.GetHeight() / 2);
+        Color steel = art.GetPixel(art.GetWidth() - 1, art.GetHeight() / 2);
+        Vector2 ahead = Velocity.IsZeroApprox() ? Vector2.Right : Velocity.Normalized();
+        Vector2 aside = ahead.Orthogonal();
+        Stroke(ahead * -7, ahead * 5, wood);
+        Stroke(ahead * -6, (ahead * -8.5f) + (aside * 2.2f), fletching);
+        Stroke(ahead * -6, (ahead * -8.5f) - (aside * 2.2f), fletching);
+        Stroke(ahead * 4, ahead * 8.5f, steel);
+        for (int y = -10; y < 10; y++)
         {
-            for (int x = -reach; x < reach; x++)
+            for (int x = -10; x < 10; x++)
             {
-                Vector2I source = (Vector2I)(new Vector2(x + 0.5f, y + 0.5f).Rotated(-angle) + half).Floor();
-                if (art.HasPoint(source) && Shaft.GetPixelv(source) is { A: > 0 } color)
+                Vector2 middle = new(x + 0.5f, y + 0.5f);
+                float along = middle.Dot(ahead);
+                if (along >= 4 && along <= 9 && Mathf.Abs(middle.Dot(aside)) <= ((9 - along) * 0.5f) + 0.2f)
                 {
-                    DrawRect(new Rect2(x, y, 1, 1), color);
+                    DrawRect(new Rect2(x, y, 1, 1), steel);
                 }
             }
+        }
+    }
+
+    private void Stroke(Vector2 from, Vector2 to, Color color)
+    {
+        Vector2 start = from.Floor();
+        Vector2 end = to.Floor();
+        int steps = (int)Math.Max(Math.Abs(end.X - start.X), Math.Abs(end.Y - start.Y));
+        for (int step = 0; step <= steps; step++)
+        {
+            DrawRect(new Rect2(start.Lerp(end, steps == 0 ? 0 : (float)step / steps).Round(), Vector2.One), color);
         }
     }
 

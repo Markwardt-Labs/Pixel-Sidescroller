@@ -1,6 +1,6 @@
 # Locations
 
-`Game`, `Level`, `Door`, `Location` and `Fade`: moving between places and coming back after a fall.
+`Game`, `Level`, `Door`, `Waystone`, `Location` and `Fade`: moving between places and coming back after a fall.
 
 ## Doors
 
@@ -17,6 +17,14 @@ black. The arrival door becomes the point the player returns to after a fall.
 
 A checkpoint counts when the player moves past it in either direction, because a level can be entered from
 either end. When several are passed at once, the nearest to the player wins.
+
+## Waystones
+
+A `Waystone` is a marker in a level's `Waystones` node with an id and a title; which are attuned is kept in the
+satchel under that id, so each player has their own and it is saved with the rest. The menu is built from the
+stones of the loaded levels, so adding one to a scene is all it takes. Travelling arrives the same way a door
+does, with the stone's spot in place of a doorway. Stones stand clear of enemies' sight and of anything else the
+use key works, which a test checks.
 
 ## Off-tree levels
 

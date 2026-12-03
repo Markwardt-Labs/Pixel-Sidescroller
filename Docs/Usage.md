@@ -25,6 +25,12 @@ Add the message to `Source/Network/Protocol.proto` and a case for it in `Packet`
 generates the code. Choose its channel and delivery in `CoopSession`, handle it in `CoopSync` (both for the
 host passing it on and for whoever receives it), and raise the session's version.
 
+## Adding a waystone
+
+Add a `Marker2D` with `Waystone.cs` under a level's `Waystones` node, at the height of the props there, with its own
+`Id` and a `Title`, and a child `Sprite2D` named `Sprite` using `Assets/Props/Waystone.png` (5 `Hframes`, `Centered`
+off, offset `(-16, -60)`). Keep it out of enemies' sight and clear of anything else the use key works.
+
 ## Adding a villager
 
 Add a `Node2D` under `Npcs` with the `Npc.cs` script, placed where the feet go, and give it a child
@@ -48,7 +54,8 @@ call are written for the one boss, `BarrowKing`.
 
 `Scripts/MakeSprites.cs` writes some of the art: the stand and walk rows of enemy and mount sheets (from each
 sheet's first frame), the skeleton's flinch and fall, the head on every hero body pose (with `BodyAnchors`), the
-head of the walking farmer and dog, the slime, the briar, the bounty board and the item icons from slime gel on.
+head of the walking farmer and dog, the slime, the briar, the shellback, the bounty board, the waystone and the item
+icons from slime gel on.
 It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's
 spear and the wizard's staff held still), the firebolt and the top of the hero staff's smear. Edits to
 pixels it draws are lost when it next runs, so change the source frame or the script instead, run

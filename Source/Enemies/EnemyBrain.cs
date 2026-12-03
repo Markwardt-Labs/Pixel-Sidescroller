@@ -51,6 +51,11 @@ internal interface IEnemyBrain
     /// <returns>What it did.</returns>
     EnemyStep Step(EnemyView view, double delta);
 
+    /// <summary>Gets a blow as it would land, which armour may turn.</summary>
+    /// <param name="hit">The blow as it was dealt.</param>
+    /// <returns>The blow as it lands.</returns>
+    Hit Meet(Hit hit);
+
     /// <summary>Takes a blow.</summary>
     /// <param name="hit">The blow.</param>
     /// <returns>Whether it died of it.</returns>
@@ -95,6 +100,11 @@ internal sealed class EnemyBrain : IEnemyBrain
     private readonly float slamReach = 240;
     private readonly double hopRate = 8;
     private readonly float biteReach = 34;
+    private readonly float turnedAside = 0.15f;
+    private readonly double turnTime = 0.8;
+    private readonly double upturnedFor = 3;
+    private readonly double flailRate = 7;
+    private double turning;
     private EnemyKind kind;
     private float home;
     private float patrol;
@@ -165,6 +175,7 @@ internal sealed class EnemyBrain : IEnemyBrain
             EnemyKind.BarrowKing => new EnemyStats(520, 26, 42, 60, 0.8, 1, 300, Sturdy: true),
             EnemyKind.Slime => new EnemyStats(34, 7, 40, 40, 0.5, 0.9, 140),
             EnemyKind.Briar => new EnemyStats(48, 10, 0, 210, 0.7, 1.1, 220, Ranged: true),
+            EnemyKind.Shellback => new EnemyStats(70, 12, 26, 34, 0.7, 1.1, 150),
             _ => new EnemyStats(1000, 0, 0, 0, 0, 0, 0, Sturdy: true),
         };
         Health = Stats.Health;
@@ -181,6 +192,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         slamming = false;
         callDue = false;
         called = false;
+        turning = 0;
         Height = Stats.Flies ? hover : 0;
     }
 
@@ -250,6 +262,12 @@ internal sealed class EnemyBrain : IEnemyBrain
     }
 
     /// <inheritdoc />
+    public Hit Meet(Hit hit)
+        => kind == EnemyKind.Shellback && Alive && !Helpless && hit.Kind is HitKind.Light or HitKind.Finisher or HitKind.Arrow && (hit.FromX >= X) == FacingRight
+            ? hit with { Damage = hit.Damage * turnedAside, Knockback = 0, Glanced = true }
+            : hit;
+
+    /// <inheritdoc />
     public bool Take(Hit hit)
     {
         if (!Alive)
@@ -289,15 +307,15 @@ internal sealed class EnemyBrain : IEnemyBrain
             State = EnemyState.Frozen;
             timer = kind == EnemyKind.BarrowKing ? 0.6 : Stats.Sturdy ? 1.2 : 2.5;
         }
-        else if (kind == EnemyKind.BarrowKing && hit.Kind != HitKind.Lightning)
+        else if (hit.Glanced || (kind == EnemyKind.BarrowKing && hit.Kind != HitKind.Lightning))
         {
-            // Nothing short of lightning or a parry breaks the king's stride.
+            // Armour takes a glancing blow whole, and nothing short of lightning or a parry breaks the king's stride.
             if (State is EnemyState.Patrol or EnemyState.Suspicious)
             {
                 State = EnemyState.Alert;
             }
         }
-        else if (hit.Kind is HitKind.Heavy or HitKind.Lightning || (hit.Kind == HitKind.Finisher && !Stats.Sturdy))
+        else if (hit.Kind is HitKind.Heavy or HitKind.Lightning || (hit.Kind == HitKind.Finisher && !Stats.Sturdy && kind != EnemyKind.Shellback))
         {
             Stagger(Stats.Sturdy ? 0.8 : 1.2);
         }
@@ -320,7 +338,14 @@ internal sealed class EnemyBrain : IEnemyBrain
         if (Alive && kind != EnemyKind.Dummy)
         {
             State = EnemyState.Staggered;
-            timer = kind == EnemyKind.BarrowKing ? Math.Min(seconds, 0.7) : seconds;
+            timer = kind switch
+            {
+                EnemyKind.BarrowKing => Math.Min(seconds, 0.7),
+
+                // However it was thrown, it is a while getting back on its feet.
+                EnemyKind.Shellback => upturnedFor,
+                _ => seconds,
+            };
         }
     }
 
@@ -428,7 +453,11 @@ internal sealed class EnemyBrain : IEnemyBrain
     {
         float target = unseen > 0 ? lastSeen : view.PlayerX;
         float distance = Math.Abs(target - X);
-        FacingRight = target >= X;
+        if (!Turn(target >= X, delta))
+        {
+            return Pose(0, Cycle(5, 6));
+        }
+
         bool level = Math.Abs(view.PlayerDy) < (Stats.Ranged || Stats.Flies ? 100 : 40);
         if (Stats.Flies)
         {
@@ -457,6 +486,23 @@ internal sealed class EnemyBrain : IEnemyBrain
 
         bool moved = distance > 8 && Move(target, Stats.Speed, delta);
         return moved ? Pose(1, Gait(8)) : Pose(0, Cycle(5, 6));
+    }
+
+    // A shellback is slow to turn about, which is the chance to get behind it.
+    private bool Turn(bool right, double delta)
+    {
+        if (kind == EnemyKind.Shellback && right != FacingRight)
+        {
+            turning += delta;
+            if (turning < turnTime)
+            {
+                return false;
+            }
+        }
+
+        turning = 0;
+        FacingRight = right;
+        return true;
     }
 
     private void BeginAttack(bool slam)
@@ -609,7 +655,14 @@ internal sealed class EnemyBrain : IEnemyBrain
             lastSeen = view.PlayerX;
         }
 
-        return was == EnemyState.Frozen ? Pose(0, 0) : Pose(3, was == EnemyState.Hurt ? 0 : 1);
+        if (was == EnemyState.Frozen)
+        {
+            return Pose(0, 0);
+        }
+
+        // On its back, a shellback's legs flail.
+        int helpless = kind == EnemyKind.Shellback ? 1 + Cycle(flailRate, 2) : 1;
+        return Pose(3, was == EnemyState.Hurt ? 0 : helpless);
     }
 
     private EnemyStep Wobble(double delta)
@@ -651,8 +704,17 @@ internal sealed class EnemyBrain : IEnemyBrain
         return Math.Abs(X - before) > 0.001f;
     }
 
-    // The frame of the walk. A slime hops at one rate however it is moving, so that its frames and its travel agree.
-    private int Gait(double framesPerSecond) => Cycle(kind == EnemyKind.Slime ? hopRate : framesPerSecond, 6);
+    // The frame of the walk. A slime hops at one rate however it is moving, so that its frames and its travel agree,
+    // and a shellback's short legs have to scuttle to keep up with it.
+    private int Gait(double framesPerSecond)
+        => Cycle(
+            kind switch
+            {
+                EnemyKind.Slime => hopRate,
+                EnemyKind.Shellback => framesPerSecond * 1.6,
+                _ => framesPerSecond,
+            },
+            6);
 
     private int Cycle(double framesPerSecond, int frames) => (int)(clock * framesPerSecond) % frames;
 

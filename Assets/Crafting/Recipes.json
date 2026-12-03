@@ -49,6 +49,13 @@
       "effect": "Fire",
       "amount": 40
     },
+    "ironhide": {
+      "name": "Ironhide draught",
+      "description": "Blows hurt 40% less for 45 seconds.",
+      "icon": 33,
+      "effect": "Stoneskin",
+      "seconds": 45
+    },
     "antidote": {
       "name": "Antidote",
       "description": "Ends poison and restores 15 health.",
@@ -152,6 +159,11 @@
       "description": "Proof you felled a brute.",
       "icon": 8
     },
+    "chitin": {
+      "name": "Chitin plate",
+      "description": "A shellback's armour, light and very hard.",
+      "icon": 32
+    },
     "gel": {
       "name": "Slime gel",
       "description": "Still wobbling. Draws poison out when brewed.",
@@ -228,6 +240,14 @@
         "glowcap": 1
       },
       "hint": "What is hardest in the rock, softened by what grows in the dark."
+    },
+    {
+      "result": "ironhide",
+      "ingredients": {
+        "chitin": 1,
+        "glowcap": 1
+      },
+      "hint": "A beetle's coat, steeped in what lights its home."
     },
     {
       "result": "veil",
@@ -371,6 +391,9 @@
     "Slime": {
       "gel": 1
     },
+    "Shellback": {
+      "chitin": 1
+    },
     "BarrowKing": {
       "iron": 3,
       "crystal": 2,
@@ -385,6 +408,7 @@
     "Bat": 3,
     "Slime": 2,
     "Briar": 4,
+    "Shellback": 7,
     "BarrowKing": 120
   },
   "market": {
@@ -407,6 +431,7 @@
       "boot": 1,
       "redleaf": 2,
       "gel": 3,
+      "chitin": 12,
       "glowcap": 3,
       "moonflower": 3,
       "timber": 3,

@@ -26,4 +26,7 @@ internal enum EnemyKind
 
     /// <summary>A rooted plant that spits seeds, which can be batted back, and bites whoever comes close.</summary>
     Briar,
+
+    /// <summary>An armoured cave beetle that turns blows from in front, until a heavy one throws it on its back.</summary>
+    Shellback,
 }

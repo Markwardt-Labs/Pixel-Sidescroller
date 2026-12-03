@@ -26,6 +26,8 @@
 [ext_resource type="Script" path="res://Source/World/TreasureChest.cs" id="chest_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/TreasureChest.png" id="chest_art"]
 [ext_resource type="Script" path="res://Source/World/Ambience.cs" id="ambience_script"]
+[ext_resource type="Script" path="res://Source/Travel/Waystone.cs" id="waystone_script"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Waystone.png" id="waystone_art"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_yy2y7"]
 atlas = ExtResource("15_8x8qb")
@@ -868,6 +870,20 @@ texture = ExtResource("chest_art")
 centered = false
 offset = Vector2(-20, -44)
 hframes = 2
+
+[node name="Waystones" type="Node2D" parent="."]
+
+[node name="Stone" type="Marker2D" parent="Waystones"]
+position = Vector2(166, 354)
+script = ExtResource("waystone_script")
+Id = "barrow"
+Title = "Barrow threshold"
+
+[node name="Sprite" type="Sprite2D" parent="Waystones/Stone"]
+texture = ExtResource("waystone_art")
+centered = false
+offset = Vector2(-16, -60)
+hframes = 5
 
 [node name="Doors" type="Node2D" parent="." unique_id=337533279]
 

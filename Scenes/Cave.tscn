@@ -29,6 +29,9 @@
 [ext_resource type="Script" path="res://Source/Enemies/Enemy.cs" id="enemy_script"]
 [ext_resource type="Texture2D" path="res://Assets/Enemies/Slime.png" id="slime_art"]
 [ext_resource type="Script" path="res://Source/Fishing/FishingSpot.cs" id="fishing_script"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Shellback.png" id="shellback_art"]
+[ext_resource type="Script" path="res://Source/Travel/Waystone.cs" id="waystone_script"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Waystone.png" id="waystone_art"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_w5dlf"]
 atlas = ExtResource("15_ho3um")
@@ -368,7 +371,7 @@ centered = false
 offset = Vector2(-15, -29)
 
 [node name="BlueCrystal" type="Sprite2D" parent="Decor" unique_id=1830800057]
-position = Vector2(520, 290)
+position = Vector2(496, 290)
 texture = ExtResource("10_r8g0k")
 centered = false
 offset = Vector2(-15, -37)
@@ -380,7 +383,7 @@ centered = false
 offset = Vector2(-15, -29)
 
 [node name="MineCart" type="Sprite2D" parent="Decor" unique_id=776156538]
-position = Vector2(840, 354)
+position = Vector2(850, 354)
 texture = ExtResource("11_r66s3")
 centered = false
 offset = Vector2(-21, -39)
@@ -437,7 +440,7 @@ centered = false
 offset = Vector2(-12, -60)
 
 [node name="Torch3" type="AnimatedSprite2D" parent="Decor" unique_id=1755219908]
-position = Vector2(820, -29)
+position = Vector2(944, 355)
 sprite_frames = SubResource("SpriteFrames_gwet1")
 autoplay = "default"
 frame = 4
@@ -568,6 +571,20 @@ centered = false
 offset = Vector2(-20, -44)
 hframes = 2
 
+[node name="Waystones" type="Node2D" parent="."]
+
+[node name="Stone" type="Marker2D" parent="Waystones"]
+position = Vector2(968, 355)
+script = ExtResource("waystone_script")
+Id = "cave"
+Title = "Cave lake"
+
+[node name="Sprite" type="Sprite2D" parent="Waystones/Stone"]
+texture = ExtResource("waystone_art")
+centered = false
+offset = Vector2(-16, -60)
+hframes = 5
+
 [node name="Npcs" type="Node2D" parent="." unique_id=994348404]
 
 [node name="Miner" type="Node2D" parent="Npcs" unique_id=418235861]
@@ -666,6 +683,33 @@ FacesLeft = true
 texture = ExtResource("slime_art")
 centered = false
 offset = Vector2(-32, -48)
+hframes = 6
+vframes = 4
+
+[node name="Shellback" type="Node2D" parent="Enemies"]
+position = Vector2(540, 290)
+script = ExtResource("enemy_script")
+Kind = 8
+PatrolRange = 20.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Shellback"]
+texture = ExtResource("shellback_art")
+centered = false
+offset = Vector2(-28, -40)
+hframes = 6
+vframes = 4
+
+[node name="Shellback2" type="Node2D" parent="Enemies"]
+position = Vector2(1584, 322)
+script = ExtResource("enemy_script")
+Kind = 8
+PatrolRange = 0.0
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Shellback2"]
+texture = ExtResource("shellback_art")
+centered = false
+offset = Vector2(-28, -40)
 hframes = 6
 vframes = 4
 
@@ -833,7 +877,7 @@ centered = false
 offset = Vector2(-14, -32)
 
 [node name="IronVein5" type="Node2D" parent="Gather"]
-position = Vector2(1500, 354)
+position = Vector2(1482, 354)
 script = ExtResource("gather_script")
 Item = "iron"
 Amount = 2

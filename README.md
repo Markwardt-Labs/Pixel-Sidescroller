@@ -34,7 +34,7 @@ The game opens on a menu:
 The game saves by itself as you play (when you gain or spend anything, reach a checkpoint, go through a door
 or pause, and every few seconds besides) and again when you leave for the menu, quit or close the window.
 It keeps where you are, your health, stamina and mana, style, mount, look, satchel, coins, opened chests,
-upgrades, recipes, quests, bounties, charms, experience, talents and who you have met. Where there are enemies you resume at your last checkpoint,
+upgrades, recipes, quests, bounties, charms, experience, talents, attuned waystones and who you have met. Where there are enemies you resume at your last checkpoint,
 with the enemies restored. Plants and ore regrow and potion effects end when a game is taken up.
 
 A game played before saved games had a menu appears as the first one.
@@ -54,7 +54,7 @@ is not encrypted: anyone who can reach an open port can join, so open it for peo
 
 You can go your separate ways or fight side by side. Everyone in a place where an enemy falls gets their own
 coins, loot, experience, quest credit and bounty credit. A plant or ore picked by one is picked for all; chests, satchels,
-upgrades, talents, charms, bounties and quests are each player's own. While others are in the game, menus and conversations do not stop the world,
+upgrades, talents, charms, bounties, quests and attuned waystones are each player's own. While others are in the game, menus and conversations do not stop the world,
 though you cannot be hurt while in one. As a joiner you arrive beside the host, and your character for that
 host's game is saved on your own machine, to be taken up when you join it again. Everyone needs the same
 version of the game.
@@ -69,7 +69,7 @@ version of the game.
 | Change playstyle | 1 to 4, or Tab for the next | Back |
 | Call your mount and get on, or get off | R | Right stick click |
 | Dodge on foot, or the mount's own attack | F | Left trigger |
-| Gather, fish, open a chest, or use an anvil, cauldron, stall or bounty board | E | Y |
+| Gather, fish, open a chest, touch a waystone, or use an anvil, cauldron, stall or bounty board | E | Y |
 | Use the item at hand / put the next one at hand | X / Z | Right stick up / right |
 | Open the satchel | B | Right stick down |
 | Open the talents | T | Through the pause menu |
@@ -125,7 +125,7 @@ for a moment. It costs stamina and needs a moment before the next.
 The warrior uses the melee weapon chosen on the customization screen (axes and hammers hit harder and
 slower, spears reach further). The other styles carry their own staff, bow or dagger.
 
-Practise on the dummy by the smithy; it never hits back. Slimes hop about the cave, and the Wilds hold
+Practise on the dummy by the smithy; it never hits back. Slimes and shellbacks haunt the cave, and the Wilds hold
 skeletons, bandit archers, spitting briars and a brute. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
 without enemies restores your health, stamina and mana.
 
@@ -148,6 +148,12 @@ resting somewhere without enemies. Block the pounce, or get out of its way.
 A briar is rooted where it grows. From a few paces it spits a seed in an arc, and up close it snaps. Block the
 seed, or swing as it arrives to bat it back: it returns with three times the force and leaves the briar reeling.
 Fire hurts a briar twice as much.
+
+## Shellbacks
+
+A shellback's shell turns blades and arrows that strike it from in front. Get behind it (it is slow to turn,
+and slower still just after it lunges), burn or freeze it, or hit it hard: a heavy blow, lightning or a parry
+throws it on its back, soft side up, until it can right itself.
 
 ## Charms
 
@@ -173,6 +179,7 @@ at a time, fell what it asks for, and return to claim its coins and experience. 
 | Highwaymen | 3 bandits |
 | Weeding | 3 briars |
 | Slime clearing | 5 slimes |
+| Hard shells | 2 shellbacks |
 | Night wings | 4 great bats |
 | Big game | The brute |
 
@@ -241,6 +248,12 @@ journal on the pause menu lists every quest. Quests are saved with your game.
 The forest guard has further errands once their first one is done, and so has the miner: one in the cave and
 one in the Barrow.
 
+## Waystones
+
+Carved stones stand in the village square, at the camp at the start of the Wilds, by the cave lake and just
+inside the Barrow. Press E at one to attune it, which sets its carving glowing, and again to travel to any other
+you have attuned. A mount comes with you to places outdoors. Attuned stones are saved with your game.
+
 ## Mounts
 
 The paddock east of the first stream holds three animals; press E by one to ride it. From then on R calls
@@ -270,14 +283,15 @@ You cannot talk or customize from the saddle. Resting anywhere without enemies r
 
 Press E beside a plant, ore vein, log pile or crystal to gather it; it grows back after two minutes.
 Enemies leave materials behind when they fall: bones from skeletons, leather and timber from bandits, a
-tusk and iron from the brute, leather from great bats, gel from slimes, redleaf and timber from briars, and a hoard from the Barrow King.
+tusk and iron from the brute, leather from great bats, gel from slimes, chitin from shellbacks, redleaf and timber from briars, and a hoard
+from the Barrow King.
 
 | Material | Where |
 |----------|-------|
 | Redleaf, timber, iron ore, moonflower | Village fields and the Wilds |
 | Glowcap, crystal shard, iron ore | The cave (crystal also grows in the Wilds) |
 | Crystal shard, iron ore | The Barrow |
-| Bone, leather, orc tusk, slime gel | Fallen enemies |
+| Bone, leather, orc tusk, slime gel, chitin | Fallen enemies |
 | Redleaf, timber | Also fallen briars |
 
 **Forge** at the anvil in Bram's smithy. Upgrades are permanent: weapon edge, bodkin arrows, crystal focus
@@ -297,6 +311,7 @@ each. A mixture that makes nothing is lost.
 | Fisher's chowder (trout) | Restores more health than a healing draught |
 | Deepwater tonic (glowfin) | Restores all your mana |
 | Eel broth (eel) | Hit harder for 45 seconds |
+| Ironhide draught (chitin) | Be hurt less for 45 seconds |
 
 Using a potion takes a moment and then a second before the next. You start with two healing draughts. The
 satchel, coins, opened chests, upgrades, discovered recipes, quests, bounties, charms, experience and talents are

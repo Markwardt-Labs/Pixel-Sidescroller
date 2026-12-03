@@ -35,6 +35,8 @@
 [ext_resource type="Texture2D" path="res://Assets/Props/TreasureChest.png" id="chest_art"]
 [ext_resource type="Script" path="res://Source/World/Ambience.cs" id="ambience_script"]
 [ext_resource type="Texture2D" path="res://Assets/Enemies/Briar.png" id="briar"]
+[ext_resource type="Script" path="res://Source/Travel/Waystone.cs" id="waystone_script"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Waystone.png" id="waystone_art"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_cou5c"]
 atlas = ExtResource("16_wgyor")
@@ -375,6 +377,20 @@ centered = false
 offset = Vector2(-20, -44)
 hframes = 2
 
+[node name="Waystones" type="Node2D" parent="."]
+
+[node name="Stone" type="Marker2D" parent="Waystones"]
+position = Vector2(248, 359)
+script = ExtResource("waystone_script")
+Id = "wilds"
+Title = "Wilds camp"
+
+[node name="Sprite" type="Sprite2D" parent="Waystones/Stone"]
+texture = ExtResource("waystone_art")
+centered = false
+offset = Vector2(-16, -60)
+hframes = 5
+
 [node name="Enemies" type="Node2D" parent="." unique_id=1924313142]
 z_index = 1
 
@@ -651,7 +667,7 @@ centered = false
 offset = Vector2(-12, -28)
 
 [node name="Moonflower2" type="Node2D" parent="Gather"]
-position = Vector2(1190, 358)
+position = Vector2(1197, 358)
 script = ExtResource("gather_script")
 Item = "moonflower"
 Amount = 2

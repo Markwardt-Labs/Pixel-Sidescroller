@@ -90,7 +90,7 @@ internal abstract class MenuBase : IMenu
 
         // Choosing can change how many lines there are.
         Selected = Math.Min(Selected, Rows.Count - 1);
-        return true;
+        return !row.Closes;
     }
 
     /// <summary>Lists what a cost calls for against what is carried.</summary>

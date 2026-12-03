@@ -21,7 +21,7 @@ one in `ICampaignSession`, and `Game` takes it up and saves it as play goes on.
 
 How the player fights is `IPlayerCombat`: given a command and the `PlayStyle`, it returns a pose, limits on
 movement and the `CombatEvent`s that happen. `Battlefield` turns those events into hits, projectiles and
-effects, lets each `Enemy` sense (`IPerception`) and act (`IEnemyBrain`), and `CombatHud` shows `IVitals`.
+effects, lets each `Enemy` sense (`IPerception`), act (`IEnemyBrain`) and meet blows, and `CombatHud` shows `IVitals`.
 
 `IMount` holds the chosen animal, whether it is ridden, and its health, wind and attack. While ridden it
 yields the movement and its own `CombatEvent`s, which `Player` merges with the rider's. A `Steed` in a
@@ -30,13 +30,15 @@ level's `Mounts` node is one waiting to be chosen.
 `IRecipeLibrary` reads items, recipes, upgrades, loot and prices as a `CraftingBook`. `IWorkshop` holds the
 rules of forging, brewing, using, looting and trading over what `ISatchel` holds, and sums gear and `IBuffs` into the
 `Boons` the battlefield applies. `MenuScreen` shows an `IMenu`: the anvil's, the cauldron's, the stall's or
-the satchel's.
+the satchel's among others.
 
 `IAngler` holds the rules of fishing from a `FishingSpot`, and the game scene's `FishingLine` draws it.
 `IWeather` says how hard it is raining.
 
 `ICharms` says what the worn relics add, and `IBountyBoard` holds the repeatable hunting contracts, which
 `BountyMenu` shows at a `Board` station.
+
+`IWaystones` records which `Waystone`s are attuned, and `WaystoneMenu` offers the others; `Game` does the travelling.
 
 `IProgression` turns experience into levels and talent points and says what the talents held do: to `Boons`, to
 vitals, to coins found and to items used. `TalentMenu` is where points are spent.

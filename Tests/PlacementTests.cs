@@ -1,0 +1,52 @@
+namespace Markwardt.PixelSidescroller.Tests;
+
+/// <summary>Checks that what is placed about the terrain levels rests on it.</summary>
+internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
+{
+    /// <summary>Nothing standing in the open hangs over a drop, floats, or is sunk into a step beside it.</summary>
+    [Test]
+    public void RestsEverythingOnTheGround()
+    {
+        // Rock mouths of caves are meant to run into the slopes beside them.
+        List<string> built = ["CaveMouthWest", "CaveMouthEast"];
+        foreach (string name in new[] { "Level", "Wilds", "Cave", "Barrow" })
+        {
+            Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
+            TileMapLayer terrain = level.GetNode<TileMapLayer>("Terrain");
+            bool Filled(float x, float y) => terrain.GetCellSourceId(terrain.LocalToMap(new Vector2(x, y))) >= 0;
+            foreach (string group in new[] { "Scenery", "Decor", "Cover", "Waystones" })
+            {
+                foreach (Node2D thing in level.GetNodeOrNull(group)?.GetChildren().OfType<Node2D>() ?? [])
+                {
+                    (Image image, Vector2 offset) = Picture(thing is Waystone ? thing.GetNode<Sprite2D>("Sprite") : thing);
+                    Rect2I used = image.GetUsedRect();
+                    float left = thing.Position.X + offset.X;
+                    float feet = thing.Position.Y + offset.Y + used.End.Y;
+                    foreach (int column in Enumerable.Range(used.Position.X, used.Size.X).Where(column => image.GetPixel(column, used.End.Y - 1).A > 0))
+                    {
+                        string what = $"{name} {thing.Name} at {left + column}";
+                        Enumerable.Range(0, 4).Any(down => Filled(left + column, feet + down)).ShouldBeTrue($"{what} is unsupported");
+                        if (!built.Contains(thing.Name))
+                        {
+                            Filled(left + column, feet - 12).ShouldBeFalse($"{what} is buried");
+                        }
+                    }
+                }
+            }
+
+            level.Free();
+        }
+    }
+
+    private (Image Image, Vector2 Offset) Picture(Node2D thing)
+    {
+        if (thing is AnimatedSprite2D animated)
+        {
+            return (animated.SpriteFrames.GetFrameTexture(animated.Animation, 0).GetImage(), animated.Offset);
+        }
+
+        Sprite2D sprite = (Sprite2D)thing;
+        Image image = sprite.Texture.GetImage();
+        return (image.GetRegion(new Rect2I(0, 0, image.GetWidth() / sprite.Hframes, image.GetHeight() / sprite.Vframes)), sprite.Offset);
+    }
+}

@@ -43,6 +43,14 @@ internal sealed partial class Level : Node2D
     /// <returns>The spot, or null when there is none.</returns>
     public FishingSpot? FishingAt(Vector2 feet) => Fishing.FirstOrDefault(spot => spot.Reaches(feet));
 
+    /// <summary>Gets the waystones standing here.</summary>
+    public IEnumerable<Waystone> Waystones => GetNodeOrNull("Waystones")?.GetChildren().OfType<Waystone>() ?? [];
+
+    /// <summary>Gets the waystone the player is close enough to touch.</summary>
+    /// <param name="feet">The player's position.</param>
+    /// <returns>The stone, or null when there is none.</returns>
+    public Waystone? WaystoneAt(Vector2 feet) => Waystones.FirstOrDefault(stone => stone.Reaches(feet));
+
     /// <summary>Gets the shut chest the player is close enough to open.</summary>
     /// <param name="feet">The player's position.</param>
     /// <returns>The chest, or null when there is none.</returns>

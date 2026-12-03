@@ -145,6 +145,9 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Mock<IInput> open2 = new Mock<IInput>();
         open2.Setup(i => i.IsJustPressed()).Returns(() => bag);
         game.OpenSatchel = open2.Object;
+        Waystones waystones = new(satchel);
+        game.Waystones = waystones;
+        game.WaystoneMenu = new WaystoneMenu(waystones);
         Mock<IInput> cycle = new Mock<IInput>();
         cycle.Setup(i => i.IsJustPressed()).Returns(() => next);
         game.NextItem = cycle.Object;
@@ -1019,6 +1022,32 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Use();
 
         game.Level.ShouldBeSameAs(level);
+    }
+
+    /// <summary>A stone is attuned by touch, and travels to any other that has been, indoors or out.</summary>
+    [Test]
+    public async Task TravelsBetweenWaystones()
+    {
+        Waystone stone = level.Waystones.Single();
+        player.Position = stone.Position + new Vector2(0, -1);
+        await Frames(10);
+        Offered().ShouldBe("E: Attune the waystone");
+        satchel.Raise("way:cave");
+        await Use();
+        game.Waystones!.Attuned("village").ShouldBeTrue();
+        stone.Lit.ShouldBeTrue();
+        Offered().ShouldBe("E: Travel from the waystone");
+
+        await Use();
+        HudMenuTitle().ShouldBe("Waystone");
+        game.GetNode<Button>("Hud/Menu/Line0").EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(60);
+
+        game.Level.Name.ToString().ShouldBe("Cave");
+        player.Position.X.ShouldBe(game.Level.Waystones.Single().Position.X, 2);
+        player.IsOnFloor().ShouldBeTrue();
+        player.IsPhysicsProcessing().ShouldBeTrue();
+        Offered().ShouldBe("E: Travel from the waystone");
     }
 
     /// <summary>The crypt door at the end of the Wilds leads down to the barrow and back, and each place has its music.</summary>

@@ -3,6 +3,10 @@ namespace Markwardt.PixelSidescroller;
 /// <summary>A short-lived picture. Everything but its words is drawn as whole art pixels, as the screen has finer ones.</summary>
 internal sealed partial class Effect : Node2D
 {
+    // Placed by hand: positions worked out from the index fall into rows and streaks.
+    private readonly Vector2[] sparkles = [new(-11, -10), new(9, -14), new(-3, -22), new(12, -27), new(-13, -29), new(3, -35), new(1, -6)];
+    private readonly Vector2[] billows = [new(0, -16), new(-18, -9), new(18, -10), new(-11, -27), new(12, -29), new(-27, -17), new(27, -19), new(1, -37), new(2, -7)];
+    private readonly int[] kinks = [0, 7, -3, 6, -8, 2, -6, 8, -4, 5, 0];
     private double age;
 
     /// <summary>Gets or sets what to draw.</summary>
@@ -69,19 +73,21 @@ internal sealed partial class Effect : Node2D
                 Bolt(t);
                 break;
             case EffectKind.Heal:
-                for (int i = 0; i < 7; i++)
+                foreach (Vector2 sparkle in sparkles)
                 {
-                    Vector2 mote = new(((i * 11) % 26) - 13, -8 - ((i * 7) % 30) - (20 * t));
+                    Vector2 mote = sparkle + new Vector2(0, -20 * t);
                     DrawRect(new Rect2(mote.Round() + new Vector2(-2, 0), new Vector2(5, 1)), new Color(0.5f, 1, 0.55f, 1 - t));
                     DrawRect(new Rect2(mote.Round() + new Vector2(0, -2), new Vector2(1, 5)), new Color(0.5f, 1, 0.55f, 1 - t));
                 }
 
                 break;
             case EffectKind.Smoke:
-                for (int i = 0; i < 9; i++)
+                // The cloud swells about its own middle and drifts up.
+                for (int i = 0; i < billows.Length; i++)
                 {
-                    Vector2 puff = new(((i * 17) % 50) - 25, -6 - ((i * 13) % 34) - (10 * t));
-                    Disc((puff * (0.5f + t)).Round(), 9 + (i % 3 * 3), new Color(0.5f, 0.5f, 0.56f, 0.55f * (1 - t)));
+                    Vector2 middle = new(0, -20);
+                    Vector2 puff = middle + ((billows[i] - middle) * (0.6f + t)) + new Vector2(0, -10 * t);
+                    Disc(puff.Round(), 11 + (i % 3 * 2), new Color(0.5f, 0.5f, 0.56f, 0.55f * (1 - (t * t))));
                 }
 
                 break;
@@ -135,7 +141,7 @@ internal sealed partial class Effect : Node2D
         Vector2 from = Vector2.Zero;
         for (int i = 1; i <= 10; i++)
         {
-            Vector2 to = new(i == 10 ? 0 : ((i * 37) % 17) - 8, -i * 22);
+            Vector2 to = new(kinks[i], -i * 22);
             Stroke(from, to, 5, new Color(0.55f, 0.75f, 1, 1 - t));
             Stroke(from, to, 2, new Color(1, 1, 0.9f, 1 - t));
             from = to;

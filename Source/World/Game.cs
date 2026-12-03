@@ -19,6 +19,7 @@ internal sealed partial class Game : Node2D
     private DialogueScript? script;
     private Npc? listener;
     private Door? entering;
+    private WayPoint? travelling;
     private Battlefield battlefield = null!;
     private CombatHud hud = null!;
     private CanvasItem fallenNotice = null!;
@@ -207,6 +208,14 @@ internal sealed partial class Game : Node2D
     [Inject]
     public IBountyMenu? BountyMenu { get; set; }
 
+    /// <summary>Gets or sets which waystones have been attuned.</summary>
+    [Inject]
+    public IWaystones? Waystones { get; set; }
+
+    /// <summary>Gets or sets the waystones' menu.</summary>
+    [Inject]
+    public IWaystoneMenu? WaystoneMenu { get; set; }
+
     /// <summary>Gets or sets the input that opens the satchel.</summary>
     [Inject(ActionKeys.Satchel)]
     public IInput? OpenSatchel { get; set; }
@@ -309,6 +318,11 @@ internal sealed partial class Game : Node2D
         battlefield.EnemyDefeated += OnEnemyDefeated;
         battlefield.Poisoned += OnPoisoned;
         battlefield.CoinsCollected += OnCoinsCollected;
+        if (WaystoneMenu is not null)
+        {
+            WaystoneMenu.Chosen += OnWayChosen;
+        }
+
         battlefield.Enter(level, player);
         sync = GetNode<CoopSync>("Coop");
         sync.Bind(player, battlefield, location => levels.GetValueOrDefault(location));
@@ -425,6 +439,7 @@ internal sealed partial class Game : Node2D
         ShowProgress(screened);
         ShowBelt();
         ShowChests();
+        ShowWaystones();
         ShowQuests();
         AutoSave(delta);
         if (screened)
@@ -442,7 +457,9 @@ internal sealed partial class Game : Node2D
         {
             resuming = false;
             player.Held = false;
-            player.SetPhysicsProcess(true);
+
+            // A journey begun from the screen just closed holds the player until it is over.
+            player.SetPhysicsProcess(Fade is not { Running: true });
             return;
         }
 
@@ -614,6 +631,54 @@ internal sealed partial class Game : Node2D
     }
 
     private void OnCoinsCollected(int coins) => Satchel?.Earn(coins);
+
+    private void ShowWaystones()
+    {
+        if (Waystones is null)
+        {
+            return;
+        }
+
+        foreach (Waystone stone in level.Waystones)
+        {
+            stone.Lit = Waystones.Attuned(stone.Id);
+        }
+    }
+
+    private void OfferWaystone(Waystone stone, IWaystones waystones, IWaystoneMenu menu)
+    {
+        bool attuned = waystones.Attuned(stone.Id);
+        string offer = attuned ? "Travel from the waystone" : "Attune the waystone";
+        prompt.Visible = true;
+        prompt.Say(player.Mounted ? "R" : "E", player.Mounted ? $"Dismount to {offer.ToLowerInvariant()}" : offer);
+        if (player.Mounted || Interact?.IsJustPressed() != true)
+        {
+            return;
+        }
+
+        if (!attuned)
+        {
+            waystones.Attune(stone.Id);
+            Sounds?.Play(Sound.QuestAccept);
+            battlefield.Announce(player.Position, "WAYSTONE ATTUNED", new Color(0.55f, 0.95f, 1));
+            return;
+        }
+
+        menu.Offer(stone.Id, [.. levels.OrderBy(pair => pair.Key).SelectMany(pair => pair.Value.Waystones.Select(other => new WayPoint { Id = other.Id, Title = other.Title, Location = pair.Key, Position = other.Position }))]);
+        Open(menu);
+    }
+
+    private void OnWayChosen(WayPoint point)
+    {
+        if (Fade is null || !levels.ContainsKey(point.Location))
+        {
+            return;
+        }
+
+        travelling = point;
+        player.SetPhysicsProcess(false);
+        Fade.Start();
+    }
 
     private void ShowBelt()
     {
@@ -1064,6 +1129,12 @@ internal sealed partial class Game : Node2D
     {
         Coop?.Leave();
 
+        // The menu outlives this scene.
+        if (WaystoneMenu is not null)
+        {
+            WaystoneMenu.Chosen -= OnWayChosen;
+        }
+
         if (campaign is not null)
         {
             GetTree().AutoAcceptQuit = true;
@@ -1203,6 +1274,12 @@ internal sealed partial class Game : Node2D
         if (standing && level.StationAt(player.Position) is Station station && MenuFor(station) is IMenu menu)
         {
             OfferStation(station, menu);
+            return;
+        }
+
+        if (standing && Waystones is not null && WaystoneMenu is not null && level.WaystoneAt(player.Position) is Waystone stone)
+        {
+            OfferWaystone(stone, Waystones, WaystoneMenu);
             return;
         }
 
@@ -1525,6 +1602,11 @@ internal sealed partial class Game : Node2D
                 Enter(entering);
                 entering = null;
             }
+            else if (travelling is not null)
+            {
+                Arrive(travelling.Location, travelling.Position);
+                travelling = null;
+            }
         }
 
         shade.Color = new Color(0, 0, 0, fade.Opacity);
@@ -1537,10 +1619,12 @@ internal sealed partial class Game : Node2D
         }
     }
 
-    private void Enter(Door door)
+    private void Enter(Door door) => Arrive(door.Destination, levels[door.Destination].Door(door.DestinationDoor).Position);
+
+    private void Arrive(Location destination, Vector2 at)
     {
         StopFishing();
-        Level next = levels[door.Destination];
+        Level next = levels[destination];
 
         // A mount goes where there is room for it; at an indoor doorway it is left waiting outside.
         if (Mount?.Mounted == true && !next.Outdoors)
@@ -1550,8 +1634,8 @@ internal sealed partial class Game : Node2D
             waitingAt = player.Position;
             wasMounted = false;
         }
-        Show(door.Destination);
-        respawnPoint = level.Door(door.DestinationDoor).Position;
+        Show(destination);
+        respawnPoint = at;
         lastStood = respawnPoint;
         previousX = respawnPoint.X;
         player.LimitCamera(level.Size);

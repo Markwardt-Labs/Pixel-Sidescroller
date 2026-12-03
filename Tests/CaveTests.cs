@@ -51,25 +51,26 @@ internal sealed class CaveTests(Node testScene) : TestClass(testScene)
         level.Free();
     }
 
-    /// <summary>Slimes stand on the cave floor, well clear of the doorways and the miner.</summary>
+    /// <summary>Slimes and shellbacks keep to their ground, well clear of the doorways and the miner.</summary>
     [Test]
-    public async Task KeepsItsSlimesOnTheFloor()
+    public async Task KeepsItsCrawlersOnTheFloor()
     {
         level.Hostile.ShouldBeTrue();
-        List<Enemy> slimes = [.. level.Enemies];
-        slimes.Count.ShouldBe(3);
+        List<Enemy> crawlers = [.. level.Enemies];
+        crawlers.Count(enemy => enemy.Kind == EnemyKind.Slime).ShouldBe(3);
+        crawlers.Count(enemy => enemy.Kind == EnemyKind.Shellback).ShouldBe(2);
+        crawlers.Count.ShouldBe(5);
         await Frames(180);
 
         TileMapLayer terrain = level.GetNode<TileMapLayer>("Terrain");
-        foreach (Enemy slime in slimes)
+        foreach (Enemy crawler in crawlers)
         {
-            slime.Kind.ShouldBe(EnemyKind.Slime);
-            (float minimum, float maximum) = level.GroundSpan(slime.Position);
-            maximum.ShouldBeGreaterThan(minimum, slime.Name);
-            slime.Position.X.ShouldBeInRange(minimum, maximum, slime.Name);
-            terrain.GetCellSourceId(terrain.LocalToMap(slime.Position + new Vector2(0, 8))).ShouldBeGreaterThanOrEqualTo(0, slime.Name);
-            level.GetNode("Doors").GetChildren().Cast<Door>().ShouldAllBe(door => Mathf.Abs(door.Position.X - slime.Position.X) > 100);
-            level.Npcs.Where(npc => npc.Character == "miner").ShouldAllBe(npc => Mathf.Abs(npc.Position.X - slime.Position.X) > 150);
+            (float minimum, float maximum) = level.GroundSpan(crawler.Position);
+            maximum.ShouldBeGreaterThan(minimum, crawler.Name);
+            crawler.Position.X.ShouldBeInRange(minimum, maximum, crawler.Name);
+            terrain.GetCellSourceId(terrain.LocalToMap(crawler.Position + new Vector2(0, 8))).ShouldBeGreaterThanOrEqualTo(0, crawler.Name);
+            level.GetNode("Doors").GetChildren().Cast<Door>().ShouldAllBe(door => Mathf.Abs(door.Position.X - crawler.Position.X) > 100);
+            level.Npcs.Where(npc => npc.Character == "miner").ShouldAllBe(npc => Mathf.Abs(npc.Position.X - crawler.Position.X) > 150);
         }
     }
 

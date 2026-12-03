@@ -52,6 +52,7 @@ internal sealed class BountyBoard(ISatchel satchel, ICharms charms) : IBountyBoa
         new() { Id = "highwaymen", Name = "Highwaymen", Target = EnemyKind.Bandit, Count = 3, Goal = "Bandits", Summary = "Bandit archers have been robbing the east road.", Coins = 45, Experience = 60 },
         new() { Id = "weeding", Name = "Weeding", Target = EnemyKind.Briar, Count = 3, Goal = "Briars", Summary = "Spitting briars have taken root in the Wilds. Fire helps.", Coins = 35, Experience = 50 },
         new() { Id = "ooze", Name = "Slime clearing", Target = EnemyKind.Slime, Count = 5, Goal = "Slimes", Summary = "The cave is thick with slimes. Mind the venom.", Coins = 30, Experience = 45 },
+        new() { Id = "shells", Name = "Hard shells", Target = EnemyKind.Shellback, Count = 2, Goal = "Shellbacks", Summary = "Beetles are chewing the cave props. Strike hard, or from behind.", Coins = 45, Experience = 60 },
         new() { Id = "wings", Name = "Night wings", Target = EnemyKind.Bat, Count = 4, Goal = "Great bats", Summary = "Something in the Barrow is breeding great bats.", Coins = 40, Experience = 55 },
         new() { Id = "biggame", Name = "Big game", Target = EnemyKind.Brute, Count = 1, Goal = "Brute", Summary = "An orc holds the old ruins. Bring it down.", Coins = 55, Experience = 70 },
     ];

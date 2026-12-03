@@ -12,7 +12,7 @@ using System.IO.Compression;
 //
 // Walking villagers and animals: the first frame's head is carried by all the others.
 //
-// Slime, briar, bounty board and the newer item and charm icons: drawn from scratch here.
+// Slime, briar, shellback, bounty board, waystone and the newer item and charm icons: drawn from scratch here.
 //
 // Cleanup: tints left over from keying out a magenta background are turned back to the color around them, and dark
 // single pixels jutting out of an outline are taken off. The guard's spear and the wizard's staff are held still
@@ -138,7 +138,9 @@ HoldEye("Assets/Enemies/Bat.png", 48, 2, new(32, 31));
 Heads.Make(columns);
 Drawn.Slime("Assets/Enemies/Slime.png");
 Drawn.Briar("Assets/Enemies/Briar.png");
+Drawn.Shellback("Assets/Enemies/Shellback.png");
 Drawn.Board("Assets/Props/BountyBoard.png");
+Drawn.Waystone("Assets/Props/Waystone.png");
 Drawn.Icons("Assets/Items/Icons.png");
 
 // Villagers and animals: only outlines to tidy, a frame being 64 wide for people and narrower for the rest.
@@ -861,6 +863,18 @@ internal static class Drawn
     private static readonly uint Shine = 0xFFD8F7B0;
     private static readonly uint Eye = 0xFF10180F;
     private static readonly uint Glint = 0xFFF4FFE8;
+    private static readonly uint ShellLine = 0xFF1A0C0C;
+    private static readonly uint ShellDeep = 0xFF4A1C18;
+    private static readonly uint ShellShade = 0xFF76301F;
+    private static readonly uint ShellMid = 0xFFA84C24;
+    private static readonly uint ShellLight = 0xFFDA7C30;
+    private static readonly uint ShellShine = 0xFFFFD27A;
+    private static readonly uint ShellBelly = 0xFFC09060;
+    private static readonly uint ShellHead = 0xFF4E3440;
+    private static readonly uint ShellHorn = 0xFFE8D2A4;
+    private static readonly uint ShellEye = 0xFFFFE04A;
+    private static readonly uint ShellLeg = 0xFF6A4250;
+    private static readonly uint ShellFarLeg = 0xFF3E2834;
 
     // Rows are standing, hopping, attacking, and being hurt then dying, as for every enemy. Each frame is a width,
     // a height, how far forward it has moved, how far off the ground it is and what its face is doing.
@@ -906,6 +920,352 @@ internal static class Drawn
                 (int x, int y, int gape, int swell, bool shut, double wither) = frames[row][column];
                 sheet.Paste(Plant(x, y, gape, swell, shut, wither), column * 48, row * 56);
             }
+        }
+
+        Png.Write(path, sheet);
+    }
+
+    // Rows are as for every enemy, except that being struck hard throws it on its back, where its legs flail until it
+    // rights itself. Each standing frame is how far its body and head are from rest and how high its feelers are.
+    public static void Shellback(string path)
+    {
+        (int Body, int Dip, int HeadDip, int Feeler, bool Shut)[][] upright =
+        [
+            [(0, 0, 0, 0, false), (0, 0, 0, 0, false), (0, 1, 0, 1, false), (0, 1, 0, 2, false), (0, 1, 0, 1, false), (0, 0, 0, 0, false)],
+            [(0, 0, 0, 0, false), (0, 1, 0, 1, false), (0, 0, 0, 1, false), (0, 0, 0, 0, false), (0, 1, 0, 1, false), (0, 0, 0, 1, false)],
+            [(-1, 0, 1, 1, false), (-2, 1, 3, 2, false), (-3, 1, 4, 2, true), (5, 0, -3, 0, false), (3, 0, -1, 0, false), (1, 0, 0, 0, false)],
+        ];
+        Image sheet = new(56 * 6, 40 * 4);
+        for (int row = 0; row < upright.Length; row++)
+        {
+            for (int column = 0; column < 6; column++)
+            {
+                (int body, int dip, int headDip, int feeler, bool shut) = upright[row][column];
+                sheet.Paste(Beetle(body, dip, headDip, feeler, shut, row == 1 ? column : null), column * 56, row * 40);
+            }
+        }
+
+        sheet.Paste(Beetle(-3, 1, 2, 2, true, null), 0, 3 * 40);
+
+        // Flailing in turn for two frames, then the legs draw in as it dies.
+        (int Reach, int Swing, bool Shut)[] helpless = [(7, 3, false), (7, -3, false), (5, 1, true), (3, 3, true), (2, 4, true)];
+        for (int column = 0; column < helpless.Length; column++)
+        {
+            (int reach, int swing, bool shut) = helpless[column];
+            sheet.Paste(Upturned(reach, swing, shut), (column + 1) * 56, 3 * 40);
+        }
+
+        Png.Write(path, sheet);
+    }
+
+    private static Image Beetle(int body, int dip, int headDip, int feeler, bool shut, int? step)
+    {
+        Image cell = new(56, 40);
+        void Layer(Action<Image> draw)
+        {
+            Image layer = new(56, 40);
+            draw(layer);
+            Lay(cell, layer, ShellLine);
+        }
+
+        // Two tripods: a foot on the ground slides back for four frames, then is carried forward for two.
+        (int X, int Lift) Foot(int phase)
+        {
+            if (step is not int at)
+            {
+                return (0, 0);
+            }
+
+            int turn = (at + phase) % 6;
+            return turn < 4 ? (3 - (turn * 2), 0) : (turn == 4 ? -1 : 1, 2);
+        }
+
+        void Leg(Image on, int hip, int lean, int phase, uint color)
+        {
+            (int x, int lift) = Foot(phase);
+            (int hipX, int hipY) = (hip + body, 30 + dip);
+            (int kneeX, int kneeY) = (hip + (lean * 3) + ((body + x) / 2), 33 - lift);
+            (int footX, int footY) = (hip + (lean * 5) + x, 38 - lift);
+            Stroke(on, hipX, hipY, kneeX, kneeY, color);
+            Stroke(on, hipX + 1, hipY, kneeX + 1, kneeY, color);
+            Stroke(on, kneeX, kneeY, footX, footY, color);
+            Stroke(on, footX, footY, footX + 1, footY, color);
+        }
+
+        // Each far leg is on the other tripod from the near leg in front of it.
+        Layer(on =>
+        {
+            Leg(on, 18, -1, 3, ShellFarLeg);
+            Leg(on, 27, 0, 0, ShellFarLeg);
+            Leg(on, 36, 1, 3, ShellFarLeg);
+        });
+        Layer(on =>
+        {
+            for (int y = 29; y <= 32; y++)
+            {
+                for (int x = y == 32 ? 15 : 13; x <= (y == 32 ? 36 : 39); x++)
+                {
+                    on.Set(x + body, y + dip, x % 5 == 0 ? ShellFarLeg : ShellBelly);
+                }
+            }
+        });
+        Layer(on => BeetleHead(on, 41 + body, 22 + dip + headDip, shut));
+        Layer(on =>
+        {
+            for (int y = 14; y <= 30; y++)
+            {
+                for (int x = 9; x <= 41; x++)
+                {
+                    double across = (x - 25) / 15.4;
+                    double up = (30 - y) / 15.4;
+                    double out2 = (across * across) + (up * up);
+                    if (out2 > 1)
+                    {
+                        continue;
+                    }
+
+                    // Lit from above and ahead, with a ridge along the shell and a darker rim below.
+                    double lit = (across * 0.35) + up;
+                    uint color = y >= 28 ? ShellDeep : lit > 0.78 ? ShellLight : lit > 0.32 ? ShellMid : ShellShade;
+                    if (y == 27)
+                    {
+                        color = ShellLight;
+                    }
+                    else if (y < 27 && Math.Abs(Math.Sqrt((across * across) + (up * up * 1.9)) - 0.72) < 0.045 && up > 0.2)
+                    {
+                        color = ShellDeep;
+                    }
+
+                    on.Set(x + body, y + dip, color);
+                }
+            }
+
+            foreach ((int x, int y) in new[] { (27, 17), (28, 17), (29, 17), (30, 18), (18, 21) })
+            {
+                on.Set(x + body, y + dip, ShellShine);
+            }
+        });
+        Layer(on =>
+        {
+            Leg(on, 15, -1, 0, ShellLeg);
+            Leg(on, 24, 0, 3, ShellLeg);
+            Leg(on, 34, 1, 0, ShellLeg);
+        });
+
+        // Feelers are single pixels without a line round them, which would make clubs of them.
+        Stroke(cell, 44 + body, 21 + dip + headDip, 47 + body, 17 + dip + headDip - feeler, ShellBelly);
+        Stroke(cell, 47 + body, 17 + dip + headDip - feeler, 50 + body, 16 + dip + headDip - feeler, ShellBelly);
+        return cell;
+    }
+
+    // The head, with its eye and a horn that sweeps up.
+    private static void BeetleHead(Image on, int left, int top, bool shut)
+    {
+        string[] rows =
+        [
+            "......hh",
+            ".....hh.",
+            "ddddhh..",
+            "ddddhd..",
+            "dddeed..",
+            "dddeed..",
+            "dddddddd",
+            "ddddddd.",
+            "dddd.hh.",
+        ];
+        for (int y = 0; y < rows.Length; y++)
+        {
+            for (int x = 0; x < rows[y].Length; x++)
+            {
+                uint? color = rows[y][x] switch
+                {
+                    'd' => ShellHead,
+                    'h' => ShellHorn,
+                    'e' => !shut ? ShellEye : y == 5 ? ShellHorn : ShellHead,
+                    _ => null,
+                };
+                if (color is uint painted)
+                {
+                    on.Set(left + x, top + y, painted);
+                }
+            }
+        }
+    }
+
+    // On its back: the shell underneath, the belly uppermost and six legs in the air.
+    private static Image Upturned(int reach, int swing, bool shut)
+    {
+        Image cell = new(56, 40);
+        void Layer(Action<Image> draw)
+        {
+            Image layer = new(56, 40);
+            draw(layer);
+            Lay(cell, layer, ShellLine);
+        }
+
+        void Leg(Image on, int hip, int lean, int way, uint color)
+        {
+            (int kneeX, int kneeY) = (hip + (lean * 3), 26 - (reach / 2) - 1);
+            (int footX, int footY) = (hip + (lean * 2) + (way * swing), 25 - reach - Math.Abs(lean));
+            Stroke(on, hip, 27, kneeX, kneeY, color);
+            Stroke(on, hip + 1, 27, kneeX + 1, kneeY, color);
+            Stroke(on, kneeX, kneeY, footX, footY, color);
+        }
+
+        Layer(on =>
+        {
+            Leg(on, 18, -1, -1, ShellFarLeg);
+            Leg(on, 27, 0, 1, ShellFarLeg);
+            Leg(on, 36, 1, -1, ShellFarLeg);
+        });
+        Layer(on => BeetleHead(on, 37, 29, shut));
+        Layer(on =>
+        {
+            for (int y = 29; y <= 38; y++)
+            {
+                for (int x = 9; x <= 41; x++)
+                {
+                    double across = (x - 25) / 15.4;
+                    double down = (y - 29) / 9.6;
+                    if ((across * across) + (down * down) > 1)
+                    {
+                        continue;
+                    }
+
+                    on.Set(x, y, y <= 30 ? ShellLight : down < 0.55 ? ShellMid : ShellShade);
+                }
+            }
+        });
+        Layer(on =>
+        {
+            for (int y = 26; y <= 29; y++)
+            {
+                for (int x = y == 26 ? 15 : 12; x <= (y == 26 ? 36 : 39); x++)
+                {
+                    on.Set(x, y, x % 5 == 0 ? ShellHead : ShellBelly);
+                }
+            }
+        });
+        Layer(on =>
+        {
+            Leg(on, 15, -1, 1, ShellLeg);
+            Leg(on, 24, 0, -1, ShellLeg);
+            Leg(on, 33, 1, 1, ShellLeg);
+        });
+        return cell;
+    }
+
+    // A line of whole pixels from one to another.
+    private static void Stroke(Image on, int fromX, int fromY, int toX, int toY, uint color)
+    {
+        int steps = Math.Max(Math.Max(Math.Abs(toX - fromX), Math.Abs(toY - fromY)), 1);
+        for (int step = 0; step <= steps; step++)
+        {
+            on.Set(fromX + (int)Math.Round((toX - fromX) * step / (double)steps), fromY + (int)Math.Round((toY - fromY) * step / (double)steps), color);
+        }
+    }
+
+    // A pointed standing stone, taller than a person, with a carved sign. The first frame is dark; in the rest only
+    // the sign's glow changes.
+    public static void Waystone(string path)
+    {
+        string[] sign =
+        [
+            ".....#.....",
+            "....#.#....",
+            "...#...#...",
+            "..#..#..#..",
+            "...#...#...",
+            "....#.#....",
+            ".....#.....",
+            "#....#....#",
+            "##...#...##",
+            ".##..#..##.",
+            "..##.#.##..",
+            "...#####...",
+            ".....#.....",
+            ".....#.....",
+            "...##.##...",
+        ];
+        uint[] glows = [0xFF2A2C3C, 0xFF2E9AB4, 0xFF55CCE0, 0xFFB0FAFF, 0xFF55CCE0];
+        uint stone = 0xFF787E94;
+        uint light = 0xFFA6ACC0;
+        uint dark = 0xFF525669;
+        uint moss = 0xFF5E7E3C;
+        uint mossLight = 0xFF86A850;
+        uint line = 0xFF161722;
+        Image sheet = new(32 * glows.Length, 60);
+        for (int frame = 0; frame < glows.Length; frame++)
+        {
+            Image cell = new(32, 60);
+            void Layer(Action<Image> draw)
+            {
+                Image layer = new(32, 60);
+                draw(layer);
+                Lay(cell, layer, line);
+            }
+
+            void Fill(Image on, int left, int top, int wide, uint color)
+            {
+                for (int x = left; x < left + wide; x++)
+                {
+                    on.Set(x, top, color);
+                }
+            }
+
+            Layer(on =>
+            {
+                for (int y = 2; y <= 55; y++)
+                {
+                    int half = y < 12 ? y - 1 : y > 49 ? 11 : 10;
+                    for (int x = 16 - half; x < 16 + half; x++)
+                    {
+                        on.Set(x, y, x < 16 - half + 3 || (y < 12 && x < 16) ? light : x >= 16 + half - 4 ? dark : stone);
+                    }
+                }
+
+                // Cracks.
+                foreach ((int x, int y) in new[] { (20, 14), (19, 15), (19, 16), (18, 17), (18, 18), (10, 43), (11, 44), (11, 45), (12, 46), (12, 47), (21, 39), (20, 40), (10, 14) })
+                {
+                    on.Set(x, y, dark);
+                }
+            });
+            Layer(on =>
+            {
+                Fill(on, 5, 55, 5, stone);
+                Fill(on, 4, 56, 8, stone);
+                Fill(on, 4, 57, 8, stone);
+                Fill(on, 4, 58, 8, dark);
+                Fill(on, 19, 55, 6, stone);
+                Fill(on, 18, 56, 10, stone);
+                Fill(on, 18, 57, 10, stone);
+                Fill(on, 18, 58, 10, dark);
+                Fill(on, 12, 57, 6, stone);
+                Fill(on, 12, 58, 6, dark);
+                Fill(on, 5, 55, 3, light);
+                Fill(on, 19, 55, 4, light);
+            });
+            foreach ((int x, int y, uint color) in new[]
+            {
+                (6, 53, mossLight), (6, 54, moss), (7, 54, moss), (8, 54, moss), (7, 53, moss), (6, 52, moss), (7, 55, mossLight),
+                (22, 54, mossLight), (23, 54, moss), (22, 53, moss), (23, 55, moss), (14, 57, moss), (15, 57, mossLight), (16, 57, moss),
+            })
+            {
+                cell.Set(x, y, color);
+            }
+
+            for (int y = 0; y < sign.Length; y++)
+            {
+                for (int x = 0; x < sign[y].Length; x++)
+                {
+                    if (sign[y][x] == '#')
+                    {
+                        cell.Set(10 + x, 20 + y, glows[frame]);
+                    }
+                }
+            }
+
+            sheet.Paste(cell, frame * 32, 0);
         }
 
         Png.Write(path, sheet);
@@ -1157,10 +1517,11 @@ internal static class Drawn
     public static void Icons(string path)
     {
         Image old = Png.Read(path);
-        Image sheet = new(32 * 18, 18);
+        Image sheet = new(34 * 18, 18);
         sheet.Paste(old.Crop(0, 0, 16 * 18, 18), 0, 0);
         Charms(sheet, 18 * 18);
         Catches(sheet, 23 * 18);
+        Hides(sheet, 32 * 18);
         Dictionary<char, uint> colors = new() { ['#'] = Line, ['d'] = Deep, ['g'] = Body, ['l'] = Light, ['s'] = Shine, ['c'] = 0xFF8A5A2E, ['k'] = 0xFFB9D6DE, ['t'] = 0xFF2FC1B0, ['u'] = 0xFF15796F, ['w'] = 0xFFF4FFFF };
         Stamp(
             sheet,
@@ -1375,6 +1736,63 @@ internal static class Drawn
                 "....#OOOPPOOoo#...",
                 "....#OOOOOOooo#...",
                 ".....#ooooooo#....",
+                "......#######.....",
+                "..................",
+                "..................",
+            ]);
+    }
+
+    // A shellback's plate, and the draught brewed from one.
+    private static void Hides(Image sheet, int left)
+    {
+        Dictionary<char, uint> colors = new()
+        {
+            ['#'] = ShellLine, ['d'] = ShellShade, ['M'] = ShellMid, ['L'] = ShellLight, ['S'] = ShellShine, ['b'] = ShellBelly, ['c'] = 0xFF8A5A2E, ['k'] = 0xFFB9D6DE,
+        };
+        Stamp(
+            sheet,
+            left,
+            colors,
+            [
+                "..................",
+                "..................",
+                "..................",
+                "......######......",
+                "....##LLSLMM##....",
+                "...#LLSSLMMMMd#...",
+                "..#LLLMMMMMMMMd#..",
+                "..#LMMddddddMMd#..",
+                ".#LMMdMMMMMMdMMd#.",
+                ".#MMdMMMMMMMMdMd#.",
+                ".#LLLLLLLLLLLLLL#.",
+                ".#dddddddddddddd#.",
+                "..##bb#bbbb#bb##..",
+                "....##.####.##....",
+                "..................",
+                "..................",
+                "..................",
+                "..................",
+            ]);
+        Stamp(
+            sheet,
+            left + 18,
+            colors,
+            [
+                "..................",
+                "......######......",
+                "......#cccc#......",
+                "......######......",
+                ".......#kk#.......",
+                ".......#kk#.......",
+                "......#kkkk#......",
+                ".....#kk..kk#.....",
+                "....#kSLLLLLk#....",
+                "....#SLLMMLLLk#...",
+                "....#SMMMMMMLd#...",
+                "....#LMddddMMd#...",
+                "....#LLMMMMMdd#...",
+                "....#LLLLLLddd#...",
+                ".....#ddddddd#....",
                 "......#######.....",
                 "..................",
                 "..................",

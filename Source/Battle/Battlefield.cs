@@ -949,7 +949,21 @@ internal sealed partial class Battlefield : Node2D
             Tell(enemy.Position + new Vector2(0, -14), "SCORCHED", new Color(1, 0.65f, 0.25f));
         }
 
+        hit = enemy.Brain!.Meet(hit);
+        if (hit.Glanced)
+        {
+            Tell(enemy.Position + new Vector2(0, -14), "TINK", new Color(0.75f, 0.8f, 0.9f));
+            Noise(Sound.Block);
+        }
+
+        bool upright = !enemy.Brain.Helpless;
         bool died = enemy.Take(hit);
+        if (!died && upright && enemy.Kind == EnemyKind.Shellback && enemy.Brain.State == EnemyState.Staggered)
+        {
+            Tell(enemy.Position + new Vector2(0, -14), "FLIPPED", new Color(1, 0.8f, 0.3f));
+            Display(EffectKind.Dust, enemy.Position);
+        }
+
         Display(EffectKind.Spark, enemy.Position + new Vector2(0, -28));
         string amount = Mathf.RoundToInt(hit.Damage).ToString(System.Globalization.CultureInfo.InvariantCulture);
         Tell(enemy.Position + new Vector2(0, 16), amount, died ? new Color(1, 0.8f, 0.3f) : Colors.White);
@@ -962,6 +976,7 @@ internal sealed partial class Battlefield : Node2D
                 EnemyKind.BarrowKing => new Color(0.95f, 0.75f, 0.3f),
                 EnemyKind.Slime => new Color(0.44f, 0.82f, 0.35f),
                 EnemyKind.Briar => new Color(0.75f, 0.25f, 0.42f),
+                EnemyKind.Shellback => new Color(0.66f, 0.3f, 0.14f),
                 _ => new Color(0.55f, 0.36f, 0.25f),
             };
             Display(EffectKind.Poof, enemy.Position + new Vector2(0, -20), scraps);

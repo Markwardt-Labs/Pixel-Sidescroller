@@ -34,6 +34,15 @@ A briar never leaves its root, not even when struck. It lobs a seed slow enough 
 stands within a blade's length. A seed struck by any swing flies back along its arc as the striker's own, hitting
 as a heavy blow, so a melee fighter has an answer from range and an opening to execute. Fire does it double.
 
+## Shellbacks
+
+A shellback's shell turns light blows, finishers and arrows that come from the side it faces: they do a little
+harm and are not felt. The brain decides this (`Meet`) before the blow is taken, so that what is shown over it is
+what it lost. It turns about slowly while hunting, which with its recovery after a lunge is the chance to get
+behind it. A heavy blow, lightning or a parry throws it on its back for a fixed few seconds, however it got there,
+with no armour and open to execution. Fire and frost ignore the shell. So a warrior has the heavy blow, a mage
+frost and lightning, a rogue the way round behind, and a ranger the same or a fire flask. Its walk quickens with its legs so that the feet do not slide.
+
 ## The Barrow King
 
 The boss cleaves up close and, from further off, strikes the floor to send a wave along it that a jump

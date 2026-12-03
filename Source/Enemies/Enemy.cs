@@ -54,6 +54,7 @@ internal sealed partial class Enemy : Node2D
                 // A little taller than it is drawn, so that arrows and bolts leaving the hand do not pass over it.
                 EnemyKind.Slime => (new Vector2(28, 32), 0f),
                 EnemyKind.Briar => (new Vector2(28, 44), 0f),
+                EnemyKind.Shellback => (new Vector2(36, 32), 0f),
                 _ => (new Vector2(20, 48), 0f),
             };
             return new Rect2(Position.X - (size.X / 2), Position.Y - size.Y - lift, size.X, size.Y);
@@ -200,7 +201,7 @@ internal sealed partial class Enemy : Node2D
         {
             Mark(new Vector2(0, top - 12), Tone(Brain.State is EnemyState.WindUp or EnemyState.Swoop ? "bad" : "gold"));
         }
-        else if (Brain.Awareness > 0.05f)
+        else if (Brain.State is EnemyState.Patrol or EnemyState.Suspicious && Brain.Awareness > 0.05f)
         {
             // A ring that closes as the player is noticed.
             Vector2 center = new(0, top - 8);
