@@ -56,6 +56,7 @@ internal sealed partial class Game : Node2D
     private string? levelWord;
     private readonly float poisonPerSecond = 3;
     private readonly double poisonSeconds = 4;
+    private readonly double webSeconds = 3.5;
     private Quest? rewarded;
     private readonly Color bountyColor = new(1, 0.85f, 0.35f);
     private Location location;
@@ -342,6 +343,7 @@ internal sealed partial class Game : Node2D
         battlefield.ItemUsed += OnItemUsed;
         battlefield.EnemyDefeated += OnEnemyDefeated;
         battlefield.Poisoned += OnPoisoned;
+        battlefield.Webbed += OnWebbed;
         battlefield.CoinsCollected += OnCoinsCollected;
         if (WaystoneMenu is not null)
         {
@@ -599,6 +601,14 @@ internal sealed partial class Game : Node2D
     private void PassTime(double delta)
     {
         Buffs?.Tick(delta);
+
+        // A dodge tears free of a web.
+        if (player.Pose.Kind == PoseKind.Dodge)
+        {
+            Buffs?.End(Buff.Webbed);
+        }
+
+        player.Webbed = Buffs?.Remaining(Buff.Webbed) > 0;
 
         // Poison wears at health, but never takes the last of it.
         if (Buffs?.Remaining(Buff.Poison) > 0 && Vitals is { Health: > 1 })
@@ -1091,6 +1101,8 @@ internal sealed partial class Game : Node2D
 
     private void OnPoisoned() => Buffs?.Apply(Buff.Poison, poisonSeconds);
 
+    private void OnWebbed() => Buffs?.Apply(Buff.Webbed, webSeconds);
+
     private void OnFilled()
     {
         Sounds?.Play(Sound.QuestReady);
@@ -1108,7 +1120,7 @@ internal sealed partial class Game : Node2D
         ItemInfo item = Progression?.Brewed(consumed) ?? consumed;
 
         Color color = new(0.6f, 1, 0.7f);
-        Sounds?.Play(item.Effect == PotionEffect.Fire ? Sound.Swing : Sound.Drink);
+        Sounds?.Play(item.Effect is PotionEffect.Fire or PotionEffect.Snare ? Sound.Swing : Sound.Drink);
         switch (item.Effect)
         {
             case PotionEffect.Heal:
@@ -1136,6 +1148,9 @@ internal sealed partial class Game : Node2D
                 break;
             case PotionEffect.Fire:
                 battlefield.ThrowFlask(item.Amount);
+                return;
+            case PotionEffect.Snare:
+                battlefield.ThrowSnare((float)item.Seconds);
                 return;
         }
 
@@ -1775,6 +1790,7 @@ internal sealed partial class Game : Node2D
         {
             Vitals?.Restore();
             Buffs?.End(Buff.Poison);
+            Buffs?.End(Buff.Webbed);
             Mount?.Rest();
             player.Combat?.Reset();
         }

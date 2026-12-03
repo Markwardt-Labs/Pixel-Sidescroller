@@ -46,7 +46,8 @@ internal interface IEnemyBrain
     /// <param name="minimum">The leftmost it can stand.</param>
     /// <param name="maximum">The rightmost it can stand.</param>
     /// <param name="facingRight">Which way it starts facing.</param>
-    void Begin(EnemyKind kind, float home, float patrol, float minimum, float maximum, bool facingRight);
+    /// <param name="perch">How far above its post one that hangs waits.</param>
+    void Begin(EnemyKind kind, float home, float patrol, float minimum, float maximum, bool facingRight, float perch = 0);
 
     /// <summary>Advances one physics step.</summary>
     /// <param name="view">What it knows.</param>
@@ -67,6 +68,10 @@ internal interface IEnemyBrain
     /// <summary>Reels, open to attack.</summary>
     /// <param name="seconds">For how long.</param>
     void Stagger(double seconds);
+
+    /// <summary>Is held fast where it is, open to attack.</summary>
+    /// <param name="seconds">For how long; the strong tear free sooner.</param>
+    void Snare(double seconds);
 
     /// <summary>Goes to look at a noise, unless already hunting.</summary>
     /// <param name="x">Where the noise was.</param>
@@ -110,6 +115,15 @@ internal sealed class EnemyBrain : IEnemyBrain
     private readonly float springFrom = 22;
     private readonly double giveawayEvery = 4;
     private readonly double giveawayFor = 0.25;
+    private readonly float senseBeneath = 44;
+    private readonly float dropSpeed = 320;
+    private readonly float climbSpeed = 45;
+    private readonly float spitFrom = 60;
+    private readonly float spitTo = 170;
+    private readonly double spitEvery = 3.5;
+    private float perch;
+    private double spitWait;
+    private bool spitting;
     private double turning;
     private EnemyKind kind;
     private float home;
@@ -156,7 +170,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     public bool Disguised => kind == EnemyKind.Mimic && State == EnemyState.Patrol;
 
     /// <inheritdoc />
-    public bool Helpless => kind != EnemyKind.Dummy && State is EnemyState.Staggered or EnemyState.Frozen;
+    public bool Helpless => kind != EnemyKind.Dummy && State is EnemyState.Staggered or EnemyState.Frozen or EnemyState.Snared;
 
     /// <inheritdoc />
     public bool Alive => State != EnemyState.Dead;
@@ -168,7 +182,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     public bool Enraged => kind == EnemyKind.BarrowKing && Health <= Stats.Health / 2;
 
     /// <inheritdoc />
-    public void Begin(EnemyKind kind, float home, float patrol, float minimum, float maximum, bool facingRight)
+    public void Begin(EnemyKind kind, float home, float patrol, float minimum, float maximum, bool facingRight, float perch = 0)
     {
         this.kind = kind;
         this.home = home;
@@ -187,6 +201,7 @@ internal sealed class EnemyBrain : IEnemyBrain
             EnemyKind.Shellback => new EnemyStats(70, 12, 26, 34, 0.7, 1.1, 150),
             EnemyKind.Mimic => new EnemyStats(90, 16, 55, 34, 0.55, 0.9, 160),
             EnemyKind.Wisp => new EnemyStats(26, 9, 45, 150, 0.7, 1.4, 190, Ranged: true, Flies: true),
+            EnemyKind.Spider => new EnemyStats(44, 10, 40, 30, 0.55, 0.7, 170, Hangs: true),
             _ => new EnemyStats(1000, 0, 0, 0, 0, 0, 0, Sturdy: true),
         };
         Health = Stats.Health;
@@ -204,7 +219,10 @@ internal sealed class EnemyBrain : IEnemyBrain
         callDue = false;
         called = false;
         turning = 0;
-        Height = Stats.Flies ? hover : 0;
+        this.perch = Stats.Hangs ? perch : 0;
+        spitWait = 1;
+        spitting = false;
+        Height = Stats.Flies ? hover : this.perch;
     }
 
     /// <inheritdoc />
@@ -213,10 +231,15 @@ internal sealed class EnemyBrain : IEnemyBrain
         clock += delta;
         cooldown = Math.Max(cooldown - delta, 0);
         slamWait = Math.Max(slamWait - delta, 0);
+        spitWait = Math.Max(spitWait - delta, 0);
         EnemyStep step = Think(view, delta);
         if (Stats.Flies)
         {
             Fly(delta);
+        }
+        else if (Stats.Hangs)
+        {
+            Dangle(delta);
         }
 
         bool calls = callDue && Alive;
@@ -237,9 +260,14 @@ internal sealed class EnemyBrain : IEnemyBrain
             return Wobble(delta);
         }
 
-        if (State is EnemyState.Frozen or EnemyState.Staggered or EnemyState.Hurt)
+        if (State is EnemyState.Frozen or EnemyState.Staggered or EnemyState.Hurt or EnemyState.Snared)
         {
             return Reel(view, delta);
+        }
+
+        if (Stats.Hangs && Height > 0)
+        {
+            return Aloft(view);
         }
 
         if (Disguised)
@@ -335,7 +363,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         {
             Stagger(Stats.Sturdy ? 0.8 : 1.2);
         }
-        else if (!Stats.Sturdy && State is not (EnemyState.Frozen or EnemyState.Staggered))
+        else if (!Stats.Sturdy && State is not (EnemyState.Frozen or EnemyState.Staggered or EnemyState.Snared))
         {
             State = EnemyState.Hurt;
             timer = 0.25;
@@ -362,6 +390,17 @@ internal sealed class EnemyBrain : IEnemyBrain
                 EnemyKind.Shellback => upturnedFor,
                 _ => seconds,
             };
+        }
+    }
+
+    /// <inheritdoc />
+    public void Snare(double seconds)
+    {
+        if (Alive && kind != EnemyKind.Dummy && !Disguised)
+        {
+            State = EnemyState.Snared;
+            Awareness = 1;
+            timer = kind == EnemyKind.BarrowKing ? Math.Min(seconds, 0.7) : Stats.Sturdy ? seconds / 2 : seconds;
         }
     }
 
@@ -419,7 +458,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     /// <inheritdoc />
     public void Forget()
     {
-        if (Alive && State is not (EnemyState.Frozen or EnemyState.Staggered or EnemyState.Patrol))
+        if (Alive && State is not (EnemyState.Frozen or EnemyState.Staggered or EnemyState.Snared or EnemyState.Patrol))
         {
             State = EnemyState.Suspicious;
             Awareness = 0.4f;
@@ -493,6 +532,16 @@ internal sealed class EnemyBrain : IEnemyBrain
         }
 
         bool level = Math.Abs(view.PlayerDy) < (Stats.Ranged || Stats.Flies ? 100 : 40);
+
+        // A spider spits from a distance now and then, and otherwise closes to bite.
+        if (kind == EnemyKind.Spider && unseen <= 0 && spitWait <= 0 && cooldown <= 0 && distance >= spitFrom && distance <= spitTo && Math.Abs(view.PlayerDy) < 100)
+        {
+            spitWait = spitEvery;
+            BeginAttack(false);
+            spitting = true;
+            return Pose(2, 0);
+        }
+
         if (Stats.Flies)
         {
             return Stats.Ranged ? Haunt(target, distance, level && unseen <= 0, delta) : Circle(target, distance, level && unseen <= 0, delta);
@@ -543,6 +592,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     {
         State = EnemyState.WindUp;
         slamming = slam;
+        spitting = false;
 
         // A wave takes longer to raise than a blow, and everything comes quicker once the king is enraged.
         length = (Stats.WindUp + (slam ? 0.3 : 0)) * (Enraged ? 0.75 : 1);
@@ -577,7 +627,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         }
 
         // A briar snaps at whoever has come too close to spit at.
-        bool bites = !Stats.Ranged || (kind == EnemyKind.Briar && Math.Abs(view.PlayerX - X) <= biteReach);
+        bool bites = !spitting && (!Stats.Ranged || (kind == EnemyKind.Briar && Math.Abs(view.PlayerX - X) <= biteReach));
         return Pose(2, 3) with { Strikes = bites, Shoots = !bites };
     }
 
@@ -656,6 +706,32 @@ internal sealed class EnemyBrain : IEnemyBrain
         Height = Mathf.MoveToward(Height, height, speed * (float)delta);
     }
 
+    // Hanging, it only waits: for someone to pass beneath who is not creeping.
+    private EnemyStep Aloft(EnemyView view)
+    {
+        if (State is EnemyState.Patrol or EnemyState.Suspicious)
+        {
+            State = EnemyState.Patrol;
+            Awareness = 0;
+            if (view.PlayerAlive && !view.Quiet && view.PlayerDy > 0 && Math.Abs(view.PlayerX - X) <= senseBeneath)
+            {
+                Rouse(view.PlayerX);
+
+                // Landing takes it a moment, which is the chance to step clear.
+                cooldown = 0.6;
+            }
+        }
+
+        return Pose(4, Cycle(5, 6));
+    }
+
+    // It falls the moment anything happens to it, and climbs back once it is home with nothing to hunt.
+    private void Dangle(double delta)
+    {
+        bool settled = State == EnemyState.Patrol && Math.Abs(X - home) < 1;
+        Height = Mathf.MoveToward(Height, settled ? perch : 0, (settled ? climbSpeed : dropSpeed) * (float)delta);
+    }
+
     private EnemyStep Search(double delta)
     {
         timer += delta;
@@ -708,7 +784,13 @@ internal sealed class EnemyBrain : IEnemyBrain
             lastSeen = view.PlayerX;
         }
 
-        if (was == EnemyState.Frozen)
+        // One still on its way down shows the way it hung.
+        if (Stats.Hangs && Height > 0 && was is EnemyState.Frozen or EnemyState.Snared)
+        {
+            return Pose(4, 0);
+        }
+
+        if (was is EnemyState.Frozen or EnemyState.Snared)
         {
             return Pose(0, kind == EnemyKind.Mimic ? 2 : 0);
         }
@@ -759,13 +841,15 @@ internal sealed class EnemyBrain : IEnemyBrain
     }
 
     // The frame of the walk. A hopper hops at one rate however it is moving, so that its frames and its travel agree,
-    // and a shellback's short legs have to scuttle to keep up with it.
+    // and short legs have to scuttle to keep up with their owner.
     private int Gait(double framesPerSecond)
         => Cycle(
             kind switch
             {
                 EnemyKind.Slime or EnemyKind.Mimic => hopRate,
+                // Short legs have to scuttle to keep up, a spider's at the rate that keeps its planted feet from sliding.
                 EnemyKind.Shellback => framesPerSecond * 1.6,
+                EnemyKind.Spider => framesPerSecond * 2.25,
                 _ => framesPerSecond,
             },
             6);

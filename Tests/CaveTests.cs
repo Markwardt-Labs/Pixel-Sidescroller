@@ -56,7 +56,7 @@ internal sealed class CaveTests(Node testScene) : TestClass(testScene)
     public async Task KeepsItsCrawlersOnTheFloor()
     {
         level.Hostile.ShouldBeTrue();
-        List<Enemy> crawlers = [.. level.Enemies];
+        List<Enemy> crawlers = [.. level.Enemies.Where(enemy => enemy.Kind != EnemyKind.Spider)];
         crawlers.Count(enemy => enemy.Kind == EnemyKind.Slime).ShouldBe(3);
         crawlers.Count(enemy => enemy.Kind == EnemyKind.Shellback).ShouldBe(2);
         crawlers.Count.ShouldBe(5);

@@ -29,4 +29,7 @@ internal enum PotionEffect
 
     /// <summary>Ends poison and restores a little health.</summary>
     Cure,
+
+    /// <summary>Thrown, and holds fast what it bursts over.</summary>
+    Snare,
 }

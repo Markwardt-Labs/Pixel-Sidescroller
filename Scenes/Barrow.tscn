@@ -16,6 +16,8 @@
 [ext_resource type="Texture2D" path="res://Assets/Props/Throne.png" id="14_aldgn"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Brazier.png" id="15_8x8qb"]
 [ext_resource type="Script" path="res://Source/World/Door.cs" id="16_rbw8n"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Spider.png" id="spider_art"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Cobweb.png" id="cobweb_art"]
 [ext_resource type="Script" path="res://Source/Enemies/Enemy.cs" id="17_108cc"]
 [ext_resource type="Texture2D" path="res://Assets/Enemies/Bat.png" id="18_j76rc"]
 [ext_resource type="Texture2D" path="res://Assets/Enemies/Skeleton.png" id="19_tlj0s"]
@@ -1057,3 +1059,44 @@ centered = false
 offset = Vector2(-32, -56)
 hframes = 6
 vframes = 4
+
+[node name="Spider" type="Node2D" parent="Enemies"]
+position = Vector2(700, 354)
+script = ExtResource("17_108cc")
+Kind = 11
+PatrolRange = 0.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Spider"]
+texture = ExtResource("spider_art")
+centered = false
+offset = Vector2(-24, -32)
+hframes = 6
+vframes = 5
+frame = 24
+
+[node name="Cobweb0" type="Sprite2D" parent="Hanging"]
+position = Vector2(64, 126)
+texture = ExtResource("cobweb_art")
+centered = false
+offset = Vector2(0, 0)
+
+[node name="Cobweb1" type="Sprite2D" parent="Hanging"]
+position = Vector2(128, 94)
+texture = ExtResource("cobweb_art")
+centered = false
+offset = Vector2(0, 0)
+
+[node name="Cobweb2" type="Sprite2D" parent="Hanging"]
+position = Vector2(1792, 94)
+texture = ExtResource("cobweb_art")
+centered = false
+offset = Vector2(-28, 0)
+flip_h = true
+
+[node name="Cobweb3" type="Sprite2D" parent="Hanging"]
+position = Vector2(1856, 126)
+texture = ExtResource("cobweb_art")
+centered = false
+offset = Vector2(-28, 0)
+flip_h = true

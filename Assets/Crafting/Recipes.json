@@ -63,6 +63,13 @@
       "effect": "Veil",
       "seconds": 16
     },
+    "snare": {
+      "name": "Snare",
+      "description": "Thrown. Holds fast whatever it bursts over.",
+      "icon": 37,
+      "effect": "Snare",
+      "seconds": 4
+    },
     "antidote": {
       "name": "Antidote",
       "description": "Ends poison and restores 15 health.",
@@ -180,6 +187,11 @@
       "name": "Wisp ember",
       "description": "What is left of a night light. Cold, and still glowing.",
       "icon": 34
+    },
+    "silk": {
+      "name": "Spider silk",
+      "description": "Light as breath and hard to break.",
+      "icon": 36
     }
   },
   "brews": [
@@ -260,6 +272,14 @@
         "glowcap": 1
       },
       "hint": "A beetle's coat, steeped in what lights its home."
+    },
+    {
+      "result": "snare",
+      "ingredients": {
+        "silk": 1,
+        "gel": 1
+      },
+      "hint": "What a weaver spins, made stickier by what hops."
     },
     {
       "result": "nightfall",
@@ -417,6 +437,9 @@
     "Wisp": {
       "ember": 1
     },
+    "Spider": {
+      "silk": 1
+    },
     "Mimic": {
       "crystal": 1,
       "iron": 1
@@ -437,6 +460,7 @@
     "Briar": 4,
     "Shellback": 7,
     "Wisp": 4,
+    "Spider": 3,
     "Mimic": 40,
     "BarrowKing": 120
   },
@@ -462,6 +486,7 @@
       "gel": 3,
       "chitin": 12,
       "ember": 9,
+      "silk": 6,
       "glowcap": 3,
       "moonflower": 3,
       "timber": 3,

@@ -125,7 +125,7 @@ for a moment. It costs stamina and needs a moment before the next.
 The warrior uses the melee weapon chosen on the customization screen (axes and hammers hit harder and
 slower, spears reach further). The other styles carry their own staff, bow or dagger.
 
-Practise on the dummy by the smithy; it never hits back. Slimes and shellbacks haunt the cave, and the Wilds hold
+Practise on the dummy by the smithy; it never hits back. Slimes, shellbacks and cave spiders haunt the cave, and the Wilds hold
 skeletons, bandit archers, spitting briars and a brute, and wisps at night. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
 without enemies restores your health, stamina and mana.
 
@@ -154,6 +154,13 @@ Fire hurts a briar twice as much.
 A shellback's shell turns blades and arrows that strike it from in front. Get behind it (it is slow to turn,
 and slower still just after it lunges), burn or freeze it, or hit it hard: a heavy blow, lightning or a parry
 throws it on its back, soft side up, until it can right itself.
+
+## Cave spiders
+
+Cave spiders hang on threads in the cave and the Barrow, and drop on whoever passes beneath. Creep (crouch) or be
+hidden to slip under one, or strike it down: anything that hits it brings it to the ground. It bites up close and
+spits web from a distance. Block the web, cut it down, or step aside. Webbed, you are slow, cannot sprint and
+jump low for a few seconds; a dodge tears you free at once.
 
 ## Mimics
 
@@ -186,6 +193,7 @@ at a time, fell what it asks for, and return to claim its coins and experience. 
 | Weeding | 3 briars |
 | Slime clearing | 5 slimes |
 | Hard shells | 2 shellbacks |
+| Cobwebs | 3 cave spiders |
 | Night wings | 4 great bats |
 | Big game | The brute |
 
@@ -262,8 +270,8 @@ journal on the pause menu lists every quest. Quests are saved with your game.
 | Innkeeper, miner, wizard | Tavern, cave and the wizard's camp |
 | Village cat, Lark the bard | The village and the tavern: both are after fish |
 
-The forest guard has further errands once their first one is done, and so has the miner: one in the cave and
-one in the Barrow.
+The forest guard has further errands once their first one is done, and so has the miner: slimes in the cave and
+then the spiders there, and the bats of the Barrow.
 
 ## Waystones
 
@@ -300,7 +308,7 @@ You cannot talk or customize from the saddle. Resting anywhere without enemies r
 
 Press E beside a plant, ore vein, log pile or crystal to gather it; it grows back after two minutes.
 Enemies leave materials behind when they fall: bones from skeletons, leather and timber from bandits, a
-tusk and iron from the brute, leather from great bats, gel from slimes, chitin from shellbacks, redleaf and timber from briars, a crystal
+tusk and iron from the brute, leather from great bats, gel from slimes, chitin from shellbacks, silk from cave spiders, redleaf and timber from briars, a crystal
 shard and iron from mimics, embers from wisps, and a hoard from the Barrow King.
 
 | Material | Where |
@@ -308,7 +316,7 @@ shard and iron from mimics, embers from wisps, and a hoard from the Barrow King.
 | Redleaf, timber, iron ore, moonflower | Village fields and the Wilds |
 | Glowcap, crystal shard, iron ore | The cave (crystal also grows in the Wilds) |
 | Crystal shard, iron ore | The Barrow |
-| Bone, leather, orc tusk, slime gel, chitin | Fallen enemies |
+| Bone, leather, orc tusk, slime gel, chitin, spider silk | Fallen enemies |
 | Wisp ember | Wisps, in the Wilds at night |
 | Redleaf, timber | Also fallen briars |
 
@@ -332,6 +340,7 @@ each. A mixture that makes nothing is lost.
 | Nightfall draught (wisp ember) | Enemies lose sight of you for 16 seconds |
 | Antidote | Ends poison and restores a little health |
 | Fire flask | Thrown; bursts into flame |
+| Snare (spider silk) | Thrown; holds enemies fast for 4 seconds, open to execution |
 | Fisher's chowder (trout) | Restores more health than a healing draught |
 | Deepwater tonic (glowfin) | Restores all your mana |
 | Eel broth (eel) | Hit harder for 45 seconds |

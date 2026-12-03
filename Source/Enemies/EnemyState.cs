@@ -32,4 +32,7 @@ internal enum EnemyState
 
     /// <summary>Defeated.</summary>
     Dead,
+
+    /// <summary>Held fast in a web.</summary>
+    Snared,
 }

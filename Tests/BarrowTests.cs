@@ -65,7 +65,7 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
         {
             (float minimum, float maximum) = level.GroundSpan(new Vector2(enemy.Position.X, 354));
             maximum.ShouldBeGreaterThan(minimum, enemy.Name);
-            enemy.Position.Y.ShouldBe(enemy.Brain!.Stats.Flies ? 354 - enemy.Brain.Height : 354, 1, enemy.Name);
+            enemy.Position.Y.ShouldBe(enemy.Brain!.Stats.Flies || enemy.Brain.Stats.Hangs ? 354 - enemy.Brain.Height : 354, 1, enemy.Name);
         }
 
         level.Enemies.Where(enemy => enemy.Kind == EnemyKind.Bat && !enemy.Dormant).ShouldAllBe(bat => bat.Position.Y < 330);

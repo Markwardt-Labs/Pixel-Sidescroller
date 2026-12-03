@@ -26,6 +26,14 @@ ground, which is when a melee fighter has it.
 A wisp is a flyer that throws: it keeps between a short and a long distance, never swoops, and sees as far by
 night as by day. Its mote is a projectile like an arrow, so the same guard, dodge and blade answer it.
 
+## Spiders
+
+A spider is posted on the floor and hangs above its post, as high as the rock overhead allows, so its ground
+rules are everyone else's. Hanging, it only senses what passes close beneath, and not what creeps or hides.
+Anything that stirs or strikes it brings it down, and it climbs again only once it is home with nothing to hunt.
+Its sheet has a fifth row for hanging head down, and its thread is drawn up to the rock. Its speed and the rate of
+its walk are matched so that planted feet do not slide.
+
 ## Nocturnal enemies
 
 A `Nocturnal` enemy sleeps by day. The level's simulator brings it out when night is half come on and sends it

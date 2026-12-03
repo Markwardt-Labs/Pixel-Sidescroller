@@ -18,6 +18,9 @@ internal sealed partial class Player : CharacterBody2D
     private float shakeSize;
     private float lookAhead;
     private int shakeStep;
+    private readonly float webSpeed = 0.45f;
+    private readonly float webJump = 0.65f;
+    private Webbing webbing = null!;
     private PlayerCommand remembered;
 
     /// <summary>Gets or sets the horizontal movement input.</summary>
@@ -121,6 +124,9 @@ internal sealed partial class Player : CharacterBody2D
     /// <summary>Gets or sets whether an enemy is open to execution.</summary>
     public bool CanExecute { get; set; }
 
+    /// <summary>Gets or sets whether web clings to the player, who is then slow and cannot sprint or leap high.</summary>
+    public bool Webbed { get; set; }
+
     /// <summary>Gets or sets whether the player is concealed from enemies.</summary>
     public bool Concealed { get; set; }
 
@@ -149,11 +155,16 @@ internal sealed partial class Player : CharacterBody2D
         }
     }
 
+    // Web winds round the legs of one on foot, and round the mount's when riding.
+    private Vector2I Caught => Mounted ? new Vector2I(44, 30) : new Vector2I(18, 20);
+
     /// <inheritdoc />
     public override async void _Ready()
     {
         sprite = GetNode<Sprite2D>("Sprite");
         steed = GetNode<Sprite2D>("Mount");
+        webbing = new Webbing { Name = "Webbing", Visible = false };
+        AddChild(webbing);
         camera = GetNode<Camera2D>("Camera");
         await Load(MountKind.Horse, HorseArt);
         await Load(MountKind.Wolf, WolfArt);
@@ -182,6 +193,11 @@ internal sealed partial class Player : CharacterBody2D
 
         command = Held ? default : command.Remembering(remembered);
         remembered = default;
+        if (Webbed)
+        {
+            command = command with { Sprint = false };
+        }
+
         bool mounted = Mounted;
         CombatStep? step = Combat?.Step(command, new CombatSituation(Style, Weapon, IsOnFloor(), Math.Abs(Velocity.X) > 20, CanExecute, mounted, Quick), delta);
         events.AddRange(step?.Events ?? []);
@@ -196,6 +212,12 @@ internal sealed partial class Player : CharacterBody2D
         else
         {
             Mount?.Tick(delta);
+        }
+
+        if (Webbed)
+        {
+            movement ??= Movement.Free;
+            movement = movement with { SpeedFactor = movement.SpeedFactor * webSpeed, JumpFactor = movement.JumpFactor * webJump };
         }
 
         Velocity = Motor.Step(command, Velocity, IsOnFloor(), delta, movement);
@@ -382,5 +404,11 @@ internal sealed partial class Player : CharacterBody2D
         float strength = Concealed ? 0.7f : 1;
         sprite.SelfModulate = blink ? new Color(1.6f, 0.6f, 0.6f, strength) : new Color(1, 1, 1, strength);
         steed.SelfModulate = sprite.SelfModulate;
+        if (webbing.Visible != Webbed || webbing.Size != Caught)
+        {
+            webbing.Visible = Webbed;
+            webbing.Size = Caught;
+            webbing.QueueRedraw();
+        }
     }
 }

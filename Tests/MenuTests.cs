@@ -54,7 +54,7 @@ internal sealed class MenuTests(Node testScene) : TestClass(testScene)
         satchel.Add("moonflower", 1);
         menu.Open();
         menu.Header.ShouldStartWith("The pot is empty");
-        menu.Rows.Count(row => row.Label == "??? (undiscovered)").ShouldBe(8);
+        menu.Rows.Count(row => row.Label == "??? (undiscovered)").ShouldBe(9);
 
         Choose(menu, "Add Glowcap");
         Choose(menu, "Add Glowcap");
@@ -66,7 +66,7 @@ internal sealed class MenuTests(Node testScene) : TestClass(testScene)
         Choose(menu, "Brew the mixture");
 
         menu.Status.ShouldBe("A new recipe! You brewed: Veil draught.");
-        menu.Rows.Count(row => row.Label == "??? (undiscovered)").ShouldBe(7);
+        menu.Rows.Count(row => row.Label == "??? (undiscovered)").ShouldBe(8);
         satchel.Count("veil").ShouldBe(1);
     }
 

@@ -29,4 +29,10 @@ internal enum ProjectileKind
 
     /// <summary>A wisp's bolt of cold light, slow and straight.</summary>
     Mote,
+
+    /// <summary>A cave spider's spat web, which clings to whoever it catches.</summary>
+    Web,
+
+    /// <summary>A thrown snare, which bursts into web.</summary>
+    Snare,
 }

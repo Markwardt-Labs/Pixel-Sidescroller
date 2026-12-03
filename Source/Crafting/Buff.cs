@@ -14,4 +14,7 @@ internal enum Buff
 
     /// <summary>Losing health, though never the last of it.</summary>
     Poison,
+
+    /// <summary>Caught in web: slow, and unable to sprint or leap, until a dodge tears free.</summary>
+    Webbed,
 }

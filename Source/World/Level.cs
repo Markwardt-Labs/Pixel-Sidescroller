@@ -147,6 +147,28 @@ internal sealed partial class Level : Node2D
         return !platform && !turf;
     }
 
+    /// <summary>Gets how far there is from somewhere up to whatever is overhead.</summary>
+    /// <param name="feet">Where to look up from.</param>
+    /// <returns>The distance in pixels, or 0 under the open sky.</returns>
+    public float Clearance(Vector2 feet)
+    {
+        if (GetNodeOrNull<TileMapLayer>("Terrain") is not TileMapLayer terrain)
+        {
+            return 0;
+        }
+
+        Vector2I cell = terrain.LocalToMap(feet - new Vector2(0, 8));
+        for (int y = cell.Y; y >= 0; y--)
+        {
+            if (terrain.GetCellSourceId(new Vector2I(cell.X, y)) >= 0)
+            {
+                return feet.Y - ((y + 1) * 32);
+            }
+        }
+
+        return 0;
+    }
+
     /// <summary>Gets how far along flat ground something standing somewhere could walk.</summary>
     /// <param name="feet">Where it stands.</param>
     /// <param name="margin">How far it reaches to either side of where it stands.</param>

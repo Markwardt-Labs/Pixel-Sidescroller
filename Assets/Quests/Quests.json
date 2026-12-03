@@ -104,6 +104,27 @@
       "reward": { "coins": 25, "items": { "antidote": 3, "crystal": 1 } }
     },
     {
+      "id": "webs",
+      "name": "Something on a thread",
+      "giver": "miner",
+      "after": "slimes",
+      "objective": { "kind": "Defeat", "target": "Spider", "count": 2 },
+      "summary": "Spiders hang over Old Garrick's workings. Bring down two.",
+      "goal": "Cave spiders",
+      "report": "Report to Old Garrick",
+      "offer": [
+        "Something plucked my hat off. From above! It had more legs than I'd like.",
+        "Two of them, hanging on threads. Creep and they'll let you pass. Don't creep for long."
+      ],
+      "accept": "I'll bring them down.",
+      "accepted": ["Dodge if one webs you. Wriggling like that tears it."],
+      "waiting": ["Two spiders. Look up. I do, now, all the time. My neck hurts."],
+      "thanks": [
+        "My hat thanks you. Here's a trick my gran had with their silk."
+      ],
+      "reward": { "coins": 30, "items": { "snare": 2 }, "recipe": "snare" }
+    },
+    {
       "id": "bats",
       "name": "Wings in the dark",
       "giver": "miner",

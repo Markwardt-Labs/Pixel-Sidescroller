@@ -29,4 +29,7 @@ internal enum HitKind
 
     /// <summary>A poisoning blow.</summary>
     Venom,
+
+    /// <summary>Web, which clings and slows.</summary>
+    Web,
 }

@@ -35,4 +35,7 @@ internal enum EnemyKind
 
     /// <summary>A light that only walks abroad after dark, keeps its distance and throws slow bolts.</summary>
     Wisp,
+
+    /// <summary>A cave spider, which waits on its thread overhead and spits webs.</summary>
+    Spider,
 }

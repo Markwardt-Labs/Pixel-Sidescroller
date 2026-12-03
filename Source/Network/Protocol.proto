@@ -158,6 +158,7 @@ message Deed {
     float flask = 3;
     bool vanish = 4;
     int32 parried = 5;
+    float snare = 6;
   }
 }
 

@@ -26,6 +26,8 @@
 [ext_resource type="Script" path="res://Source/World/TreasureChest.cs" id="chest_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/TreasureChest.png" id="chest_art"]
 [ext_resource type="Script" path="res://Source/World/Ambience.cs" id="ambience_script"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Spider.png" id="spider_art"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Cobweb.png" id="cobweb_art"]
 [ext_resource type="Script" path="res://Source/Enemies/Enemy.cs" id="enemy_script"]
 [ext_resource type="Texture2D" path="res://Assets/Enemies/Slime.png" id="slime_art"]
 [ext_resource type="Script" path="res://Source/Fishing/FishingSpot.cs" id="fishing_script"]
@@ -905,3 +907,58 @@ position = Vector2(1012, 354)
 script = ExtResource("fishing_script")
 Waters = 1
 Depth = 35
+
+[node name="Spider" type="Node2D" parent="Enemies"]
+position = Vector2(440, 322)
+script = ExtResource("enemy_script")
+Kind = 11
+PatrolRange = 0.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Spider"]
+texture = ExtResource("spider_art")
+centered = false
+offset = Vector2(-24, -32)
+hframes = 6
+vframes = 5
+frame = 24
+
+[node name="Spider2" type="Node2D" parent="Enemies"]
+position = Vector2(736, 354)
+script = ExtResource("enemy_script")
+Kind = 11
+PatrolRange = 0.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Spider2"]
+texture = ExtResource("spider_art")
+centered = false
+offset = Vector2(-24, -32)
+hframes = 6
+vframes = 5
+frame = 24
+
+[node name="Cobweb0" type="Sprite2D" parent="Hanging"]
+position = Vector2(64, 94)
+texture = ExtResource("cobweb_art")
+centered = false
+offset = Vector2(0, 0)
+
+[node name="Cobweb1" type="Sprite2D" parent="Hanging"]
+position = Vector2(608, 94)
+texture = ExtResource("cobweb_art")
+centered = false
+offset = Vector2(0, 0)
+
+[node name="Cobweb2" type="Sprite2D" parent="Hanging"]
+position = Vector2(1504, 94)
+texture = ExtResource("cobweb_art")
+centered = false
+offset = Vector2(0, 0)
+
+[node name="Cobweb3" type="Sprite2D" parent="Hanging"]
+position = Vector2(1856, 94)
+texture = ExtResource("cobweb_art")
+centered = false
+offset = Vector2(-28, 0)
+flip_h = true

@@ -13,13 +13,15 @@ using System.IO.Compression;
 // Walking villagers and animals: the first frame's head is carried by all the others, and the dog's coat keeps its
 // shading. The sitting cat is its first frame with only the tail taken from the others.
 //
-// Slime, briar, shellback, wisp, bounty board, waystone, garden bed, the stars and moon of the night sky and the newer
+// Slime, briar, shellback, wisp, spider, cobweb, bounty board, waystone, garden bed, the stars and moon of the night sky and the newer
 // item and charm icons: drawn from scratch here (a ripe garden bed from the art of the wild plants, and the mimic from
 // that of the treasure chest). The clouds are also cut out of the sky, to be laid in front of the stars.
 //
 // Cleanup: tints left over from keying out a magenta background are turned back to the color around them, and dark
 // single pixels jutting out of an outline are taken off. The guard's spear and the wizard's staff are held still
 // while their holder breathes, and the firebolt's flat leading face and the flat top of the staff's smear are rounded.
+// Scraps floating clear of the near forest, clouds, crystals and dead tree are taken away, and the breaks in the
+// bandit's drawn bowstring are closed.
 //
 // Skeleton: being hurt and sinking are posed from the standing frame, so that the sword stays in the same hand.
 //
@@ -147,9 +149,35 @@ Drawn.Waystone("Assets/Props/Waystone.png");
 Drawn.Garden("Assets/Props/GardenBed.png", "Assets/Props/Redleaf.png", "Assets/Props/Moonflower.png", "Assets/Props/Glowcap.png");
 Drawn.Mimic("Assets/Enemies/Mimic.png", "Assets/Props/TreasureChest.png");
 Drawn.Wisp("Assets/Enemies/Wisp.png");
+Drawn.Spider("Assets/Enemies/Spider.png");
+Drawn.Cobweb("Assets/Props/Cobweb.png");
 Drawn.Stars("Assets/Backgrounds/Stars.png");
 Drawn.Clouds("Assets/Backgrounds/Clouds.png", "Assets/Backgrounds/Sky.png");
 Drawn.Icons("Assets/Items/Icons.png");
+
+// Scraps of a few pixels floating clear of the thing they belong to. This comes after the clouds are cut from the sky.
+foreach (string path in new[] { "Assets/Backgrounds/ForestNear.png", "Assets/Backgrounds/Clouds.png", "Assets/Props/Crystals.png", "Assets/Props/DeadTree.png" })
+{
+    Image picture = Png.Read(path);
+    Tidy.Specks(picture, 4);
+    Png.Write(path, picture);
+}
+
+// The bandit's bowstring broke where it slants, a row of it missing in some frames of the draw and loose.
+Image bandit = Png.Read("Assets/Enemies/Bandit.png");
+foreach ((int frame, int y) in new[] { (1, 42), (2, 33), (3, 36) })
+{
+    (int x, int row) = ((frame * 96) + 57, (2 * 80) + y);
+    bandit.Set(x, row, bandit.Get(x, row - 1));
+}
+
+// As the draw begins, the string also stops short of the bow's upper tip.
+foreach ((int x, int y) in new[] { (60, 48), (61, 47) })
+{
+    bandit.Set(x, (2 * 80) + y, bandit.Get(59, (2 * 80) + 49));
+}
+
+Png.Write("Assets/Enemies/Bandit.png", bandit);
 
 // Villagers and animals: only outlines to tidy, a frame being 64 wide for people and narrower for the rest.
 foreach ((string name, int width) in new[] { ("Baker", 64), ("Bard", 64), ("Blacksmith", 64), ("Grandmother", 64), ("Guard", 64), ("Miner", 64), ("TavernKeeper", 64), ("Wizard", 64), ("Farmer", 48), ("Dog", 40), ("Cat", 40) })
@@ -839,6 +867,43 @@ internal static class Tidy
             .Where(pixel => pixel >> 24 != 0)
             .MinBy(pixel => ((pixel >> 16) & 0xFF) + ((pixel >> 8) & 0xFF) + (pixel & 0xFF)));
 
+    // Takes away every group of touching pixels, corners included, that is no bigger than the given size.
+    public static void Specks(Image sheet, int size)
+    {
+        HashSet<(int X, int Y)> seen = [];
+        for (int y = 0; y < sheet.Height; y++)
+        {
+            for (int x = 0; x < sheet.Width; x++)
+            {
+                if (sheet.Alpha(x, y) == 0 || !seen.Add((x, y)))
+                {
+                    continue;
+                }
+
+                List<(int X, int Y)> group = [(x, y)];
+                for (int next = 0; next < group.Count; next++)
+                {
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            (int X, int Y) at = (group[next].X + dx, group[next].Y + dy);
+                            if (at.X >= 0 && at.Y >= 0 && at.X < sheet.Width && at.Y < sheet.Height && sheet.Alpha(at.X, at.Y) != 0 && seen.Add(at))
+                            {
+                                group.Add(at);
+                            }
+                        }
+                    }
+                }
+
+                if (group.Count <= size)
+                {
+                    group.ForEach(point => sheet.Set(point.X, point.Y, 0));
+                }
+            }
+        }
+    }
+
     // A dark pixel standing alone on the outside of a straight dark edge. Within each frame, until there are none.
     public static void Bumps(Image sheet, int width, int height)
     {
@@ -941,6 +1006,16 @@ internal static class Drawn
     private static readonly uint ShellBelly = 0xFFC09060;
     private static readonly uint ShellHead = 0xFF4E3440;
     private static readonly uint ShellHorn = 0xFFE8D2A4;
+    private static readonly uint SpiderLine = 0xFF120A1A;
+    private static readonly uint SpiderFar = 0xFF65487E;
+    private static readonly uint SpiderNear = 0xFF8E6AAC;
+    private static readonly uint SpiderBody = 0xFF553472;
+    private static readonly uint SpiderBack = 0xFF76509A;
+    private static readonly uint SpiderMark = 0xFFE0503C;
+    private static readonly uint SpiderEye = 0xFFFF7058;
+    private static readonly uint SpiderEyeDeep = 0xFFC02830;
+    private static readonly uint SpiderFang = 0xFFE8DCC4;
+    private static readonly uint SpiderSpent = 0xFF3C2852;
     private static readonly uint ShellEye = 0xFFFFE04A;
     private static readonly uint ShellLeg = 0xFF6A4250;
     private static readonly uint ShellFarLeg = 0xFF3E2834;
@@ -1070,6 +1145,267 @@ internal static class Drawn
 
     // Rows are as for every enemy, though a wisp is always aloft. Each frame is how far it bobs, how big its heart is,
     // how long its tail of flame is, which way the tip of that tail has curled and its face.
+    // A cave spider, 48 by 32: standing, scuttling, rearing to strike, being hurt and curling up, then hanging head
+    // down. The near legs stay low, clear of the body's markings, and the far ones arch up behind it.
+    public static void Spider(string path)
+    {
+        Image sheet = new(48 * 6, 32 * 5);
+        (int X, int Y)[] near = [(41, 30), (34, 30), (17, 30), (8, 30)];
+        (int X, int Y)[] far = [(44, 28), (38, 28), (11, 28), (3, 28)];
+        int[] breath = [0, 0, 0, 1, 1, 1];
+        int[] stride = [3, 1, -1, -3, -1, 1];
+        int[] lift = [0, 0, 0, 1, 2, 1];
+
+        // Where each foot is when its set of legs is so far through a step: neighbours take turns.
+        (int X, int Y)[] Step((int X, int Y)[] feet, int frame, int offset)
+            => [.. feet.Select((foot, leg) => (foot.X + stride[(frame + offset + (leg % 2 * 3)) % 6], foot.Y - lift[(frame + offset + (leg % 2 * 3)) % 6]))];
+
+        void Put(int column, int row, Image cell) => sheet.Paste(cell, column * 48, row * 32);
+
+        for (int frame = 0; frame < 6; frame++)
+        {
+            Put(frame, 0, Crawler(0, breath[frame], near, far));
+            Put(frame, 1, Crawler(0, frame % 3 == 0 ? 1 : 0, Step(near, frame, 0), Step(far, frame, 3)));
+        }
+
+        // Rearing, with the front pair raised higher each time, then slamming down and settling back.
+        (int Dx, int Dy, (int X, int Y) Near, (int X, int Y) Far)[] attack =
+        [
+            (-1, -1, (42, 25), (44, 22)),
+            (-2, -2, (43, 19), (44, 15)),
+            (-2, -3, (41, 13), (42, 9)),
+            (2, 1, (45, 29), (45, 27)),
+            (2, 1, (44, 30), (45, 28)),
+            (1, 0, (42, 30), (44, 28)),
+        ];
+        for (int frame = 0; frame < 6; frame++)
+        {
+            (int dx, int dy, (int X, int Y) first, (int X, int Y) behind) = attack[frame];
+            Put(frame, 2, Crawler(dx, dy, [first, near[1], near[2], near[3]], [behind, far[1], far[2], far[3]], gape: frame is 2 or 3));
+        }
+
+        Put(0, 3, Crawler(-2, -1, [(40, 25), near[1], near[2], near[3]], [(43, 21), far[1], far[2], far[3]], shut: true));
+        Put(1, 3, Crawler(0, 3, [(43, 30), (36, 30), (16, 30), (6, 30)], [(45, 28), (40, 28), (9, 28), (2, 28)], shut: true));
+        Put(2, 3, Crawler(0, 6, [(44, 30), (37, 30), (15, 30), (5, 30)], [(46, 29), (40, 29), (8, 29), (1, 29)], shut: true));
+        Put(3, 3, Upturned([(37, 15), (30, 13), (18, 13), (11, 16)], 0));
+        Put(4, 3, Upturned([(31, 18), (27, 16), (21, 16), (17, 19)], 0));
+        Put(5, 3, Upturned([(29, 21), (26, 19), (22, 19), (20, 21)], 1));
+
+        int[] twitch = [0, 0, 1, 1, 0, 0];
+        for (int frame = 0; frame < 6; frame++)
+        {
+            Put(frame, 4, Dangling(twitch[frame], twitch[(frame + 3) % 6]));
+        }
+
+        Png.Write(path, sheet);
+    }
+
+    private static Image Crawler(int dx, int dy, (int X, int Y)[] near, (int X, int Y)[] far, bool gape = false, bool shut = false)
+    {
+        Image cell = new(48, 32);
+
+        // The far legs arch high, which is what makes it a spider and not a beetle.
+        (int X, int Y)[] arches = [(39, 7), (34, 6), (13, 4), (6, 7)];
+        for (int leg = 0; leg < far.Length; leg++)
+        {
+            (int X, int Y) hip = (leg < 2 ? 28 + dx : 22 + dx, 16 + dy);
+            (int X, int Y) knee = (arches[leg].X + ((far[leg].X - arches[leg].X) / 4), Math.Min(arches[leg].Y + dy, far[leg].Y - 3));
+            Thread(cell, hip, knee, SpiderFar);
+            Thread(cell, (hip.X, hip.Y + 1), (knee.X, knee.Y + 1), SpiderFar);
+            Thread(cell, knee, far[leg], SpiderFar);
+        }
+
+        Image body = new(48, 32);
+        Oval(body, 17 + dx, 15 + dy, 8.5, 6.5, SpiderBody);
+        Oval(body, 16 + dx, 13 + dy, 5.5, 3.5, SpiderBack);
+        Oval(body, 28 + dx, 17 + dy, 5.5, 4.5, SpiderBody);
+        Oval(body, 29 + dx, 15.5 + dy, 3.5, 2, SpiderBack);
+        foreach ((int x, int y) in new[] { (14, 11), (15, 12), (16, 13), (17, 13), (18, 12), (19, 11), (14, 15), (15, 14), (18, 14), (19, 15) })
+        {
+            body.Set(x + dx, y + dy, SpiderMark);
+        }
+
+        Lay(cell, body, SpiderLine);
+        int[] hips = [30, 28, 24, 21];
+        (int X, int Y)[] elbows = [(38, 19), (33, 25), (21, 25), (7, 19)];
+        for (int leg = 0; leg < near.Length; leg++)
+        {
+            (int X, int Y) hip = (hips[leg] + dx, 21 + Math.Min(dy, 4));
+            (int X, int Y) knee = (elbows[leg].X + ((near[leg].X - elbows[leg].X) / 3), Math.Min(elbows[leg].Y + dy, near[leg].Y - 2));
+            Image limb = new(48, 32);
+            foreach (int across in new[] { 0, 1 })
+            {
+                Thread(limb, (hip.X + across, hip.Y), (knee.X + across, knee.Y), SpiderNear);
+                Thread(limb, (knee.X + across, knee.Y), (near[leg].X + across, near[leg].Y), SpiderNear);
+            }
+
+            Lay(cell, limb, SpiderLine);
+        }
+
+        foreach (int x in new[] { 29, 32 })
+        {
+            cell.Set(x + dx, 16 + dy, shut ? SpiderLine : SpiderEye);
+            cell.Set(x + dx, 17 + dy, shut ? SpiderLine : SpiderEyeDeep);
+        }
+
+        int open = gape ? 1 : 0;
+        Image fangs = new(48, 32);
+        for (int y = 20; y <= 21 + open; y++)
+        {
+            if (y + dy < 31)
+            {
+                fangs.Set(34 + dx - open, y + dy, SpiderFang);
+                fangs.Set(36 + dx + open, y + dy, SpiderFang);
+            }
+        }
+
+        Lay(cell, fangs, SpiderLine);
+        return cell;
+    }
+
+    // On its back, legs in the air and drawing in.
+    private static Image Upturned((int X, int Y)[] tips, int faded)
+    {
+        Image cell = new(48, 32);
+        Image legs = new(48, 32);
+        for (int leg = 0; leg < tips.Length; leg++)
+        {
+            (int X, int Y) hip = (19 + (leg * 4), 24);
+            (int X, int Y) knee = ((hip.X + tips[leg].X) / 2 + (leg < 2 ? -3 : 3) * -1, tips[leg].Y - 3);
+            foreach (int across in new[] { 0, 1 })
+            {
+                Thread(legs, (hip.X + across, hip.Y), (knee.X + across, knee.Y), faded > 0 ? SpiderBack : SpiderNear);
+                Thread(legs, (knee.X + across, knee.Y), (tips[leg].X + across, tips[leg].Y), faded > 0 ? SpiderBack : SpiderNear);
+            }
+        }
+
+        Lay(cell, legs, SpiderLine);
+        Image body = new(48, 32);
+        Oval(body, 18, 26, 8.5, 4.5, faded > 0 ? SpiderSpent : SpiderBody);
+        Oval(body, 29, 27, 5, 3.5, faded > 0 ? SpiderSpent : SpiderBody);
+        Oval(body, 18, 28, 5, 2, faded > 0 ? SpiderBody : SpiderBack);
+        Lay(cell, body, SpiderLine);
+        cell.Set(30, 27, SpiderEyeDeep);
+        cell.Set(32, 27, SpiderEyeDeep);
+        return cell;
+    }
+
+    // Head down from the end of its thread, legs gathered round it.
+    private static Image Dangling(int first, int second)
+    {
+        Image cell = new(48, 32);
+        Image legs = new(48, 32);
+        ((int X, int Y) Hip, (int X, int Y) Knee, (int X, int Y) Tip)[] side =
+        [
+            ((4, 22), (11, 25), (8, 30)),
+            ((4, 21), (13, 20), (12, 25)),
+            ((4, 20), (13, 14), (14, 19)),
+            ((3, 19), (10, 8), (12, 12)),
+        ];
+        for (int leg = 0; leg < side.Length; leg++)
+        {
+            int move = leg % 2 == 0 ? first : second;
+            ((int X, int Y) hip, (int X, int Y) knee, (int X, int Y) tip) = side[leg];
+            foreach (int turn in new[] { -1, 1 })
+            {
+                // Mirrored about the line between the two middle columns, where the thread comes down.
+                (int X, int Y) Place((int X, int Y) point) => (turn > 0 ? 23 + point.X : 24 - point.X, point.Y);
+                Thread(legs, Place(hip), Place(knee), SpiderNear);
+                Thread(legs, Place(knee), Place((tip.X - move, tip.Y)), SpiderNear);
+            }
+        }
+
+        Lay(cell, legs, SpiderLine);
+        Image body = new(48, 32);
+        Oval(body, 24, 14, 6, 8, SpiderBody);
+        Oval(body, 24, 11, 4, 4, SpiderBack);
+        Oval(body, 24, 25, 5, 4, SpiderBody);
+        for (int y = 12; y <= 15; y++)
+        {
+            int half = y is 12 or 15 ? 2 : 1;
+            body.Set(24 - half, y, SpiderMark);
+            body.Set(23 + half, y, SpiderMark);
+        }
+
+        Lay(cell, body, SpiderLine);
+        foreach (int x in new[] { 21, 26 })
+        {
+            cell.Set(x, 26, SpiderEye);
+            cell.Set(x, 27, SpiderEyeDeep);
+        }
+
+        foreach (int x in new[] { 22, 25 })
+        {
+            cell.Set(x, 29, SpiderFang);
+            cell.Set(x, 30, SpiderFang);
+        }
+
+        return cell;
+    }
+
+    // A filled oval, taking each pixel whose middle lies inside it.
+    private static void Oval(Image layer, double x, double y, double wide, double high, uint color)
+    {
+        for (int row = (int)(y - high) - 1; row <= y + high + 1; row++)
+        {
+            for (int column = (int)(x - wide) - 1; column <= x + wide + 1; column++)
+            {
+                double across = (column + 0.5 - x) / wide;
+                double down = (row + 0.5 - y) / high;
+                if ((across * across) + (down * down) <= 1 && column >= 0 && row >= 0 && column < layer.Width && row < layer.Height)
+                {
+                    layer.Set(column, row, color);
+                }
+            }
+        }
+    }
+
+    // One unbroken stroke a pixel wide.
+    private static void Thread(Image layer, (int X, int Y) from, (int X, int Y) to, uint color)
+    {
+        int steps = Math.Max(Math.Max(Math.Abs(to.X - from.X), Math.Abs(to.Y - from.Y)), 1);
+        for (int step = 0; step <= steps; step++)
+        {
+            int x = (int)Math.Floor(from.X + ((to.X - from.X) * (double)step / steps) + 0.5);
+            int y = (int)Math.Floor(from.Y + ((to.Y - from.Y) * (double)step / steps) + 0.5);
+            if (x >= 0 && y >= 0 && x < layer.Width && y < layer.Height)
+            {
+                layer.Set(x, y, color);
+            }
+        }
+    }
+
+    // The web strung across a corner of rock, for a left-hand corner; mirrored for a right-hand one.
+    public static void Cobweb(string path)
+    {
+        Image web = new(28, 28);
+        uint strand = 0x90E6EAF0;
+        uint faint = 0x58E6EAF0;
+        (int X, int Y)[] ends = [(27, 0), (24, 11), (18, 18), (11, 24), (0, 27)];
+        double[][] rings = [[0.3, 0.55, 0.82]];
+        foreach (double along in rings[0])
+        {
+            for (int spoke = 0; spoke + 1 < ends.Length; spoke++)
+            {
+                (int X, int Y) from = ((int)Math.Round(ends[spoke].X * along), (int)Math.Round(ends[spoke].Y * along));
+                (int X, int Y) to = ((int)Math.Round(ends[spoke + 1].X * along), (int)Math.Round(ends[spoke + 1].Y * along));
+
+                // Each span sags back toward the corner it hangs from.
+                (int X, int Y) middle = ((int)Math.Round((from.X + to.X) * 0.44), (int)Math.Round((from.Y + to.Y) * 0.44));
+                Thread(web, from, middle, faint);
+                Thread(web, middle, to, faint);
+            }
+        }
+
+        // The outermost strands lie along the rock itself, and so show less.
+        foreach ((int X, int Y) end in ends)
+        {
+            Thread(web, (0, 0), end, end.X == 0 || end.Y == 0 ? faint : strand);
+        }
+
+        Png.Write(path, web);
+    }
+
     public static void Wisp(string path)
     {
         (int Bob, int Size, int Tail, int Curl, Face Face)[][] frames =
@@ -2091,12 +2427,13 @@ internal static class Drawn
     public static void Icons(string path)
     {
         Image old = Png.Read(path);
-        Image sheet = new(36 * 18, 18);
+        Image sheet = new(38 * 18, 18);
         sheet.Paste(old.Crop(0, 0, 16 * 18, 18), 0, 0);
         Charms(sheet, 18 * 18);
         Catches(sheet, 23 * 18);
         Hides(sheet, 32 * 18);
         Night(sheet, 34 * 18);
+        Webs(sheet, 36 * 18);
         Dictionary<char, uint> colors = new() { ['#'] = Line, ['d'] = Deep, ['g'] = Body, ['l'] = Light, ['s'] = Shine, ['c'] = 0xFF8A5A2E, ['k'] = 0xFFB9D6DE, ['t'] = 0xFF2FC1B0, ['u'] = 0xFF15796F, ['w'] = 0xFFF4FFFF };
         Stamp(
             sheet,
@@ -2549,6 +2886,63 @@ internal static class Drawn
         {
             Stamp(sheet, left + (i * 18), colors, charms[i]);
         }
+    }
+
+    // Spider silk, a hank of it, and the snare, a bundle tied up with a cord.
+    private static void Webs(Image sheet, int left)
+    {
+        Dictionary<char, uint> colors = new()
+        {
+            ['#'] = 0xFF2A2C3A, ['w'] = 0xFFF4F6FF, ['g'] = 0xFFC8CCDC, ['d'] = 0xFF8C90A8, ['b'] = 0xFF8A5A2E, ['l'] = 0xFFC08A50,
+        };
+        Stamp(
+            sheet,
+            left,
+            colors,
+            [
+                "..................",
+                "..................",
+                "......######......",
+                "....##wwgwwg##....",
+                "...#wwgwwgwwgd#...",
+                "..#wgwwgwwgwwgd#..",
+                "..#gwwgwwgwwgwd#..",
+                "..#bbbbbbbbbbbb#..",
+                "..#llllllllllbb#..",
+                "..#wwgwwgwwgwgd#..",
+                "..#wgwwgwwgwgdd#..",
+                "...#wwgwwgwgdd#...",
+                "....##wgwggd##....",
+                "......######......",
+                "..................",
+                "..................",
+                "..................",
+                "..................",
+            ]);
+        Stamp(
+            sheet,
+            left + 18,
+            colors,
+            [
+                "..................",
+                "..................",
+                "..g............g..",
+                "...g..........g...",
+                "....g..####..g....",
+                ".....g#wwgg#g.....",
+                "....#wwwwbwgg#....",
+                "....#gwwwbwggd#...",
+                "...#wwgwwbgwggd#..",
+                "...#bbbbblbbbbb#..",
+                "...#wgwwwbwggdd#..",
+                "....#gwwwbgggd#...",
+                "....#wggwbwgdd#...",
+                ".....g#ggbgd#g....",
+                "....g..####..g....",
+                "...g..........g...",
+                "..g............g..",
+                "..................",
+            ]);
     }
 
     private static void Stamp(Image sheet, int left, Dictionary<char, uint> colors, string[] rows)

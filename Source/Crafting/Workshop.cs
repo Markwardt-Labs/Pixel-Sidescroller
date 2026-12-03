@@ -84,7 +84,7 @@ internal sealed class Workshop(ISatchel satchel, IBuffs buffs) : IWorkshop
 
     /// <inheritdoc />
     public QuickKind HandKind
-        => Hand is not string item ? QuickKind.None : Book.Items[item].Effect == PotionEffect.Fire ? QuickKind.Throw : QuickKind.Drink;
+        => Hand is not string item ? QuickKind.None : Book.Items[item].Effect is PotionEffect.Fire or PotionEffect.Snare ? QuickKind.Throw : QuickKind.Drink;
 
     /// <inheritdoc />
     public Boons Boons

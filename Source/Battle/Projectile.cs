@@ -52,7 +52,7 @@ internal sealed partial class Projectile : Node2D
             sprite.Frame = (int)(Age * 14) % sprite.Hframes;
             sprite.FlipH = Velocity.X < 0;
         }
-        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote)
+        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare)
         {
             QueueRedraw();
         }
@@ -76,6 +76,12 @@ internal sealed partial class Projectile : Node2D
         if (Kind == ProjectileKind.Mote)
         {
             Mote();
+            return;
+        }
+
+        if (Kind is ProjectileKind.Web or ProjectileKind.Snare)
+        {
+            Tangle();
             return;
         }
 
@@ -157,6 +163,32 @@ internal sealed partial class Projectile : Node2D
         Vector2 back = (-Velocity.Normalized() * 6).Round();
         DrawRect(new Rect2(back.X - 1, back.Y - 1, 2, 2), light);
         DrawRect(new Rect2((back * 2) - new Vector2(0, swell), Vector2.One), light);
+    }
+
+    // A knot of web whose loose ends turn over as it flies; a thrown snare is a fatter bundle tied with a cord.
+    private void Tangle()
+    {
+        Color shade = new(0.45f, 0.48f, 0.56f);
+        Color web = new(0.9f, 0.93f, 0.97f);
+        int size = Kind == ProjectileKind.Snare ? 3 : 2;
+        DrawRect(new Rect2(-size - 1, -size, (size * 2) + 2, size * 2), shade);
+        DrawRect(new Rect2(-size, -size - 1, size * 2, (size * 2) + 2), shade);
+        DrawRect(new Rect2(-size, -size, size * 2, size * 2), web);
+        bool turned = (int)(Age * 10) % 2 == 0;
+        for (int i = size + 1; i <= size + 3; i++)
+        {
+            foreach ((int x, int y) in new[] { (1, 1), (-1, -1), (1, -1), (-1, 1) })
+            {
+                Vector2 end = turned ? new Vector2(x * i, y * i) : new Vector2((x + y) / 2 * (i + 1), (y - x) / 2 * (i + 1));
+                DrawRect(new Rect2(end - new Vector2(end.X > 0 ? 1 : 0, end.Y > 0 ? 1 : 0), Vector2.One), web);
+            }
+        }
+
+        if (Kind == ProjectileKind.Snare)
+        {
+            Color cord = new(0.55f, 0.36f, 0.2f);
+            DrawRect(new Rect2(-size, -1, size * 2, 2), cord);
+        }
     }
 
     // Flickering tongues, tallest at the front, drawn in whole pixels with the position on the ground.

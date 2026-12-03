@@ -7,7 +7,11 @@ internal sealed partial class Enemy : Node2D
     private Sprite2D sprite = null!;
     private IEnemyBrain? begun;
     private Vector2 post;
+    private readonly float hanging = 96;
+    private readonly Color silk = new(0.85f, 0.88f, 0.92f, 0.7f);
     private double flash;
+    private Webbing? webbing;
+    private float overhead;
 
     /// <summary>Gets or sets what sort of enemy this is.</summary>
     [Export]
@@ -48,7 +52,7 @@ internal sealed partial class Enemy : Node2D
         => Kind switch
         {
             EnemyKind.Brute or EnemyKind.BarrowKing => 22,
-            EnemyKind.Shellback => 20,
+            EnemyKind.Shellback or EnemyKind.Spider => 20,
             EnemyKind.Mimic => 19,
             EnemyKind.Slime => 18,
             EnemyKind.Skeleton or EnemyKind.Bandit => 15,
@@ -73,6 +77,7 @@ internal sealed partial class Enemy : Node2D
                 EnemyKind.Briar => (new Vector2(28, 44), 0f),
                 EnemyKind.Shellback => (new Vector2(36, 32), 0f),
                 EnemyKind.Mimic => (new Vector2(36, 36), 0f),
+                EnemyKind.Spider => (new Vector2(30, 24), 0f),
                 _ => (new Vector2(20, 48), 0f),
             };
             return new Rect2(Position.X - (size.X / 2), Position.Y - size.Y - lift, size.X, size.Y);
@@ -97,7 +102,10 @@ internal sealed partial class Enemy : Node2D
 
         Vector2 home = IsNodeReady() ? post : Position;
         (float minimum, float maximum) = level.GroundSpan(home, Footing);
-        Brain.Begin(Kind, home.X, PatrolRange, minimum, maximum, !FacesLeft);
+        // One that hangs waits well within sight, on a thread from whatever is overhead.
+        overhead = Kind == EnemyKind.Spider ? level.Clearance(home) : 0;
+        float perch = Math.Clamp(overhead - Body.Size.Y - 8, 0, hanging);
+        Brain.Begin(Kind, home.X, PatrolRange, minimum, maximum, !FacesLeft, perch);
         begun = Brain;
         // Before it is ready the position is still to be taken as its post, so it is left on the ground.
         Position = IsNodeReady() ? home - new Vector2(0, Brain.Height) : home;
@@ -212,12 +220,20 @@ internal sealed partial class Enemy : Node2D
         Douse();
         Color tint = Brain.State == EnemyState.Frozen ? new Color(0.55f, 0.85f, 1.5f) : Colors.White;
         sprite.Modulate = update.Flashing ? new Color(2.2f, 2.2f, 2.2f) : tint;
+        Wrap();
         QueueRedraw();
     }
 
     /// <inheritdoc />
     public override void _Draw()
     {
+        // The thread runs from what is overhead down into its back, behind it.
+        if (Brain is { Alive: true, Stats.Hangs: true, Height: > 0 } && overhead > 0)
+        {
+            float rock = Brain.Height - overhead;
+            DrawRect(new Rect2(0, rock, 1, Math.Max(-rock - 14, 0)), silk);
+        }
+
         // Nothing over a disguised one may give it away.
         if (Brain is null || !Brain.Alive || Brain.Disguised || Kind == EnemyKind.Dummy)
         {
@@ -265,6 +281,22 @@ internal sealed partial class Enemy : Node2D
         }
     }
 
+    // Web wound over one held fast.
+    private void Wrap()
+    {
+        bool held = Brain?.State == EnemyState.Snared;
+        if (held && webbing is null)
+        {
+            webbing = new Webbing { Name = "Webbing", Size = (Vector2I)Body.Size };
+            AddChild(webbing);
+        }
+
+        if (webbing is not null)
+        {
+            webbing.Visible = held;
+        }
+    }
+
     private Color Tone(string name) => ThemeDB.GetProjectTheme().GetColor(name, "Palette");
 
     private void Box(Rect2 area, Color color, int radius)
@@ -289,7 +321,7 @@ internal sealed partial class Enemy : Node2D
         }
         else
         {
-            Position = new Vector2(step.X, IsNodeReady() && Brain?.Stats.Flies == true ? post.Y - step.Height : Position.Y);
+            Position = new Vector2(step.X, IsNodeReady() && (Brain?.Stats.Flies == true || Brain?.Stats.Hangs == true) ? post.Y - step.Height : Position.Y);
             sprite.FlipH = !step.FacingRight;
             sprite.Frame = (step.Row * sprite.Hframes) + step.Column;
         }
@@ -297,6 +329,7 @@ internal sealed partial class Enemy : Node2D
         Color tint = Brain?.State == EnemyState.Frozen ? new Color(0.55f, 0.85f, 1.5f) : Colors.White;
         sprite.Modulate = flash > 0 ? new Color(2.2f, 2.2f, 2.2f) : tint;
         Douse();
+        Wrap();
         QueueRedraw();
     }
 }

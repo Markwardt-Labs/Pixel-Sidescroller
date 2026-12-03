@@ -47,6 +47,9 @@ internal sealed partial class Battlefield : Node2D
     /// <summary>Raised when a blow that poisons gets through to the local player.</summary>
     public event Action? Poisoned;
 
+    /// <summary>Occurs when web clings to the local player.</summary>
+    public event Action? Webbed;
+
     /// <summary>Raised when an enemy falls.</summary>
     public event Action<Enemy>? EnemyDefeated;
 
@@ -361,6 +364,9 @@ internal sealed partial class Battlefield : Node2D
             case Deed.WhatOneofCase.Flask:
                 Flask(actor, Sane(deed.Flask, 1000));
                 break;
+            case Deed.WhatOneofCase.Snare:
+                Snare(actor, Sane(deed.Snare, 10));
+                break;
             case Deed.WhatOneofCase.Vanish:
                 Unseen(actor);
                 break;
@@ -612,6 +618,24 @@ internal sealed partial class Battlefield : Node2D
         Flask(Local(), damage);
     }
 
+    /// <summary>Throws a snare from the player, which holds fast whatever it bursts over.</summary>
+    /// <param name="seconds">For how long it holds.</param>
+    public void ThrowSnare(float seconds)
+    {
+        if (player is null)
+        {
+            return;
+        }
+
+        if (Mirrored)
+        {
+            Asked?.Invoke(new Deed { Snare = seconds });
+            return;
+        }
+
+        Snare(Local(), seconds);
+    }
+
     /// <summary>Throws coins out from a spot, to be picked up.</summary>
     /// <param name="at">Where they burst from.</param>
     /// <param name="value">How many coins in all; several may share one picture.</param>
@@ -726,6 +750,13 @@ internal sealed partial class Battlefield : Node2D
     {
         float lift = actor.Mounted ? saddleHeight : 0;
         Launch(ProjectileKind.Flask, actor.Position + new Vector2(8 * Direction(actor), -32 - lift), new Vector2(220 * Direction(actor), -110), 600, damage, actor);
+    }
+
+    // What a snare does is carried as its damage: the seconds it holds.
+    private void Snare(Fighter actor, float seconds)
+    {
+        float lift = actor.Mounted ? saddleHeight : 0;
+        Launch(ProjectileKind.Snare, actor.Position + new Vector2(8 * Direction(actor), -32 - lift), new Vector2(220 * Direction(actor), -110), 600, seconds, actor);
     }
 
     private void Unseen(Fighter actor)
@@ -941,8 +972,8 @@ internal sealed partial class Battlefield : Node2D
             Weigh(actor, heavy ? 0.09f : 0.05f, heavy ? 2 : 0);
         }
 
-        // A blade also knocks arrows and bolts of light out of the air.
-        foreach (Projectile arrow in projectiles.Where(p => p.Kind is ProjectileKind.EnemyArrow or ProjectileKind.Mote && swing.HasPoint(p.Position)).ToList())
+        // A blade also knocks arrows, bolts of light and web out of the air.
+        foreach (Projectile arrow in projectiles.Where(p => p.Kind is ProjectileKind.EnemyArrow or ProjectileKind.Mote or ProjectileKind.Web && swing.HasPoint(p.Position)).ToList())
         {
             Display(EffectKind.Spark, arrow.Position);
             Noise(Sound.Block);
@@ -1013,6 +1044,7 @@ internal sealed partial class Battlefield : Node2D
                 EnemyKind.Shellback => new Color(0.66f, 0.3f, 0.14f),
                 EnemyKind.Mimic => new Color(0.62f, 0.38f, 0.14f),
                 EnemyKind.Wisp => new Color(0.38f, 0.9f, 0.88f),
+                EnemyKind.Spider => new Color(0.5f, 0.38f, 0.62f),
                 _ => new Color(0.55f, 0.36f, 0.25f),
             };
             Display(EffectKind.Poof, enemy.Position + new Vector2(0, -20), scraps);
@@ -1173,7 +1205,7 @@ internal sealed partial class Battlefield : Node2D
         {
             projectile.Shaft = Shaft(look);
         }
-        else if (kind is not (ProjectileKind.Shockwave or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote))
+        else if (kind is not (ProjectileKind.Shockwave or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare))
         {
             projectile.AddChild(new Sprite2D { Texture = art.GetValueOrDefault(look), Hframes = kind == ProjectileKind.Firebolt ? 4 : 1, Modulate = kind == ProjectileKind.Flask ? new Color(2, 0.9f, 0.4f) : Colors.White });
         }
@@ -1231,12 +1263,13 @@ internal sealed partial class Battlefield : Node2D
             return Sweep(projectile, point, fighters);
         }
 
-        if (projectile.Kind is ProjectileKind.EnemyArrow or ProjectileKind.Seed or ProjectileKind.Mote)
+        if (projectile.Kind is ProjectileKind.EnemyArrow or ProjectileKind.Seed or ProjectileKind.Mote or ProjectileKind.Web)
         {
             if (fighters.FirstOrDefault(fighter => !fighter.Evading && !fighter.Away && fighter.Body.HasPoint(point)) is Fighter hit)
             {
                 Remove(projectile);
-                Harm(hit, new Hit(projectile.Damage, HitKind.Arrow, point.X - Math.Sign(projectile.Velocity.X)), null);
+                HitKind blow = projectile.Kind == ProjectileKind.Web ? HitKind.Web : HitKind.Arrow;
+                Harm(hit, new Hit(projectile.Damage, blow, point.X - Math.Sign(projectile.Velocity.X)), null);
                 return true;
             }
         }
@@ -1297,6 +1330,21 @@ internal sealed partial class Battlefield : Node2D
                 }
 
                 MakeNoise(point, 170);
+                break;
+            case ProjectileKind.Snare:
+                Noise(Sound.Smoke);
+                Display(EffectKind.Poof, point, new Color(0.9f, 0.93f, 0.97f));
+                foreach (Enemy enemy in Living.Where(enemy => !enemy.Warded(from) && enemy.Body.Grow(30).HasPoint(point)).ToList())
+                {
+                    bool hidden = enemy.Brain!.Disguised;
+                    enemy.Brain.Snare(projectile.Damage);
+                    if (!hidden)
+                    {
+                        Tell(enemy.Position + new Vector2(0, -14), "SNARED", new Color(0.85f, 0.9f, 1));
+                    }
+                }
+
+                MakeNoise(point, 100);
                 break;
             case ProjectileKind.Stone:
                 Noise(Sound.ArrowHit);
@@ -1382,7 +1430,8 @@ internal sealed partial class Battlefield : Node2D
             Fighter target = Quarry(enemy, fighters);
             Vector2 offset = target.Position - enemy.Position;
             bool hidden = brain.Disguised;
-            EnemyStep step = enemy.Advance(new EnemyView(target.Position.X, offset.Y, Notice(enemy, target), !target.Down && !target.Away), delta);
+            bool quiet = target.Concealed || target.Away || target.Stance == Stance.Crouching;
+            EnemyStep step = enemy.Advance(new EnemyView(target.Position.X, offset.Y, Notice(enemy, target), !target.Down && !target.Away, quiet), delta);
             if (hidden && !brain.Disguised)
             {
                 Unmask(enemy);
@@ -1475,6 +1524,16 @@ internal sealed partial class Battlefield : Node2D
             Vector2 at = target.Position + new Vector2(0, target.Mounted ? -46 : -26);
             Noise(Sound.Frost);
             Launch(ProjectileKind.Mote, heart, (at - heart).Normalized() * 130, 0, enemy.Brain!.Stats.Damage);
+            return;
+        }
+
+        // A spider's web arcs lazily, so that there is time to dodge it, block it or cut it down.
+        if (enemy.Kind == EnemyKind.Spider)
+        {
+            Vector2 mouth = enemy.Position + new Vector2(facingRight ? 16 : -16, -10);
+            Vector2 mark = target.Position + new Vector2(0, target.Mounted ? -46 : -22);
+            Noise(Sound.Dodge);
+            Launch(ProjectileKind.Web, mouth, Lob(mouth, mark, 150, 220, facingRight), 220, 3);
             return;
         }
 
@@ -1578,6 +1637,12 @@ internal sealed partial class Battlefield : Node2D
                 {
                     Say(player.Position + new Vector2(0, -14), "POISONED", new Color(0.6f, 0.95f, 0.4f));
                     Poisoned?.Invoke();
+                }
+
+                if (outcome == HitOutcome.Hurt && hit.Kind == HitKind.Web)
+                {
+                    Say(player.Position + new Vector2(0, -14), "WEBBED", new Color(0.85f, 0.9f, 1));
+                    Webbed?.Invoke();
                 }
 
                 break;

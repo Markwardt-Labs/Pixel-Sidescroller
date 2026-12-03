@@ -39,6 +39,14 @@ The battlefield only reports that venom got through to the local player; `Game` 
 timed ones and applies its damage as time passes, stopping short of the last point of health so that it
 pressures without ever ending a fight by itself. A mount is not affected.
 
+## Web and snares
+
+Web is reported like venom: `Game` keeps the effect, tells the player it is `Webbed` and ends it on a dodge. The
+player then moves and jumps less and cannot sprint, whatever else limits the movement. A thrown snare is a
+projectile that sets every enemy it bursts over to `Snared`: held and open like a frozen one, and not shaken loose
+by light blows. Sturdy enemies tear free in half the time and the king almost at once. `Webbing` draws the strands
+over whoever is caught.
+
 ## Defence
 
 A rider takes half damage, with the mount taking the rest. A block counts only against what the player faces. One raised within the parry window turns the blow aside
