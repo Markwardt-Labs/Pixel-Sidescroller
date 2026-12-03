@@ -25,6 +25,15 @@ rooted, jumping or turning is allowed, and any forward push, as for a lunge.
 The animator is given the move set's pose and how far through it is, so frames cannot drift out of step
 with the move. A combo blow picks its frame by the same `SwingBeats` that time the hit.
 
+## Changing the weapon over
+
+While the weapon is coming out or going away, the legs pick the frame (standing, running, creeping or airborne)
+and the move's progress picks which of the three pictures, played backwards to put it away. At any other time a
+put away weapon only shifts the usual frame on to its twin in the sheet.
+
+A change of style that changes the weapon keeps the old sheet until the move set has the weapon away, then wears
+the new one and the weapon is taken out of its own place.
+
 ## Sprinting
 
 A sprint has its own row of frames rather than a faster run. The animator chooses it by speed, not by the

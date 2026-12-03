@@ -78,6 +78,27 @@ internal static class TextureKeys
     /// <summary>The dagger weapon sheet.</summary>
     internal const string WeaponDagger = nameof(WeaponDagger);
 
+    /// <summary>The sword put away.</summary>
+    internal const string StowSword = nameof(StowSword);
+
+    /// <summary>The axe put away.</summary>
+    internal const string StowAxe = nameof(StowAxe);
+
+    /// <summary>The spear put away.</summary>
+    internal const string StowSpear = nameof(StowSpear);
+
+    /// <summary>The hammer put away.</summary>
+    internal const string StowHammer = nameof(StowHammer);
+
+    /// <summary>The staff put away.</summary>
+    internal const string StowStaff = nameof(StowStaff);
+
+    /// <summary>The dagger put away.</summary>
+    internal const string StowDagger = nameof(StowDagger);
+
+    /// <summary>The bow put away.</summary>
+    internal const string StowBow = nameof(StowBow);
+
     /// <summary>The seated legs of the tunic outfit.</summary>
     internal const string SeatTunic = nameof(SeatTunic);
 

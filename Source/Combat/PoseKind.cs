@@ -50,4 +50,10 @@ internal enum PoseKind
 
     /// <summary>Darting out of the way.</summary>
     Dodge,
+
+    /// <summary>Putting the weapon away.</summary>
+    Sheathe,
+
+    /// <summary>Taking the weapon out.</summary>
+    Unsheathe,
 }

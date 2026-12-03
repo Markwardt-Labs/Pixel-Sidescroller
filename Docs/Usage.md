@@ -80,8 +80,8 @@ and `Cold` for a pale light. Under an enemy, a child named `Glow` goes out when 
 sheet's first frame), the skeleton's flinch and fall, the head on every hero body pose (with `BodyAnchors`), the
 head of the walking farmer and dog (and the dog's coat), the sitting cat (all but its tail from one frame), the
 slime, the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the cobweb, the urns, the powder keg (from the barrel), the floor spikes, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
-board, the waystone, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`) and the
-item icons from slime gel on.
+board, the waystone, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`), the
+item icons from slime gel on and the art of each weapon put away (from its weapon sheet, or drawn as a scabbard).
 It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's
 spear and the wizard's staff held still), the firebolt and the top of the hero staff's smear. It also clears loose
 scraps from the near forest, clouds, crystals and dead tree, closes breaks in the bandit's bowstring, and repairs
@@ -160,12 +160,13 @@ names, so renaming a value resets saved appearances.
 
 Draw it in `Assets/Hero/`, add its enum value (`HairStyle`, `Hat` or `Weapon`), a key in `TextureKeys`
 registered in `GameServices.Configure`, and its case in `Outfitter`. A hat that covers the head also needs
-a case in `HeroComposer.HairCut`.
+a case in `HeroComposer.HairCut`. A weapon also needs its put-away art made in `Scripts/MakeSprites.cs` (with a
+key and case like the weapon's own) and its place, back or hip, in `Weapon.StowsOnBack`.
 
 ## Adding an outfit
 
 An outfit is a body sheet drawn with color markers and bald, plus the head and hand position of each of its
-48 frames in `BodyAnchors`. Add the `Outfit` value, the texture key, and its cases in `Outfitter` and
+60 frames in `BodyAnchors`. Add the `Outfit` value, the texture key, and its cases in `Outfitter` and
 `HeroComposer`. Add its name to the bodies in `Scripts/MakeSprites.cs` so that its head matches the others.
 
 ## Writing dialogue

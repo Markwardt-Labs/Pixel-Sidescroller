@@ -10,7 +10,7 @@ internal sealed class InputMapTests(Node testScene) : TestClass(testScene)
         (Key Key, string Action)[] bindings =
         [
             (Key.A, "move_left"), (Key.Left, "move_left"), (Key.D, "move_right"), (Key.Right, "move_right"),
-            (Key.Space, "jump"), (Key.W, "jump"), (Key.Up, "jump"), (Key.E, "interact"), (Key.R, "ride"), (Key.F, "mount_attack"), (Key.F, "dodge"), (Key.X, "use_item"), (Key.Z, "next_item"), (Key.B, "satchel"), (Key.T, "talents"), (Key.F11, "toggle_fullscreen"),
+            (Key.Space, "jump"), (Key.W, "jump"), (Key.Up, "jump"), (Key.E, "interact"), (Key.R, "ride"), (Key.F, "mount_attack"), (Key.F, "dodge"), (Key.G, "sheathe"), (Key.X, "use_item"), (Key.Z, "next_item"), (Key.B, "satchel"), (Key.T, "talents"), (Key.F11, "toggle_fullscreen"),
             (Key.Q, "special"), (Key.V, "extra"), (Key.Shift, "sprint"), (Key.S, "crouch"), (Key.Down, "crouch"), (Key.W, "aim_up"),
             (Key.Key1, "style_warrior"), (Key.Key2, "style_mage"), (Key.Key3, "style_ranger"), (Key.Key4, "style_rogue"), (Key.Tab, "style_next"),
             (Key.C, "customize"), (Key.C, "menu_close"), (Key.Escape, "menu_close"), (Key.Escape, "pause"), (Key.Enter, "menu_accept"), (Key.Space, "menu_accept"),
@@ -39,12 +39,12 @@ internal sealed class InputMapTests(Node testScene) : TestClass(testScene)
     {
         Key[] reach =
         [
-            Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Tab, Key.Q, Key.W, Key.E, Key.R, Key.A, Key.S, Key.D, Key.F,
+            Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Tab, Key.Q, Key.W, Key.E, Key.R, Key.A, Key.S, Key.D, Key.F, Key.G,
             Key.Shift, Key.Z, Key.X, Key.C, Key.V, Key.Ctrl, Key.Space,
         ];
         string[] actions =
         [
-            "attack", "secondary", "special", "extra", "dodge", "mount_attack", "sprint", "use_item", "next_item",
+            "attack", "secondary", "special", "extra", "dodge", "sheathe", "mount_attack", "sprint", "use_item", "next_item",
             "style_warrior", "style_mage", "style_ranger", "style_rogue", "style_next",
         ];
 

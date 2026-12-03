@@ -33,7 +33,7 @@ The game opens on a menu:
 
 The game saves by itself as you play (when you gain or spend anything, reach a checkpoint, go through a door
 or pause, and every few seconds besides) and again when you leave for the menu, quit or close the window.
-It keeps where you are, your health, stamina and mana, style, mount, look, satchel, coins, opened chests,
+It keeps where you are, your health, stamina and mana, style, whether your weapon is away, mount, look, satchel, coins, opened chests,
 upgrades, recipes, quests, bounties, charms, experience, talents, attuned waystones, garden beds and who you have met. Where there are enemies you resume at your last checkpoint,
 with the enemies restored. Plants and ore regrow and potion effects end when a game is taken up.
 
@@ -70,6 +70,7 @@ version of the game.
 | Change playstyle | 1 to 4, or Tab for the next | Back |
 | Call your mount and get on, or get off | R | Right stick click |
 | Dodge on foot, or the mount's own attack | F | Left trigger |
+| Put the weapon away, or take it out | G | Right stick left |
 | Gather, tend a garden bed, fish, open a chest, touch a waystone, fill the queen's bowl, or use an anvil, cauldron, stall or bounty board | E | Y |
 | Use the item at hand / put the next one at hand | X / Z | Right stick up / right |
 | Open the satchel | B | Right stick down |
@@ -123,6 +124,11 @@ that has not found you while you are behind it or hidden. A brute survives its f
 Every style can dodge: F springs the way you are steering, or back if you are not, and nothing touches you
 for a moment. It costs stamina and needs a moment before the next. Slip through a blow or a shot for a **perfect
 dodge**: the stamina comes straight back, and an attack made within two seconds hits half as hard again.
+
+**G** puts the weapon away and takes it out again. Large weapons (axe, spear, hammer, staff, bow) ride on your
+back, the sword and dagger in a scabbard at your hip. You can do it standing, running, creeping, jumping or in the
+saddle, though not while sprinting. Attacking with the weapon away takes it out first and then strikes, and
+changing style puts one weapon away before drawing the next. It is put away by itself while you talk or fish.
 
 The warrior uses the melee weapon chosen on the customization screen (axes and hammers hit harder and
 slower, spears reach further). The other styles carry their own staff, bow or dagger.

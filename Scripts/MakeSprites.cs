@@ -31,6 +31,9 @@ using System.IO.Compression;
 //
 // Skeleton: being hurt and sinking are posed from the standing frame, so that the sword stays in the same hand.
 //
+// Weapons put away: the sword's and dagger's scabbards are drawn from scratch, and the large weapons slung on the
+// back are cut from their own sheets.
+//
 // Hero: the same head is put on every pose of every body, and the head anchors are rewritten to match it, so that
 // the face does not change from frame to frame and hair and hats sit on it exactly.
 
@@ -263,6 +266,19 @@ foreach (int along in Enumerable.Range(22, 6).Concat(Enumerable.Range(42, 6)))
 }
 
 Png.Write("Assets/Hero/WeaponStaff.png", staff);
+
+// Weapons put away. This comes after the weapon sheets are tidied, since the large ones are cut from them.
+Stowage.Scabbard("Assets/Hero/StowSword.png", 19, 4, 3);
+Stowage.Scabbard("Assets/Hero/StowDagger.png", 9, 3, 2);
+foreach ((string name, int rise) in new[] { ("Axe", 2), ("Hammer", 2), ("Spear", 0), ("Staff", 0) })
+{
+    // A guard's slanting picture turned to face the other way: head over the far shoulder, butt past the near hip.
+    Stowage.Slung($"Assets/Hero/Stow{name}.png", $"Assets/Hero/Weapon{name}.png", 5, 3, true, 0, rise);
+}
+
+// The bow slants the same way, with its back to the world and its string against the shoulders, and rides a little
+// further out so that its thin limbs show past the body.
+Stowage.Slung("Assets/Hero/StowBow.png", "Assets/Hero/WeaponBow.png", 4, 0, true, -2, 1);
 
 // The firebolt's leading face was flat where two pixels should round it off.
 Image bolt = Png.Read("Assets/Effects/Firebolt.png");
@@ -3765,6 +3781,95 @@ internal static class Drawn
 }
 
 /// <summary>Pixels as 0xAARRGGBB.</summary>
+// The art of a weapon put away is two cells side by side: with it there, and what is left while it is in hand. The
+// middle of a cell is the point of the body it hangs from.
+internal static class Stowage
+{
+    private static readonly uint Edge = 0xFF0E080A;
+
+    // A large weapon is one of its own held pictures, hung across the back by its middle. Nothing is left behind.
+    public static void Slung(string path, string weapon, int row, int column, bool mirrored, int shift, int rise)
+    {
+        Image held = Png.Read(weapon).Crop(column * 96, row * 96, 96, 96);
+        (int left, int top, int right, int bottom) = (96, 96, 0, 0);
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 96; x++)
+            {
+                if (held.Alpha(x, y) > 0)
+                {
+                    (left, top, right, bottom) = (Math.Min(left, x), Math.Min(top, y), Math.Max(right, x), Math.Max(bottom, y));
+                }
+            }
+        }
+
+        Image stow = new(192, 96);
+        int across = 48 - ((right - left + 1) / 2) + shift;
+        int down = 48 - ((bottom - top + 1) / 2) - rise;
+        for (int y = top; y <= bottom; y++)
+        {
+            for (int x = left; x <= right; x++)
+            {
+                int from = mirrored ? left + right - x : x;
+                stow.Set(across + x - left, down + y - top, held.Get(from, y));
+            }
+        }
+
+        Png.Write(path, stow);
+    }
+
+    // A blade hangs at the hip in a scabbard that runs down and back from the belt. The scabbard stays when the blade
+    // is drawn; the hilt, guard and pommel standing out of it go with the hand.
+    public static void Scabbard(string path, int length, int grip, int guard)
+    {
+        Image stow = new(192, 96);
+        for (int cell = 0; cell < 2; cell++)
+        {
+            Image layer = new(96, 96);
+            for (int y = 0; y < 96; y++)
+            {
+                for (int x = 0; x < 96; x++)
+                {
+                    // How far along the scabbard from its mouth, and how far to one side of it.
+                    double along = ((x - 48) * -0.76) + ((y - 48) * 0.65);
+                    double aside = ((x - 48) * 0.65) + ((y - 48) * 0.76);
+                    double wide = Math.Abs(aside);
+                    if (along >= -0.5 && along <= length && wide <= (along > length - 2 ? 0.8 : 1.4))
+                    {
+                        bool metal = along < 1.5 || along > length - 3;
+                        layer.Set(x, y, metal
+                            ? aside < 0 ? 0xFFD2D6E0 : 0xFF80869A
+                            : aside < -0.5 ? 0xFF8A5230 : aside > 0.5 ? 0xFF40221A : 0xFF63361F);
+                    }
+                    else if (cell == 0 && along < -0.5 && along >= -2 && wide <= guard)
+                    {
+                        layer.Set(x, y, aside < 0 ? 0xFFC9B27C : 0xFF8A7448);
+                    }
+                    else if (cell == 0 && along < -2 && along >= -2 - grip && wide <= 1)
+                    {
+                        layer.Set(x, y, (int)Math.Floor(along) % 2 == 0 ? 0xFF6A3222 : 0xFF361813);
+                    }
+                    else if (cell == 0 && along < -2 - grip && along >= -4.5 - grip && wide <= 1.4)
+                    {
+                        layer.Set(x, y, aside < 0 ? 0xFFE8D2A4 : 0xFF8A7448);
+                    }
+                }
+            }
+
+            for (int y = 1; y < 95; y++)
+            {
+                for (int x = 1; x < 95; x++)
+                {
+                    bool beside = new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }.Any(step => layer.Alpha(x + step.Item1, y + step.Item2) > 0);
+                    stow.Set((cell * 96) + x, y, layer.Alpha(x, y) > 0 ? layer.Get(x, y) : beside ? Edge : 0);
+                }
+            }
+        }
+
+        Png.Write(path, stow);
+    }
+}
+
 internal static class Repairs
 {
     // The door was cut out of a wall, and kept the plaster and beam ends round its arch, which showed as a pale box

@@ -48,7 +48,7 @@ internal sealed partial class Companion : Node2D
     /// <param name="update">The report.</param>
     public void Apply(PlayerUpdate update)
     {
-        if (!Enum.IsDefined((Location)update.Location) || !Enum.IsDefined((PlayStyle)update.Style)
+        if (!Enum.IsDefined((Location)update.Location) || !Enum.IsDefined((PlayStyle)update.Style) || !Enum.IsDefined((PlayStyle)update.Worn)
             || !float.IsFinite(update.X + update.Y + update.VelocityX + update.VelocityY + update.OffsetX + update.OffsetY))
         {
             return;
@@ -72,10 +72,10 @@ internal sealed partial class Companion : Node2D
     /// <summary>Draws them anew after their appearance changed.</summary>
     public void Redress()
     {
-        if (State is not null && Outfitter is not null && wearing != (Appearance, (PlayStyle)State.Style))
+        if (State is not null && Outfitter is not null && wearing != (Appearance, (PlayStyle)State.Worn))
         {
-            wearing = (Appearance, (PlayStyle)State.Style);
-            Dress(Appearance.Holding((PlayStyle)State.Style));
+            wearing = (Appearance, (PlayStyle)State.Worn);
+            Dress(Appearance.Holding((PlayStyle)State.Worn));
         }
     }
 

@@ -28,6 +28,9 @@ The body decides how a message travels:
 Players send their state 30 times a second, and a level's simulator sends its world 20 times a second, only
 while someone is there to see it.
 
+A player's state carries the frame they are showing and, apart from their style, the style whose weapon they
+show: the two differ while one weapon is being put away for another, and others dress them by the second.
+
 ## Who decides what
 
 Joiners talk only to the host, which passes messages on. Each player runs their own character: movement, move

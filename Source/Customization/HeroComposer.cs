@@ -29,34 +29,61 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         Color[] zones = Zones(appearance);
         IReadOnlyList<FrameAnchor> anchors = Anchors(appearance.Outfit);
         int hairCut = HairCut(appearance.Hat);
+        bool onBack = appearance.Weapon.StowsOnBack;
 
-        for (int frame = 0; frame < anchors.Count; frame++)
+        for (int frame = 0; frame < PlayerSheet.Frames; frame++)
         {
-            int column = frame % PlayerSheet.Columns;
-            int row = frame / PlayerSheet.Columns;
-            FrameAnchor anchor = anchors[frame];
-            Rect2I cell = new(column * PlayerSheet.CellWidth, row * PlayerSheet.CellHeight, PlayerSheet.CellWidth, PlayerSheet.CellHeight);
-            Vector2I head = cell.Position + new Vector2I(anchor.HeadX, anchor.HeadY) - PlayerSheet.PartAnchor;
-            Vector2I hand = cell.Position + new Vector2I(anchor.HandX, anchor.HandY) - PlayerSheet.WeaponGrip;
-            Rect2I weaponFrame = new(column * PlayerSheet.WeaponCell, row * PlayerSheet.WeaponCell, PlayerSheet.WeaponCell, PlayerSheet.WeaponCell);
+            FramePlan plan = PlayerSheet.Plan(frame, onBack);
+            FrameAnchor anchor = anchors[plan.Pose];
+            Rect2I cell = Cell(frame);
+            Rect2I pose = Cell(plan.Pose);
+            int waist = Math.Min(anchor.HeadY + PlayerSheet.TorsoHeight, PlayerSheet.CellHeight);
+            int middle = Hip(layers.Body, pose, waist, anchor.HeadX);
 
-            bool behind = Behind(row, column);
-            if (layers.Weapon is PixelImage back && behind)
+            // A figure joined from two poses has the upper one moved to sit on the lower one's waist.
+            Vector2I shift = plan.Pose == plan.Legs
+                ? Vector2I.Zero
+                : new Vector2I(
+                    Hip(layers.Body, Cell(plan.Legs), anchors[plan.Legs].HeadY + PlayerSheet.TorsoHeight, anchors[plan.Legs].HeadX) - middle,
+                    anchors[plan.Legs].HeadY - anchor.HeadY);
+            Vector2I crown = new Vector2I(anchor.HeadX, anchor.HeadY) + shift;
+            Vector2I head = cell.Position + crown - PlayerSheet.PartAnchor;
+            Vector2I hand = cell.Position + new Vector2I(anchor.HandX, anchor.HandY) + shift - PlayerSheet.WeaponGrip;
+
+            // A weapon on the back hangs from the spine at the chest, a scabbard from the belt toward the front.
+            Vector2I stowed = onBack
+                ? new Vector2I(((anchor.HeadX + middle) / 2) + shift.X - 5, crown.Y + 17)
+                : new Vector2I(middle + shift.X + 3, crown.Y + 21);
+            Vector2I stow = cell.Position + stowed - (Vector2I.One * (PlayerSheet.StowCell / 2));
+            Rect2I stowFrame = new(plan.Held is null ? 0 : PlayerSheet.StowCell, 0, PlayerSheet.StowCell, PlayerSheet.StowCell);
+
+            if (layers.Stow is PixelImage slung && onBack)
             {
-                Draw(canvas, width, cell, back, weaponFrame, hand, zones);
+                Draw(canvas, width, cell, slung, stowFrame, stow, zones);
+            }
+
+            if (layers.Weapon is PixelImage back && plan.Behind && plan.Held is int hidden)
+            {
+                Draw(canvas, width, cell, back, WeaponFrame(hidden), hand, zones);
             }
 
             if (layers.Seat is PixelImage seat)
             {
                 // A rider keeps the body above the waist; the legs are swapped for seated ones.
-                int waist = Math.Min(anchor.HeadY + PlayerSheet.TorsoHeight, PlayerSheet.CellHeight);
-                Draw(canvas, width, new Rect2I(cell.Position, new Vector2I(cell.Size.X, waist)), layers.Body, cell, cell.Position, zones);
-                Vector2I hip = cell.Position + new Vector2I(Hip(layers.Body, cell, waist, anchor.HeadX), waist) - PlayerSheet.SeatHip;
+                Draw(canvas, width, cell, layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist)), cell.Position + shift, zones);
+                Vector2I hip = cell.Position + shift + new Vector2I(middle, waist) - PlayerSheet.SeatHip;
                 Draw(canvas, width, cell, seat, new Rect2I(0, 0, seat.Width, seat.Height), hip, zones);
+            }
+            else if (plan.Pose != plan.Legs)
+            {
+                int cut = Math.Min(anchors[plan.Legs].HeadY + PlayerSheet.TorsoHeight, PlayerSheet.CellHeight);
+                Rect2I legs = Cell(plan.Legs);
+                Draw(canvas, width, cell, layers.Body, new Rect2I(legs.Position + new Vector2I(0, cut), new Vector2I(legs.Size.X, legs.Size.Y - cut)), cell.Position + new Vector2I(0, cut), zones);
+                Draw(canvas, width, cell, layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist)), cell.Position + shift, zones);
             }
             else
             {
-                Draw(canvas, width, cell, layers.Body, cell, cell.Position, zones);
+                Draw(canvas, width, cell, layers.Body, pose, cell.Position, zones);
             }
 
             if (layers.Hair is PixelImage hair)
@@ -69,25 +96,32 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
                 Draw(canvas, width, cell, hat, new Rect2I(0, 0, hat.Width, hat.Height), head, zones);
             }
 
-            if (layers.Weapon is PixelImage front && !behind)
+            if (layers.Stow is PixelImage hung && !onBack)
             {
-                Draw(canvas, width, cell, front, weaponFrame, hand, zones);
+                Draw(canvas, width, cell, hung, stowFrame, stow, zones);
+                if (plan.Gripping)
+                {
+                    Draw(canvas, width, cell, layers.Body, pose, cell.Position + shift, zones, handZone);
+                }
+            }
+
+            if (layers.Weapon is PixelImage front && !plan.Behind && plan.Held is int shown)
+            {
+                Draw(canvas, width, cell, front, WeaponFrame(shown), hand, zones);
 
                 // The fist goes back on top so that it wraps the grip.
-                Draw(canvas, width, cell, layers.Body, cell, cell.Position, zones, handZone);
+                Draw(canvas, width, cell, layers.Body, pose, cell.Position + shift, zones, handZone);
             }
         }
 
         return new PixelImage(width, height, canvas);
     }
 
-    // The weapon hand is the far one: its weapon passes behind the body when swung back or carried in a sprint,
-    // as does any weapon wound up behind the head.
-    private bool Behind(int row, int column)
-        => (row == PlayerSheet.AttackRow && column == 2)
-            || (row == PlayerSheet.ComboRow && column == 5)
-            || (row == PlayerSheet.RunRow && column >= PlayerSheet.Columns / 2)
-            || row == PlayerSheet.SprintRow;
+    private Rect2I Cell(int frame)
+        => new((frame % PlayerSheet.Columns) * PlayerSheet.CellWidth, (frame / PlayerSheet.Columns) * PlayerSheet.CellHeight, PlayerSheet.CellWidth, PlayerSheet.CellHeight);
+
+    private Rect2I WeaponFrame(int frame)
+        => new((frame % PlayerSheet.Columns) * PlayerSheet.WeaponCell, (frame / PlayerSheet.Columns) * PlayerSheet.WeaponCell, PlayerSheet.WeaponCell, PlayerSheet.WeaponCell);
 
     // The middle of the clothing just above the waist, which is where the legs join.
     private int Hip(PixelImage body, Rect2I cell, int waist, int otherwise)
@@ -138,42 +172,52 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             _ => 0,
         };
 
+    // This runs for every pixel of every layer of every frame, so the clipping is worked out once and runs of clear
+    // pixels, which most of the art is, are skipped whole.
     private void Draw(Span<byte> canvas, int canvasWidth, Rect2I clip, PixelImage image, Rect2I source, Vector2I at, Color[] zones, int? onlyZone = null)
     {
-        ReadOnlySpan<byte> pixels = image.Pixels.Span;
-        for (int y = 0; y < source.Size.Y; y++)
+        ReadOnlySpan<uint> pixels = MemoryMarshal.Cast<byte, uint>(image.Pixels.Span);
+        Span<uint> target = MemoryMarshal.Cast<byte, uint>(canvas);
+        int left = Math.Max(clip.Position.X - at.X, 0);
+        int right = Math.Min(clip.End.X - at.X, source.Size.X);
+        int bottom = Math.Min(clip.End.Y - at.Y, source.Size.Y);
+        for (int y = Math.Max(clip.Position.Y - at.Y, 0); y < bottom && left < right; y++)
         {
-            for (int x = 0; x < source.Size.X; x++)
+            ReadOnlySpan<uint> row = pixels.Slice(((source.Position.Y + y) * image.Width) + source.Position.X + left, right - left);
+            Span<uint> onto = target.Slice(((at.Y + y) * canvasWidth) + at.X + left, right - left);
+            for (int x = row.IndexOfAnyExcept(0u); x >= 0 && x < row.Length; x++)
             {
-                Vector2I target = at + new Vector2I(x, y);
-                if (!clip.HasPoint(target))
+                uint pixel = row[x];
+                if (pixel == 0)
                 {
-                    continue;
+                    int skip = row[x..].IndexOfAnyExcept(0u);
+                    if (skip < 0)
+                    {
+                        break;
+                    }
+
+                    x += skip;
+                    pixel = row[x];
                 }
 
-                int from = (((source.Position.Y + y) * image.Width) + source.Position.X + x) * 4;
-                byte alpha = pixels[from + 3];
+                // Bytes are red, green, blue and alpha, which a little-endian machine reads from the lowest up.
+                byte alpha = (byte)(pixel >> 24);
                 bool marker = alpha == markerAlpha;
-                int zone = marker ? pixels[from] / 40 : 0;
+                int zone = marker ? (byte)pixel / 40 : 0;
                 if (alpha == 0 || (onlyZone is int wanted && zone != wanted))
                 {
                     continue;
                 }
 
-                int to = ((target.Y * canvasWidth) + target.X) * 4;
                 if (marker)
                 {
-                    Color color = palette.Shade(zones[zone], pixels[from + 1]);
-                    canvas[to] = (byte)color.R8;
-                    canvas[to + 1] = (byte)color.G8;
-                    canvas[to + 2] = (byte)color.B8;
+                    Color color = palette.Shade(zones[zone], (byte)(pixel >> 8));
+                    onto[x] = 0xFF000000u | ((uint)color.B8 << 16) | ((uint)color.G8 << 8) | (uint)color.R8;
                 }
                 else
                 {
-                    pixels.Slice(from, 3).CopyTo(canvas.Slice(to, 3));
+                    onto[x] = pixel | 0xFF000000u;
                 }
-
-                canvas[to + 3] = 255;
             }
         }
     }

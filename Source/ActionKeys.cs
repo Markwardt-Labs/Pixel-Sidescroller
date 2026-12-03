@@ -78,6 +78,9 @@ internal static class ActionKeys
     /// <summary>Darting out of the way, on foot.</summary>
     internal const string Dodge = nameof(Dodge);
 
+    /// <summary>Putting the weapon away, or taking it out.</summary>
+    internal const string Sheathe = nameof(Sheathe);
+
     /// <summary>Using the item at hand.</summary>
     internal const string UseItem = nameof(UseItem);
 

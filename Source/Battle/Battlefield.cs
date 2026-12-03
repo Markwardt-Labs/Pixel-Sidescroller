@@ -1246,7 +1246,8 @@ internal sealed partial class Battlefield : Node2D
 
     private void MarkExecution(Fighter local, IPlayerCombat combat)
     {
-        Enemy? open = local.Style == PlayStyle.Rogue && !combat.Busy ? Executable(local) : null;
+        // A dagger still on its way out does not hide the chance it is being taken out for.
+        Enemy? open = local.Style == PlayStyle.Rogue && (!combat.Busy || combat.Switching) ? Executable(local) : null;
         player!.CanExecute = open is not null;
         foreach (Enemy enemy in Foes)
         {

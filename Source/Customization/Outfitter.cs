@@ -33,19 +33,21 @@ internal sealed class Outfitter(IHeroComposer composer, IServiceProvider service
             Hair = Hair(appearance.Hair) is string hair ? await Read(hair, cancellation) : null,
             Hat = Headwear(appearance.Hat) is string hat ? await Read(hat, cancellation) : null,
             Weapon = Held(appearance.Weapon) is string weapon ? await Read(weapon, cancellation) : null,
+            Stow = Slung(appearance.Weapon) is string stow ? await Read(stow, cancellation) : null,
             Seat = seat is null ? null : await Read(seat, cancellation),
         };
 
         // Composing is plain pixel work and slow enough to be felt, so it is kept off the main thread.
         PixelImage sheet = await Task.Run(() => composer.Compose(appearance, layers), cancellation);
-        return ImageTexture.CreateFromImage(Image.CreateFromData(sheet.Width, sheet.Height, false, Image.Format.Rgba8, sheet.Pixels.ToArray()));
+        using Image image = Image.CreateFromData(sheet.Width, sheet.Height, false, Image.Format.Rgba8, sheet.Pixels.ToArray());
+        return ImageTexture.CreateFromImage(image);
     }
 
     private async Task<PixelImage> Read(string key, CancellationToken cancellation = default)
     {
         cancellation.ThrowIfCancellationRequested();
         Texture2D texture = await services.GetRequiredKeyedService<IAsset<Texture2D>>(key).Load();
-        Image image = texture.GetImage();
+        using Image image = texture.GetImage();
         if (image.GetFormat() != Image.Format.Rgba8)
         {
             image.Convert(Image.Format.Rgba8);
@@ -95,6 +97,19 @@ internal sealed class Outfitter(IHeroComposer composer, IServiceProvider service
             Hat.Feather => TextureKeys.HatFeather,
             Hat.Crown => TextureKeys.HatCrown,
             Hat.Bandana => TextureKeys.HatBandana,
+            _ => null,
+        };
+
+    private string? Slung(Weapon weapon)
+        => weapon switch
+        {
+            Weapon.Sword => TextureKeys.StowSword,
+            Weapon.Axe => TextureKeys.StowAxe,
+            Weapon.Spear => TextureKeys.StowSpear,
+            Weapon.Hammer => TextureKeys.StowHammer,
+            Weapon.Staff => TextureKeys.StowStaff,
+            Weapon.Dagger => TextureKeys.StowDagger,
+            Weapon.Bow => TextureKeys.StowBow,
             _ => null,
         };
 

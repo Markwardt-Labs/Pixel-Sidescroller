@@ -65,6 +65,19 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         companion.Modulate.A.ShouldBeLessThan(1);
     }
 
+    /// <summary>The weapon shown is the one they say they show, which lags behind the style while they change over.</summary>
+    [Test]
+    public void ShowsTheWeaponTheyShow()
+    {
+        PlayerUpdate changing = Report(100);
+        changing.Style = (int)PlayStyle.Mage;
+
+        companion.Apply(changing);
+
+        worn.ShouldHaveSingleItem().Weapon.ShouldBe(Weapon.Bow);
+        companion.Describe()!.Style.ShouldBe(PlayStyle.Mage);
+    }
+
     /// <summary>Between reports they carry on the way they were going, and no further than a moment.</summary>
     [Test]
     public void CarriesOnBetweenReports()
@@ -131,6 +144,7 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
             X = x,
             Y = 358,
             Style = (int)PlayStyle.Ranger,
+            Worn = (int)PlayStyle.Ranger,
             Weapon = (int)Weapon.Bow,
             Frame = 3,
             BodyWidth = 14,

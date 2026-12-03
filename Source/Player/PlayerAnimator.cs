@@ -29,6 +29,34 @@ internal sealed class PlayerAnimator : IPlayerAnimator
         airborne = !onFloor;
         bool running = Mathf.Abs(velocity.X) > 5;
 
+        if (pose.Kind is PoseKind.Sheathe or PoseKind.Unsheathe)
+        {
+            return Change(pose, running, onFloor, delta);
+        }
+
+        // With the weapon put away, every other picture is its twin with the weapon on the back or hip.
+        return Pick(velocity, running, onFloor, pose, delta) + (pose.Stowed ? PlayerSheet.Stowed : 0);
+    }
+
+    // The arms change the weapon over while the legs carry on with whatever they are doing.
+    private int Change(PlayerPose pose, bool running, bool onFloor, double delta)
+    {
+        bool low = pose.Variant == 1;
+        int motion = low ? PlayerSheet.CrouchRow : !onFloor ? PlayerSheet.JumpRow : running ? PlayerSheet.RunRow : PlayerSheet.IdleRow;
+        Enter(motion, delta);
+        int legs = low ? running ? PlayerSheet.SwitchCreeping + ((int)(elapsed * 7) % 4) : PlayerSheet.SwitchCrouching
+            : !onFloor ? PlayerSheet.SwitchAirborne
+            : running ? PlayerSheet.SwitchRunning + ((int)(elapsed * 11) % PlayerSheet.Columns)
+            : PlayerSheet.SwitchStanding;
+
+        // The pictures are in the order of taking the weapon out, and putting it away plays them backwards.
+        int last = PlayerSheet.SwitchSteps - 1;
+        int step = Math.Clamp((int)(pose.Progress * PlayerSheet.SwitchSteps), 0, last);
+        return PlayerSheet.Switching(legs, pose.Kind == PoseKind.Unsheathe ? step : last - step);
+    }
+
+    private int Pick(Vector2 velocity, bool running, bool onFloor, PlayerPose pose, double delta)
+    {
         if (pose.Kind == PoseKind.Crouch)
         {
             Enter(PlayerSheet.CrouchRow, delta);
@@ -90,7 +118,7 @@ internal sealed class PlayerAnimator : IPlayerAnimator
             // A rider cannot lunge, so the heavy blow ends in an ordinary follow-through.
             PoseKind.Heavy => pose.Progress < 0.55f ? (cast, 1) : pose.Progress < 0.7f ? (swing, 3) : pose.Mounted ? (swing, 4) : (cast, 5),
             PoseKind.DashStrike => pose.Mounted ? pose.Progress < 0.35f ? (swing, 1) : (cast, 2) : (cast, pose.Progress < 0.35f ? 4 : 2),
-            PoseKind.AirStrike => (swing, Pick(pose, 2, 3, 4)),
+            PoseKind.AirStrike => (swing, Spread(pose, 2, 3, 4)),
             PoseKind.Guard => (guard, pose.Progress < 0.5f ? 0 : 1),
             PoseKind.GuardImpact => (guard, 2),
             PoseKind.Hurt => (guard, 3),
@@ -125,7 +153,7 @@ internal sealed class PlayerAnimator : IPlayerAnimator
         return frames[SwingBeats.Combo[pose.Variant].Beat(pose.Progress)];
     }
 
-    private int Pick(PlayerPose pose, params int[] columns) => columns[Math.Clamp((int)(pose.Progress * columns.Length), 0, columns.Length - 1)];
+    private int Spread(PlayerPose pose, params int[] columns) => columns[Math.Clamp((int)(pose.Progress * columns.Length), 0, columns.Length - 1)];
 
     private void Enter(int next, double delta)
     {

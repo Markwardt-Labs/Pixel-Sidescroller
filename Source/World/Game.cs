@@ -44,7 +44,8 @@ internal sealed partial class Game : Node2D
     private double clock;
     private bool dying;
     private Appearance appearance = new();
-    private Texture2D? sheet;
+    private Weapon shownWeapon;
+    private bool stowedForNow;
     private int dressings;
     private bool resuming;
     private Vector2 respawnPoint;
@@ -524,8 +525,8 @@ internal sealed partial class Game : Node2D
             previousX = respawnPoint.X;
         }
 
-        // Nothing else can be done mid-swing or while defeated.
-        if (player.Combat?.Busy == true)
+        // Nothing else can be done mid-swing or while defeated, though changing the weapon over holds nothing up.
+        if (player.Combat is { Busy: true, Switching: false })
         {
             prompt.Visible = false;
             return;
@@ -1019,6 +1020,7 @@ internal sealed partial class Game : Node2D
             Mana = fallen ? Vitals?.Max ?? previous.Mana : Vitals?.Mana ?? previous.Mana,
             Mount = Mount?.Kind ?? previous.Mount,
             Riding = !fallen && Mount?.Mounted == true,
+            Sheathed = !stowedForNow && player.Combat?.WillBeSheathed == true,
             MountLocation = waiting ? levels.First(pair => pair.Value == waitingLevel).Key : null,
             MountPosition = waiting ? SavedPoint.At(waitingAt) : null,
             Met = Talks?.Met ?? previous.Met,
@@ -1044,6 +1046,8 @@ internal sealed partial class Game : Node2D
         battlefield.Enter(level, player);
         Buffs?.Clear();
         player.Combat?.Reset();
+        player.Combat?.Restore(saved.Sheathed);
+        stowedForNow = false;
         if (Vitals is not null)
         {
             Vitals.Strengthen(Progression?.Vigor ?? 0);
@@ -1346,7 +1350,7 @@ internal sealed partial class Game : Node2D
     // Nothing is stopped dead, so that a jump or a swing carries on where it was when the game resumes.
     private void OpenPause()
     {
-        bool free = player.IsOnFloor() && player.Combat?.Busy != true;
+        bool free = player.IsOnFloor() && player.Combat is not { Busy: true, Switching: false };
         player.SetPhysicsProcess(false);
         prompt.Visible = false;
         pauseMenu.Open(free && !player.Mounted, free && SatchelMenu is not null, free && JournalMenu is not null, free && TalentMenu is not null);
@@ -1391,7 +1395,7 @@ internal sealed partial class Game : Node2D
     {
         style = next;
         player.Style = next;
-        await Dress();
+        await Dress(true);
     }
 
     private void OnPlayerFell()
@@ -1418,7 +1422,8 @@ internal sealed partial class Game : Node2D
         SaveNow();
     }
 
-    private async Task Dress()
+    // Only a change of style swaps one weapon for another by hand; the wardrobe simply shows what was picked.
+    private async Task Dress(bool byHand = false)
     {
         if (Outfitter is null)
         {
@@ -1428,15 +1433,29 @@ internal sealed partial class Game : Node2D
         // Choices can change faster than art loads; only the latest one is worn.
         int dressing = ++dressings;
         player.Weapon = appearance.Weapon;
-        Texture2D dressed = await Outfitter.Dress(appearance.Holding(style));
-        Texture2D seated = await Outfitter.DressRider(appearance.Holding(style));
+        PlayStyle held = style;
+        Appearance holding = appearance.Holding(held);
+
+        // Both are composed at once: a change of weapon is only animated once they are ready.
+        Task<Texture2D> standing = Outfitter.Dress(holding);
+        Task<Texture2D> sitting = Outfitter.DressRider(holding);
+        Texture2D dressed = await standing;
+        Texture2D seated = await sitting;
 
         // The customization screen shows the melee weapon being chosen, whatever the style in use carries.
         Texture2D portrait = customize.Visible && appearance.Holding(style) != appearance ? await Outfitter.Dress(appearance) : dressed;
         if (dressing == dressings && IsInstanceValid(this) && IsInsideTree())
         {
-            sheet = dressed;
-            player.Wear(dressed, seated);
+            if (byHand && holding.Weapon != shownWeapon && holding.Weapon != Weapon.None && shownWeapon != Weapon.None)
+            {
+                player.Exchange(dressed, seated, held);
+            }
+            else
+            {
+                player.Wear(dressed, seated, held);
+            }
+
+            shownWeapon = holding.Weapon;
             customize.Preview(portrait);
         }
     }
@@ -1614,21 +1633,28 @@ internal sealed partial class Game : Node2D
         prompt.Visible = false;
         angler.Cast(spot.Waters, level.Outdoors && Weather?.Rain > 0.5f);
         Sounds?.Play(Sound.Swing);
-        PutAwayWeapon(spot);
+
+        // Both hands are for the rod.
+        PutAway();
     }
 
-    // Both hands are for the rod.
-    private async void PutAwayWeapon(FishingSpot spot)
+    // The weapon is put away for as long as the hands are wanted for something else.
+    private void PutAway()
     {
-        if (Outfitter is null)
+        if (player.Combat is { WillBeSheathed: false } combat)
         {
-            return;
+            combat.Stow();
+            stowedForNow = true;
         }
+    }
 
-        Texture2D bare = await Outfitter.Dress(appearance with { Weapon = Weapon.None });
-        if (fishing == spot && IsInstanceValid(this) && IsInsideTree())
+    // Only what was put away that way is taken out again: one the player had put away stays there.
+    private void TakeBackOut()
+    {
+        if (stowedForNow)
         {
-            player.Wear(bare);
+            stowedForNow = false;
+            player.Combat?.Unstow();
         }
     }
 
@@ -1638,7 +1664,7 @@ internal sealed partial class Game : Node2D
         float health = Vitals?.Health ?? 0;
         bool hurt = health < fishingHealth - 1;
         fishingHealth = health;
-        if (Pause?.IsJustPressed() == true || hurt || player.Mounted || !player.IsOnFloor() || player.Position.DistanceTo(fishingFrom) > 1 || player.Combat?.Busy == true)
+        if (Pause?.IsJustPressed() == true || hurt || player.Mounted || !player.IsOnFloor() || player.Position.DistanceTo(fishingFrom) > 1 || (player.Combat?.Busy == true && player.Pose.Kind != PoseKind.Sheathe))
         {
             StopFishing();
             return;
@@ -1690,7 +1716,7 @@ internal sealed partial class Game : Node2D
             Outfit.Robe => BodyAnchors.Robe,
             _ => BodyAnchors.Dress,
         };
-        FrameAnchor anchor = anchors[player.Picture.Frame];
+        FrameAnchor anchor = anchors[PlayerSheet.Plan(player.Picture.Frame, appearance.Holding(style).Weapon.StowsOnBack).Pose];
         float across = player.FacingRight ? anchor.HandX - PlayerSheet.Feet.X : PlayerSheet.Feet.X - 1 - anchor.HandX;
         return new Vector2(across, anchor.HandY - PlayerSheet.Feet.Y);
     }
@@ -1722,10 +1748,7 @@ internal sealed partial class Game : Node2D
         line.Reel();
         prompt.Position = new Vector2(prompt.Position.X, promptTop);
         prompt.Visible = false;
-        if (sheet is not null)
-        {
-            player.Wear(sheet);
-        }
+        TakeBackOut();
     }
 
     private void OfferSteed(Steed steed, IMount mount)
@@ -1756,7 +1779,7 @@ internal sealed partial class Game : Node2D
         }
     }
 
-    private async void Talk(Npc npc, DialogueSpeaker speaker)
+    private void Talk(Npc npc, DialogueSpeaker speaker)
     {
         listener = npc;
         player.Held = true;
@@ -1774,14 +1797,7 @@ internal sealed partial class Game : Node2D
         dialogue.Open(npc.Character, greeting?.Speaker ?? speaker, npc.Portrait());
 
         // Nobody chats with a blade pointed at them: the weapon is put away until the conversation ends.
-        if (Outfitter is not null && appearance.Holding(style).Weapon != Weapon.None)
-        {
-            Texture2D unarmed = await Outfitter.Dress(appearance with { Weapon = Weapon.None });
-            if (IsInstanceValid(this) && listener == npc)
-            {
-                player.Wear(unarmed);
-            }
-        }
+        PutAway();
     }
 
     private void OnDialogueClosed()
@@ -1797,10 +1813,8 @@ internal sealed partial class Game : Node2D
             battlefield.Announce(player.Position, "QUEST COMPLETE", new Color(1, 0.85f, 0.35f));
             rewarded = null;
         }
-        if (sheet is not null)
-        {
-            player.Wear(sheet);
-        }
+
+        TakeBackOut();
     }
 
     private void AdvanceFade(IFade fade, double delta)

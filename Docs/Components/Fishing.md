@@ -21,7 +21,8 @@ and the prompt is raised clear of it.
 ## Drawn in code
 
 The rod and line run from the weapon hand of the frame being shown to a spot on the water, which no sprite sheet
-could do, so they are drawn unit by unit. The weapon is put away by composing the character without one.
+could do, so they are drawn unit by unit. The weapon is put away first, as the move set does it, and that one
+change of pose is not taken as moving.
 
 ## What is kept
 

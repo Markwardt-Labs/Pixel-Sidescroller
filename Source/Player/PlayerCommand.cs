@@ -37,6 +37,9 @@ internal readonly record struct PlayerCommand(float Move, bool JumpPressed, bool
     /// <summary>Gets whether dodge was pressed during this step.</summary>
     public bool DodgePressed { get; init; }
 
+    /// <summary>Gets whether putting the weapon away or taking it out was pressed during this step.</summary>
+    public bool SheathePressed { get; init; }
+
     /// <summary>Gets whether aim up is being held.</summary>
     public bool AimUp { get; init; }
 
@@ -54,5 +57,6 @@ internal readonly record struct PlayerCommand(float Move, bool JumpPressed, bool
             MountAttackPressed = MountAttackPressed || earlier.MountAttackPressed,
             UsePressed = UsePressed || earlier.UsePressed,
             DodgePressed = DodgePressed || earlier.DodgePressed,
+            SheathePressed = SheathePressed || earlier.SheathePressed,
         };
 }

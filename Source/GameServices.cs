@@ -67,6 +67,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddInput(ActionKeys.Ride, "ride");
         services.AddInput(ActionKeys.MountAttack, "mount_attack");
         services.AddInput(ActionKeys.Dodge, "dodge");
+        services.AddInput(ActionKeys.Sheathe, "sheathe");
         services.AddInput(ActionKeys.UseItem, "use_item");
         services.AddInput(ActionKeys.NextItem, "next_item");
         services.AddInput(ActionKeys.Satchel, "satchel");
@@ -105,6 +106,13 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<Texture2D>(TextureKeys.WeaponHammer, "res://Assets/Hero/WeaponHammer.png");
         services.AddAsset<Texture2D>(TextureKeys.WeaponStaff, "res://Assets/Hero/WeaponStaff.png");
         services.AddAsset<Texture2D>(TextureKeys.WeaponDagger, "res://Assets/Hero/WeaponDagger.png");
+        services.AddAsset<Texture2D>(TextureKeys.StowSword, "res://Assets/Hero/StowSword.png");
+        services.AddAsset<Texture2D>(TextureKeys.StowAxe, "res://Assets/Hero/StowAxe.png");
+        services.AddAsset<Texture2D>(TextureKeys.StowSpear, "res://Assets/Hero/StowSpear.png");
+        services.AddAsset<Texture2D>(TextureKeys.StowHammer, "res://Assets/Hero/StowHammer.png");
+        services.AddAsset<Texture2D>(TextureKeys.StowStaff, "res://Assets/Hero/StowStaff.png");
+        services.AddAsset<Texture2D>(TextureKeys.StowDagger, "res://Assets/Hero/StowDagger.png");
+        services.AddAsset<Texture2D>(TextureKeys.StowBow, "res://Assets/Hero/StowBow.png");
         services.AddAsset<AudioStream>(SoundKeys.Swing, "res://Assets/Sounds/Swing.wav");
         services.AddAsset<AudioStream>(SoundKeys.HeavySwing, "res://Assets/Sounds/HeavySwing.wav");
         services.AddAsset<AudioStream>(SoundKeys.Hit, "res://Assets/Sounds/Hit.wav");

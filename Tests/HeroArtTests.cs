@@ -17,10 +17,10 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         {
             Image image = (await outfitter.Dress(look)).GetImage();
 
-            image.GetSize().ShouldBe(new Vector2I(768, 960));
+            image.GetSize().ShouldBe(new Vector2I(768, PlayerSheet.Rows * 96));
             byte[] pixels = image.GetData();
             Enumerable.Range(0, pixels.Length / 4).Any(i => pixels[(i * 4) + 3] is not (0 or 255)).ShouldBeFalse(look.ToString());
-            for (int frame = 0; frame < Frames; frame++)
+            for (int frame = 0; frame < PlayerSheet.Frames; frame++)
             {
                 Rect2I cell = new((frame % 6) * 128, (frame / 6) * 96, 128, 96);
                 image.GetRegion(cell).GetUsedRect().Size.Y.ShouldBeGreaterThan(24, look.ToString());
@@ -48,6 +48,31 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>
+    /// A weapon put away is drawn on the figure, and a scabbard stays at the hip while its blade is out where nothing
+    /// stays on the back.
+    /// </summary>
+    [Test]
+    public async Task DrawsTheWeaponPutAway()
+    {
+        Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
+        Image bare = (await outfitter.Dress(new Appearance { Weapon = Weapon.None })).GetImage();
+        Rect2I standing = new(0, 0, PlayerSheet.CellWidth, PlayerSheet.CellHeight);
+        Rect2I stowed = new(0, (PlayerSheet.Stowed / PlayerSheet.Columns) * PlayerSheet.CellHeight, PlayerSheet.CellWidth, PlayerSheet.CellHeight);
+        byte[] empty = bare.GetRegion(standing).GetData();
+
+        bare.GetRegion(stowed).GetData().ShouldBe(empty);
+        foreach (Weapon weapon in Enum.GetValues<Weapon>().Where(weapon => weapon != Weapon.None))
+        {
+            Image image = (await outfitter.Dress(new Appearance { Weapon = weapon })).GetImage();
+
+            image.GetRegion(stowed).GetData().ShouldNotBe(empty, weapon.ToString());
+            image.GetRegion(stowed).GetData().ShouldNotBe(image.GetRegion(standing).GetData(), weapon.ToString());
+            Image left = GD.Load<Texture2D>($"res://Assets/Hero/Stow{weapon}.png").GetImage().GetRegion(new Rect2I(PlayerSheet.StowCell, 0, PlayerSheet.StowCell, PlayerSheet.StowCell));
+            (left.GetUsedRect().Size == Vector2I.Zero).ShouldBe(weapon.StowsOnBack, weapon.ToString());
+        }
+    }
+
     /// <summary>The recorded hand position of every frame lies on that frame's hand.</summary>
     [Test]
     public void AnchorsMatchTheBodySheets()
@@ -60,8 +85,8 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         foreach ((string name, IReadOnlyList<FrameAnchor> anchors) in bodies)
         {
             Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{name}.png").GetImage();
-            anchors.Count.ShouldBe(Frames);
-            for (int frame = 0; frame < Frames; frame++)
+            anchors.Count.ShouldBe(Poses);
+            for (int frame = 0; frame < Poses; frame++)
             {
                 Vector2I at = new(((frame % 6) * 128) + anchors[frame].HandX, ((frame / 6) * 96) + anchors[frame].HandY);
                 bool onHand = Enumerable.Range(-2, 5).Any(dx => Enumerable.Range(-2, 5).Any(dy => IsHand(image.GetPixelv(at + new Vector2I(dx, dy)))));
@@ -94,7 +119,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         foreach (Outfit outfit in Enum.GetValues<Outfit>())
         {
             Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{outfit}.png").GetImage();
-            for (int frame = 0; frame < Frames; frame++)
+            for (int frame = 0; frame < Poses; frame++)
             {
                 Image cell = image.GetRegion(new Rect2I((frame % 6) * 128, (frame / 6) * 96, 128, 96));
                 int[] rows = [.. Enumerable.Range(0, 96).Where(y => Enumerable.Range(0, 128).Any(x => cell.GetPixel(x, y).A8 > 0))];
@@ -141,7 +166,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         player.Free();
     }
 
-    private int Frames => PlayerSheet.Columns * PlayerSheet.Rows;
+    private int Poses => PlayerSheet.Columns * PlayerSheet.PoseRows;
 
     private bool IsHand(Color color) => color.A8 == 254 && color.R8 == 160;
 

@@ -31,6 +31,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private int menus;
     private readonly List<Appearance> worn = [];
     private SharedGame? coop;
+    private IPlayerCombat? moves;
 
     /// <summary>Loads a fresh game with the player's input under the test's control.</summary>
     [Setup]
@@ -53,7 +54,15 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         ride = false;
         worn.Clear();
         coop = null;
+        moves = null;
         await Open();
+    }
+
+    // Asking to close is the one save that can be asked for from outside.
+    private async Task Save()
+    {
+        game.Notification((int)Node.NotificationWMCloseRequest);
+        await Frames(3);
     }
 
     private async Task Open()
@@ -67,6 +76,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.Attack = new Mock<IInput>().Object;
         player.Motor = new PlayerMotor(new PlayerSettings());
         player.Animator = new PlayerAnimator();
+        player.Combat = moves;
         Mock<IInput> use = new Mock<IInput>();
         use.Setup(i => i.IsJustPressed()).Returns(() => interact);
         game.Interact = use.Object;
@@ -647,6 +657,8 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Npc smith = level.GetNode<Npc>("Npcs/Blacksmith");
         DialogueBox box = game.GetNode<DialogueBox>("Hud/Dialogue");
         player.Position = smith.Position + new Vector2(24, 0);
+        PlayerCombat combat = new(vitals);
+        player.Combat = combat;
         await Frames(10);
         Offered().ShouldBe("E: Talk to smith");
 
@@ -657,7 +669,10 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
 
         box.Visible.ShouldBeTrue();
         player.Held.ShouldBeTrue();
-        player.GetNode<Sprite2D>("Sprite").Texture.ResourceName.ShouldBe("None");
+        await Frames(30);
+        combat.Sheathed.ShouldBeTrue();
+        player.GetNode<Sprite2D>("Sprite").Frame.ShouldBeInRange(PlayerSheet.Stowed, PlayerSheet.SwitchStart - 1);
+        player.GetNode<Sprite2D>("Sprite").Texture.ResourceName.ShouldBe("Sword");
         player.GetNode<Sprite2D>("Sprite").FlipH.ShouldBeTrue();
         smith.GetNode<Sprite2D>("Sprite").FlipH.ShouldBeFalse();
         game.GetNode<CanvasItem>("Hud/Controls").Visible.ShouldBeFalse();
@@ -676,7 +691,8 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(10);
 
         player.Held.ShouldBeFalse();
-        player.GetNode<Sprite2D>("Sprite").Texture.ResourceName.ShouldBe("Sword");
+        await Frames(30);
+        combat.Sheathed.ShouldBeFalse();
         player.Position.X.ShouldBeGreaterThan(before);
         game.GetNode<CanvasItem>("Hud/Controls").Visible.ShouldBeTrue();
     }
@@ -1387,13 +1403,17 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     {
         FishingLine line = game.GetNode<FishingLine>("Fishing");
         Control hud = game.GetNode<Control>("Hud/Combat");
+        PlayerCombat combat = new(vitals);
+        player.Combat = combat;
         await ToTheBank();
         Offered().ShouldBe("E: Cast a line");
 
         await Tap();
         line.Out.ShouldBeTrue();
         hud.Visible.ShouldBeFalse();
-        worn.ShouldContain(appearance => appearance.Weapon == Weapon.None);
+        await Frames(30);
+        combat.Sheathed.ShouldBeTrue();
+        line.Out.ShouldBeTrue();
         Offered().ShouldStartWith("E: Pull when the float goes under");
 
         await UntilBitten();
@@ -1405,6 +1425,83 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         line.Out.ShouldBeFalse();
         hud.Visible.ShouldBeTrue();
         game.GetNode<PromptBanner>("Hud/Prompt").Position.Y.ShouldBe(305);
+        await Frames(30);
+        combat.Sheathed.ShouldBeFalse();
+    }
+
+    /// <summary>A weapon the player had put away stays away after a talk, and is still away in the saved game.</summary>
+    [Test]
+    public async Task KeepsASheathedWeaponAway()
+    {
+        Npc smith = level.GetNode<Npc>("Npcs/Blacksmith");
+        player.Position = smith.Position + new Vector2(24, 0);
+        PlayerCombat combat = new(vitals);
+        player.Combat = combat;
+        combat.Restore(true);
+        await Frames(10);
+
+        interact = true;
+        await Frames(2);
+        interact = false;
+        await Frames(5);
+        leave = true;
+        await Frames(2);
+        leave = false;
+        await Frames(30);
+
+        combat.Sheathed.ShouldBeTrue();
+        await Save();
+        kept[^1].Sheathed.ShouldBeTrue();
+
+        start = kept[^1];
+        game.Free();
+        PlayerCombat resumed = new(vitals);
+        moves = resumed;
+        await Open();
+
+        resumed.Sheathed.ShouldBeTrue();
+    }
+
+    /// <summary>A talk that puts the weapon away does not leave it away in the saved game.</summary>
+    [Test]
+    public async Task SavesTheWeaponAsItWasBeforeATalk()
+    {
+        Npc smith = level.GetNode<Npc>("Npcs/Blacksmith");
+        player.Position = smith.Position + new Vector2(24, 0);
+        player.Combat = new PlayerCombat(vitals);
+        await Frames(10);
+
+        interact = true;
+        await Frames(2);
+        interact = false;
+        await Frames(30);
+        await Save();
+
+        player.Combat.Sheathed.ShouldBeTrue();
+        kept[^1].Sheathed.ShouldBeFalse();
+    }
+
+    /// <summary>Changing style puts the weapon in hand away before the new one is worn and taken out.</summary>
+    [Test]
+    public async Task ChangesWeaponByHandWithTheStyle()
+    {
+        PlayerCombat combat = new(vitals);
+        player.Combat = combat;
+        await Frames(10);
+        Sprite2D sprite = player.GetNode<Sprite2D>("Sprite");
+
+        mage = true;
+        await Frames(3);
+        mage = false;
+
+        combat.Switching.ShouldBeTrue();
+        sprite.Texture.ResourceName.ShouldBe("Sword");
+
+        await Frames(60);
+
+        sprite.Texture.ResourceName.ShouldBe("Staff");
+        player.Shown.ShouldBe(PlayStyle.Mage);
+        (combat.Switching, combat.Sheathed).ShouldBe((false, false));
     }
 
     /// <summary>Pulling early says so and leaves the line out; moving or the menu key takes it in with nothing caught.</summary>

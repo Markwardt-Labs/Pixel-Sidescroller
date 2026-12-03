@@ -6,6 +6,18 @@ internal interface IPlayerCombat
     /// <summary>Gets whether an action is under way that must finish before another can start.</summary>
     bool Busy { get; }
 
+    /// <summary>Gets whether the weapon is put away rather than in hand.</summary>
+    bool Sheathed { get; }
+
+    /// <summary>Gets whether the weapon is on its way out or away.</summary>
+    bool Switching { get; }
+
+    /// <summary>
+    /// Gets whether the weapon is away, or will be once what has been asked of it is done, whatever the pictures show
+    /// at this instant.
+    /// </summary>
+    bool WillBeSheathed { get; }
+
     /// <summary>Gets whether the player is keeping low.</summary>
     bool Crouching { get; }
 
@@ -55,7 +67,23 @@ internal interface IPlayerCombat
     /// <returns>Whether this is the first thing the dodge under way has slipped.</returns>
     bool Slip();
 
-    /// <summary>Drops whatever is under way and gets up.</summary>
+    /// <summary>Puts the weapon away, as soon as nothing else is under way. Nothing happens to empty hands.</summary>
+    void Stow();
+
+    /// <summary>Takes the weapon out, as soon as nothing else is under way.</summary>
+    void Unstow();
+
+    /// <summary>
+    /// Changes one weapon for another: what is in hand is put away and the new one taken out. A weapon already away,
+    /// or on its way there, stays away, and a move already begun is not broken off for it.
+    /// </summary>
+    void Exchange();
+
+    /// <summary>Has the weapon away or in hand at once, as when a game is taken up.</summary>
+    /// <param name="sheathed">Whether it is away.</param>
+    void Restore(bool sheathed);
+
+    /// <summary>Drops whatever is under way and gets up. The weapon stays where it is.</summary>
     void Reset();
 }
 
@@ -76,6 +104,8 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private readonly double dodgeWait = 0.6;
     private readonly double riposteFor = 2;
     private readonly float riposteBonus = 1.5f;
+    private readonly double unsheatheSeconds = 0.27;
+    private readonly double sheatheSeconds = 0.33;
 
     private PoseKind action;
     private PoseKind reaction;
@@ -95,9 +125,21 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private bool backward;
     private bool slipped;
     private double riposte;
+    private PlayerCommand? waiting;
+    private bool? wanted;
+    private bool redraw;
 
     /// <inheritdoc />
     public bool Busy => action != PoseKind.None || reaction != PoseKind.None;
+
+    /// <inheritdoc />
+    public bool Sheathed { get; private set; }
+
+    /// <inheritdoc />
+    public bool Switching => action is PoseKind.Sheathe or PoseKind.Unsheathe;
+
+    /// <inheritdoc />
+    public bool WillBeSheathed => wanted ?? (!redraw && (action == PoseKind.Sheathe || (action != PoseKind.Unsheathe && Sheathed)));
 
     /// <inheritdoc />
     public bool Crouching { get; private set; }
@@ -139,7 +181,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
 
         vitals.Recover(action == PoseKind.Guard ? delta * 0.25 : delta);
         // In the saddle there is no keeping low, and the galloping is done on the mount's wind.
-        Crouching = command.Crouch && situation.OnFloor && !situation.Mounted && situation.Style == PlayStyle.Rogue && action is PoseKind.None or PoseKind.Cast;
+        Crouching = command.Crouch && situation.OnFloor && !situation.Mounted && situation.Style == PlayStyle.Rogue && action is PoseKind.None or PoseKind.Cast or PoseKind.Sheathe or PoseKind.Unsheathe;
         Sprinting = command.Sprint && command.Move != 0 && situation.OnFloor && !situation.Mounted && !Crouching && action == PoseKind.None && vitals.Stamina > 1;
         if (Sprinting)
         {
@@ -148,6 +190,15 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
 
         if (!Dodge(command, situation))
         {
+            if (wanted is bool away && (action == PoseKind.None || Switching))
+            {
+                wanted = null;
+                if (Armed(situation))
+                {
+                    Obey(away);
+                }
+            }
+
             if (action == PoseKind.None)
             {
                 Start(command, situation);
@@ -218,9 +269,39 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     }
 
     /// <inheritdoc />
+    public void Stow() => wanted = true;
+
+    /// <inheritdoc />
+    public void Unstow() => wanted = false;
+
+    /// <inheritdoc />
+    public void Exchange()
+    {
+        if (action == PoseKind.Unsheathe)
+        {
+            Reverse(null);
+            redraw = true;
+        }
+        else if (!Busy && !Sheathed)
+        {
+            Switch(true);
+            redraw = true;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Restore(bool sheathed)
+    {
+        Cancel();
+        wanted = null;
+        Sheathed = sheathed;
+    }
+
+    /// <inheritdoc />
     public void Reset()
     {
         Cancel();
+        wanted = null;
         riposte = 0;
         cooldowns.Clear();
         reaction = PoseKind.None;
@@ -276,6 +357,8 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         chainLeft = 0;
         queued = false;
         drawing = 0;
+        waiting = null;
+        redraw = false;
     }
 
     private void Tick(double delta)
@@ -302,6 +385,22 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             return;
         }
 
+        if (command.SheathePressed && Armed(situation))
+        {
+            wanted = null;
+            Switch(!Sheathed);
+            return;
+        }
+
+        // A weapon that is away is taken out first, and the move that wanted it follows.
+        if (Sheathed && Wields(command, situation))
+        {
+            wanted = null;
+            Switch(false);
+            waiting = command;
+            return;
+        }
+
         switch (situation.Style)
         {
             case PlayStyle.Warrior:
@@ -319,10 +418,58 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         }
     }
 
-    // Quick enough to break off a guard, a drawn bow or the recovery from a swing, but nothing else.
+    // Whether what is asked for needs the weapon. Potions and anything thrown by hand do not.
+    private bool Wields(PlayerCommand command, CombatSituation situation)
+        => Armed(situation) && situation.Style switch
+        {
+            PlayStyle.Warrior => command.AttackPressed || ((command.SpecialPressed || command.SecondaryHeld) && situation.OnFloor),
+            PlayStyle.Mage => command.AttackPressed || command.SecondaryPressed || command.SpecialPressed || command.ExtraPressed,
+            PlayStyle.Ranger => command.AttackPressed || command.SecondaryPressed || command.SpecialPressed,
+            _ => command.AttackPressed || (command.SpecialPressed && situation.CanExecute),
+        };
+
+    // A warrior who has chosen no weapon has nothing to put away or take out; every other style brings its own.
+    private bool Armed(CombatSituation situation) => situation.Style != PlayStyle.Warrior || situation.Weapon != Weapon.None;
+
+    private void Obey(bool away)
+    {
+        if (!Switching)
+        {
+            if (away != Sheathed)
+            {
+                Switch(away);
+            }
+
+            return;
+        }
+
+        if (away != (action == PoseKind.Sheathe))
+        {
+            Reverse(null);
+        }
+        else if (away)
+        {
+            waiting = null;
+            redraw = false;
+        }
+    }
+
+    private void Switch(bool away)
+        => Begin(away ? PoseKind.Sheathe : PoseKind.Unsheathe, away ? sheatheSeconds : unsheatheSeconds, 1);
+
+    // Turned round part way, the hand goes back the way it came from where it had got to.
+    private void Reverse(PlayerCommand? then)
+    {
+        double left = 1 - (elapsed / duration);
+        Switch(action == PoseKind.Unsheathe);
+        elapsed = duration * left;
+        waiting = then;
+    }
+
+    // Quick enough to break off a guard, a drawn bow, a change of weapon or the recovery from a swing, but nothing else.
     private bool Dodge(PlayerCommand command, CombatSituation situation)
     {
-        bool free = action is PoseKind.None or PoseKind.Guard or PoseKind.Draw || (action == PoseKind.Strike && pending is null);
+        bool free = action is PoseKind.None or PoseKind.Guard or PoseKind.Draw or PoseKind.Sheathe or PoseKind.Unsheathe || (action == PoseKind.Strike && pending is null);
         if (!command.DodgePressed || !free || !situation.OnFloor || situation.Mounted || !Ready(Cooldown.Dodge, dodgeWait, () => vitals.SpendStamina(dodgeCost)))
         {
             return false;
@@ -492,8 +639,10 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         variant = form;
     }
 
-    private void Begin(PoseKind kind, double seconds, double at, CombatEvent effect)
+    private void Begin(PoseKind kind, double seconds, double at, CombatEvent? effect = null)
     {
+        waiting = null;
+        redraw = false;
         action = kind;
         duration = seconds;
         impact = at;
@@ -523,6 +672,12 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             return;
         }
 
+        if (Switching)
+        {
+            Carry(command, situation, delta);
+            return;
+        }
+
         elapsed += delta;
         queued |= command.AttackPressed && action == PoseKind.Strike;
         if (pending is CombatEvent effect && elapsed >= duration * impact)
@@ -543,6 +698,62 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         if (again)
         {
             Start(new PlayerCommand(command.Move, false, false, true), situation);
+        }
+    }
+
+    // The weapon changes places part way: it leaves the back or hip a third into taking it out, and reaches it two
+    // thirds into putting it away, which is where the pictures show it there.
+    private void Carry(PlayerCommand command, CombatSituation situation, double delta)
+    {
+        if (command.SheathePressed)
+        {
+            Reverse(null);
+        }
+        else if (Wields(command, situation))
+        {
+            // One weapon being changed for another is seen through before the move is made.
+            if (action == PoseKind.Sheathe && !redraw)
+            {
+                Reverse(command);
+            }
+            else
+            {
+                waiting = command.Remembering(waiting ?? default);
+            }
+        }
+
+        elapsed += delta;
+        double progress = elapsed / duration;
+        if (action == PoseKind.Unsheathe && progress >= 1.0 / 3)
+        {
+            Sheathed = false;
+        }
+        else if (action == PoseKind.Sheathe && progress >= 2.0 / 3)
+        {
+            Sheathed = true;
+        }
+
+        if (elapsed < duration)
+        {
+            return;
+        }
+
+        PlayerCommand? next = waiting;
+        bool again = action == PoseKind.Sheathe && redraw;
+        action = PoseKind.None;
+        waiting = null;
+        redraw = false;
+        if (again)
+        {
+            Switch(false);
+            waiting = next;
+        }
+        else if (next is PlayerCommand pressed)
+        {
+            // What was pressed is acted on with what is held now, so a guard let go in the meantime is not raised.
+            PlayerCommand now = command.Remembering(pressed);
+            Sprinting = now.Sprint && now.Move != 0 && situation.OnFloor && !situation.Mounted && !Crouching && vitals.Stamina > 1;
+            Start(now with { SheathePressed = false }, situation);
         }
     }
 
@@ -602,11 +813,15 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             PoseKind.Guard => new PlayerPose(PoseKind.Guard, (float)Math.Min(guarding / 0.1, 1)),
             PoseKind.Draw => new PlayerPose(PoseKind.Draw, Charge, Aim > 25 ? 1 : 0),
             PoseKind.Dodge => new PlayerPose(PoseKind.Dodge, progress, backward ? 1 : 0),
+            PoseKind.Sheathe or PoseKind.Unsheathe => new PlayerPose(action, progress, Crouching ? 1 : 0),
             _ => new PlayerPose(action, progress, variant),
         };
         Movement movement = action switch
         {
             PoseKind.None => new Movement { SpeedFactor = Crouching ? 0.45f : Sprinting ? 1.55f : 1, CanJump = !Crouching, Sprinting = Sprinting },
+
+            // A weapon is changed on the move, though not at a sprint.
+            PoseKind.Sheathe or PoseKind.Unsheathe => new Movement { SpeedFactor = Crouching ? 0.45f : 1, CanJump = !Crouching },
             PoseKind.Guard => new Movement { SpeedFactor = 0.3f, CanJump = false, CanTurn = false },
             PoseKind.Draw => new Movement { SpeedFactor = 0.3f, CanJump = false },
             PoseKind.Drink => new Movement { SpeedFactor = 0.35f, CanJump = false },
@@ -621,7 +836,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         // The mount does the moving, so a rider's action only limits turning, and a block slows them.
         if (situation.Mounted)
         {
-            movement = new Movement { SpeedFactor = action == PoseKind.Guard ? 0.6f : 1, CanTurn = action is PoseKind.None or PoseKind.Draw or PoseKind.Cast or PoseKind.Drink };
+            movement = new Movement { SpeedFactor = action == PoseKind.Guard ? 0.6f : 1, CanTurn = action is PoseKind.None or PoseKind.Draw or PoseKind.Cast or PoseKind.Drink or PoseKind.Sheathe or PoseKind.Unsheathe };
         }
 
         return new CombatStep(pose, movement, now);

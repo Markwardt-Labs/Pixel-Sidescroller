@@ -45,6 +45,9 @@ internal sealed record Campaign
     /// <summary>Gets whether the player is in the saddle.</summary>
     public bool Riding { get; init; }
 
+    /// <summary>Gets whether the weapon is put away rather than in hand.</summary>
+    public bool Sheathed { get; init; }
+
     /// <summary>Gets the level the mount was left standing in, if it was left anywhere.</summary>
     public Location? MountLocation { get; init; }
 

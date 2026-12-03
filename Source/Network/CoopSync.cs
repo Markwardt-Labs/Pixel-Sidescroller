@@ -266,6 +266,7 @@ internal sealed partial class CoopSync : Node2D
             MountFrame = mountFrame,
             Galloping = local.Galloping,
             Style = (int)local.Style,
+            Worn = (int)player.Shown,
             Weapon = (int)local.Weapon,
             Stance = (int)local.Stance,
             Concealed = local.Concealed,

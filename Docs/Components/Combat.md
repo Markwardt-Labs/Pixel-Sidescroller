@@ -14,11 +14,20 @@ blow is brought up, held wound, lands, holds its follow-through and recovers, in
 during a swing queues the next one, which takes over from the recovery so that blows flow into each other;
 the finisher is recovered from in full. The combo is kept for a short while after a swing.
 
+## Weapon put away
+
+The move set owns whether the weapon is in hand. Putting it away and taking it out are short actions that leave
+movement free (except sprinting), and it changes places part way through, where the pictures show it do so. A
+move that needs the weapon takes it out first and then happens; potions, thrown flasks and dodges leave it where
+it is. Pressing the key again, or attacking while it is going away, turns the hand back from where it has got to.
+A warrior with no weapon has nothing to change over. Talking and fishing put it away through the same action and
+take it out afterwards only if it was in hand before.
+
 ## Dodging
 
 A dodge springs the way being steered, or back when nothing is, and for most of its length nothing lands on
 the player: blows, arrows and a boss's wave pass through. It costs stamina and has a short wait, so it cannot
-be chained into lasting safety. It breaks off a guard, a draw, or a swing that has already landed, but not
+be chained into lasting safety. It breaks off a guard, a draw, a change of weapon, or a swing that has already landed, but not
 a swing still winding up. It is for feet on the ground: the same key is the mount's attack in the saddle.
 Afterimages show while it lasts.
 

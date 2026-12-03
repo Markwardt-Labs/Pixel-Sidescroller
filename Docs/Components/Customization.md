@@ -12,11 +12,24 @@ The weapon hand takes the skin color, or gauntlet grey in armor.
 
 ## Layer order
 
-Body, hair, hat, weapon, then the weapon hand again so that it wraps the grip. The weapon is instead drawn
+Body, hair, hat, weapon, then the weapon hand again so that it wraps the grip (a weapon put away is covered
+under its own heading). The weapon is instead drawn
 first, behind everything, in the wound-up frames of a swing, when its hand swings back in the second half of the
 run, and throughout the sprint. The bow is a weapon sheet like any other, but belongs to
 the ranger and is not offered on the screen. `Game` composes the sheet with whatever the style carries; the
 screen's preview shows the chosen melee weapon. A hat hides the rows of hair above its brim.
+
+## Weapons put away
+
+Axe, spear, hammer, staff and bow are slung on the back, drawn behind the body; sword and dagger hang in a
+scabbard at the hip, drawn over it, and the empty scabbard stays there while they are out. Each has its own art
+(`Stow*`) of two pictures, put away and left behind, pinned to the torso from the pose's head position.
+
+The composed sheet holds every pose with the weapon in hand, every pose again with it put away, then the three
+pictures of changing it over for each way the legs can be (standing, each running, crouching and creeping frame,
+airborne). `PlayerSheet.Plan` says what every frame is made of. No poses were drawn for this: the arms and torso
+of existing swing and cast poses are laid over the legs of whatever is going on, which is why a weapon can be
+drawn on the run. Keeping low, only the weapon changes places.
 
 ## Composing off the main thread
 
