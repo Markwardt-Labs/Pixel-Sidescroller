@@ -1031,6 +1031,12 @@ internal sealed partial class Game : Node2D
             foreach (Npc npc in level.Npcs)
             {
                 npc.Marker = Quests.Marker(npc.Character);
+                npc.Sought = Quests.Sought(npc.Character);
+            }
+
+            foreach (Enemy enemy in level.Enemies)
+            {
+                enemy.Sought = Quests.Hunted(enemy.Kind);
             }
 
             level.Declutter();

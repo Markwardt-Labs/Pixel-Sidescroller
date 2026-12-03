@@ -25,8 +25,11 @@ away cannot lose it.
 
 ## Showing them
 
-Over a character's head, a gold `!` is a quest to give, a gold `?` one to report to them and a grey `?` one
-of theirs still under way. Someone standing behind another keeps their mark out of sight, as it would otherwise sit
-over the face in front and read as that one's. The first three quests under way are tracked on the heads-up display, ready ones
-first. `Game` announces the moment one becomes ready, though not for visits, nor for ones already ready when
-the game starts.
+An exclamation mark over a head is reserved for quests, so nothing else may use one there: a quest to give, or one
+under way that is after its wearer (`Sought` for a visit, `Hunted` for the enemies of a defeat still short of its
+count). Over a character, a gold `?` is a quest to report to them and a grey `?` one of theirs still under way.
+Someone standing behind another keeps their mark out of sight, as it would otherwise sit over the face in front and
+read as that one's. Marks lie under the player, so that jumping past one does not put the player behind it.
+
+The first three quests under way are tracked on the heads-up display, ready ones first. `Game` announces the moment
+one becomes ready, though not for visits, nor for ones already ready when the game starts.

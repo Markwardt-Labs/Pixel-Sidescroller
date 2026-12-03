@@ -151,7 +151,8 @@ internal sealed partial class FishingLine : Node2D
 
         if (state == AnglerState.Bite)
         {
-            Vector2 above = hand + new Vector2(facing * -7, -38);
+            // Over the float: an exclamation mark over anyone's head means a quest.
+            Vector2 above = bobber + new Vector2(0, -17);
             DrawRect(new Rect2(above + new Vector2(-2, -1), new Vector2(4, 12)), shadeColor);
             DrawRect(new Rect2(above + new Vector2(-1, 0), new Vector2(2, 6)), mark);
             DrawRect(new Rect2(above + new Vector2(-1, 8), new Vector2(2, 2)), mark);

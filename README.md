@@ -134,6 +134,8 @@ Change style whenever you are not in the middle of a move. These controls act ac
 | Ranger | Hold to draw, aim up or down, release | Three-arrow fan | Arrow volley | - |
 | Rogue | Quick stab | Throw a stone to lure enemies | Execute | Smoke bomb |
 
+A ring closing over an enemy means it is noticing you, and an eye that it is after you (red as it strikes).
+
 The rogue crouches to sneak, and is hidden while crouching in bushes or tall grass. Striking an enemy that
 has not found you is a sneak attack (four times the damage), and striking an aware one from behind is a
 backstab. "Execute", with its key Q, appears over an enemy you can finish off: one that is staggered or frozen, or one
@@ -287,7 +289,7 @@ at a time, fell what it asks for, and return to claim its coins and experience. 
 ## Fishing
 
 Stand on a bank at the first stream, the pool by the cave mouth or the near side of the cave lake, and press E
-to cast. The float dips when something only nibbles: wait. When it goes under and a `!` shows, press E again.
+to cast. The float dips when something only nibbles: wait. When it goes under and a `!` shows over it, press E again.
 Pulling early scares the fish and waiting too long loses it. Moving, or Esc, puts the rod away.
 
 | Catch | Where | Sells for |
@@ -355,7 +357,8 @@ Like other enemies, the king is back each time you return.
 
 ## Quests
 
-A gold `!` over someone's head means they have an errand for you: talk to them and take it on, or not yet.
+A gold `!` over a head always means a quest: either that one has an errand for you (talk to them and take it on, or
+not yet), or one of your quests is after them, as the person to carry word to or an enemy still to be brought down.
 Errands ask you to gather materials, defeat enemies or carry word. A gold `?` marks who to report to once it
 is done, and a grey one an errand of theirs still under way. Rewards are coins, potions, materials, free
 upgrades and a recipe. Your bounty and the first quests are tracked at the top right, three lines in all, and the

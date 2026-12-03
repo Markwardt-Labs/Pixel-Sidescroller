@@ -51,9 +51,11 @@ internal sealed partial class Npc : Node2D
         set
         {
             overlapped = value;
+
+            // Apart from the badge's own tint, which is how night leaves it bright.
             if (badge is not null)
             {
-                badge.Modulate = value ? Colors.Transparent : Colors.White;
+                badge.SelfModulate = value ? Colors.Transparent : Colors.White;
             }
         }
     }
@@ -64,15 +66,32 @@ internal sealed partial class Npc : Node2D
         get => badge?.State ?? QuestState.Locked;
         set
         {
-            // Most characters never have anything, so the mark is only made when first needed.
-            if (badge is null && value != QuestState.Locked && IsNodeReady())
+            if (value != QuestState.Locked)
             {
-                badge = this.Add(new QuestBadge { Name = "Badge", Position = new Vector2(0, -HeadHeight() - 3), ZIndex = 6, Visible = false });
+                Pin();
             }
 
             if (badge is not null)
             {
                 badge.State = value;
+            }
+        }
+    }
+
+    /// <summary>Gets or sets whether a quest under way sends the player to them.</summary>
+    public bool Sought
+    {
+        get => badge?.Objective ?? false;
+        set
+        {
+            if (value)
+            {
+                Pin();
+            }
+
+            if (badge is not null)
+            {
+                badge.Objective = value;
             }
         }
     }
@@ -159,6 +178,17 @@ internal sealed partial class Npc : Node2D
     }
 
     // From the feet up to the top of the first frame's art.
+    // Most characters never have anything, so the mark is only made when first needed. It lies behind the player, who
+    // is drawn two layers up, so that jumping past one does not put the player behind it.
+    private void Pin()
+    {
+        if (badge is null && IsNodeReady())
+        {
+            badge = this.Add(new QuestBadge { Name = "Badge", Position = new Vector2(0, -HeadHeight() - 3), ZIndex = 1, Visible = false });
+            Overlapped = overlapped;
+        }
+    }
+
     private float HeadHeight()
     {
         Image? sheet = sprite.Texture?.GetImage();

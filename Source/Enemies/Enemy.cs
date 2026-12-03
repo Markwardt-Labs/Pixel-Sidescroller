@@ -17,6 +17,8 @@ internal sealed partial class Enemy : Node2D
     private Texture2D? flameArt;
     private Texture2D? iceArt;
     private float overhead;
+    private QuestBadge? badge;
+    private bool sought;
 
     /// <summary>Gets or sets what sort of enemy this is.</summary>
     [Export]
@@ -59,6 +61,20 @@ internal sealed partial class Enemy : Node2D
 
     /// <summary>Gets or sets whether the player could execute it now, which is shown over it.</summary>
     public bool Marked { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether a quest under way wants this one brought down, which an exclamation mark over it says.
+    /// Nothing else about an enemy is said with one.
+    /// </summary>
+    public bool Sought
+    {
+        get => sought;
+        set
+        {
+            sought = value;
+            Pin();
+        }
+    }
 
     /// <summary>Gets how far its feet reach to either side, which is how near it may come to a step or a drop.</summary>
     public float Footing
@@ -257,6 +273,7 @@ internal sealed partial class Enemy : Node2D
         Douse();
         sprite.Modulate = update.Flashing ? new Color(2.2f, 2.2f, 2.2f) : Tint();
         Wrap();
+        Pin();
         QueueRedraw();
     }
 
@@ -279,17 +296,17 @@ internal sealed partial class Enemy : Node2D
         float top = Body.Position.Y - Position.Y - 8;
 
         // A boss has its bar across the top of the screen instead.
-        if (Brain.Health < Brain.Stats.Health && !Brain.Stats.Boss)
+        if (Hurt)
         {
             Box(new Rect2(-14, top, 28, 4), new Color(0.05f, 0.03f, 0.07f, 0.92f), 2);
             Box(new Rect2(-13, top + 0.67f, 26 * Brain.Health / Brain.Stats.Health, 2.67f), Tone("health"), 1);
         }
 
-        if (Brain.State is EnemyState.Alert or EnemyState.WindUp or EnemyState.Swoop or EnemyState.Recover)
+        if (Hunting)
         {
-            Mark(new Vector2(0, top - 12), Tone(Brain.State is EnemyState.WindUp or EnemyState.Swoop ? "bad" : "gold"));
+            Eye(new Vector2(0, top - 8), Tone(Brain.State is EnemyState.WindUp or EnemyState.Swoop ? "bad" : "gold"));
         }
-        else if (Brain.State is EnemyState.Patrol or EnemyState.Suspicious && Brain.Awareness > 0.05f)
+        else if (Noticing)
         {
             // A ring that closes as the player is noticed.
             Vector2 center = new(0, top - 8);
@@ -306,6 +323,35 @@ internal sealed partial class Enemy : Node2D
             DrawString(font, new Vector2(-21, top - 17.5f), "Q", HorizontalAlignment.Center, 8, 7, Tone("night"));
             DrawString(font, new Vector2(-11, top - 17), "Execute", HorizontalAlignment.Left, 34, 8, new Color(1, 0.75f, 0.7f));
         }
+    }
+
+    private bool Hurt => Brain is { Stats.Boss: false } && Brain.Health < Brain.Stats.Health;
+
+    private bool Hunting => Brain?.State is EnemyState.Alert or EnemyState.WindUp or EnemyState.Swoop or EnemyState.Recover;
+
+    private bool Noticing => Brain is { State: EnemyState.Patrol or EnemyState.Suspicious, Awareness: > 0.05f };
+
+    // The quest's mark sits above whatever else is over it at the moment. Like those it lies under the player.
+    private void Pin()
+    {
+        bool shows = sought && Brain is { Alive: true, Disguised: false } && Kind != EnemyKind.Dummy;
+        if (badge is null && shows && IsNodeReady())
+        {
+            badge = new QuestBadge { Name = "Badge" };
+            AddChild(badge);
+        }
+
+        if (badge is null)
+        {
+            return;
+        }
+
+        int taken = Marked ? 28 : Hunting || Noticing ? 17 : Hurt ? 2 : 0;
+        badge.Objective = shows;
+        badge.Position = new Vector2(0, Body.Position.Y - Position.Y - 8 - taken);
+
+        // It has to be read, so the dark of night does not take it.
+        badge.Modulate = SelfModulate;
     }
 
     // The light of one that carries its own goes out with it.
@@ -389,11 +435,17 @@ internal sealed partial class Enemy : Node2D
         DrawStyleBox(face, area);
     }
 
-    private void Mark(Vector2 at, Color color)
+    // It has seen you. Drawn as an eye, so that an exclamation mark is left to quests.
+    private void Eye(Vector2 center, Color color)
     {
-        Box(new Rect2(at - new Vector2(4, 1), new Vector2(8, 12)), new Color(0.05f, 0.03f, 0.07f, 0.9f), 4);
-        Box(new Rect2(at + new Vector2(-1, 1), new Vector2(2, 5.5f)), color, 1);
-        Box(new Rect2(at + new Vector2(-1, 7.5f), new Vector2(2, 2)), color, 1);
+        Box(new Rect2(center - new Vector2(7, 7), new Vector2(14, 14)), new Color(0.05f, 0.03f, 0.07f, 0.92f), 7);
+        DrawColoredPolygon(
+            [
+                center + new Vector2(-5.5f, 0), center + new Vector2(-3, -2.5f), center + new Vector2(0, -3.5f), center + new Vector2(3, -2.5f),
+                center + new Vector2(5.5f, 0), center + new Vector2(3, 2.5f), center + new Vector2(0, 3.5f), center + new Vector2(-3, 2.5f),
+            ],
+            color);
+        DrawCircle(center, 1.8f, new Color(0.05f, 0.03f, 0.07f), true, -1, true);
     }
 
     private void Show(EnemyStep step)
@@ -412,6 +464,7 @@ internal sealed partial class Enemy : Node2D
         sprite.Modulate = flash > 0 ? new Color(2.2f, 2.2f, 2.2f) : Tint();
         Douse();
         Wrap();
+        Pin();
         QueueRedraw();
     }
 }

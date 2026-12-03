@@ -24,6 +24,7 @@ internal sealed partial class Battlefield : Node2D
     private readonly Dictionary<int, Projectile> reflected = new();
     private readonly Dictionary<int, Enemy> doomed = new();
     private readonly float saddleHeight = 22;
+    private readonly float questRoom = 16;
     private readonly float crushDamage = 22;
     private readonly float burnDamage = 3;
     private readonly float splinterDamage = 15;
@@ -2379,7 +2380,7 @@ internal sealed partial class Battlefield : Node2D
 
     // Words about an enemy start clear of its health bar and mark, however tall it is, so that neither is hidden just
     // as it changes. The numbers go lowest and anything said further up.
-    private Vector2 Over(Enemy enemy, float further = 0) => new(enemy.Position.X, enemy.Body.Position.Y + 32 - further);
+    private Vector2 Over(Enemy enemy, float further = 0) => new(enemy.Position.X, enemy.Body.Position.Y + 32 - further - (enemy.Sought ? questRoom : 0));
 
     private void Tell(Vector2 feet, string text, Color color)
     {

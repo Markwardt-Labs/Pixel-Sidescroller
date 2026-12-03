@@ -81,7 +81,53 @@ internal sealed class NpcTests(Node testScene) : TestClass(testScene)
         smith.Marker = QuestState.Ready;
         badge.Sign.ShouldBe("?");
         smith.Marker.ShouldBe(QuestState.Ready);
+        smith.Sought = true;
+        badge.Sign.ShouldBe("!");
+        smith.Sought = false;
         smith.Marker = QuestState.Locked;
+        badge.Visible.ShouldBeFalse();
+        level.Free();
+    }
+
+    /// <summary>The player is drawn in front of every quest mark, so that jumping past one does not hide behind it.</summary>
+    [Test]
+    public void KeepsQuestMarksUnderThePlayer()
+    {
+        // Read from the scene's own data: a whole game built but never readied leaks what it holds.
+        SceneState game = GD.Load<PackedScene>("res://Scenes/Game.tscn").GetState();
+        int player = Enumerable.Range(0, game.GetNodeCount()).First(node => game.GetNodeName(node).ToString() == "Player");
+        int depth = Enumerable.Range(0, game.GetNodePropertyCount(player)).First(property => game.GetNodePropertyName(player, property).ToString() == "z_index");
+        Level level = GD.Load<PackedScene>("res://Scenes/Level.tscn").Instantiate<Level>();
+        TestScene.AddChild(level);
+        Npc smith = level.GetNode<Npc>("Npcs/Blacksmith");
+
+        smith.Marker = QuestState.Offered;
+
+        CanvasItem badge = smith.GetNode<CanvasItem>("Badge");
+        (badge.ZIndex + smith.ZIndex + smith.GetParent<Node2D>().ZIndex).ShouldBeLessThan(game.GetNodePropertyValue(player, depth).AsInt32());
+        level.Free();
+    }
+
+    /// <summary>An enemy a quest is after wears an exclamation mark, under the player, until it falls.</summary>
+    [Test]
+    public void MarksAnEnemyAQuestIsAfter()
+    {
+        Level level = GD.Load<PackedScene>("res://Scenes/Wilds.tscn").Instantiate<Level>();
+        TestScene.AddChild(level);
+        Enemy skeleton = level.Enemies.First(enemy => enemy.Kind == EnemyKind.Skeleton);
+        skeleton.Brain = new EnemyBrain();
+        skeleton.Revive(level);
+        skeleton.Sought = false;
+        skeleton.GetNodeOrNull("Badge").ShouldBeNull();
+
+        skeleton.Sought = true;
+
+        QuestBadge badge = skeleton.GetNode<QuestBadge>("Badge");
+        (badge.Visible, badge.Sign).ShouldBe((true, "!"));
+        badge.Position.Y.ShouldBeLessThan(-skeleton.Body.Size.Y);
+        (badge.ZIndex + skeleton.GetParent<Node2D>().ZIndex).ShouldBeLessThan(2);
+        skeleton.Take(new Hit(1000, HitKind.Heavy, skeleton.Position.X - 20));
+        skeleton.Sought = true;
         badge.Visible.ShouldBeFalse();
         level.Free();
     }

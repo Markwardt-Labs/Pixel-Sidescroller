@@ -6,8 +6,9 @@
 
 Ahead, an enemy sees to its sight range, further for a sprinter and much less for someone crouched.
 Behind, it only hears: running near, walking very near, never a crouched or still player. Awareness fills
-while the player is noticed and drains otherwise; part way it investigates, full it hunts. Concealment (cover
-while crouched, or smoke) stops noticing altogether, even by a hunter.
+while the player is noticed and drains otherwise; part way it investigates, full it hunts. A closing ring over its
+head shows the filling and an eye the hunt, as exclamation marks belong to quests. Concealment (cover while
+crouched, or smoke) stops noticing altogether, even by a hunter.
 
 ## States
 

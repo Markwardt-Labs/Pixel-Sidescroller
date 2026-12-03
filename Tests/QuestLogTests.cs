@@ -124,6 +124,29 @@ internal sealed class QuestLogTests(Node testScene) : TestClass(testScene)
         sender.Nodes[sender.Start].Lines.ShouldBe(["Still waiting."]);
     }
 
+    /// <summary>Only what a quest under way is after is picked out: whom to visit, and which enemies are still wanted.</summary>
+    [Test]
+    public void KnowsWhatAQuestIsAfter()
+    {
+        (log.Sought("smith"), log.Hunted(EnemyKind.Skeleton)).ShouldBe((false, false));
+
+        log.Accept("word");
+        (log.Sought("smith"), log.Sought("miner")).ShouldBe((true, false));
+        log.Greet("smith", speaker);
+        log.Sought("smith").ShouldBeFalse();
+
+        log.Accept("herbs");
+        log.Sought("smith").ShouldBeFalse();
+        satchel.Add("redleaf", 3);
+        log.Greet("smith", speaker);
+        log.Hunted(EnemyKind.Skeleton).ShouldBeFalse();
+        log.Accept("bones");
+        (log.Hunted(EnemyKind.Skeleton), log.Hunted(EnemyKind.Slime)).ShouldBe((true, false));
+        log.Record(EnemyKind.Skeleton);
+        log.Record(EnemyKind.Skeleton);
+        log.Hunted(EnemyKind.Skeleton).ShouldBeFalse();
+    }
+
     /// <summary>Someone with a quest asks it, with a reply that takes it on and ways back to ordinary talk.</summary>
     [Test]
     public void AsksThroughConversation()

@@ -34,6 +34,16 @@ internal interface IQuestLog
     /// <returns>Ready, offered or under way in that order of weight, or locked for nothing.</returns>
     QuestState Marker(string character);
 
+    /// <summary>Gets whether a quest under way sends the player to a character.</summary>
+    /// <param name="character">The character.</param>
+    /// <returns>Whether they are what a visit is after.</returns>
+    bool Sought(string character);
+
+    /// <summary>Gets whether a quest under way still needs enemies of a kind brought down.</summary>
+    /// <param name="kind">The sort of enemy.</param>
+    /// <returns>Whether felling one would count.</returns>
+    bool Hunted(EnemyKind kind);
+
     /// <summary>Works a character's quests into what they say. A quest ready to report to them is rewarded.</summary>
     /// <param name="character">The character.</param>
     /// <param name="speaker">What they say otherwise.</param>
@@ -122,6 +132,14 @@ internal sealed class QuestLog(ISatchel satchel, IWorkshop workshop) : IQuestLog
             : Offering(character) is not null ? QuestState.Offered
             : Awaited(character) is not null ? QuestState.Active
             : QuestState.Locked;
+
+    /// <inheritdoc />
+    public bool Sought(string character)
+        => Current().Any(quest => quest.Objective.Kind == ObjectiveKind.Visit && quest.ReportsTo == character);
+
+    /// <inheritdoc />
+    public bool Hunted(EnemyKind kind)
+        => Current().Any(quest => quest.Objective.Kind == ObjectiveKind.Defeat && quest.Objective.Target == kind.ToString() && State(quest) == QuestState.Active);
 
     /// <inheritdoc />
     public QuestGreeting Greet(string character, DialogueSpeaker speaker)
