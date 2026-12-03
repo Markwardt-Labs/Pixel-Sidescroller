@@ -361,9 +361,9 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     }
 
     /// <summary>
-    /// With a blade put away, its scabbard hides under the figure facing left. Facing right it lies over the body, but
-    /// under whatever is marked as the outer arm, which every body has standing, running, crouching, creeping, sprinting
-    /// and in the combo.
+    /// With a blade put away, its scabbard hangs between the body and whatever is marked as the outer arm, which every
+    /// body has standing, running, crouching, creeping, sprinting and in the combo. Facing right it lies over the body
+    /// and under that arm. Facing left it lies under the body and over that arm.
     /// </summary>
     [Test]
     [Timeout(60000)]
@@ -387,7 +387,13 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
                 Vector2I[] arm = [.. Pixels().Where(at => IsOuterArm(art.GetPixelv(source + at)))];
 
                 arm.Length.ShouldBeGreaterThan(20, which);
-                solid.ShouldAllBe(at => armed.GetPixelv(far + at) == bare.GetPixelv(far + at), which);
+                solid.Except(arm).ToArray().ShouldAllBe(at => armed.GetPixelv(far + at) == bare.GetPixelv(far + at), which);
+
+                // Standing and keeping low, the arm hangs right where the scabbard goes.
+                if (pose is 0 or 26)
+                {
+                    arm.ShouldContain(at => armed.GetPixelv(far + at) != bare.GetPixelv(far + at), which);
+                }
                 Pixels().ShouldContain(at => armed.GetPixelv(far + at) != bare.GetPixelv(far + at), which);
                 solid.ShouldContain(at => armed.GetPixelv(near + at) != bare.GetPixelv(near + at), which);
                 arm.ShouldAllBe(at => armed.GetPixelv(near + at) == bare.GetPixelv(near + at), which);

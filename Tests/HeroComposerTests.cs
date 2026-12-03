@@ -155,7 +155,8 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
     }
 
     /// <summary>
-    /// A scabbard lies over the body and under the outer arm facing right, and behind the whole figure facing left.
+    /// A scabbard hangs between the body and the outer arm: facing right the arm lies over it, and facing left it lies
+    /// over the arm, with the rest of the body over it.
     /// </summary>
     [Test]
     public void HangsTheScabbardOnOneSide()
@@ -180,7 +181,41 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         int far = PlayerSheet.Facing(PlayerSheet.Stowed, false);
         Color skin = Rounded(palette.Of(SkinTone.Fair));
         new[] { Get(result, near, x - 1, y), Get(result, near, x, y), Get(result, near, x + 1, y) }.ShouldBe([skin, leather, plate]);
-        new[] { Get(result, far, x - 1, y), Get(result, far, x, y), Get(result, far, x + 1, y) }.ShouldBe([skin, cloth, plate]);
+        new[] { Get(result, far, x - 1, y), Get(result, far, x, y), Get(result, far, x + 1, y) }.ShouldBe([leather, cloth, leather]);
+    }
+
+    /// <summary>
+    /// A blade just leaving its scabbard on the far side passes over the outer arm, as the scabbard does, and under
+    /// the rest of the body.
+    /// </summary>
+    [Test]
+    public void DrawsABladeLeavingTheScabbardOverTheFarArm()
+    {
+        int frame = PlayerSheet.Switching(PlayerSheet.SwitchStanding, 1);
+        FramePlan plan = PlayerSheet.Plan(frame, Weapon.Sword);
+        FrameAnchor anchor = BodyAnchors.Tunic[plan.Pose];
+
+        // The upper pose is moved to sit on the legs under it.
+        int x = anchor.HandX + BodyAnchors.Tunic[plan.Legs].HeadX - anchor.HeadX;
+        int y = anchor.HandY + BodyAnchors.Tunic[plan.Legs].HeadY - anchor.HeadY;
+        Color cloth = Color.Color8(9, 9, 9);
+        Color steel = Color.Color8(200, 200, 210);
+        PixelImage body = Sheet();
+        Put(body, plan.Pose, anchor.HandX + 1, anchor.HandY, Color.Color8(120, 120, 130, 253));
+        Put(body, plan.Pose, anchor.HandX + 2, anchor.HandY, cloth);
+        PixelImage weapon = Image(PlayerSheet.WeaponCell * PlayerSheet.Columns, PlayerSheet.WeaponCell * PlayerSheet.Rows);
+        int held = plan.Held.ShouldNotBeNull();
+        foreach (int across in new[] { 1, 2 })
+        {
+            Set(weapon, ((held % PlayerSheet.Columns) * PlayerSheet.WeaponCell) + PlayerSheet.WeaponGrip.X + across, ((held / PlayerSheet.Columns) * PlayerSheet.WeaponCell) + PlayerSheet.WeaponGrip.Y, steel);
+        }
+
+        PixelImage stow = Image(PlayerSheet.StowCell * 2, PlayerSheet.StowCell * 2);
+
+        PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Weapon = weapon, Stow = stow });
+
+        int far = PlayerSheet.Facing(frame, false);
+        new[] { Get(result, far, x + 1, y), Get(result, far, x + 2, y) }.ShouldBe([steel, cloth]);
     }
 
     /// <summary>

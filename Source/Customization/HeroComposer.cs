@@ -15,8 +15,9 @@ internal interface IHeroComposer
 /// A pixel with alpha 254 is a marker: red / 40 names what it is (1 skin, 2 outfit color, 3 trim color,
 /// 4 weapon hand, 5 hair, 6 flushed skin) and green is its shade level. Every other pixel is drawn as it is.
 /// A marker with blue 254, and any other pixel with alpha 253, is part of the outer arm where it can cross a scabbard
-/// at the hip. The scabbard hangs between that arm and the body, on the one side of the figure, from the point of the
-/// belt that <see cref="HipAnchors"/> gives for the pose. The art of a blade put away has a second row, for the poses
+/// at the hip. The scabbard hangs between that arm and the body, from the point of the belt that
+/// <see cref="HipAnchors"/> gives for the pose: facing right the arm lies over it, and facing left it lies over the arm,
+/// with the rest of the body over it. The art of a blade put away has a second row, for the poses
 /// where it trails.
 /// </remarks>
 internal sealed class HeroComposer(IPalette palette) : IHeroComposer
@@ -126,6 +127,19 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             Draw(canvas, width, cell, layers.Body, pose, origin + shift, zones, onlyArm: true);
         }
 
+        // Facing left the scabbard is in the background, still between the body and that arm, which is now behind it.
+        if (!near && !onBack && layers.Stow is PixelImage crossing)
+        {
+            foreach ((Rect2I source, Vector2I at) in Showing())
+            {
+                Draw(canvas, width, cell, crossing, stowFrame, stow, zones, behindArm: (layers.Body, source, at));
+                if (plan.Pulling && layers.Weapon is PixelImage drawn && plan.Held is int blade)
+                {
+                    Draw(canvas, width, cell, drawn, WeaponFrame(blade), hand, zones, behindArm: (layers.Body, source, at));
+                }
+            }
+        }
+
         bool wielded = false;
         if (near && !onBack && layers.Stow is PixelImage hung)
         {
@@ -165,6 +179,28 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         if (!behind && !wielded)
         {
             Wield();
+        }
+
+        // The parts of the body art that are on show, and where, which is where an outer arm can be.
+        (Rect2I Source, Vector2I At)[] Showing()
+        {
+            if (layers.Seat is not null)
+            {
+                return [(pose, origin + shift)];
+            }
+
+            if (plan.Pose == plan.Legs)
+            {
+                return [(pose, origin)];
+            }
+
+            int cut = Math.Min(anchors[plan.Legs].HeadY + PlayerSheet.TorsoHeight + overlap, PlayerSheet.CellHeight);
+            Rect2I legs = Cell(plan.Legs);
+            return
+            [
+                (new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist + overlap)), origin + shift),
+                (new Rect2I(legs.Position + new Vector2I(0, cut), new Vector2I(legs.Size.X, legs.Size.Y - cut)), origin + new Vector2I(0, cut)),
+            ];
         }
 
         void Wield()
@@ -253,9 +289,29 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             _ => 0,
         };
 
+    private bool IsArm(uint pixel)
+    {
+        byte alpha = (byte)(pixel >> 24);
+        return alpha == armAlpha || (alpha == markerAlpha && (byte)(pixel >> 16) == armBlue);
+    }
+
+    // Whether a part of the body art, placed on the canvas, has its outer arm at a point of the canvas.
+    private bool HasArm((PixelImage Body, Rect2I Source, Vector2I At) part, Vector2I point)
+    {
+        Vector2I within = point - part.At;
+        if (within.X < 0 || within.Y < 0 || within.X >= part.Source.Size.X || within.Y >= part.Source.Size.Y)
+        {
+            return false;
+        }
+
+        Vector2I from = part.Source.Position + within;
+        return IsArm(MemoryMarshal.Cast<byte, uint>(part.Body.Pixels.Span)[(from.Y * part.Body.Width) + from.X]);
+    }
+
     // This runs for every pixel of every layer of every frame, so the clipping is worked out once and runs of clear
-    // pixels, which most of the art is, are skipped whole.
-    private void Draw(Span<byte> canvas, int canvasWidth, Rect2I clip, PixelImage image, Rect2I source, Vector2I at, Color[] zones, int? onlyZone = null, bool onlyArm = false)
+    // pixels, which most of the art is, are skipped whole. Given the outer arm that something passes in front of, only
+    // what crosses that arm is drawn.
+    private void Draw(Span<byte> canvas, int canvasWidth, Rect2I clip, PixelImage image, Rect2I source, Vector2I at, Color[] zones, int? onlyZone = null, bool onlyArm = false, (PixelImage Body, Rect2I Source, Vector2I At)? behindArm = null)
     {
         ReadOnlySpan<uint> pixels = MemoryMarshal.Cast<byte, uint>(image.Pixels.Span);
         Span<uint> target = MemoryMarshal.Cast<byte, uint>(canvas);
@@ -285,8 +341,12 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
                 byte alpha = (byte)(pixel >> 24);
                 bool marker = alpha == markerAlpha;
                 int zone = marker ? (byte)pixel / 40 : 0;
-                bool arm = alpha == armAlpha || (marker && (byte)(pixel >> 16) == armBlue);
-                if (alpha == 0 || (onlyZone is int wanted && zone != wanted) || (onlyArm && !arm))
+                if (alpha == 0 || (onlyZone is int wanted && zone != wanted) || (onlyArm && !IsArm(pixel)))
+                {
+                    continue;
+                }
+
+                if (behindArm is (PixelImage, Rect2I, Vector2I) crossed && !HasArm(crossed, new Vector2I(at.X + left + x, at.Y + y)))
                 {
                     continue;
                 }

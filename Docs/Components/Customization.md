@@ -58,9 +58,10 @@ it trails: the art of a hip weapon has a second row, nearly level, for crouched,
 scabbard hanging as it does standing would cut through the legs. A figure joined from two poses takes the anchor of
 the upper one.
 
-A scabbard hangs at one hip only. Facing right that is the near side: it is drawn over the body, and the outer arm is
-drawn again over it, since it hangs between the two. Facing left it is on the far side, drawn first so that only what
-sticks out past the figure shows, and the blade leaving it is behind the figure too.
+A scabbard hangs at one hip only, between the body and the outer arm. Facing right that is the near side: it is drawn
+over the body, and the outer arm is drawn again over it. Facing left it is on the far side, in the background: it is
+drawn first so that the body covers it, then once more wherever it crosses the outer arm, which is behind it from
+here. A blade just leaving the scabbard is layered the same way.
 
 The composed sheet holds every pose with the weapon in hand, every pose again with it put away, then the three
 pictures of changing it over for each way the legs can be (standing, each running, crouching and creeping frame,
