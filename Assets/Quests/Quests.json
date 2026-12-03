@@ -245,6 +245,46 @@
         "Hear that hum? In return: how to brew a veil, and one I made earlier."
       ],
       "reward": { "coins": 20, "items": { "veil": 1 }, "recipe": "veil" }
+    },
+    {
+      "id": "supper",
+      "name": "The cat's supper",
+      "giver": "village_cat",
+      "objective": { "kind": "Collect", "target": "minnow", "count": 3 },
+      "summary": "The village cat wants three silver minnows from the stream.",
+      "goal": "Silver minnows",
+      "report": "Take them to the cat",
+      "offer": [
+        "Mrrow. The cat stares at the stream to the east, then at you, then at the stream.",
+        "It licks its lips three times, very slowly. Three, apparently."
+      ],
+      "accept": "Three minnows. Fine.",
+      "accepted": ["The cat closes its eyes. The matter is settled."],
+      "waiting": ["The cat counts your minnows, finds fewer than three, and sighs."],
+      "thanks": [
+        "The cat drags something shiny out from under the barrel. A fair trade."
+      ],
+      "reward": { "coins": 15, "items": { "crystal": 1 } }
+    },
+    {
+      "id": "ballad",
+      "name": "Light from below",
+      "giver": "bard",
+      "objective": { "kind": "Collect", "target": "glowfin", "count": 2 },
+      "summary": "Bring Lark two glowfin from the lake in the cave.",
+      "goal": "Glowfin",
+      "report": "Take them to Lark",
+      "offer": [
+        "I'm writing about a fish that shines in the dark. I've never seen one.",
+        "Bring me two from the cave lake and I can finally rhyme from life."
+      ],
+      "accept": "I'll catch you two.",
+      "accepted": ["Marvellous. Fish from the bank west of the water, they say."],
+      "waiting": ["Two glowfin. Until then the second verse is just humming."],
+      "thanks": [
+        "Look at them glow! Here: a recipe a ferryman paid me with, and my tips."
+      ],
+      "reward": { "coins": 25, "items": { "chowder": 2 }, "recipe": "tonic" }
     }
   ]
 }

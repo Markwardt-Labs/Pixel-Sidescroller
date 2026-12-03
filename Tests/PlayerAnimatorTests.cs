@@ -106,6 +106,29 @@ internal sealed class PlayerAnimatorTests(Node testScene) : TestClass(testScene)
         Mounted(0.7f).ShouldBe(At(PlayerSheet.ComboRow, 4));
     }
 
+    /// <summary>A rider is never shown in a pose that bends at the knee, which would draw a second pair of legs.</summary>
+    [Test]
+    public void NeverLungesInTheSaddle()
+    {
+        List<int> lunges =
+        [
+            At(PlayerSheet.CastRow, 3), At(PlayerSheet.CastRow, 4), At(PlayerSheet.CastRow, 5),
+            At(PlayerSheet.ComboRow, 2), At(PlayerSheet.ComboRow, 3),
+        ];
+        PoseKind[] ridden = [PoseKind.Strike, PoseKind.Heavy, PoseKind.DashStrike, PoseKind.Cast, PoseKind.Drink, PoseKind.Guard, PoseKind.GuardImpact, PoseKind.Hurt, PoseKind.Draw, PoseKind.Loose];
+        foreach (PoseKind kind in ridden)
+        {
+            for (int variant = 0; variant < (kind == PoseKind.Strike ? 3 : 4); variant++)
+            {
+                for (int step = 0; step <= 20; step++)
+                {
+                    PlayerPose pose = new(kind, step / 20f, variant) { Mounted = true };
+                    lunges.ShouldNotContain(new PlayerAnimator().Update(Vector2.Zero, true, pose, 0.016), $"{kind} {variant} at {step}");
+                }
+            }
+        }
+    }
+
     /// <summary>The other poses use their own rows.</summary>
     [Test]
     public void ShowsEveryPose()

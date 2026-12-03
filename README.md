@@ -11,9 +11,9 @@ Choose the adventurer's outfit, colors, skin, hair, hat and weapon at any time, 
 animals you meet, ride a horse, dire wolf or war boar, and take the road east to the Wilds to fight as a
 warrior, mage, ranger or rogue, on foot or from the saddle. Beyond the ruins lies a barrow, with great bats
 and a dead king to unseat. Gain levels and choose talents, gather materials, forge better gear and brew
-potions, wear charms, trade at the village stall, hunt for treasure, take bounties and run errands for the
-people you meet, alone or with
-up to three friends joining over the network. Built with Godot 4.7 and C#; dependency licenses are in
+potions, wear charms, fish the streams and the cave lake, trade at the village stall, hunt for treasure, take
+bounties and run errands for the people you meet, in sun or rain, alone or with up to three friends joining
+over the network. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). Most of the art was made with an AI image generator and then
 reduced to a true pixel grid, and the sound effects and music are synthesized by scripts. The interface is drawn at the screen's own resolution, in the Cinzel and
 Alegreya Sans fonts.
@@ -69,7 +69,7 @@ version of the game.
 | Change playstyle | 1 to 4, or Tab for the next | Back |
 | Call your mount and get on, or get off | R | Right stick click |
 | Dodge on foot, or the mount's own attack | F | Left trigger |
-| Gather, open a chest, or use an anvil, cauldron, stall or bounty board | E | Y |
+| Gather, fish, open a chest, or use an anvil, cauldron, stall or bounty board | E | Y |
 | Use the item at hand / put the next one at hand | X / Z | Right stick up / right |
 | Open the satchel | B | Right stick down |
 | Open the talents | T | Through the pause menu |
@@ -176,6 +176,26 @@ at a time, fell what it asks for, and return to claim its coins and experience. 
 | Night wings | 4 great bats |
 | Big game | The brute |
 
+## Fishing
+
+Stand on a bank at the first stream, the pool by the cave mouth or the near side of the cave lake, and press E
+to cast. The float dips when something only nibbles: wait. When it goes under and a `!` shows, press E again.
+Pulling early scares the fish and waiting too long loses it. Moving, or Esc, puts the rod away.
+
+| Catch | Where | Sells for |
+|-------|-------|-----------|
+| Silver minnow | Anywhere | 3 |
+| Brook trout | Village waters | 7 |
+| Storm eel | Village waters, only in rain | 14 |
+| Glowfin | The cave lake | 9 |
+| Goldscale | Village waters, rarely | 40 |
+| Old boot | Anywhere | 1 |
+
+## Rain
+
+A shower passes over the outdoor places every few minutes. While it lasts, fish bite twice as soon, eels rise,
+and plants, ore and log piles outdoors come back twice as fast.
+
 ## Levels and talents
 
 Felled enemies and finished quests give experience, and each level (up to 12) takes more than the last and
@@ -216,6 +236,7 @@ journal on the pause menu lists every quest. Quests are saved with your game.
 | Gran Elsbeth | The cottage |
 | Farmer, smith, hill and forest guards | Outdoors |
 | Innkeeper, miner, wizard | Tavern, cave and the wizard's camp |
+| Village cat, Lark the bard | The village and the tavern: both are after fish |
 
 The forest guard has further errands once their first one is done, and so has the miner: one in the cave and
 one in the Barrow.
@@ -263,7 +284,7 @@ tusk and iron from the brute, leather from great bats, gel from slimes, redleaf 
 (spells), reinforced armor and mount barding. Most have three levels, and the last of those needs a tusk.
 
 **Brew** at the cauldron in Gran's cottage or at the wizard's camp. Put up to three ingredients in the pot
-and boil them. Four recipes are in the book from the start; the others you discover, helped by a clue for
+and boil them. Five recipes are in the book from the start; the others you discover, helped by a clue for
 each. A mixture that makes nothing is lost.
 
 | Potion | Effect |
@@ -273,6 +294,9 @@ each. A mixture that makes nothing is lost.
 | Veil | Enemies lose sight of you for 7 seconds |
 | Antidote | Ends poison and restores a little health |
 | Fire flask | Thrown; bursts into flame |
+| Fisher's chowder (trout) | Restores more health than a healing draught |
+| Deepwater tonic (glowfin) | Restores all your mana |
+| Eel broth (eel) | Hit harder for 45 seconds |
 
 Using a potion takes a moment and then a second before the next. You start with two healing draughts. The
 satchel, coins, opened chests, upgrades, discovered recipes, quests, bounties, charms, experience and talents are
@@ -282,7 +306,7 @@ kept through defeat.
 
 Fallen enemies scatter coins, which fly to you when you are close, and quests pay them. At the market stall
 in the village you can buy potions, antidotes, fire flasks, timber, iron, leather and two charms, and sell the
-materials you carry.
+materials and fish you carry.
 
 Four treasure chests, each with coins and something more, are hidden about: up in the village's heights, on a
 high ledge in the cave, at the far end of the Wilds and in the Barrow King's hall. Each opens once.

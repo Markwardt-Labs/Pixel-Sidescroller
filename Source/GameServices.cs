@@ -15,6 +15,7 @@ internal sealed partial class GameServices : ServiceManager
     protected override void Configure(IServiceCollection services)
     {
         services.AddSingleton(new PlayerSettings());
+        services.AddSingleton(TimeProvider.System);
         services.AddSingleton(new CampaignFolder
         {
             Path = Godot.ProjectSettings.GlobalizePath("user://saves"),

@@ -56,6 +56,57 @@
       "effect": "Cure",
       "amount": 15
     },
+    "chowder": {
+      "name": "Fisher's chowder",
+      "description": "Hot and filling. Restores 80 health.",
+      "icon": 29,
+      "effect": "Heal",
+      "amount": 80
+    },
+    "tonic": {
+      "name": "Deepwater tonic",
+      "description": "Cold as the lake. Restores all your mana.",
+      "icon": 30,
+      "effect": "Mana",
+      "amount": 150
+    },
+    "broth": {
+      "name": "Eel broth",
+      "description": "Hits 35% harder for 45 seconds.",
+      "icon": 31,
+      "effect": "Strength",
+      "seconds": 45
+    },
+    "minnow": {
+      "name": "Silver minnow",
+      "description": "Small, quick and plentiful.",
+      "icon": 23
+    },
+    "trout": {
+      "name": "Brook trout",
+      "description": "A good fat fish from running water.",
+      "icon": 24
+    },
+    "eel": {
+      "name": "Storm eel",
+      "description": "Only rises while rain is falling.",
+      "icon": 25
+    },
+    "glowfin": {
+      "name": "Glowfin",
+      "description": "A blind fish that lights the cave lake.",
+      "icon": 26
+    },
+    "goldscale": {
+      "name": "Goldscale",
+      "description": "Rarely seen, and merchants pay well for it.",
+      "icon": 27
+    },
+    "boot": {
+      "name": "Old boot",
+      "description": "Not a fish.",
+      "icon": 28
+    },
     "redleaf": {
       "name": "Redleaf",
       "description": "A warm red herb that closes wounds. Grows in fields.",
@@ -137,6 +188,30 @@
         "redleaf": 1
       },
       "known": true
+    },
+    {
+      "result": "chowder",
+      "ingredients": {
+        "trout": 1,
+        "redleaf": 1
+      },
+      "known": true
+    },
+    {
+      "result": "tonic",
+      "ingredients": {
+        "glowfin": 1,
+        "moonflower": 1
+      },
+      "hint": "A light from the lake and a bloom from the field."
+    },
+    {
+      "result": "broth",
+      "ingredients": {
+        "eel": 1,
+        "glowcap": 1
+      },
+      "hint": "Something that comes with the rain, and something that never sees it."
     },
     {
       "result": "strength",
@@ -324,6 +399,12 @@
       "leather": 12
     },
     "wanted": {
+      "minnow": 3,
+      "trout": 7,
+      "eel": 14,
+      "glowfin": 9,
+      "goldscale": 40,
+      "boot": 1,
       "redleaf": 2,
       "gel": 3,
       "glowcap": 3,

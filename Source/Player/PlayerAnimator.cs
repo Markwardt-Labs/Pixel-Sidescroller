@@ -89,7 +89,7 @@ internal sealed class PlayerAnimator : IPlayerAnimator
             PoseKind.Strike => Blow(pose),
             // A rider cannot lunge, so the heavy blow ends in an ordinary follow-through.
             PoseKind.Heavy => pose.Progress < 0.55f ? (cast, 1) : pose.Progress < 0.7f ? (swing, 3) : pose.Mounted ? (swing, 4) : (cast, 5),
-            PoseKind.DashStrike => (cast, pose.Progress < 0.35f ? 4 : 2),
+            PoseKind.DashStrike => pose.Mounted ? pose.Progress < 0.35f ? (swing, 1) : (cast, 2) : (cast, pose.Progress < 0.35f ? 4 : 2),
             PoseKind.AirStrike => (swing, Pick(pose, 2, 3, 4)),
             PoseKind.Guard => (guard, pose.Progress < 0.5f ? 0 : 1),
             PoseKind.GuardImpact => (guard, 2),
@@ -99,7 +99,8 @@ internal sealed class PlayerAnimator : IPlayerAnimator
             PoseKind.Draw => (bow, pose.Progress < 0.25f ? 0 : pose.Progress < 0.9f ? 1 : 2),
             PoseKind.Loose when pose.Variant == 1 => (bow, pose.Progress < 0.4f ? 4 : 5),
             PoseKind.Loose => (bow, 3),
-            PoseKind.Cast => (cast, pose.Progress < 0.4f ? (pose.Variant is 0 ? 0 : 1) : pose.Variant is 1 or 3 ? 3 : 2),
+            // The deeper lean of the second release would show standing legs below the saddle.
+            PoseKind.Cast => (cast, pose.Progress < 0.4f ? (pose.Variant is 0 ? 0 : 1) : pose.Variant is 1 or 3 && !pose.Mounted ? 3 : 2),
             PoseKind.Execute => (cast, pose.Progress < 0.5f ? 4 : 5),
             PoseKind.Drink => (cast, pose.Progress < 0.4f ? 0 : 1),
             PoseKind.Dodge when pose.Progress >= 0.7f => (PlayerSheet.JumpRow, 5),

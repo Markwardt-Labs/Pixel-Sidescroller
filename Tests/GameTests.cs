@@ -1241,6 +1241,80 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         plant.Modulate.ShouldBe(Colors.White);
     }
 
+    /// <summary>A line is cast from a bank with empty hands and the bar out of the way, and a bite pulled in is kept.</summary>
+    [Test]
+    public async Task FishesFromABank()
+    {
+        FishingLine line = game.GetNode<FishingLine>("Fishing");
+        Control hud = game.GetNode<Control>("Hud/Combat");
+        await ToTheBank();
+        Offered().ShouldBe("E: Cast a line");
+
+        await Tap();
+        line.Out.ShouldBeTrue();
+        hud.Visible.ShouldBeFalse();
+        worn.ShouldContain(appearance => appearance.Weapon == Weapon.None);
+        Offered().ShouldStartWith("E: Pull when the float goes under");
+
+        await UntilBitten();
+        Offered().ShouldBe("E: Pull!");
+        await Tap();
+
+        satchel.Count("minnow").ShouldBe(1);
+        satchel.Level("catch:minnow").ShouldBe(1);
+        line.Out.ShouldBeFalse();
+        hud.Visible.ShouldBeTrue();
+        game.GetNode<PromptBanner>("Hud/Prompt").Position.Y.ShouldBe(305);
+    }
+
+    /// <summary>Pulling early says so and leaves the line out; moving or the menu key takes it in with nothing caught.</summary>
+    [Test]
+    public async Task TakesTheLineIn()
+    {
+        FishingLine line = game.GetNode<FishingLine>("Fishing");
+        await ToTheBank();
+        await Tap();
+        await Tap();
+        Offered().ShouldBe("Too soon: it swam off");
+        line.Out.ShouldBeTrue();
+
+        pausing = true;
+        await Frames(1);
+        pausing = false;
+        await Frames(5);
+        line.Out.ShouldBeFalse();
+        game.GetNode<PauseScreen>("Hud/Pause").Visible.ShouldBeFalse();
+
+        await Tap();
+        line.Out.ShouldBeTrue();
+        move = -1;
+        await Frames(15);
+        move = 0;
+
+        line.Out.ShouldBeFalse();
+        satchel.Count("minnow").ShouldBe(0);
+    }
+
+    /// <summary>Rain falls outdoors only, and brings plants on twice as fast.</summary>
+    [Test]
+    public async Task RainsOutdoors()
+    {
+        Mock<IWeather> weather = new Mock<IWeather>();
+        weather.Setup(w => w.Rain).Returns(1);
+        Gatherable plant = level.Gatherables.First(p => p.Item == "redleaf");
+        plant.Pick();
+        double dry = plant.Remaining;
+        await Frames(30);
+        double slow = dry - plant.Remaining;
+
+        game.Weather = weather.Object;
+        double before = plant.Remaining;
+        await Frames(30);
+
+        (before - plant.Remaining).ShouldBe(slow * 2, slow * 0.2);
+        game.GetNode<Ambience>("Rain").Strength.ShouldBe(1);
+    }
+
     /// <summary>The anvil opens its menu, holds the player and forges.</summary>
     [Test]
     public async Task ForgesAtTheAnvil()
@@ -1534,6 +1608,32 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private string HudText(string name) => ((Label)game.GetNode("Hud/Combat").FindChild(name, true, false)).Text;
 
     private List<string> Moves() => [.. game.GetNode<CombatHud>("Hud/Combat").Abilities.Select(slot => $"{slot.Key} {slot.Title}")];
+
+    private async Task ToTheBank()
+    {
+        game.Angler = new Angler { Roll = () => 0 };
+        player.Position = level.Fishing.First().Position;
+        await Frames(10);
+    }
+
+    // Exactly one physics step sees the press: a second would pull a line just cast.
+    private async Task Tap()
+    {
+        interact = true;
+        await Frames(1);
+        interact = false;
+        await Frames(5);
+    }
+
+    private async Task UntilBitten()
+    {
+        for (int i = 0; i < 200 && game.Angler!.State != AnglerState.Bite; i++)
+        {
+            await Frames(1);
+        }
+
+        await Frames(2);
+    }
 
     private async Task Use()
     {

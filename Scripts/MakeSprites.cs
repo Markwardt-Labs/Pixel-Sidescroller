@@ -12,10 +12,11 @@ using System.IO.Compression;
 //
 // Walking villagers and animals: the first frame's head is carried by all the others.
 //
-// Slime, briar, bounty board and the newest item and charm icons: drawn from scratch here.
+// Slime, briar, bounty board and the newer item and charm icons: drawn from scratch here.
 //
 // Cleanup: tints left over from keying out a magenta background are turned back to the color around them, and dark
-// single pixels jutting out of an outline are taken off.
+// single pixels jutting out of an outline are taken off. The guard's spear and the wizard's staff are held still
+// while their holder breathes, and the firebolt's flat leading face and the flat top of the staff's smear are rounded.
 //
 // Skeleton: being hurt and sinking are posed from the standing frame, so that the sword stays in the same hand.
 //
@@ -146,8 +147,49 @@ foreach ((string name, int width) in new[] { ("Baker", 64), ("Bard", 64), ("Blac
     string path = $"Assets/Characters/{name}.png";
     Image sheet = Png.Read(path);
     Tidy.Bumps(sheet, width, sheet.Height);
+
+    // The guard's spear and the wizard's staff stand on the ground, so they stay put while their holder breathes.
+    (int Left, int Top, int Right, int Bottom)[] planted = name switch
+    {
+        "Guard" => [(40, 8, 44, 30), (40, 36, 44, 45)],
+        "Wizard" => [(40, 14, 52, 30), (42, 37, 45, 45)],
+        _ => [],
+    };
+    foreach ((int left, int top, int right, int bottom) in planted)
+    {
+        for (int frame = 1; frame * width < sheet.Width; frame++)
+        {
+            for (int y = top; y <= bottom; y++)
+            {
+                for (int x = left; x <= right; x++)
+                {
+                    sheet.Set((frame * width) + x, y, sheet.Get(x, y));
+                }
+            }
+        }
+    }
+
     Png.Write(path, sheet);
 }
+
+// The staff's widest smear reaches past the top of its cell and was sliced flat there.
+Image staff = Png.Read("Assets/Hero/WeaponStaff.png");
+foreach (int along in Enumerable.Range(22, 6).Concat(Enumerable.Range(42, 6)))
+{
+    staff.Set((2 * 96) + along, 9 * 96, 0);
+}
+
+Png.Write("Assets/Hero/WeaponStaff.png", staff);
+
+// The firebolt's leading face was flat where two pixels should round it off.
+Image bolt = Png.Read("Assets/Effects/Firebolt.png");
+for (int frame = 0; frame < 4; frame++)
+{
+    bolt.Set((frame * 16) + 15, 3, 0);
+    bolt.Set((frame * 16) + 15, 8, 0);
+}
+
+Png.Write("Assets/Effects/Firebolt.png", bolt);
 
 // Villagers and animals that walk: the head of the first frame rides on every other one.
 HoldHead("Assets/Characters/Farmer.png", 6, 10, 40, 16, 31);
@@ -1111,13 +1153,14 @@ internal static class Drawn
         return cell;
     }
 
-    // Slime gel, the antidote and the five charms go after the icons already there.
+    // Slime gel, the antidote, the five charms and what comes out of the water go after the icons already there.
     public static void Icons(string path)
     {
         Image old = Png.Read(path);
-        Image sheet = new(23 * 18, 18);
+        Image sheet = new(32 * 18, 18);
         sheet.Paste(old.Crop(0, 0, 16 * 18, 18), 0, 0);
         Charms(sheet, 18 * 18);
+        Catches(sheet, 23 * 18);
         Dictionary<char, uint> colors = new() { ['#'] = Line, ['d'] = Deep, ['g'] = Body, ['l'] = Light, ['s'] = Shine, ['c'] = 0xFF8A5A2E, ['k'] = 0xFFB9D6DE, ['t'] = 0xFF2FC1B0, ['u'] = 0xFF15796F, ['w'] = 0xFFF4FFFF };
         Stamp(
             sheet,
@@ -1168,6 +1211,174 @@ internal static class Drawn
                 "..................",
             ]);
         Png.Write(path, sheet);
+    }
+
+    // Minnow, trout, eel, glowfin, goldscale and boot, then chowder, deepwater tonic and eel broth.
+    private static void Catches(Image sheet, int left)
+    {
+        // A fish facing right: tail, body from belly to back, and an eye.
+        void Fish(int at, int length, int deep, uint back, uint side, uint belly, bool spotted)
+        {
+            Image layer = new(18, 18);
+            int start = (18 - length - 4) / 2;
+            for (int x = 0; x < length; x++)
+            {
+                double along = (x + 0.5) / length;
+                int half = Math.Max(1, (int)Math.Round(Math.Sin(Math.PI * (0.12 + (along * 0.8))) * deep));
+                for (int y = -half; y < half; y++)
+                {
+                    uint color = y < -half / 2 ? back : y < half / 3 ? side : belly;
+                    layer.Set(start + 4 + x, 9 + y, spotted && y < 0 && ((x * 3) + y + 18) % 5 == 0 ? back : color);
+                }
+            }
+
+            for (int x = 0; x < 4; x++)
+            {
+                for (int y = -(4 - x); y < 4 - x; y++)
+                {
+                    layer.Set(start + x, 9 + y, back);
+                }
+            }
+
+            layer.Set(start + 4 + length - 3, 8, 0xFF14100C);
+            Image placed = new(18, 18);
+            Lay(placed, layer, 0xFF14100C);
+            sheet.Paste(placed, at, 0);
+        }
+
+        Fish(left, 9, 2, 0xFF5E7A8C, 0xFFB4C8D4, 0xFFEAF4F8, false);
+        Fish(left + 18, 12, 4, 0xFF5C5A24, 0xFFB08A3A, 0xFFE8CF8A, true);
+        Fish(left + 54, 10, 4, 0xFF14606A, 0xFF35C4B8, 0xFFC8FFF2, true);
+        Fish(left + 72, 11, 4, 0xFFA8661A, 0xFFF0B428, 0xFFFFEE8C, false);
+
+        Dictionary<char, uint> colors = new()
+        {
+            ['#'] = 0xFF14100C, ['d'] = 0xFF2E3A4A, ['e'] = 0xFF51657A, ['E'] = 0xFF8CA2B4, ['y'] = 0xFFFFE27A,
+            ['b'] = 0xFF4A2E18, ['B'] = 0xFF7A5030, ['t'] = 0xFFA87848, ['c'] = 0xFF8A5A2E, ['k'] = 0xFFB9D6DE,
+            ['s'] = 0xFFB0602A, ['S'] = 0xFFE89A48, ['w'] = 0xFFF8EFD8, ['g'] = 0xFF55A043,
+            ['u'] = 0xFF1F5FA8, ['U'] = 0xFF3F9AE0, ['v'] = 0xFFCDF2FF,
+            ['o'] = 0xFF4E6A2A, ['O'] = 0xFF8FA23E, ['P'] = 0xFFD2D878,
+        };
+        Stamp(
+            sheet,
+            left + 36,
+            colors,
+            [
+                "..................",
+                "..................",
+                "..........####....",
+                ".........#EEEE#...",
+                "........#EEeye##..",
+                "........#Eeeeeed#.",
+                "........#eed####..",
+                ".......#Eed#......",
+                "......#Eed#.......",
+                "...###Eed#........",
+                "..#EEEed#.........",
+                ".#Eeedd#..........",
+                ".#ed####..........",
+                ".#dd#.............",
+                "..#dd###..........",
+                "...##ddd#.........",
+                ".....###..........",
+                "..................",
+            ]);
+        Stamp(
+            sheet,
+            left + 90,
+            colors,
+            [
+                "..................",
+                "..................",
+                ".....#######......",
+                ".....#tBBBb#......",
+                ".....#BBBBb#......",
+                ".....#BBBBb#......",
+                ".....#BtBtb#......",
+                ".....#BBBBb#......",
+                ".....#BBBBb####...",
+                ".....#BBBBBBttb#..",
+                ".....#BBBBBBBBBb#.",
+                ".....#bBBBBBBBBb#.",
+                ".....#bbbbbbbbbb#.",
+                ".....############.",
+                "..................",
+                "..................",
+                "..................",
+                "..................",
+            ]);
+        Stamp(
+            sheet,
+            left + 108,
+            colors,
+            [
+                "..................",
+                "..................",
+                ".......w...w......",
+                "......w...w.......",
+                ".......w...w......",
+                "..................",
+                "...############...",
+                "..#wwSSwwwgSwww#..",
+                "..#SSSwwSSSSwSS#..",
+                "..##############..",
+                "..#ttBBBBBBBBBb#..",
+                "...#tBBBBBBBBb#...",
+                "...#BBBBBBBBbb#...",
+                "....#bbbbbbbb#....",
+                ".....########.....",
+                "..................",
+                "..................",
+                "..................",
+            ]);
+        Stamp(
+            sheet,
+            left + 126,
+            colors,
+            [
+                "..................",
+                "......######......",
+                "......#cccc#......",
+                "......######......",
+                ".......#kk#.......",
+                ".......#kk#.......",
+                "......#kkkk#......",
+                ".....#kk..kk#.....",
+                "....#kvUUUUUk#....",
+                "....#vUUvvUUUk#...",
+                "....#vUUUUUvUu#...",
+                "....#UUvUUUUuu#...",
+                "....#UUUUUvUuu#...",
+                "....#UUUUUUuuu#...",
+                ".....#uuuuuuu#....",
+                "......#######.....",
+                "..................",
+                "..................",
+            ]);
+        Stamp(
+            sheet,
+            left + 144,
+            colors,
+            [
+                "..................",
+                "......######......",
+                "......#cccc#......",
+                "......######......",
+                ".......#kk#.......",
+                ".......#kk#.......",
+                "......#kkkk#......",
+                ".....#kk..kk#.....",
+                "....#kPOOOOOk#....",
+                "....#POOPPOOOk#...",
+                "....#POPPPPOOo#...",
+                "....#OOPPPPOoo#...",
+                "....#OOOPPOOoo#...",
+                "....#OOOOOOooo#...",
+                ".....#ooooooo#....",
+                "......#######.....",
+                "..................",
+                "..................",
+            ]);
     }
 
     // In the order of the Charm enum: toadstone, lodestone, wellspring pearl, leech fang and ember.

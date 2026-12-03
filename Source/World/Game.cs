@@ -58,6 +58,14 @@ internal sealed partial class Game : Node2D
     private Vector2 lastStood;
     private Vector2 savedCheckpoint;
     private CoopSync sync = null!;
+    private Ambience rain = null!;
+    private FishingLine line = null!;
+    private FishingSpot? fishing;
+    private Vector2 fishingFrom;
+    private float fishingHealth;
+    private string fishingWord = string.Empty;
+    private double fishingWordLeft;
+    private float promptTop;
 
     /// <summary>Gets or sets the cottage's scene.</summary>
     [Inject(SceneKeys.Cottage)]
@@ -247,6 +255,14 @@ internal sealed partial class Game : Node2D
     [Inject(ActionKeys.Talents)]
     public IInput? OpenTalents { get; set; }
 
+    /// <summary>Gets or sets the rules of fishing.</summary>
+    [Inject]
+    public IAngler? Angler { get; set; }
+
+    /// <summary>Gets or sets the weather. Without it the sky stays clear.</summary>
+    [Inject]
+    public IWeather? Weather { get; set; }
+
     /// <summary>Gets the location the player is in.</summary>
     public Level Level => level;
 
@@ -283,6 +299,10 @@ internal sealed partial class Game : Node2D
         pauseMenu.QuitChosen += OnQuitChosen;
         dialogue.Replied += OnReply;
         waitingMount = GetNode<Sprite2D>("WaitingMount");
+        rain = GetNode<Ambience>("Rain");
+        line = GetNode<FishingLine>("Fishing");
+        promptTop = prompt.Position.Y;
+        Angler?.Stop();
         menus = GetNode<MenuScreen>("Hud/Menu");
         menus.Closed += OnMenuClosed;
         battlefield.ItemUsed += OnItemUsed;
@@ -394,8 +414,11 @@ internal sealed partial class Game : Node2D
 
         // Others do not wait: a shared game goes on while this player is only out of the fight.
         battlefield.Paused = away && !sync.Shared;
-        hud.Visible = !screened;
-        controls.Visible = !screened;
+        // The water lies behind the ability bar, which has nothing to offer someone fishing.
+        hud.Visible = !screened && fishing is null;
+        controls.Visible = !screened && fishing is null;
+        rain.Strength = level.Outdoors ? Weather?.Rain ?? 0 : 0;
+        rain.Blocked = RainStops;
         hud.Refresh(style, player.Combat, Mount);
         ShowBoss();
         ShowMounts(delta);
@@ -426,6 +449,13 @@ internal sealed partial class Game : Node2D
         if (Fade is { Running: true })
         {
             AdvanceFade(Fade, delta);
+            return;
+        }
+
+        if (fishing is not null)
+        {
+            PassTime(delta);
+            Fish(delta);
             return;
         }
 
@@ -519,6 +549,9 @@ internal sealed partial class Game : Node2D
         Leave(true);
     }
 
+    // Drops end at the ground, and at the water lying in its gaps.
+    private bool RainStops(Vector2 point) => point.Y >= level.Size.Y - 24 || level.Solid(point);
+
     private void PassTime(double delta)
     {
         Buffs?.Tick(delta);
@@ -529,9 +562,14 @@ internal sealed partial class Game : Node2D
             Vitals.Damage(Math.Min(poisonPerSecond * (float)delta, Vitals.Health - 1));
         }
 
-        foreach (Gatherable plant in levels.Values.SelectMany(place => place.Gatherables))
+        // Rain brings on whatever grows under the open sky twice as fast.
+        float shower = Weather?.Rain ?? 0;
+        foreach (Level place in levels.Values)
         {
-            plant.Grow(delta);
+            foreach (Gatherable plant in place.Gatherables)
+            {
+                plant.Grow(place.Outdoors ? delta * (1 + shower) : delta);
+            }
         }
     }
 
@@ -1108,6 +1146,7 @@ internal sealed partial class Game : Node2D
     {
         if (Fade is { Running: false })
         {
+            StopFishing();
             dying = true;
             entering = null;
             prompt.Visible = false;
@@ -1170,6 +1209,12 @@ internal sealed partial class Game : Node2D
         if (standing && Satchel is not null && Workshop is not null && level.GatherableAt(player.Position) is Gatherable plant && Workshop.Book.Items.ContainsKey(plant.Item))
         {
             OfferGathering(plant, Satchel, Workshop);
+            return;
+        }
+
+        if (standing && Satchel is not null && Workshop is not null && Angler is not null && level.FishingAt(player.Position) is FishingSpot spot)
+        {
+            OfferFishing(spot, Angler);
             return;
         }
 
@@ -1257,6 +1302,138 @@ internal sealed partial class Game : Node2D
         {
             satchel.Add(chest.Item, chest.Amount);
             battlefield.Announce(player.Position, $"+{chest.Amount} {info.Name}", new Color(0.75f, 0.9f, 1));
+        }
+    }
+
+    private void OfferFishing(FishingSpot spot, IAngler angler)
+    {
+        prompt.Visible = true;
+        prompt.Say(player.Mounted ? "R" : "E", player.Mounted ? "Dismount to fish" : "Cast a line");
+        if (player.Mounted || Interact?.IsJustPressed() != true)
+        {
+            return;
+        }
+
+        fishing = spot;
+        player.StopAndFace(spot.Float.X);
+        fishingFrom = player.Position;
+        fishingHealth = Vitals?.Health ?? 0;
+        fishingWordLeft = 0;
+        noticeLeft = 0;
+        prompt.Visible = false;
+        angler.Cast(spot.Waters, level.Outdoors && Weather?.Rain > 0.5f);
+        Sounds?.Play(Sound.Swing);
+        PutAwayWeapon(spot);
+    }
+
+    // Both hands are for the rod.
+    private async void PutAwayWeapon(FishingSpot spot)
+    {
+        if (Outfitter is null)
+        {
+            return;
+        }
+
+        Texture2D bare = await Outfitter.Dress(appearance with { Weapon = Weapon.None });
+        if (fishing == spot && IsInstanceValid(this) && IsInsideTree())
+        {
+            player.Wear(bare);
+        }
+    }
+
+    // Moving, being hurt or pressing for the menu brings the line in.
+    private void Fish(double delta)
+    {
+        float health = Vitals?.Health ?? 0;
+        bool hurt = health < fishingHealth - 1;
+        fishingHealth = health;
+        if (Pause?.IsJustPressed() == true || hurt || player.Mounted || !player.IsOnFloor() || player.Position.DistanceTo(fishingFrom) > 1 || player.Combat?.Busy == true)
+        {
+            StopFishing();
+            return;
+        }
+
+        FishingSpot spot = fishing!;
+        FishingStep step = Angler!.Step(delta, Interact?.IsJustPressed() == true);
+        fishingWordLeft = Math.Max(fishingWordLeft - delta, 0);
+        switch (step.Outcome)
+        {
+            case FishingOutcome.Caught:
+                Keep(step.Item!);
+                StopFishing();
+                return;
+            case FishingOutcome.Scared:
+                fishingWord = "Too soon: it swam off";
+                fishingWordLeft = 1.4;
+                break;
+            case FishingOutcome.Escaped:
+                fishingWord = "It got away";
+                fishingWordLeft = 1.4;
+                break;
+        }
+
+        line.Hold(player.Position + Hand(), spot.Float, Angler.State);
+        prompt.Position = new Vector2(prompt.Position.X, 72);
+        prompt.Visible = true;
+        if (Angler.State == AnglerState.Bite)
+        {
+            prompt.Say("E", "Pull!");
+        }
+        else if (fishingWordLeft > 0)
+        {
+            prompt.Say(string.Empty, fishingWord);
+        }
+        else
+        {
+            prompt.Say("E", "Pull when the float goes under. Move to stop");
+        }
+    }
+
+    // The weapon hand of the frame being shown, from the player's feet.
+    private Vector2 Hand()
+    {
+        IReadOnlyList<FrameAnchor> anchors = appearance.Outfit switch
+        {
+            Outfit.Tunic => BodyAnchors.Tunic,
+            Outfit.Armor => BodyAnchors.Armor,
+            Outfit.Robe => BodyAnchors.Robe,
+            _ => BodyAnchors.Dress,
+        };
+        FrameAnchor anchor = anchors[player.Picture.Frame];
+        float across = player.FacingRight ? anchor.HandX - PlayerSheet.Feet.X : PlayerSheet.Feet.X - 1 - anchor.HandX;
+        return new Vector2(across, anchor.HandY - PlayerSheet.Feet.Y);
+    }
+
+    private void Keep(string item)
+    {
+        ItemInfo info = Workshop!.Book.Items[item];
+        bool first = Satchel!.Level($"catch:{item}") == 0;
+        Satchel.Add(item);
+        Satchel.Raise($"catch:{item}");
+        line.Land(info.Icon, player.Position + new Vector2(0, -30));
+        Sounds?.Play(first ? Sound.QuestReady : Sound.Gather);
+        battlefield.Announce(player.Position + new Vector2(0, -12), $"+1 {info.Name}", new Color(0.75f, 0.9f, 1));
+        if (first)
+        {
+            battlefield.Announce(player.Position + new Vector2(0, -24), "NEW CATCH", bountyColor);
+        }
+    }
+
+    private void StopFishing()
+    {
+        if (fishing is null)
+        {
+            return;
+        }
+
+        fishing = null;
+        Angler?.Stop();
+        line.Reel();
+        prompt.Position = new Vector2(prompt.Position.X, promptTop);
+        prompt.Visible = false;
+        if (sheet is not null)
+        {
+            player.Wear(sheet);
         }
     }
 
@@ -1362,6 +1539,7 @@ internal sealed partial class Game : Node2D
 
     private void Enter(Door door)
     {
+        StopFishing();
         Level next = levels[door.Destination];
 
         // A mount goes where there is room for it; at an indoor doorway it is left waiting outside.
@@ -1414,6 +1592,7 @@ internal sealed partial class Game : Node2D
 
     private void Revive()
     {
+        StopFishing();
         Vitals?.Restore();
         Buffs?.Clear();
         player.Combat?.Reset();

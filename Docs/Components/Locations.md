@@ -34,3 +34,10 @@ the walk back after a defeat.
 `Ambience` draws leaves, drips or motes behind the ground. They are fixed in the world, not on the screen,
 and wrap from one side of the view to the other, so a few fill a level of any size. Their paths come from
 their number and the time alone, with no state to keep.
+
+## Rain
+
+`Weather` brings showers round by the wall clock rather than by chance, so players in a shared game stand in the
+same one with nothing sent between them (as far as their clocks agree). The rain itself is one more `Ambience`,
+belonging to the game rather than a level, drawn over everything outdoors. A drop is not drawn once it reaches
+the ground or the water.

@@ -35,6 +35,14 @@ internal sealed partial class Level : Node2D
     /// <summary>Gets the treasure chests here.</summary>
     public IEnumerable<TreasureChest> Chests => GetNodeOrNull("Chests")?.GetChildren().OfType<TreasureChest>() ?? [];
 
+    /// <summary>Gets the banks that can be fished from.</summary>
+    public IEnumerable<FishingSpot> Fishing => GetNodeOrNull("Fishing")?.GetChildren().OfType<FishingSpot>() ?? [];
+
+    /// <summary>Gets the bank the player is close enough to fish from.</summary>
+    /// <param name="feet">The player's position.</param>
+    /// <returns>The spot, or null when there is none.</returns>
+    public FishingSpot? FishingAt(Vector2 feet) => Fishing.FirstOrDefault(spot => spot.Reaches(feet));
+
     /// <summary>Gets the shut chest the player is close enough to open.</summary>
     /// <param name="feet">The player's position.</param>
     /// <returns>The chest, or null when there is none.</returns>

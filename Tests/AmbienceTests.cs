@@ -10,7 +10,7 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
         Rect2 view = new(900, 20, 640, 360);
         foreach (AmbienceKind kind in Enum.GetValues<AmbienceKind>())
         {
-            Ambience air = new() { Kind = kind };
+            Ambience air = new() { Kind = kind, Strength = 1 };
             for (int i = 0; i < air.Count; i++)
             {
                 Rect2 first = air.Speck(i, 0, view);

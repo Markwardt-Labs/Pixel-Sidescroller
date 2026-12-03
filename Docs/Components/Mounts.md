@@ -11,7 +11,8 @@ slow it or stop it turning. A rider's attack and the mount's run independently.
 ## Seating
 
 Each mount frame records its saddle point, and the rider's sprite is shifted so that the waist sits there,
-mirrored when facing left. The rider only uses upright poses: no running, jumping or lunging.
+mirrored when facing left. The seat replaces whatever is below the waist, which is found from the height of the
+head, so the rider only uses upright poses: a running, jumping or lunging one would leave standing legs showing.
 
 ## Taking blows
 

@@ -49,7 +49,8 @@ call are written for the one boss, `BarrowKing`.
 `Scripts/MakeSprites.cs` writes some of the art: the stand and walk rows of enemy and mount sheets (from each
 sheet's first frame), the skeleton's flinch and fall, the head on every hero body pose (with `BodyAnchors`), the
 head of the walking farmer and dog, the slime, the briar, the bounty board and the item icons from slime gel on.
-It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye). Edits to
+It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's
+spear and the wizard's staff held still), the firebolt and the top of the hero staff's smear. Edits to
 pixels it draws are lost when it next runs, so change the source frame or the script instead, run
 `dotnet run --file Scripts/MakeSprites.cs` and reimport. A mount's saddle points for the two loops are printed,
 to be copied into `MountAnchors`.
@@ -74,6 +75,13 @@ under `Stations`; no character may stand within 40 pixels of one.
 
 `bounties` maps enemy kinds to the coins they scatter. `market` holds the stall's prices: `stock` for what
 it sells and `wanted` for what it buys, which must be less than its price in `stock`.
+
+## Fishing
+
+Add a `Marker2D` with `FishingSpot.cs` under a level's `Fishing` node, on the bank where the player stands, clear
+of anything else that can be used. `Throw` is how far along the float lands (negative to the left), `Depth` how
+far below the bank the water's surface is, and `Waters` what lives there. What each water holds is in
+`Angler`; a catch is an item in `Recipes.json` with a price under `wanted`.
 
 ## Placing treasure
 

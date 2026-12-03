@@ -7,11 +7,18 @@ namespace Markwardt.PixelSidescroller;
 internal sealed partial class Ambience : Node2D
 {
     private readonly Color[] leafColors = [new(0.85f, 0.55f, 0.2f), new(0.92f, 0.73f, 0.28f), new(0.7f, 0.35f, 0.18f), new(0.55f, 0.65f, 0.25f)];
+    private readonly Color overcast = new(0.08f, 0.12f, 0.26f, 0.24f);
     private double clock;
 
     /// <summary>Gets or sets what drifts here.</summary>
     [Export]
     public AmbienceKind Kind { get; set; }
+
+    /// <summary>Gets or sets how heavy a shower is, from 0 to 1.</summary>
+    public float Strength { get; set; }
+
+    /// <summary>Gets or sets where a shower cannot reach, such as inside the ground.</summary>
+    public Func<Vector2, bool>? Blocked { get; set; }
 
     /// <summary>Gets how many are in view at once.</summary>
     public int Count
@@ -19,6 +26,7 @@ internal sealed partial class Ambience : Node2D
         {
             AmbienceKind.Leaves => 22,
             AmbienceKind.Drips => 12,
+            AmbienceKind.Rain => (int)(170 * Strength),
             _ => 36,
         };
 
@@ -33,9 +41,19 @@ internal sealed partial class Ambience : Node2D
     public override void _Draw()
     {
         Rect2 view = GetViewport().GetCanvasTransform().AffineInverse() * GetViewportRect();
+        // The sky darkens everything under it, not only the sky.
+        if (Kind == AmbienceKind.Rain && Strength > 0)
+        {
+            DrawRect(view.Grow(2), overcast with { A = overcast.A * Strength });
+        }
+
         for (int i = 0; i < Count; i++)
         {
-            DrawRect(Speck(i, clock, view), Shade(i, clock));
+            Rect2 speck = Speck(i, clock, view);
+            if (Shows(speck))
+            {
+                DrawRect(speck, Shade(i, clock));
+            }
         }
     }
 
@@ -66,6 +84,10 @@ internal sealed partial class Ambience : Node2D
                 at = new Vector2(homeX, view.Size.Y * fall * fall * 1.1f);
                 size = new Vector2(1, 1 + Mathf.Floor(fall * 4));
                 return new Rect2(new Vector2(view.Position.X + Mathf.PosMod(at.X - view.Position.X, view.Size.X), view.Position.Y + at.Y).Floor(), size);
+            case AmbienceKind.Rain:
+                at = new Vector2(homeX - (45 * t), homeY + (270 * (0.85f + (pace * 0.15f)) * t));
+                size = new Vector2(1, Scatter(index, 6) > 0.5f ? 5 : 3);
+                break;
             default:
                 at = new Vector2(homeX + (Mathf.Sin((t * 0.8f * pace) + phase) * 12), homeY - (9 * pace * t));
                 size = Scatter(index, 6) > 0.75f ? new Vector2(2, 2) : Vector2.One;
@@ -76,11 +98,17 @@ internal sealed partial class Ambience : Node2D
         return new Rect2((view.Position + wrapped).Floor(), size);
     }
 
+    /// <summary>Gets whether one of them is to be drawn: it is not once its lower end is somewhere blocked.</summary>
+    /// <param name="speck">The area it covers.</param>
+    /// <returns>Whether it shows.</returns>
+    public bool Shows(Rect2 speck) => Blocked?.Invoke(speck.End) != true;
+
     private Color Shade(int index, double time)
         => Kind switch
         {
             AmbienceKind.Leaves => leafColors[index % leafColors.Length],
             AmbienceKind.Drips => new Color(0.65f, 0.82f, 1, 0.7f),
+            AmbienceKind.Rain => new Color(0.75f, 0.85f, 1, 0.55f),
             _ => new Color(0.45f, 0.95f, 0.82f, 0.25f + (0.5f * Mathf.Abs(Mathf.Sin(((float)time * 1.3f) + (index * 1.7f))))),
         };
 

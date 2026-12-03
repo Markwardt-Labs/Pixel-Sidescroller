@@ -33,11 +33,11 @@ internal sealed class RecipeBookTests(Node testScene) : TestClass(testScene)
         book.Brews.ShouldAllBe(brew => brew.Known || brew.Hint.Length > 0);
     }
 
-    /// <summary>Every material that anything asks for can be gathered somewhere or taken from an enemy.</summary>
+    /// <summary>Every material that anything asks for can be gathered, fished for or taken from an enemy.</summary>
     [Test]
     public void CanObtainEveryMaterial()
     {
-        HashSet<string> sources = [.. book.Drops.Values.SelectMany(drop => drop.Keys)];
+        HashSet<string> sources = [.. book.Drops.Values.SelectMany(drop => drop.Keys), .. Catches.All()];
         foreach (string name in new[] { "Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow" })
         {
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();

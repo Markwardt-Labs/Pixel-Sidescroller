@@ -32,6 +32,9 @@ rules of forging, brewing, using, looting and trading over what `ISatchel` holds
 `Boons` the battlefield applies. `MenuScreen` shows an `IMenu`: the anvil's, the cauldron's, the stall's or
 the satchel's.
 
+`IAngler` holds the rules of fishing from a `FishingSpot`, and the game scene's `FishingLine` draws it.
+`IWeather` says how hard it is raining.
+
 `ICharms` says what the worn relics add, and `IBountyBoard` holds the repeatable hunting contracts, which
 `BountyMenu` shows at a `Board` station.
 
@@ -81,6 +84,6 @@ Sound effects are asked of `ISounds` and the music wanted is set on `ISoundtrack
 A level is a scene whose root is a `Level` with its pixel size, whether it is outdoors or hostile, and a
 `Doors` node of `Door` markers. It may have an `Enemies` node of `Enemy` nodes and a `Cover` node of
 sprites to hide in, a `Mounts` node of `Steed`s, a `Gather` node of `Gatherable`s and a `Stations` node
-of `Station`s, a `Chests` node of `TreasureChest`s and an `Ambience`. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
+of `Station`s, a `Chests` node of `TreasureChest`s, a `Fishing` node of `FishingSpot`s and an `Ambience`. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
 marker. Doors and markers sit on the ground, because they are where the player's feet are placed. A level
 must cover the 640x360 view.

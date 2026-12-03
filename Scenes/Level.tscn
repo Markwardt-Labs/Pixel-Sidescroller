@@ -54,6 +54,7 @@
 [ext_resource type="Texture2D" path="res://Assets/Props/TreasureChest.png" id="chest_art"]
 [ext_resource type="Script" path="res://Source/World/Ambience.cs" id="ambience_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/BountyBoard.png" id="bounty_board"]
+[ext_resource type="Script" path="res://Source/Fishing/FishingSpot.cs" id="fishing_script"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_aufyu"]
 atlas = ExtResource("24_dbgx2")
@@ -1039,3 +1040,13 @@ Amount = 2
 texture = ExtResource("craft_IronVein")
 centered = false
 offset = Vector2(-19, -30)
+
+[node name="Fishing" type="Node2D" parent="."]
+
+[node name="Stream" type="Marker2D" parent="Fishing"]
+position = Vector2(1144, 358)
+script = ExtResource("fishing_script")
+
+[node name="Pool" type="Marker2D" parent="Fishing"]
+position = Vector2(2232, 358)
+script = ExtResource("fishing_script")
