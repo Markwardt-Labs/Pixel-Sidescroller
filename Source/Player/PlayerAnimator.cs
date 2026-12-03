@@ -82,7 +82,8 @@ internal sealed class PlayerAnimator : IPlayerAnimator
             PoseKind.Strike when pose.Variant == 1 => (swing, Pick(pose, 4, 4, 3, 1, 0)),
             PoseKind.Strike when pose.Variant == 2 => (swing, Pick(pose, 1, 2, 2, 3, 4, 4)),
             PoseKind.Strike => (swing, Pick(pose, 0, 1, 2, 3, 4, 5)),
-            PoseKind.Heavy => pose.Progress < 0.55f ? (cast, 1) : pose.Progress < 0.7f ? (swing, 3) : (cast, 5),
+            // A rider cannot lunge, so the heavy blow ends in an ordinary follow-through.
+            PoseKind.Heavy => pose.Progress < 0.55f ? (cast, 1) : pose.Progress < 0.7f ? (swing, 3) : pose.Mounted ? (swing, 4) : (cast, 5),
             PoseKind.DashStrike => (cast, pose.Progress < 0.35f ? 4 : 2),
             PoseKind.AirStrike => (swing, Pick(pose, 2, 3, 4)),
             PoseKind.Guard => (guard, pose.Progress < 0.5f ? 0 : 1),

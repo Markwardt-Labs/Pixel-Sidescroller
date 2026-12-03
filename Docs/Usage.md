@@ -34,10 +34,17 @@ named `Sprite` using a sheet of `Assets/Enemies/` (6 columns, 4 rows, `Centered`
 `(-cell width / 2, -cell height)`). Set `Kind`, `PatrolRange` and `FacesLeft`, and set the level's `Hostile`.
 Bushes or tall grass under a `Cover` node become hiding places.
 
+## Adding a mount
+
+Draw a sheet of 6 columns by 4 rows (stand, walk, gallop, attack), 128x96 per frame, facing right with
+the feet on the bottom edge, and record the saddle point of every frame in `MountAnchors`. Add the
+`MountKind`, its stats in `Mount`, a key in `MountKeys` registered in `GameServices.Configure`, an art
+property on `Player`, its names in `CombatHud` and `Steed`, and a `Steed` in a paddock.
+
 ## Tuning combat
 
 Moves, costs, damage and cooldowns are in `PlayerCombat`; weapon differences in its weapon profiles; each
-enemy's health, damage, speed, reach, timing and sight in `EnemyBrain.Begin`.
+enemy's health, damage, speed, reach, timing and sight in `EnemyBrain.Begin`; each mount's in `Mount`.
 
 ## Adding a color
 

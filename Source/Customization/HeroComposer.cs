@@ -47,7 +47,19 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
                 Draw(canvas, width, cell, back, weaponFrame, hand, zones);
             }
 
-            Draw(canvas, width, cell, layers.Body, cell, cell.Position, zones);
+            if (layers.Seat is PixelImage seat)
+            {
+                // A rider keeps the body above the waist; the legs are swapped for seated ones.
+                int waist = Math.Min(anchor.HeadY + PlayerSheet.TorsoHeight, PlayerSheet.CellHeight);
+                Draw(canvas, width, new Rect2I(cell.Position, new Vector2I(cell.Size.X, waist)), layers.Body, cell, cell.Position, zones);
+                Vector2I hip = cell.Position + new Vector2I(Hip(layers.Body, cell, waist, anchor.HeadX), waist) - PlayerSheet.SeatHip;
+                Draw(canvas, width, cell, seat, new Rect2I(0, 0, seat.Width, seat.Height), hip, zones);
+            }
+            else
+            {
+                Draw(canvas, width, cell, layers.Body, cell, cell.Position, zones);
+            }
+
             if (layers.Hair is PixelImage hair)
             {
                 Draw(canvas, width, cell, hair, new Rect2I(0, hairCut, hair.Width, hair.Height - hairCut), head + new Vector2I(0, hairCut), zones);
@@ -68,6 +80,28 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         }
 
         return new PixelImage(width, height, canvas);
+    }
+
+    // The middle of the clothing just above the waist, which is where the legs join.
+    private int Hip(PixelImage body, Rect2I cell, int waist, int otherwise)
+    {
+        ReadOnlySpan<byte> pixels = body.Pixels.Span;
+        int sum = 0;
+        int count = 0;
+        for (int y = Math.Max(waist - 4, 0); y < waist; y++)
+        {
+            for (int x = 0; x < cell.Size.X; x++)
+            {
+                int at = (((cell.Position.Y + y) * body.Width) + cell.Position.X + x) * 4;
+                if (pixels[at + 3] == markerAlpha && pixels[at] / 40 is 2 or 3)
+                {
+                    sum += x;
+                    count++;
+                }
+            }
+        }
+
+        return count == 0 ? otherwise : sum / count;
     }
 
     private Color[] Zones(Appearance appearance)

@@ -32,4 +32,7 @@ internal enum CombatEventKind
 
     /// <summary>An open enemy is finished off.</summary>
     Execute,
+
+    /// <summary>The mount attacks what is in front of it.</summary>
+    MountStrike,
 }

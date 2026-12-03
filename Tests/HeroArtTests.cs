@@ -88,6 +88,26 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A rider keeps the standing figure above the waist and sits below it.</summary>
+    [Test]
+    public async Task SeatsARiderInEveryOutfit()
+    {
+        Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
+        foreach (Outfit outfit in Enum.GetValues<Outfit>())
+        {
+            Appearance look = new() { Outfit = outfit, Weapon = Weapon.None };
+            Image standing = (await outfitter.Dress(look)).GetImage();
+            Image seated = (await outfitter.DressRider(look)).GetImage();
+            Rect2I frame = new(0, 0, PlayerSheet.CellWidth, PlayerSheet.CellHeight);
+            Rect2I above = new(0, 0, PlayerSheet.CellWidth, PlayerSheet.WaistLine - 4);
+
+            seated.GetRegion(above).GetData().ShouldBe(standing.GetRegion(above).GetData(), outfit.ToString());
+            seated.GetRegion(frame).GetData().ShouldNotBe(standing.GetRegion(frame).GetData(), outfit.ToString());
+            int lowest = seated.GetRegion(frame).GetUsedRect().End.Y;
+            lowest.ShouldBeInRange(PlayerSheet.WaistLine + 12, PlayerSheet.CellHeight, outfit.ToString());
+        }
+    }
+
     /// <summary>The player's sprite is cut the way the sheet is laid out.</summary>
     [Test]
     public void CutsThePlayerSpriteToTheSheet()

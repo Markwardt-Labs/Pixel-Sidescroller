@@ -27,6 +27,15 @@ internal static class PlayerSheet
     /// <summary>Gets the point of a weapon frame that sits in the hand.</summary>
     public static Vector2I WeaponGrip { get; } = new(48, 48);
 
+    /// <summary>Gets the distance from the top of the head down to the waist.</summary>
+    public static int TorsoHeight { get; } = 27;
+
+    /// <summary>Gets the point of a seated-legs image that sits at the waist.</summary>
+    public static Vector2I SeatHip { get; } = new(12, 2);
+
+    /// <summary>Gets the height of a standing frame's waist, which a rider puts on the saddle.</summary>
+    public static int WaistLine { get; } = 76;
+
     /// <summary>Gets the row of the standing loop.</summary>
     public static int IdleRow { get; } = 0;
 

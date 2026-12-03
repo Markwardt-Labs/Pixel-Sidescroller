@@ -61,6 +61,13 @@ An enemy walks a stretch of flat ground worked out from the tile map when it is 
 does not block the player. That avoids pathfinding and bodies pushing each other, at the cost of enemies
 that cannot follow the player across ledges.
 
+## A rider is the same character, seated
+
+Mounted, the player is still one body with one move set. The mount is a second sprite behind the rider, and
+the rider's sheet is composed like the standing one with the legs below the waist swapped for seated ones.
+Every outfit, weapon, hat and attack therefore works in the saddle without art of its own per mount. The
+collision shape does not grow, so a rider cannot get wedged where a walker fits.
+
 ## Generated art reduced to a pixel grid
 
 Images from a generator only imitate pixel art: edges drift off the grid and details change between

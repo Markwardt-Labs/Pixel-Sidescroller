@@ -11,6 +11,7 @@ internal sealed class BattlefieldTests(Node testScene) : TestClass(testScene)
     private Vitals vitals = null!;
     private float move;
     private int falls;
+    private Mount mount = null!;
 
     /// <summary>Loads the Wilds with the player's input under the test's control.</summary>
     [Setup]
@@ -42,6 +43,10 @@ internal sealed class BattlefieldTests(Node testScene) : TestClass(testScene)
         player.Motor = new PlayerMotor(new PlayerSettings());
         player.Animator = new PlayerAnimator();
         player.Combat = new PlayerCombat(vitals);
+        mount = new Mount();
+        player.Mount = mount;
+        player.MountAnimator = new MountAnimator();
+        player.MountAttack = Input("mount_attack");
         field = new Battlefield { Perception = new Perception() };
         field.PlayerFell += () => falls++;
         TestScene.AddChild(level);
@@ -306,6 +311,153 @@ internal sealed class BattlefieldTests(Node testScene) : TestClass(testScene)
         await Frames(60);
 
         target.Position.X.ShouldBe(before);
+    }
+
+    /// <summary>The mount's own attack wounds what is in front of it.</summary>
+    [Test]
+    public async Task AttacksWithTheMount()
+    {
+        Enemy target = First();
+        await Saddle(MountKind.Horse, target, -52);
+
+        await Tap("mount_attack", 45);
+
+        target.Brain!.Health.ShouldBeLessThanOrEqualTo(target.Brain.Stats.Health - 22);
+    }
+
+    /// <summary>A saddle swing reaches an enemy on the ground.</summary>
+    [Test]
+    public async Task StrikesDownFromTheSaddle()
+    {
+        Enemy target = First();
+        await Saddle(MountKind.Horse, target, -44);
+
+        await Tap("attack", 24);
+
+        target.Brain!.Health.ShouldBeLessThanOrEqualTo(target.Brain.Stats.Health - 11);
+    }
+
+    /// <summary>Galloping through an enemy rides them down once.</summary>
+    [Test]
+    public async Task TramplesAtTheGallop()
+    {
+        Enemy target = First();
+        await Saddle(MountKind.Boar, target, -150);
+        down.Add("sprint");
+        move = 1;
+
+        await Frames(60);
+
+        player.Position.X.ShouldBeGreaterThan(target.Position.X);
+        target.Brain!.Health.ShouldBe(target.Brain.Stats.Health - mount.Stats.TrampleDamage);
+    }
+
+    /// <summary>A blow struck at the gallop hits far harder, and a spear hardest of all.</summary>
+    [Test]
+    public async Task ChargesWithALance()
+    {
+        Enemy target = First();
+        player.Weapon = Weapon.Spear;
+        await Saddle(MountKind.Horse, target, -190);
+        down.Add("sprint");
+        move = 1;
+        for (int i = 0; i < 90 && player.Position.X < target.Position.X - 74; i++)
+        {
+            await Frames(1);
+        }
+
+        await Tap("attack", 30);
+
+        // A standing spear thrust does about 10; the couched charge does more than twice that, on top of any trample.
+        target.Brain!.Health.ShouldBeLessThan(target.Brain.Stats.Health - 20);
+    }
+
+    /// <summary>Arrows and fire bolts loosed from the saddle still strike enemies on the ground.</summary>
+    [Test]
+    public async Task ShootsFromTheSaddle()
+    {
+        Enemy target = First();
+        player.Style = PlayStyle.Mage;
+        await Saddle(MountKind.Horse, target, -110);
+        await Tap("attack", 40);
+        float afterFire = target.Brain!.Health;
+        afterFire.ShouldBeLessThan(target.Brain.Stats.Health);
+
+        field.Enter(level, player);
+        player.Style = PlayStyle.Ranger;
+        await Approach(target, -120, right: true);
+        down.Add("attack");
+        tapped.Add("attack");
+        await Frames(2);
+        tapped.Clear();
+        await Frames(55);
+        down.Clear();
+        await Frames(40);
+
+        target.Brain.Health.ShouldBeLessThan(target.Brain.Stats.Health);
+    }
+
+    /// <summary>The mount takes half of each blow, and a heavy one throws the rider from all but a boar.</summary>
+    [Test]
+    public async Task SharesBlowsAndCanBeUnseated()
+    {
+        Enemy brute = level.Enemies.First(enemy => enemy.Kind == EnemyKind.Brute);
+        await Saddle(MountKind.Horse, brute, -50);
+        for (int i = 0; i < 200 && mount.Mounted; i++)
+        {
+            await Frames(1);
+        }
+
+        mount.Mounted.ShouldBeFalse();
+        mount.Health.ShouldBe(mount.Stats.Health - 15, 0.5);
+        vitals.Health.ShouldBe(vitals.Max - 15);
+        player.GetNode<Sprite2D>("Mount").Visible.ShouldBeFalse();
+
+        vitals.Restore();
+        player.Combat!.Reset();
+        field.Enter(level, player);
+        await Saddle(MountKind.Boar, brute, -50);
+        await Frames(100);
+
+        mount.Mounted.ShouldBeTrue();
+        mount.Health.ShouldBeLessThan(mount.Stats.Health);
+    }
+
+    /// <summary>A mount worn out by blows bolts from under its rider.</summary>
+    [Test]
+    public async Task LosesAMountThatBolts()
+    {
+        Enemy target = First();
+        await Saddle(MountKind.Horse, target, -40);
+        mount.Take(88);
+
+        await Frames(150);
+
+        mount.Mounted.ShouldBeFalse();
+        mount.Away.ShouldBeGreaterThan(0);
+    }
+
+    /// <summary>There is no execution from horseback, and a mounted player is a bigger target.</summary>
+    [Test]
+    public async Task OffersNoExecutionFromTheSaddle()
+    {
+        Enemy target = First();
+        player.Style = PlayStyle.Rogue;
+        await Saddle(MountKind.Wolf, target, 30);
+        player.Motor!.Face(false);
+        await Frames(5);
+
+        player.CanExecute.ShouldBeFalse();
+        player.Body.Size.ShouldBe(new Vector2(40, 66));
+        player.GetNode<Sprite2D>("Mount").Visible.ShouldBeTrue();
+        player.GetNode<Sprite2D>("Sprite").Offset.Y.ShouldBeLessThan(-PlayerSheet.Feet.Y);
+    }
+
+    private async Task Saddle(MountKind kind, Enemy target, float offset)
+    {
+        mount.Choose(kind);
+        mount.Ride();
+        await Approach(target, offset, right: true);
     }
 
     private Enemy First() => level.Enemies.First();

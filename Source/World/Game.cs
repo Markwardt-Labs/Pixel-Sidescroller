@@ -1,8 +1,8 @@
 namespace Markwardt.PixelSidescroller;
 
 /// <summary>
-/// The playable scene: moves the player between locations through their doors, lets them talk to characters and
-/// change how they fight and look, and brings them back after a fall or a defeat.
+/// The playable scene: moves the player between locations through their doors, lets them talk to characters, ride
+/// and change how they fight and look, and brings them back after a fall or a defeat.
 /// Locations stay loaded once visited, so they are as the player left them.
 /// </summary>
 internal sealed partial class Game : Node2D
@@ -23,6 +23,13 @@ internal sealed partial class Game : Node2D
     private CombatHud hud = null!;
     private Label fallenNotice = null!;
     private PlayStyle style;
+    private Sprite2D waitingMount = null!;
+    private Level? waitingLevel;
+    private Vector2 waitingAt;
+    private bool wasMounted;
+    private string notice = string.Empty;
+    private double noticeLeft;
+    private double clock;
     private bool dying;
     private Appearance appearance = new();
     private Texture2D? sheet;
@@ -95,6 +102,14 @@ internal sealed partial class Game : Node2D
     [Inject(ActionKeys.StyleNext)]
     public IInput? StyleNext { get; set; }
 
+    /// <summary>Gets or sets the input that calls the mount, or gets off it.</summary>
+    [Inject(ActionKeys.Ride)]
+    public IInput? Ride { get; set; }
+
+    /// <summary>Gets or sets the player's mount.</summary>
+    [Inject]
+    public IMount? Mount { get; set; }
+
     /// <summary>Gets the location the player is in.</summary>
     public Level Level => level;
 
@@ -121,6 +136,7 @@ internal sealed partial class Game : Node2D
         battlefield.PlayerFell += OnPlayerFell;
         hud = GetNode<CombatHud>("Hud/Combat");
         fallenNotice = GetNode<Label>("Hud/Fallen");
+        waitingMount = GetNode<Sprite2D>("WaitingMount");
         battlefield.Enter(level, player);
 
         if (Dialogue is not null)
@@ -146,7 +162,8 @@ internal sealed partial class Game : Node2D
         bool screened = customize.Visible || dialogue.Visible;
         battlefield.Paused = screened || resuming || Fade?.Running == true;
         hud.Visible = !screened;
-        hud.Refresh(style, player.Combat);
+        hud.Refresh(style, player.Combat, Mount);
+        ShowMounts(delta);
         if (screened)
         {
             return;
@@ -183,10 +200,85 @@ internal sealed partial class Game : Node2D
         }
 
         ChooseStyle();
+        ToggleRide();
         Offer();
         if (Fade is not { Running: true } && !dialogue.Visible && player.IsOnFloor() && Customize?.IsJustPressed() == true)
         {
-            OpenCustomization();
+            if (player.Mounted)
+            {
+                Notice("Dismount to change your look");
+            }
+            else
+            {
+                OpenCustomization();
+            }
+        }
+
+        // A notice outranks whatever is on offer for as long as it lasts.
+        noticeLeft = Math.Max(noticeLeft - delta, 0);
+        if (noticeLeft > 0 && Fade is not { Running: true } && !dialogue.Visible && !customize.Visible)
+        {
+            prompt.Text = notice;
+            prompt.Visible = true;
+        }
+    }
+
+    private void Notice(string text)
+    {
+        notice = text;
+        noticeLeft = 1.8;
+    }
+
+    private void ToggleRide()
+    {
+        if (Mount is null || Ride?.IsJustPressed() != true || !player.IsOnFloor())
+        {
+            return;
+        }
+
+        if (Mount.Mounted)
+        {
+            Mount.Dismount();
+        }
+        else if (!level.Outdoors)
+        {
+            Notice("There is no room to ride in here");
+        }
+        else if (!Mount.Ride())
+        {
+            Notice($"Your mount has bolted: back in {Math.Ceiling(Mount.Away)}s");
+        }
+
+        player.ShowMount();
+    }
+
+    // Keeps the paddock, and the mount left standing where its rider got off, in step with the mount's state.
+    private void ShowMounts(double delta)
+    {
+        if (Mount is null)
+        {
+            return;
+        }
+
+        if (wasMounted && !Mount.Mounted)
+        {
+            waitingLevel = Mount.Away > 0 ? null : level;
+            waitingAt = player.Position;
+        }
+
+        wasMounted = Mount.Mounted;
+        clock += delta;
+        waitingMount.Visible = !Mount.Mounted && Mount.Out && Mount.Away <= 0 && waitingLevel == level;
+        if (waitingMount.Visible)
+        {
+            waitingMount.Texture = player.MountTexture(Mount.Kind);
+            waitingMount.Position = waitingAt;
+            waitingMount.Frame = (int)(clock * 4) % MountSheet.Columns;
+        }
+
+        foreach (Steed steed in level.Steeds)
+        {
+            steed.Visible = !(Mount.Out && Mount.Kind == steed.Kind);
         }
     }
 
@@ -291,13 +383,14 @@ internal sealed partial class Game : Node2D
         int dressing = ++dressings;
         player.Weapon = appearance.Weapon;
         Texture2D dressed = await Outfitter.Dress(appearance with { Weapon = Held() });
+        Texture2D seated = await Outfitter.DressRider(appearance with { Weapon = Held() });
 
         // The customization screen shows the melee weapon being chosen, whatever the style in use carries.
         Texture2D portrait = customize.Visible && Held() != appearance.Weapon ? await Outfitter.Dress(appearance) : dressed;
         if (dressing == dressings && IsInstanceValid(this) && IsInsideTree())
         {
             sheet = dressed;
-            player.Wear(dressed);
+            player.Wear(dressed, seated);
             customize.Preview(portrait);
         }
     }
@@ -310,6 +403,12 @@ internal sealed partial class Game : Node2D
         if (door is not null && levels.ContainsKey(door.Destination) && Fade is not null)
         {
             OfferDoor(door, Fade);
+            return;
+        }
+
+        if (standing && Mount is not null && level.SteedAt(player.Position) is Steed steed)
+        {
+            OfferSteed(steed, Mount);
             return;
         }
 
@@ -326,10 +425,25 @@ internal sealed partial class Game : Node2D
             return;
         }
 
-        prompt.Text = $"E: Talk to {speaker.Name}";
-        if (Interact?.IsJustPressed() == true)
+        // Nobody chats from the saddle.
+        prompt.Text = player.Mounted ? $"R: dismount to talk to {speaker.Name}" : $"E: Talk to {speaker.Name}";
+        if (!player.Mounted && Interact?.IsJustPressed() == true)
         {
             Talk(npc, speaker);
+        }
+    }
+
+    private void OfferSteed(Steed steed, IMount mount)
+    {
+        prompt.Visible = true;
+        prompt.Text = $"E: Ride the {steed.Description}";
+        if (Interact?.IsJustPressed() == true)
+        {
+            mount.Choose(steed.Kind);
+            mount.Ride();
+            waitingLevel = null;
+            wasMounted = true;
+            player.ShowMount();
         }
     }
 
@@ -407,6 +521,15 @@ internal sealed partial class Game : Node2D
     private void Enter(Door door)
     {
         Level next = levels[door.Destination];
+
+        // A mount goes where there is room for it; at an indoor doorway it is left waiting outside.
+        if (Mount?.Mounted == true && !next.Outdoors)
+        {
+            Mount.Dismount();
+            waitingLevel = level;
+            waitingAt = player.Position;
+            wasMounted = false;
+        }
         RemoveChild(level);
         AddChild(next);
         MoveChild(next, background.GetIndex() + 1);
@@ -417,12 +540,15 @@ internal sealed partial class Game : Node2D
         previousX = respawnPoint.X;
         player.LimitCamera(level.Size);
         player.Respawn(respawnPoint);
+        noticeLeft = 0;
         battlefield.Enter(level, player);
+        player.ShowMount();
 
         // Anywhere without enemies is a place to rest.
         if (!level.Hostile)
         {
             Vitals?.Restore();
+            Mount?.Rest();
             player.Combat?.Reset();
         }
     }
@@ -431,6 +557,10 @@ internal sealed partial class Game : Node2D
     {
         Vitals?.Restore();
         player.Combat?.Reset();
+        Mount?.Dismount();
+        Mount?.Rest();
+        waitingLevel = null;
+        wasMounted = false;
         player.Held = true;
         player.Respawn(respawnPoint);
         previousX = respawnPoint.X;

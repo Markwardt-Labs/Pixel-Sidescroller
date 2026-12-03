@@ -11,6 +11,8 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private bool customize;
     private bool leave;
     private bool mage;
+    private bool ride;
+    private Mount mount = null!;
     private readonly List<Appearance> saved = [];
     private readonly List<Appearance> worn = [];
 
@@ -23,6 +25,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         customize = false;
         leave = false;
         mage = false;
+        ride = false;
         saved.Clear();
         worn.Clear();
         game = GD.Load<PackedScene>("res://Scenes/Game.tscn").Instantiate<Game>();
@@ -60,7 +63,16 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
                 worn.Add(appearance);
                 return Task.FromResult<Texture2D>(new PlaceholderTexture2D { ResourceName = appearance.Weapon.ToString() });
             });
+        outfitter.Setup(o => o.DressRider(The<Appearance>.IsAnyValue, The<CancellationToken>.IsAnyValue))
+            .Returns(Task.FromResult<Texture2D>(new PlaceholderTexture2D { ResourceName = "Seated" }));
         game.Outfitter = outfitter.Object;
+        mount = new Mount();
+        game.Mount = mount;
+        player.Mount = mount;
+        player.MountAnimator = new MountAnimator();
+        Mock<IInput> saddle = new Mock<IInput>();
+        saddle.Setup(i => i.IsJustPressed()).Returns(() => ride);
+        game.Ride = saddle.Object;
         CustomizeScreen screen = game.GetNode<CustomizeScreen>("Hud/Customize");
         screen.Customizer = new Customizer(new Palette());
         game.WildsScene = Scene("Wilds");
@@ -388,6 +400,113 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.Position.X.ShouldBe(level.SpawnPoint.X, 1);
     }
 
+    /// <summary>The ride key calls the mount and gets off it again, leaving it standing there.</summary>
+    [Test]
+    public async Task MountsAndDismounts()
+    {
+        await PressRide();
+        mount.Mounted.ShouldBeTrue();
+        player.GetNode<Sprite2D>("Sprite").Texture.ResourceName.ShouldBe("Seated");
+        player.GetNode<Sprite2D>("Mount").Visible.ShouldBeTrue();
+        game.GetNode<Label>("Hud/Combat/Mount").Text.ShouldBe("Horse");
+        game.GetNode<Label>("Hud/Combat/Hint").Text.ShouldEndWith("R: dismount");
+        float start = player.Position.X;
+        move = 1;
+        await Frames(60);
+        (player.Position.X - start).ShouldBeGreaterThan(160);
+        move = 0;
+        await Frames(40);
+
+        await PressRide();
+
+        mount.Mounted.ShouldBeFalse();
+        Sprite2D waiting = game.GetNode<Sprite2D>("WaitingMount");
+        waiting.Visible.ShouldBeTrue();
+        waiting.Position.X.ShouldBe(player.Position.X, 1);
+        player.GetNode<Sprite2D>("Mount").Visible.ShouldBeFalse();
+        player.GetNode<Sprite2D>("Sprite").Texture.ResourceName.ShouldBe("Sword");
+    }
+
+    /// <summary>Taking an animal from the paddock mounts it and empties its place.</summary>
+    [Test]
+    public async Task TakesAMountFromThePaddock()
+    {
+        Steed wolf = level.GetNode<Steed>("Mounts/Wolf");
+        player.Position = wolf.Position;
+        await Frames(10);
+        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("E: Ride the dire wolf (leaps high, pounces)");
+
+        await Use();
+
+        mount.Kind.ShouldBe(MountKind.Wolf);
+        mount.Mounted.ShouldBeTrue();
+        wolf.Visible.ShouldBeFalse();
+        level.GetNode<Steed>("Mounts/Horse").Visible.ShouldBeTrue();
+    }
+
+    /// <summary>The mount waits outside an indoor doorway, cannot be called inside, and rides into the Wilds.</summary>
+    [Test]
+    public async Task LeavesTheMountOutOfDoorsOnly()
+    {
+        await PressRide();
+        player.Position = level.Door("Tavern").Position;
+        await Frames(10);
+        await Use();
+        game.Level.Name.ToString().ShouldBe("Tavern");
+        mount.Mounted.ShouldBeFalse();
+        player.GetNode<Sprite2D>("Mount").Visible.ShouldBeFalse();
+        game.GetNode<Sprite2D>("WaitingMount").Visible.ShouldBeFalse();
+        await PressRide();
+        mount.Mounted.ShouldBeFalse();
+        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("There is no room to ride in here");
+
+        await Use();
+        game.GetNode<Sprite2D>("WaitingMount").Visible.ShouldBeTrue();
+        await PressRide();
+        player.Position = level.Door("Wilds").Position;
+        await Frames(10);
+        await Use();
+
+        game.Level.Name.ToString().ShouldBe("Wilds");
+        mount.Mounted.ShouldBeTrue();
+    }
+
+    /// <summary>From the saddle nobody can be talked to and the look cannot be changed.</summary>
+    [Test]
+    public async Task RefusesTalkAndCustomizingWhileMounted()
+    {
+        await PressRide();
+        Npc smith = level.GetNode<Npc>("Npcs/Blacksmith");
+        player.Position = smith.Position + new Vector2(24, 0);
+        await Frames(10);
+        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("R: dismount to talk to smith");
+        await Use();
+        game.GetNode<CanvasItem>("Hud/Dialogue").Visible.ShouldBeFalse();
+
+        customize = true;
+        await Frames(2);
+        customize = false;
+
+        game.GetNode<CanvasItem>("Hud/Customize").Visible.ShouldBeFalse();
+        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("Dismount to change your look");
+    }
+
+    /// <summary>A bolted mount cannot be called back at once.</summary>
+    [Test]
+    public async Task CannotCallABoltedMount()
+    {
+        await PressRide();
+        mount.Take(500);
+        await Frames(5);
+
+        await PressRide();
+
+        mount.Mounted.ShouldBeFalse();
+        game.GetNode<Label>("Hud/Prompt").Text.ShouldStartWith("Your mount has bolted");
+        game.GetNode<Label>("Hud/Combat/Mount").Text.ShouldStartWith("Your horse returns in");
+        game.GetNode<Sprite2D>("WaitingMount").Visible.ShouldBeFalse();
+    }
+
     /// <summary>The spawn point and every checkpoint have ground under them.</summary>
     [Test]
     public void RespawnPointsAreOverGround()
@@ -417,6 +536,15 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Mock<IAsset<PackedScene>> asset = new Mock<IAsset<PackedScene>>();
         asset.Setup(a => a.Load()).Returns(Task.FromResult(GD.Load<PackedScene>($"res://Scenes/{name}.tscn")));
         return asset.Object;
+    }
+
+    private async Task PressRide()
+    {
+        // Exactly one physics step sees the press, or it would mount and dismount at once.
+        ride = true;
+        await Frames(1);
+        ride = false;
+        await Frames(5);
     }
 
     private async Task Use()

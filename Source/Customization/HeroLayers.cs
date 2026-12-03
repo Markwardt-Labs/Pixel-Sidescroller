@@ -12,6 +12,9 @@ internal sealed record HeroLayers
     /// <summary>Gets the hat, or null when bare headed.</summary>
     public PixelImage? Hat { get; init; }
 
+    /// <summary>Gets the seated legs of a rider, or null for someone on their own feet.</summary>
+    public PixelImage? Seat { get; init; }
+
     /// <summary>Gets the weapon's animation sheet, or null when empty handed.</summary>
     public PixelImage? Weapon { get; init; }
 }

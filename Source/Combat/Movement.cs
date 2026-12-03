@@ -20,4 +20,25 @@ internal sealed record Movement
 
     /// <summary>Gets a forward speed that overrides steering, or 0 for none.</summary>
     public float Push { get; init; }
+
+    /// <summary>Gets what the jumping speed is multiplied by.</summary>
+    public float JumpFactor { get; init; } = 1;
+
+    /// <summary>Gets what the acceleration is multiplied by.</summary>
+    public float AccelerationFactor { get; init; } = 1;
+
+    /// <summary>Combines the limits of a mount with those of its rider's action.</summary>
+    /// <param name="rider">The rider's limits, or null when nothing limits them.</param>
+    /// <returns>Movement bound by both, with the mount's push taking precedence.</returns>
+    public Movement With(Movement? rider)
+        => rider is null ? this : new Movement
+        {
+            SpeedFactor = SpeedFactor * rider.SpeedFactor,
+            Rooted = Rooted || rider.Rooted,
+            CanJump = CanJump && rider.CanJump,
+            CanTurn = CanTurn && rider.CanTurn,
+            Push = Push != 0 ? Push : rider.Push,
+            JumpFactor = JumpFactor * rider.JumpFactor,
+            AccelerationFactor = AccelerationFactor * rider.AccelerationFactor,
+        };
 }

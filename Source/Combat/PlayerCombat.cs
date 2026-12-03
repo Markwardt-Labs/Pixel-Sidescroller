@@ -55,6 +55,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private readonly double parryWindow = 0.2;
     private readonly double chainWindow = 0.35;
     private readonly float sprintCost = 18;
+    private readonly float saddleReach = 16;
 
     private PoseKind action;
     private PoseKind reaction;
@@ -107,8 +108,9 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         }
 
         vitals.Recover(action == PoseKind.Guard ? delta * 0.25 : delta);
-        Crouching = command.Crouch && situation.OnFloor && situation.Style == PlayStyle.Rogue && action is PoseKind.None or PoseKind.Cast;
-        Sprinting = command.Sprint && command.Move != 0 && situation.OnFloor && !Crouching && action == PoseKind.None && vitals.Stamina > 1;
+        // In the saddle there is no keeping low, and the galloping is done on the mount's wind.
+        Crouching = command.Crouch && situation.OnFloor && !situation.Mounted && situation.Style == PlayStyle.Rogue && action is PoseKind.None or PoseKind.Cast;
+        Sprinting = command.Sprint && command.Move != 0 && situation.OnFloor && !situation.Mounted && !Crouching && action == PoseKind.None && vitals.Stamina > 1;
         if (Sprinting)
         {
             vitals.DrainStamina(sprintCost * (float)delta);
@@ -265,6 +267,9 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private void StartWarrior(PlayerCommand command, CombatSituation situation)
     {
         WeaponProfile weapon = Profile(situation.Weapon);
+
+        // A rider swings out past the mount's head.
+        weapon = weapon with { Reach = weapon.Reach + (situation.Mounted ? saddleReach : 0) };
         if (command.SpecialPressed && situation.OnFloor && vitals.SpendStamina(30))
         {
             Begin(PoseKind.Heavy, 0.75 * weapon.Time, 0.6, new CombatEvent(CombatEventKind.Strike, 34 * weapon.Damage, weapon.Reach + 8, Hit: HitKind.Heavy));
@@ -274,7 +279,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             Sprinting = false;
             Begin(PoseKind.DashStrike, 0.45 * weapon.Time, 0.4, new CombatEvent(CombatEventKind.Strike, 20 * weapon.Damage, weapon.Reach + 12, Hit: HitKind.Finisher));
         }
-        else if (command.AttackPressed && !situation.OnFloor)
+        else if (command.AttackPressed && !situation.OnFloor && !situation.Mounted)
         {
             Begin(PoseKind.AirStrike, 0.36 * weapon.Time, 0.35, new CombatEvent(CombatEventKind.Strike, 14 * weapon.Damage, weapon.Reach));
         }
@@ -341,14 +346,14 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
 
     private void StartRogue(PlayerCommand command, CombatSituation situation)
     {
-        if (command.SpecialPressed && situation.CanExecute && situation.OnFloor)
+        if (command.SpecialPressed && situation.CanExecute && situation.OnFloor && !situation.Mounted)
         {
             Begin(PoseKind.Execute, 0.8, 0.55, new CombatEvent(CombatEventKind.Execute, Hit: HitKind.Execution));
         }
         else if (command.AttackPressed)
         {
             combo = chainLeft > 0 ? (combo % 2) + 1 : 1;
-            Begin(Crouching ? PoseKind.DashStrike : PoseKind.Strike, 0.26, 0.45, new CombatEvent(CombatEventKind.Strike, 9, 30));
+            Begin(Crouching ? PoseKind.DashStrike : PoseKind.Strike, 0.26, 0.45, new CombatEvent(CombatEventKind.Strike, 9, 30 + (situation.Mounted ? saddleReach : 0)));
             variant = combo - 1;
         }
         else if (command.SecondaryPressed && vitals.SpendStamina(8))
@@ -491,6 +496,12 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             PoseKind.Strike => new Movement { Push = situation.OnFloor && progress < 0.5f ? 40 : 0, Rooted = true, CanJump = false, CanTurn = false },
             _ => new Movement { Rooted = true, CanJump = false, CanTurn = false },
         };
+        // The mount does the moving, so a rider's action only limits turning, and a block slows them.
+        if (situation.Mounted)
+        {
+            movement = new Movement { SpeedFactor = action == PoseKind.Guard ? 0.6f : 1, CanTurn = action is PoseKind.None or PoseKind.Draw or PoseKind.Cast };
+        }
+
         return new CombatStep(pose, movement, now);
     }
 

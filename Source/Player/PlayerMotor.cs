@@ -44,7 +44,7 @@ internal sealed class PlayerMotor(PlayerSettings settings) : IPlayerMotor
         }
 
         float target = limits.Rooted && onFloor ? 0 : command.Move * settings.RunSpeed * limits.SpeedFactor;
-        float acceleration = onFloor ? settings.GroundAcceleration : settings.AirAcceleration;
+        float acceleration = (onFloor ? settings.GroundAcceleration : settings.AirAcceleration) * limits.AccelerationFactor;
         float horizontal = Mathf.MoveToward(velocity.X, target, acceleration * (float)delta);
         if (limits.Push != 0)
         {
@@ -57,7 +57,7 @@ internal sealed class PlayerMotor(PlayerSettings settings) : IPlayerMotor
         buffer = command.JumpPressed ? settings.JumpBufferTime : buffer - delta;
         if (buffer > 0 && coyote > 0 && limits.CanJump)
         {
-            vertical = -settings.JumpSpeed;
+            vertical = -settings.JumpSpeed * limits.JumpFactor;
             buffer = 0;
             coyote = 0;
             jumping = true;

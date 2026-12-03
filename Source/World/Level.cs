@@ -18,6 +18,14 @@ internal sealed partial class Level : Node2D
     /// <summary>Gets the enemies and practice targets placed here.</summary>
     public IEnumerable<Enemy> Enemies => GetNodeOrNull("Enemies")?.GetChildren().OfType<Enemy>() ?? [];
 
+    /// <summary>Gets the mounts waiting in a paddock here.</summary>
+    public IEnumerable<Steed> Steeds => GetNodeOrNull("Mounts")?.GetChildren().OfType<Steed>() ?? [];
+
+    /// <summary>Gets the paddock mount the player is close enough to take.</summary>
+    /// <param name="feet">The player's position.</param>
+    /// <returns>The nearest such mount, or null when there is none.</returns>
+    public Steed? SteedAt(Vector2 feet) => Steeds.Where(steed => steed.Reaches(feet)).MinBy(steed => Mathf.Abs(steed.Position.X - feet.X));
+
     /// <summary>Gets the height below which the player has fallen out of the level.</summary>
     public float KillHeight => Size.Y + 44;
 

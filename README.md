@@ -8,7 +8,8 @@
 A pixel art side-scrolling game: guide an adventurer through a village, a forest and a river crossing,
 past villagers and animals, into the cottage and the tavern, and through a cave that runs under the river.
 Choose the adventurer's outfit, colors, skin, hair, hat and weapon at any time, talk with the people and
-animals you meet, and take the road east to the Wilds to fight as a warrior, mage, ranger or rogue. Built with Godot 4.7 and C#; dependency licenses are in
+animals you meet, ride a horse, dire wolf or war boar, and take the road east to the Wilds to fight as a
+warrior, mage, ranger or rogue, on foot or from the saddle. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The art was made with an AI image generator and then
 reduced to a true pixel grid.
 
@@ -20,6 +21,8 @@ reduced to a true pixel grid.
 | Jump (hold for higher) | Space, W or Up | A |
 | Talk, or go through a door, cave mouth or road | E | Y |
 | Change playstyle | 1 to 4, or Tab for the next | Back |
+| Call your mount and get on, or get off | R | Right stick click |
+| Mount's own attack | F | Left trigger |
 | Customize your character (while standing) | C | Start |
 
 ## Playstyles
@@ -62,6 +65,30 @@ replies. Who you have already met is remembered until you quit.
 On the customization screen, W / S or Up / Down pick a line, A / D or Left / Right change it, Enter or Space
 select, and C or Esc close (gamepad: D-pad or left stick, A, B). The arrows can also be clicked. Your choices
 are saved when you close the screen. Clothes change looks only.
+
+## Mounts
+
+The paddock east of the first stream holds three animals; press E by one to ride it. From then on R calls
+your chosen mount anywhere outdoors (it is the horse until you pick another) and R again gets off, leaving it
+standing there. At an indoor doorway it waits outside; it comes with you along the road to the Wilds.
+
+| Mount | Character | Own attack (F) |
+|-------|-----------|----------------|
+| Horse | Fastest | Rears and kicks |
+| Dire wolf | Leaps highest | Pounces and bites |
+| War boar | Slow and tough; heavy blows do not throw you | Gores, breaking guards |
+
+Hold Shift to gallop (it uses the mount's wind, not your stamina) and ride through enemies to trample them.
+In the saddle:
+
+- Warriors keep their combo, block and heavy strike with longer reach. A blow struck at the gallop is a
+  charge for 1.6 times the damage, or 2.2 times with a spear couched as a lance.
+- Mages and rangers cast and shoot without slowing down.
+- Rogues can slash, throw and use smoke, but cannot sneak or execute.
+- The mount takes half of every blow. A brute's heavy blow throws you (except from the boar), and a mount
+  that is worn down bolts and returns after 20 seconds.
+
+You cannot talk or customize from the saddle. Resting anywhere without enemies restores your mount.
 
 ## Requirements
 

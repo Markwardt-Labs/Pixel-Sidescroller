@@ -11,7 +11,7 @@ bow draw and a block last as long as they are held.
 
 ## Defence
 
-A block counts only against what the player faces. One raised within the parry window turns the blow aside
+A rider takes half damage, with the mount taking the rest. A block counts only against what the player faces. One raised within the parry window turns the blow aside
 and staggers a melee attacker. A later one costs stamina and lets a little damage through, and without the
 stamina the guard breaks. Being hit cancels the action under way and shields the player for a moment.
 An execution cannot be interrupted.

@@ -4,7 +4,11 @@ namespace Markwardt.PixelSidescroller;
 internal sealed partial class Player : CharacterBody2D
 {
     private readonly List<CombatEvent> events = [];
+    private readonly Dictionary<MountKind, Texture2D> mountArt = new();
     private Sprite2D sprite = null!;
+    private Sprite2D steed = null!;
+    private Texture2D? onFoot;
+    private Texture2D? riding;
     private Camera2D camera = null!;
     private double clock;
     private double watching;
@@ -57,6 +61,33 @@ internal sealed partial class Player : CharacterBody2D
     [Inject]
     public IPlayerCombat? Combat { get; set; }
 
+    /// <summary>Gets or sets the mount's attack input.</summary>
+    [Inject(ActionKeys.MountAttack)]
+    public IInput? MountAttack { get; set; }
+
+    /// <summary>Gets or sets the mount.</summary>
+    [Inject]
+    public IMount? Mount { get; set; }
+
+    /// <summary>Gets or sets the mount's frame picker.</summary>
+    [Inject]
+    public IMountAnimator? MountAnimator { get; set; }
+
+    /// <summary>Gets or sets the horse's art.</summary>
+    [Inject(MountKeys.Horse)]
+    public IAsset<Texture2D>? HorseArt { get; set; }
+
+    /// <summary>Gets or sets the wolf's art.</summary>
+    [Inject(MountKeys.Wolf)]
+    public IAsset<Texture2D>? WolfArt { get; set; }
+
+    /// <summary>Gets or sets the boar's art.</summary>
+    [Inject(MountKeys.Boar)]
+    public IAsset<Texture2D>? BoarArt { get; set; }
+
+    /// <summary>Gets whether the player is in the saddle.</summary>
+    public bool Mounted => Mount?.Mounted == true;
+
     /// <summary>Gets or sets whether the player ignores the controls, standing where they are.</summary>
     public bool Held { get; set; }
 
@@ -83,16 +114,26 @@ internal sealed partial class Player : CharacterBody2D
     {
         get
         {
+            // Rider and mount together make a much larger target.
+            if (Mounted)
+            {
+                return new Rect2(Position.X - 20, Position.Y - 66, 40, 66);
+            }
+
             float height = Combat?.Crouching == true ? 28 : 42;
             return new Rect2(Position.X - 7, Position.Y - height, 14, height);
         }
     }
 
     /// <inheritdoc />
-    public override void _Ready()
+    public override async void _Ready()
     {
         sprite = GetNode<Sprite2D>("Sprite");
+        steed = GetNode<Sprite2D>("Mount");
         camera = GetNode<Camera2D>("Camera");
+        await Load(MountKind.Horse, HorseArt);
+        await Load(MountKind.Wolf, WolfArt);
+        await Load(MountKind.Boar, BoarArt);
     }
 
     /// <inheritdoc />
@@ -104,13 +145,29 @@ internal sealed partial class Player : CharacterBody2D
         }
 
         PlayerCommand command = Held ? default : Read(Move, Jump);
-        CombatStep? step = Combat?.Step(command, new CombatSituation(Style, Weapon, IsOnFloor(), Math.Abs(Velocity.X) > 20, CanExecute), delta);
+        bool mounted = Mounted;
+        CombatStep? step = Combat?.Step(command, new CombatSituation(Style, Weapon, IsOnFloor(), Math.Abs(Velocity.X) > 20, CanExecute, mounted), delta);
         events.AddRange(step?.Events ?? []);
-        Pose = step?.Pose ?? default;
-        Velocity = Motor.Step(command, Velocity, IsOnFloor(), delta, step?.Movement);
+        Pose = (step?.Pose ?? default) with { Mounted = mounted };
+        Movement? movement = step?.Movement;
+        if (mounted)
+        {
+            MountStep ride = Mount!.Step(command, delta);
+            events.AddRange(ride.Events);
+            movement = ride.Movement.With(movement);
+        }
+        else
+        {
+            Mount?.Tick(delta);
+        }
+
+        Velocity = Motor.Step(command, Velocity, IsOnFloor(), delta, movement);
         MoveAndSlide();
         sprite.FlipH = !Motor.FacingRight;
-        sprite.Frame = Animator.Update(Velocity, IsOnFloor(), Pose, delta);
+
+        // A rider sits still while the mount does the running and jumping beneath them.
+        sprite.Frame = Animator.Update(mounted ? Vector2.Zero : Velocity, mounted || IsOnFloor(), Pose, delta);
+        ShowMount(delta);
 
         // Drawing the bow looks ahead, so that distant targets come into view, and a volley is watched until it lands.
         watching = Pose.Kind == PoseKind.Loose && Pose.Variant == 1 ? 1.2 : Math.Max(watching - delta, 0);
@@ -144,7 +201,45 @@ internal sealed partial class Player : CharacterBody2D
 
     /// <summary>Changes how the character looks.</summary>
     /// <param name="sheet">An animation sheet laid out as <see cref="PlayerSheet"/> describes.</param>
-    public void Wear(Texture2D sheet) => sprite.Texture = sheet;
+    /// <param name="saddled">The same character seated, or null to keep the seated look as it is.</param>
+    public void Wear(Texture2D sheet, Texture2D? saddled = null)
+    {
+        onFoot = sheet;
+        riding = saddled ?? riding;
+        ShowMount(0);
+    }
+
+    /// <summary>Gets the sheet of a mount, once loaded.</summary>
+    /// <param name="kind">Which mount.</param>
+    /// <returns>The sheet, or null.</returns>
+    public Texture2D? MountTexture(MountKind kind) => mountArt.GetValueOrDefault(kind);
+
+    /// <summary>Brings the picture up to date with whether the player is mounted, without waiting for a step.</summary>
+    /// <param name="delta">Seconds since the previous update.</param>
+    public void ShowMount(double delta = 0)
+    {
+        bool mounted = Mounted;
+        sprite.Texture = mounted && riding is not null ? riding : onFoot;
+        steed.Visible = mounted;
+        Vector2 standing = -PlayerSheet.Feet;
+        if (!mounted)
+        {
+            sprite.Offset = standing;
+            return;
+        }
+
+        IMount mount = Mount!;
+        int frame = MountAnimator?.Update(Math.Abs(Velocity.X), IsOnFloor(), mount.AttackProgress, delta) ?? 0;
+        steed.Texture = mountArt.GetValueOrDefault(mount.Kind);
+        steed.Frame = frame;
+        steed.FlipH = !FacingRight;
+
+        // The rider's waist goes on the saddle of the frame being shown, mirrored when facing left.
+        Vector2I saddle = MountAnchors.Of(mount.Kind)[frame];
+        float across = saddle.X - MountSheet.Feet.X;
+        float up = saddle.Y - MountSheet.Feet.Y;
+        sprite.Offset = standing + new Vector2(FacingRight ? across : -across, up + (PlayerSheet.CellHeight - PlayerSheet.WaistLine) + 1);
+    }
 
     /// <summary>Keeps the camera inside the level.</summary>
     /// <param name="size">The level's size in pixels.</param>
@@ -171,6 +266,14 @@ internal sealed partial class Player : CharacterBody2D
         camera.ResetPhysicsInterpolation();
     }
 
+    private async Task Load(MountKind kind, IAsset<Texture2D>? asset)
+    {
+        if (asset is not null)
+        {
+            mountArt[kind] = await asset.Load();
+        }
+    }
+
     private PlayerCommand Read(IInputAxis move, IInput jump)
         => new(move.Value, jump.IsJustPressed(), jump.IsPressed(), Attack?.IsJustPressed() == true)
         {
@@ -182,6 +285,7 @@ internal sealed partial class Player : CharacterBody2D
             Sprint = Sprint?.IsPressed() == true,
             Crouch = Crouch?.IsPressed() == true,
             AimUp = AimUp?.IsPressed() == true,
+            MountAttackPressed = MountAttack?.IsJustPressed() == true,
         };
 
     private void Tint(double delta)
@@ -190,5 +294,6 @@ internal sealed partial class Player : CharacterBody2D
         bool blink = Combat?.Shielded == true && (int)(clock * 14) % 2 == 0;
         float strength = Concealed ? 0.7f : 1;
         sprite.SelfModulate = blink ? new Color(1.6f, 0.6f, 0.6f, strength) : new Color(1, 1, 1, strength);
+        steed.SelfModulate = sprite.SelfModulate;
     }
 }

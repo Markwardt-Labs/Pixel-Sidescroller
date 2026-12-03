@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" path="res://Source/World/Level.cs" id="1_ysj4n"]
 [ext_resource type="Script" path="res://Source/World/Door.cs" id="door_script"]
+[ext_resource type="Script" path="res://Source/Mounts/Steed.cs" id="steed_script"]
+[ext_resource type="Texture2D" path="res://Assets/Mounts/Horse.png" id="mount_Horse"]
+[ext_resource type="Texture2D" path="res://Assets/Mounts/Wolf.png" id="mount_Wolf"]
+[ext_resource type="Texture2D" path="res://Assets/Mounts/Boar.png" id="mount_Boar"]
 [ext_resource type="Script" path="res://Source/Enemies/Enemy.cs" id="enemy_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Dummy.png" id="dummy_art"]
 [ext_resource type="Texture2D" path="res://Assets/Props/CaveMouth.png" id="cave_mouth"]
@@ -532,6 +536,42 @@ texture = ExtResource("19_kg476")
 centered = false
 offset = Vector2(-16, -41)
 
+[node name="PaddockSign" type="Sprite2D" parent="Decor"]
+position = Vector2(1448, 359)
+texture = ExtResource("19_kg476")
+centered = false
+offset = Vector2(-16, -41)
+
+[node name="PaddockFence0" type="Sprite2D" parent="Decor"]
+position = Vector2(1492, 359)
+texture = ExtResource("11_sr8e6")
+centered = false
+offset = Vector2(-24, -27)
+
+[node name="PaddockFence1" type="Sprite2D" parent="Decor"]
+position = Vector2(1550, 359)
+texture = ExtResource("11_sr8e6")
+centered = false
+offset = Vector2(-24, -27)
+
+[node name="PaddockFence2" type="Sprite2D" parent="Decor"]
+position = Vector2(1608, 359)
+texture = ExtResource("11_sr8e6")
+centered = false
+offset = Vector2(-24, -27)
+
+[node name="PaddockFence3" type="Sprite2D" parent="Decor"]
+position = Vector2(1666, 359)
+texture = ExtResource("11_sr8e6")
+centered = false
+offset = Vector2(-24, -27)
+
+[node name="PaddockFence4" type="Sprite2D" parent="Decor"]
+position = Vector2(1716, 359)
+texture = ExtResource("11_sr8e6")
+centered = false
+offset = Vector2(-24, -27)
+
 [node name="Npcs" type="Node2D" parent="." unique_id=1483357842]
 
 [node name="Cat" type="Node2D" parent="Npcs" unique_id=749226545]
@@ -802,3 +842,50 @@ texture = ExtResource("dummy_art")
 centered = false
 offset = Vector2(-18, -52)
 
+[node name="PaddockDummy" type="Node2D" parent="Enemies"]
+position = Vector2(1350, 358)
+script = ExtResource("enemy_script")
+Kind = 3
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/PaddockDummy"]
+texture = ExtResource("dummy_art")
+centered = false
+offset = Vector2(-18, -52)
+
+[node name="Mounts" type="Node2D" parent="."]
+
+[node name="Horse" type="Node2D" parent="Mounts"]
+position = Vector2(1500, 358)
+script = ExtResource("steed_script")
+Kind = 0
+
+[node name="Sprite" type="Sprite2D" parent="Mounts/Horse"]
+texture = ExtResource("mount_Horse")
+centered = false
+offset = Vector2(-64, -96)
+hframes = 6
+vframes = 4
+
+[node name="Wolf" type="Node2D" parent="Mounts"]
+position = Vector2(1584, 358)
+script = ExtResource("steed_script")
+Kind = 1
+
+[node name="Sprite" type="Sprite2D" parent="Mounts/Wolf"]
+texture = ExtResource("mount_Wolf")
+centered = false
+offset = Vector2(-64, -96)
+hframes = 6
+vframes = 4
+
+[node name="Boar" type="Node2D" parent="Mounts"]
+position = Vector2(1668, 358)
+script = ExtResource("steed_script")
+Kind = 2
+
+[node name="Sprite" type="Sprite2D" parent="Mounts/Boar"]
+texture = ExtResource("mount_Boar")
+centered = false
+offset = Vector2(-64, -96)
+hframes = 6
+vframes = 4

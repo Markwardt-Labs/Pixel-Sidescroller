@@ -8,13 +8,24 @@ internal interface IOutfitter
     /// <param name="cancellation">Cancels the work.</param>
     /// <returns>The sheet as a texture.</returns>
     Task<Texture2D> Dress(Appearance appearance, CancellationToken cancellation = default);
+
+    /// <summary>Puts together the sheet of the same character sitting in a saddle.</summary>
+    /// <param name="appearance">The choices.</param>
+    /// <param name="cancellation">Cancels the work.</param>
+    /// <returns>The sheet as a texture.</returns>
+    Task<Texture2D> DressRider(Appearance appearance, CancellationToken cancellation = default);
 }
 
 /// <inheritdoc cref="IOutfitter" />
 internal sealed class Outfitter(IHeroComposer composer, IServiceProvider services) : IOutfitter
 {
     /// <inheritdoc />
-    public async Task<Texture2D> Dress(Appearance appearance, CancellationToken cancellation = default)
+    public Task<Texture2D> Dress(Appearance appearance, CancellationToken cancellation = default) => Build(appearance, null, cancellation);
+
+    /// <inheritdoc />
+    public Task<Texture2D> DressRider(Appearance appearance, CancellationToken cancellation = default) => Build(appearance, Seat(appearance.Outfit), cancellation);
+
+    private async Task<Texture2D> Build(Appearance appearance, string? seat, CancellationToken cancellation = default)
     {
         HeroLayers layers = new()
         {
@@ -22,8 +33,11 @@ internal sealed class Outfitter(IHeroComposer composer, IServiceProvider service
             Hair = Hair(appearance.Hair) is string hair ? await Read(hair, cancellation) : null,
             Hat = Headwear(appearance.Hat) is string hat ? await Read(hat, cancellation) : null,
             Weapon = Held(appearance.Weapon) is string weapon ? await Read(weapon, cancellation) : null,
+            Seat = seat is null ? null : await Read(seat, cancellation),
         };
-        PixelImage sheet = composer.Compose(appearance, layers);
+
+        // Composing is plain pixel work and slow enough to be felt, so it is kept off the main thread.
+        PixelImage sheet = await Task.Run(() => composer.Compose(appearance, layers), cancellation);
         return ImageTexture.CreateFromImage(Image.CreateFromData(sheet.Width, sheet.Height, false, Image.Format.Rgba8, sheet.Pixels.ToArray()));
     }
 
@@ -47,6 +61,15 @@ internal sealed class Outfitter(IHeroComposer composer, IServiceProvider service
             Outfit.Armor => TextureKeys.BodyArmor,
             Outfit.Robe => TextureKeys.BodyRobe,
             _ => TextureKeys.BodyDress,
+        };
+
+    private string Seat(Outfit outfit)
+        => outfit switch
+        {
+            Outfit.Tunic => TextureKeys.SeatTunic,
+            Outfit.Armor => TextureKeys.SeatArmor,
+            Outfit.Robe => TextureKeys.SeatRobe,
+            _ => TextureKeys.SeatDress,
         };
 
     private string? Hair(HairStyle style)

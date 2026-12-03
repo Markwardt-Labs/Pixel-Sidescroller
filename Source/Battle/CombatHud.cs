@@ -8,6 +8,8 @@ internal sealed partial class CombatHud : Control
     private readonly Color gold = Color.Color8(255, 214, 110);
     private Label hint = null!;
     private Label waiting = null!;
+    private Label mountName = null!;
+    private IMount? shown;
 
     /// <summary>Gets or sets what the bars show.</summary>
     [Inject]
@@ -25,7 +27,9 @@ internal sealed partial class CombatHud : Control
             x += 72;
         }
 
-        waiting = Text(string.Empty, new Vector2(8, 32), 400);
+        mountName = Text(string.Empty, new Vector2(115, 31), 260);
+        mountName.Name = "Mount";
+        waiting = Text(string.Empty, new Vector2(8, 50), 400);
         hint = Text(string.Empty, new Vector2(0, 334), 640);
         hint.Name = "Hint";
         hint.HorizontalAlignment = HorizontalAlignment.Center;
@@ -34,14 +38,22 @@ internal sealed partial class CombatHud : Control
     /// <summary>Updates what is shown.</summary>
     /// <param name="style">The style in use.</param>
     /// <param name="combat">The move set, for its cooldowns.</param>
-    public void Refresh(PlayStyle style, IPlayerCombat? combat)
+    /// <param name="mount">The mount, shown while ridden or while it is away.</param>
+    public void Refresh(PlayStyle style, IPlayerCombat? combat, IMount? mount = null)
     {
+        shown = mount;
+        mountName.Text = mount switch
+        {
+            { Mounted: true } => Called(mount.Kind),
+            { Away: > 0 } => $"Your {Called(mount.Kind).ToLowerInvariant()} returns in {Math.Ceiling(mount.Away)}s",
+            _ => string.Empty,
+        };
         for (int i = 0; i < styles.Count; i++)
         {
             styles[i].Modulate = i == (int)style ? gold : new Color(ink, 0.6f);
         }
 
-        hint.Text = Hint(style);
+        hint.Text = mount?.Mounted == true ? SaddleHint(style) : Hint(style);
         waiting.Text = combat is null ? string.Empty : string.Join("   ", Skills(style)
             .Where(skill => combat.Remaining(skill.Skill) > 0)
             .Select(skill => $"{skill.Name} {Math.Ceiling(combat.Remaining(skill.Skill))}s"));
@@ -59,6 +71,31 @@ internal sealed partial class CombatHud : Control
         Bar(8, Vitals.Health / Vitals.Max, new Color(0.84f, 0.24f, 0.24f));
         Bar(16, Vitals.Stamina / Vitals.Max, new Color(0.9f, 0.74f, 0.26f));
         Bar(24, Vitals.Mana / Vitals.Max, new Color(0.3f, 0.52f, 0.92f));
+        if (shown is { Mounted: true } mount)
+        {
+            Bar(34, mount.Health / mount.Stats.Health, new Color(0.62f, 0.4f, 0.24f));
+            Bar(42, mount.Wind / 100, new Color(0.55f, 0.85f, 0.8f));
+        }
+    }
+
+    private string Called(MountKind kind)
+        => kind switch
+        {
+            MountKind.Horse => "Horse",
+            MountKind.Wolf => "Dire wolf",
+            _ => "War boar",
+        };
+
+    private string SaddleHint(PlayStyle style)
+    {
+        string moves = style switch
+        {
+            PlayStyle.Warrior => "J: saddle combo (gallop to charge)   K: block   L: heavy strike",
+            PlayStyle.Mage => "J: firebolt   K: frost nova   L: lightning   I: heal",
+            PlayStyle.Ranger => "Hold J: draw, release   K: fan shot   L: volley",
+            _ => "J: slash   K: throw stone   I: smoke",
+        };
+        return $"{moves}   F: mount attack   Shift: gallop   R: dismount";
     }
 
     private string Hint(PlayStyle style)

@@ -10,6 +10,9 @@ internal sealed partial class Battlefield : Node2D
     private readonly List<Effect> effects = [];
     private readonly List<(double Wait, Vector2 From, float Drift, float Damage)> raining = [];
     private readonly Dictionary<ProjectileKind, Texture2D> art = new();
+    private readonly Dictionary<Enemy, double> trampled = new();
+    private readonly float saddleHeight = 22;
+    private readonly float gallopImpact = 220;
     private Level? level;
     private Player? player;
     private Enemy? doomed;
@@ -71,6 +74,7 @@ internal sealed partial class Battlefield : Node2D
         projectiles.Clear();
         effects.Clear();
         raining.Clear();
+        trampled.Clear();
         doomed = null;
         smoke = 0;
         fallen = 0;
@@ -93,7 +97,7 @@ internal sealed partial class Battlefield : Node2D
         }
 
         smoke = Math.Max(smoke - delta, 0);
-        player.Concealed = smoke > 0 || (combat.Crouching && level.CoversAt(player.Position));
+        player.Concealed = !player.Mounted && (smoke > 0 || (combat.Crouching && level.CoversAt(player.Position)));
         level.DrawCover(combat.Crouching);
         foreach (Enemy enemy in level.Enemies.Where(enemy => !enemy.Started))
         {
@@ -107,6 +111,7 @@ internal sealed partial class Battlefield : Node2D
             Apply(move);
         }
 
+        Trample(delta);
         AdvanceEnemies(combat, delta);
         Rain(delta);
         AdvanceProjectiles(delta);
@@ -138,6 +143,9 @@ internal sealed partial class Battlefield : Node2D
     {
         Vector2 feet = player!.Position;
         float direction = Direction();
+
+        // From the saddle everything starts higher; arrows rise further, so that they still drop onto a target.
+        float lift = player.Mounted ? saddleHeight : 0;
         switch (move.Kind)
         {
             case CombatEventKind.Strike:
@@ -145,14 +153,14 @@ internal sealed partial class Battlefield : Node2D
                 break;
             case CombatEventKind.Arrow:
                 float angle = Mathf.DegToRad(move.Angle);
-                Launch(ProjectileKind.Arrow, feet + new Vector2(14 * direction, -31), new Vector2(Mathf.Cos(angle) * direction, -Mathf.Sin(angle)) * move.Speed, 230, move.Damage);
+                Launch(ProjectileKind.Arrow, feet + new Vector2(14 * direction, -31 - (lift * 0.8f)), new Vector2(Mathf.Cos(angle) * direction, -Mathf.Sin(angle)) * move.Speed, 230, move.Damage);
                 break;
             case CombatEventKind.Firebolt:
-                Launch(ProjectileKind.Firebolt, feet + new Vector2(24 * direction, -30), new Vector2(move.Speed * direction, 0), 0, move.Damage);
+                Launch(ProjectileKind.Firebolt, feet + new Vector2(24 * direction, -30 - (lift * 0.5f)), new Vector2(move.Speed * direction, 0), 0, move.Damage);
                 break;
             case CombatEventKind.Stone:
                 float lob = Mathf.DegToRad(move.Angle);
-                Launch(ProjectileKind.Stone, feet + new Vector2(8 * direction, -30), new Vector2(Mathf.Cos(lob) * direction, -Mathf.Sin(lob)) * move.Speed, 600, 0);
+                Launch(ProjectileKind.Stone, feet + new Vector2(8 * direction, -30 - lift), new Vector2(Mathf.Cos(lob) * direction, -Mathf.Sin(lob)) * move.Speed, 600, 0);
                 break;
             case CombatEventKind.FrostNova:
                 Show(EffectKind.Frost, feet + new Vector2(0, -24));
@@ -189,6 +197,49 @@ internal sealed partial class Battlefield : Node2D
             case CombatEventKind.Execute:
                 Execute();
                 break;
+            case CombatEventKind.MountStrike:
+                MountStrike(move);
+                break;
+        }
+    }
+
+    private void MountStrike(CombatEvent move)
+    {
+        Vector2 feet = player!.Position;
+        Rect2 front = new Rect2(feet.X, feet.Y - 62, (move.Reach + 10) * Direction(), 64).Abs();
+        foreach (Enemy enemy in Living.Where(enemy => enemy.Body.Intersects(front)).ToList())
+        {
+            Wound(enemy, new Hit(move.Damage, move.Hit, feet.X, 18));
+        }
+
+        MakeNoise(feet, 130);
+    }
+
+    // Anyone in the way of a galloping mount is ridden down, once per pass.
+    private void Trample(double delta)
+    {
+        foreach (Enemy enemy in trampled.Keys.ToList())
+        {
+            trampled[enemy] -= delta;
+            if (trampled[enemy] <= 0)
+            {
+                trampled.Remove(enemy);
+            }
+        }
+
+        if (player?.Mount is not { Mounted: true, Galloping: true } mount || Math.Abs(player.Velocity.X) < gallopImpact)
+        {
+            return;
+        }
+
+        Vector2 feet = player.Position;
+        float direction = Math.Sign(player.Velocity.X);
+        Rect2 path = new Rect2(feet.X - (10 * direction), feet.Y - 36, 46 * direction, 38).Abs();
+        foreach (Enemy enemy in Living.Where(enemy => !trampled.ContainsKey(enemy) && enemy.Body.Intersects(path)).ToList())
+        {
+            trampled[enemy] = 1;
+            Say(enemy.Position + new Vector2(0, -28), "TRAMPLED", new Color(1, 0.75f, 0.4f));
+            Wound(enemy, new Hit(mount.Stats.TrampleDamage, mount.Stats.TrampleHit, feet.X, 22));
         }
     }
 
@@ -196,8 +247,13 @@ internal sealed partial class Battlefield : Node2D
     {
         Vector2 feet = player!.Position;
         float direction = Direction();
-        Rect2 swing = new Rect2(feet.X - (6 * direction), feet.Y - 50, (move.Reach + 6) * direction, 52).Abs();
+        float top = player.Mounted ? 66 : 50;
+        Rect2 swing = new Rect2(feet.X - (6 * direction), feet.Y - top, (move.Reach + 6) * direction, top + 2).Abs();
         bool landed = false;
+
+        // A warrior's blow carries the weight of a gallop, and a spear couched like a lance carries most.
+        bool charging = player.Mounted && player.Style == PlayStyle.Warrior && Math.Abs(player.Velocity.X) >= gallopImpact;
+        bool lance = charging && player.Weapon == Weapon.Spear;
         foreach (Enemy enemy in Living.Where(enemy => enemy.Body.Intersects(swing)).ToList())
         {
             float damage = move.Damage;
@@ -218,8 +274,16 @@ internal sealed partial class Battlefield : Node2D
                 damage *= 1.5f;
             }
 
-            float knockback = move.Hit switch { HitKind.Heavy => 22, HitKind.Finisher => 14, _ => 5 };
-            Wound(enemy, new Hit(damage, move.Hit, feet.X, knockback));
+            HitKind kind = move.Hit;
+            if (charging)
+            {
+                damage *= lance ? 2.2f : 1.6f;
+                kind = lance ? HitKind.Heavy : kind;
+                Say(enemy.Position + new Vector2(0, -14), lance ? "LANCE!" : "CHARGE!", new Color(1, 0.8f, 0.3f));
+            }
+
+            float knockback = kind switch { HitKind.Heavy => 22, HitKind.Finisher => 14, _ => 5 };
+            Wound(enemy, new Hit(damage, kind, feet.X, knockback));
             landed = true;
         }
 
@@ -261,7 +325,7 @@ internal sealed partial class Battlefield : Node2D
     }
 
     private Enemy? Executable()
-        => Living
+        => player!.Mounted ? null : Living
             .Where(enemy => enemy.Kind != EnemyKind.Dummy)
             .Where(enemy => Math.Abs(enemy.Position.X - player!.Position.X) <= 42 && Math.Abs(enemy.Position.Y - player.Position.Y) <= 24)
             .Where(enemy => (enemy.Position.X >= player!.Position.X) == player.FacingRight)
@@ -430,7 +494,9 @@ internal sealed partial class Battlefield : Node2D
 
     private void AdvanceEnemies(IPlayerCombat combat, double delta)
     {
-        Stance stance = combat.Crouching ? Stance.Crouching
+        // A mount is never inconspicuous.
+        Stance stance = player!.Mounted ? (player.Mount!.Galloping ? Stance.Sprinting : Stance.Walking)
+            : combat.Crouching ? Stance.Crouching
             : combat.Sprinting ? Stance.Sprinting
             : Math.Abs(player!.Velocity.X) > 20 || combat.Busy ? Stance.Walking
             : Stance.Still;
@@ -447,7 +513,9 @@ internal sealed partial class Battlefield : Node2D
             float notice = Perception!.Notice(offset, brain.FacingRight, brain.Stats.Sight, stance, player.Concealed || combat.Defeated, brain.State == EnemyState.Alert);
             EnemyStep step = enemy.Advance(new EnemyView(player.Position.X, offset.Y, notice, !combat.Defeated), delta);
 
-            if (step.Strikes && Math.Abs(player.Position.X - enemy.Position.X) <= brain.Stats.Range + 10
+            // The mount's bulk can be reached from further off.
+            float bulk = player.Mounted ? 24 : 10;
+            if (step.Strikes && Math.Abs(player.Position.X - enemy.Position.X) <= brain.Stats.Range + bulk
                 && (player.Position.X >= enemy.Position.X) == step.FacingRight && Math.Abs(offset.Y) < 40)
             {
                 HitKind kind = enemy.Kind == EnemyKind.Brute ? HitKind.Heavy : HitKind.Light;
@@ -464,7 +532,7 @@ internal sealed partial class Battlefield : Node2D
     private void Shoot(Enemy enemy, bool facingRight)
     {
         Vector2 from = enemy.Position + new Vector2(facingRight ? 14 : -14, -32);
-        Vector2 offset = player!.Position + new Vector2(0, -26) - from;
+        Vector2 offset = player!.Position + new Vector2(0, player.Mounted ? -46 : -26) - from;
         float speed = 300;
         float fall = 160;
         float time = Math.Max(Math.Abs(offset.X) / speed, 0.05f);
@@ -475,7 +543,16 @@ internal sealed partial class Battlefield : Node2D
     {
         bool facing = hit.FromX >= player!.Position.X == player.FacingRight;
         Vector2 at = player.Position + new Vector2(0, -30);
-        switch (player.Combat!.Receive(hit, facing))
+        bool mounted = player.Mounted;
+
+        // In the saddle the mount takes half of every blow that gets through.
+        HitOutcome outcome = player.Combat!.Receive(mounted ? hit with { Damage = hit.Damage * 0.5f } : hit, facing);
+        if (mounted)
+        {
+            Unseat(hit, outcome);
+        }
+
+        switch (outcome)
         {
             case HitOutcome.Parried:
                 attacker?.Stagger(1.4);
@@ -495,6 +572,29 @@ internal sealed partial class Battlefield : Node2D
                 Show(EffectKind.Spark, at, new Color(1, 0.3f, 0.3f));
                 player.Shove(hit.FromX >= player.Position.X ? -150 : 150);
                 break;
+        }
+    }
+
+    private void Unseat(Hit hit, HitOutcome outcome)
+    {
+        if (outcome is not (HitOutcome.Hurt or HitOutcome.GuardBroken or HitOutcome.Died))
+        {
+            return;
+        }
+
+        IMount mount = player!.Mount!;
+        bool bolted = mount.Take(hit.Damage * 0.5f);
+        bool thrown = bolted || outcome != HitOutcome.Hurt || (hit.Kind == HitKind.Heavy && !mount.Stats.Steadfast);
+        if (!thrown)
+        {
+            return;
+        }
+
+        mount.Dismount();
+        player.ShowMount();
+        if (outcome != HitOutcome.Died)
+        {
+            Say(player.Position + new Vector2(0, -14), bolted ? "YOUR MOUNT BOLTED" : "UNSEATED", new Color(1, 0.55f, 0.3f));
         }
     }
 

@@ -68,4 +68,10 @@ internal static class ActionKeys
 
     /// <summary>Changing to the next style.</summary>
     internal const string StyleNext = nameof(StyleNext);
+
+    /// <summary>Calling and getting on the mount, or getting off.</summary>
+    internal const string Ride = nameof(Ride);
+
+    /// <summary>The mount's own attack.</summary>
+    internal const string MountAttack = nameof(MountAttack);
 }

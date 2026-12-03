@@ -237,6 +237,41 @@ internal sealed class PlayerCombatTests(Node testScene) : TestClass(testScene)
         Wait(PlayStyle.Rogue, 1).Single().Kind.ShouldBe(CombatEventKind.Execute);
     }
 
+    /// <summary>In the saddle blows reach further, nothing roots or sprints the rider, and nobody sneaks or executes.</summary>
+    [Test]
+    public void FightsFromTheSaddle()
+    {
+        CombatSituation riding = new(PlayStyle.Warrior, Weapon.Sword, true, Mounted: true);
+        List<CombatEvent> events = [];
+        CombatStep first = combat.Step(new PlayerCommand(1, false, false, true) { Sprint = true }, riding, step);
+        first.Pose.Kind.ShouldBe(PoseKind.Strike);
+        first.Movement.Rooted.ShouldBeFalse();
+        first.Movement.SpeedFactor.ShouldBe(1);
+        combat.Sprinting.ShouldBeFalse();
+        for (int i = 0; i < 30; i++)
+        {
+            events.AddRange(combat.Step(default, riding, step).Events);
+        }
+
+        events.Single().Reach.ShouldBeGreaterThan(40);
+        vitals.Stamina.ShouldBe(100);
+        combat.Reset();
+        combat.Step(new PlayerCommand(0, false, false, true), riding with { OnFloor = false }, step).Pose.Kind.ShouldBe(PoseKind.Strike);
+        combat.Reset();
+        combat.Step(new PlayerCommand { SecondaryHeld = true }, riding, step).Movement.SpeedFactor.ShouldBeLessThan(1);
+
+        combat.Reset();
+        CombatSituation rogue = new(PlayStyle.Rogue, Weapon.Sword, true, CanExecute: true, Mounted: true);
+        combat.Step(new PlayerCommand { Crouch = true, SpecialPressed = true }, rogue, step).Pose.Kind.ShouldBe(PoseKind.None);
+        combat.Crouching.ShouldBeFalse();
+
+        combat.Reset();
+        CombatSituation ranger = new(PlayStyle.Ranger, Weapon.Sword, true, Mounted: true);
+        CombatStep draw = combat.Step(new PlayerCommand(1, false, false, true) { AttackHeld = true }, ranger, step);
+        draw.Movement.SpeedFactor.ShouldBe(1);
+        draw.Movement.CanTurn.ShouldBeTrue();
+    }
+
     private CombatStep Run(PlayStyle style, PlayerCommand command) => combat.Step(command, new CombatSituation(style, Weapon.Sword, true), step);
 
     private CombatStep Press(PlayStyle style, bool attack = false, bool secondary = false, bool special = false, bool extra = false)

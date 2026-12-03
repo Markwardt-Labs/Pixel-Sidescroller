@@ -17,6 +17,16 @@ swing the weapon is drawn first, behind everything. The bow is a weapon sheet li
 the ranger and is not offered on the screen. `Game` composes the sheet with whatever the style carries; the
 screen's preview shows the chosen melee weapon. A hat hides the rows of hair above its brim.
 
+## Composing off the main thread
+
+Art is read and the texture made on the main thread, but the stacking runs on a worker, since two sheets per
+change would otherwise stall the game. Several changes can be in flight; only the latest one is worn.
+
+## Riders
+
+The seated sheet draws the body only above the waist, then a seated-legs image (`Seat*`, in the same color
+markers) joined at the middle of the clothing there. Hair, hat and weapon are drawn as for a standing figure.
+
 ## Anchors
 
 Each body frame records where its head and weapon hand are, because they move with the pose. Hair and hats

@@ -77,4 +77,16 @@ internal static class TextureKeys
 
     /// <summary>The dagger weapon sheet.</summary>
     internal const string WeaponDagger = nameof(WeaponDagger);
+
+    /// <summary>The seated legs of the tunic outfit.</summary>
+    internal const string SeatTunic = nameof(SeatTunic);
+
+    /// <summary>The seated legs of the armor outfit.</summary>
+    internal const string SeatArmor = nameof(SeatArmor);
+
+    /// <summary>The seated legs of the robe outfit.</summary>
+    internal const string SeatRobe = nameof(SeatRobe);
+
+    /// <summary>The seated legs of the dress outfit.</summary>
+    internal const string SeatDress = nameof(SeatDress);
 }

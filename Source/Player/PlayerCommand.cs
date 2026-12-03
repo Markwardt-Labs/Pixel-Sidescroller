@@ -28,6 +28,9 @@ internal readonly record struct PlayerCommand(float Move, bool JumpPressed, bool
     /// <summary>Gets whether crouch, which also aims down, is being held.</summary>
     public bool Crouch { get; init; }
 
+    /// <summary>Gets whether the mount's attack was pressed during this step.</summary>
+    public bool MountAttackPressed { get; init; }
+
     /// <summary>Gets whether aim up is being held.</summary>
     public bool AimUp { get; init; }
 }

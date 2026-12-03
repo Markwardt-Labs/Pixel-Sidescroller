@@ -44,6 +44,15 @@ internal sealed partial class GameServices : ServiceManager
         services.AddInput(ActionKeys.StyleRanger, "style_ranger");
         services.AddInput(ActionKeys.StyleRogue, "style_rogue");
         services.AddInput(ActionKeys.StyleNext, "style_next");
+        services.AddAsset<Texture2D>(TextureKeys.SeatTunic, "res://Assets/Hero/SeatTunic.png");
+        services.AddAsset<Texture2D>(TextureKeys.SeatArmor, "res://Assets/Hero/SeatArmor.png");
+        services.AddAsset<Texture2D>(TextureKeys.SeatRobe, "res://Assets/Hero/SeatRobe.png");
+        services.AddAsset<Texture2D>(TextureKeys.SeatDress, "res://Assets/Hero/SeatDress.png");
+        services.AddAsset<Texture2D>(MountKeys.Horse, "res://Assets/Mounts/Horse.png");
+        services.AddAsset<Texture2D>(MountKeys.Wolf, "res://Assets/Mounts/Wolf.png");
+        services.AddAsset<Texture2D>(MountKeys.Boar, "res://Assets/Mounts/Boar.png");
+        services.AddInput(ActionKeys.Ride, "ride");
+        services.AddInput(ActionKeys.MountAttack, "mount_attack");
         services.AddAsset<Texture2D>(EffectKeys.Arrow, "res://Assets/Effects/Arrow.png");
         services.AddAsset<Texture2D>(EffectKeys.EnemyArrow, "res://Assets/Effects/EnemyArrow.png");
         services.AddAsset<Texture2D>(EffectKeys.Firebolt, "res://Assets/Effects/Firebolt.png");

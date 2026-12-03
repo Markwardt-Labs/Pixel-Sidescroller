@@ -20,6 +20,10 @@ How the player fights is `IPlayerCombat`: given a command and the `PlayStyle`, i
 movement and the `CombatEvent`s that happen. `Battlefield` turns those events into hits, projectiles and
 effects, lets each `Enemy` sense (`IPerception`) and act (`IEnemyBrain`), and `CombatHud` shows `IVitals`.
 
+`IMount` holds the chosen animal, whether it is ridden, and its health, wind and attack. While ridden it
+yields the movement and its own `CombatEvent`s, which `Player` merges with the rider's. A `Steed` in a
+level's `Mounts` node is one waiting to be chosen.
+
 An `Npc` names its `Character`. `IDialogueLibrary` reads what each one says as a `DialogueScript`,
 `IConversation` follows one speaker's part of it, and `DialogueBox` shows it.
 
@@ -37,13 +41,13 @@ An `Npc` names its `Character`. `IDialogueLibrary` reads what each one says as a
    the player in the destination door and fades back.
 7. Otherwise a player standing by a character is offered a talk. Both stop and face each other, and play
    resumes when the conversation ends.
-8. A standing player can open the customization screen. The player holds still while it is open, each
+8. A player standing on their own feet can open the customization screen. The player holds still while it is open, each
    change is worn at once, and closing it saves.
 
 ## Level contract
 
 A level is a scene whose root is a `Level` with its pixel size, whether it is outdoors or hostile, and a
 `Doors` node of `Door` markers. It may have an `Enemies` node of `Enemy` nodes and a `Cover` node of
-sprites to hide in. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
+sprites to hide in, and a `Mounts` node of `Steed`s. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
 marker. Doors and markers sit on the ground, because they are where the player's feet are placed. A level
 must cover the 640x360 view.

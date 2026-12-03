@@ -446,8 +446,8 @@
         },
         "past": {
           "lines": [
-            "Water first, then forest. Past the pines there's a cave mouth in the hillside.",
-            "It comes out again beyond the river. Handy if you dislike planks."
+            "Water first, then the paddock. Borrow a mount if you like; they know their way home.",
+            "Past that, forest, and a cave mouth that comes out again beyond the river."
           ],
           "goto": "menu"
         },
