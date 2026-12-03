@@ -25,6 +25,7 @@ Add a `Node2D` under `Npcs` with the `Npc.cs` script, placed where the feet go, 
 `Sprite2D` named `Sprite` with a sheet of one row, its `Hframes`, `Centered` off and an offset of
 `(-cell width / 2, -cell height)`. Set `PatrolDistance` to make it walk; the sheet must face right.
 Set `AnimatesWhileResting` for one that never holds still, like a bat.
+Set `Character` to a key of the dialogue file to let the player talk to it.
 
 ## Adding a color
 
@@ -42,6 +43,35 @@ a case in `HeroComposer.HairCut`.
 An outfit is a body sheet drawn with color markers and bald, plus the head and hand position of each of its
 24 frames in `BodyAnchors`. Add the `Outfit` value, the texture key, and its cases in `Outfitter` and
 `HeroComposer`.
+
+## Writing dialogue
+
+`Assets/Dialogue/Dialogue.json` holds one entry per character:
+
+```json
+{
+  "characters": {
+    "ferryman": {
+      "name": "The Ferryman",
+      "start": "hello",
+      "again": "back",
+      "nodes": {
+        "hello": {
+          "lines": ["No boat today.", "Ask me why."],
+          "choices": [{ "text": "Why?", "goto": "why" }, { "text": "Goodbye." }]
+        },
+        "why": { "lines": ["No boat."], "goto": "back" },
+        "back": { "lines": ["Still no boat."] }
+      }
+    }
+  }
+}
+```
+
+A node's lines are shown one at a time. Under the last one come its `choices`; without any, the
+conversation moves to `goto`, or ends when there is none. A choice without `goto` ends it too. `again`
+is optional and starts every conversation after the first. Keep a line within two rows of the panel and a
+node within four choices. Give an `Npc` the entry's key as its `Character`: every entry must be used.
 
 ## Tuning movement
 

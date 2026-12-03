@@ -549,6 +549,7 @@ texture_scale = 0.9375
 [node name="Miner" type="Node2D" parent="Npcs" unique_id=418235861]
 position = Vector2(1432, 354)
 script = ExtResource("16_whhfs")
+Character = "miner"
 FramesPerSecond = 3.0
 
 [node name="Sprite" type="Sprite2D" parent="Npcs/Miner" unique_id=340916476]

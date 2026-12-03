@@ -140,6 +140,7 @@ offset = Vector2(-34, -47)
 [node name="Cat" type="Node2D" parent="Npcs" unique_id=429466846]
 position = Vector2(146, 314)
 script = ExtResource("10_wiwq0")
+Character = "cottage_cat"
 
 [node name="Sprite" type="Sprite2D" parent="Npcs/Cat" unique_id=1718087910]
 texture = ExtResource("11_sa7l6")
@@ -150,6 +151,7 @@ hframes = 6
 [node name="Grandmother" type="Node2D" parent="Npcs" unique_id=1684759504]
 position = Vector2(272, 314)
 script = ExtResource("10_wiwq0")
+Character = "grandmother"
 FramesPerSecond = 3.0
 
 [node name="Sprite" type="Sprite2D" parent="Npcs/Grandmother" unique_id=1254937164]

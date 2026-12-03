@@ -10,13 +10,14 @@ internal sealed partial class GameServices : ServiceManager
     private static bool testsStarted;
 #endif
 
-    /// <summary>Registers the player's tuning values and save file, and this project's scenes, textures and inputs.</summary>
+    /// <summary>Registers the player's tuning values and save file, and this project's scenes, textures, data and inputs.</summary>
     /// <param name="services">The service collection to register into.</param>
     protected override void Configure(IServiceCollection services)
     {
         services.AddSingleton(new PlayerSettings());
         services.AddSingleton(new AppearanceFile { Path = Godot.ProjectSettings.GlobalizePath("user://appearance.json") });
         services.AddScene(SceneKeys.Game, "res://Scenes/Game.tscn");
+        services.AddAsset<Json>(DataKeys.Dialogue, "res://Assets/Dialogue/Dialogue.json");
         services.AddScene(SceneKeys.Cottage, "res://Scenes/Cottage.tscn");
         services.AddScene(SceneKeys.Tavern, "res://Scenes/Tavern.tscn");
         services.AddScene(SceneKeys.Cave, "res://Scenes/Cave.tscn");

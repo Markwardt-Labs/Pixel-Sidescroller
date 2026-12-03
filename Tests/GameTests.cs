@@ -9,6 +9,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private float move;
     private bool interact;
     private bool customize;
+    private bool leave;
     private readonly List<Appearance> saved = [];
     private readonly List<Appearance> worn = [];
 
@@ -19,6 +20,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         move = 0;
         interact = false;
         customize = false;
+        leave = false;
         saved.Clear();
         worn.Clear();
         game = GD.Load<PackedScene>("res://Scenes/Game.tscn").Instantiate<Game>();
@@ -54,11 +56,19 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
             .Returns<Appearance, CancellationToken>((appearance, _) =>
             {
                 worn.Add(appearance);
-                return Task.FromResult<Texture2D>(new PlaceholderTexture2D());
+                return Task.FromResult<Texture2D>(new PlaceholderTexture2D { ResourceName = appearance.Weapon.ToString() });
             });
         game.Outfitter = outfitter.Object;
         CustomizeScreen screen = game.GetNode<CustomizeScreen>("Hud/Customize");
         screen.Customizer = new Customizer(new Palette());
+        Mock<IDialogueLibrary> library = new Mock<IDialogueLibrary>();
+        library.Setup(l => l.Load(The<CancellationToken>.IsAnyValue)).Returns(Task.FromResult(Script("smith", "village_cat", "farmer", "miner")));
+        game.Dialogue = library.Object;
+        DialogueBox box = game.GetNode<DialogueBox>("Hud/Dialogue");
+        box.Conversation = new Conversation();
+        Mock<IInput> back = new Mock<IInput>();
+        back.Setup(i => i.IsJustPressed()).Returns(() => leave);
+        box.Back = back.Object;
         TestScene.AddChild(game);
         level = game.GetNode<Level>("Level");
         await Frames(30);
@@ -234,6 +244,69 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.Position.X.ShouldBeGreaterThan(before.X);
     }
 
+    /// <summary>A character within reach is offered, and talking holds the player while both face each other.</summary>
+    [Test]
+    public async Task TalksToACharacter()
+    {
+        Npc smith = level.GetNode<Npc>("Npcs/Blacksmith");
+        DialogueBox box = game.GetNode<DialogueBox>("Hud/Dialogue");
+        player.Position = smith.Position + new Vector2(24, 0);
+        await Frames(10);
+        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("E: Talk to smith");
+
+        interact = true;
+        await Frames(1);
+        await Frames(1);
+        interact = false;
+
+        box.Visible.ShouldBeTrue();
+        player.Held.ShouldBeTrue();
+        player.GetNode<Sprite2D>("Sprite").Texture.ResourceName.ShouldBe("None");
+        player.GetNode<Sprite2D>("Sprite").FlipH.ShouldBeTrue();
+        smith.GetNode<Sprite2D>("Sprite").FlipH.ShouldBeFalse();
+        game.GetNode<CanvasItem>("Hud/Controls").Visible.ShouldBeFalse();
+        game.GetNode<Label>("Hud/Prompt").Visible.ShouldBeFalse();
+        float before = player.Position.X;
+        move = 1;
+        customize = true;
+        await Frames(10);
+        player.Position.X.ShouldBe(before, 0.5);
+        game.GetNode<CanvasItem>("Hud/Customize").Visible.ShouldBeFalse();
+        customize = false;
+
+        leave = true;
+        await Frames(2);
+        leave = false;
+        await Frames(10);
+
+        player.Held.ShouldBeFalse();
+        player.GetNode<Sprite2D>("Sprite").Texture.ResourceName.ShouldBe("Sword");
+        player.Position.X.ShouldBeGreaterThan(before);
+        game.GetNode<CanvasItem>("Hud/Controls").Visible.ShouldBeTrue();
+    }
+
+    /// <summary>A doorway is offered ahead of a character standing by it.</summary>
+    [Test]
+    public async Task PrefersADoorToACharacter()
+    {
+        Npc cat = level.GetNode<Npc>("Npcs/Cat");
+        player.Position = level.Door("Cottage").Position + new Vector2(16, 0);
+        cat.Reaches(player.Position).ShouldBeTrue();
+        await Frames(10);
+
+        game.GetNode<Label>("Hud/Prompt").Text.ShouldBe("E: Enter the cottage");
+    }
+
+    /// <summary>Nothing is offered away from every door and character.</summary>
+    [Test]
+    public async Task OffersNothingInTheOpen()
+    {
+        await Use();
+
+        game.GetNode<Label>("Hud/Prompt").Visible.ShouldBeFalse();
+        game.GetNode<CanvasItem>("Hud/Dialogue").Visible.ShouldBeFalse();
+    }
+
     /// <summary>The spawn point and every checkpoint have ground under them.</summary>
     [Test]
     public void RespawnPointsAreOverGround()
@@ -246,6 +319,17 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
             terrain.GetCellSourceId(terrain.LocalToMap(point)).ShouldBe(0);
         }
     }
+
+    private DialogueScript Script(params string[] characters)
+        => new()
+        {
+            Characters = characters.ToDictionary(id => id, id => new DialogueSpeaker
+            {
+                Name = id,
+                Start = "hello",
+                Nodes = new Dictionary<string, DialogueNode> { ["hello"] = new() { Lines = ["Hello."] } },
+            }),
+        };
 
     private IAsset<PackedScene> Scene(string name)
     {

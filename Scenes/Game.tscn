@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://Source/World/Game.cs" id="1"]
 [ext_resource type="PackedScene" path="res://Scenes/Background.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://Scenes/Level.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://Scenes/Player.tscn" id="4"]
 [ext_resource type="Script" path="res://Source/Customization/CustomizeScreen.cs" id="5"]
+[ext_resource type="Script" path="res://Source/Dialogue/DialogueBox.cs" id="6"]
 
 [node name="Game" type="Node2D"]
 script = ExtResource("1")
@@ -26,7 +27,7 @@ offset_bottom = 22.0
 theme_override_colors/font_outline_color = Color(0.09, 0.07, 0.09, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 10
-text = "Move: A / D or arrows     Jump: Space / W     Attack: J / left click     Doors: E     Customize: C"
+text = "Move: A / D or arrows     Jump: Space / W     Attack: J / left click     Talk / doors: E     Customize: C"
 
 [node name="Prompt" type="Label" parent="Hud"]
 visible = false
@@ -39,6 +40,13 @@ theme_override_colors/font_outline_color = Color(0.09, 0.07, 0.09, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 10
 horizontal_alignment = 1
+
+[node name="Dialogue" type="Control" parent="Hud"]
+visible = false
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+script = ExtResource("6")
 
 [node name="Customize" type="Control" parent="Hud"]
 visible = false

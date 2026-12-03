@@ -1,8 +1,8 @@
 namespace Markwardt.PixelSidescroller;
 
 /// <summary>
-/// The playable scene: moves the player between locations through their doors, brings them back after a fall and
-/// dresses them as they choose.
+/// The playable scene: moves the player between locations through their doors, lets them talk to characters, brings
+/// them back after a fall and dresses them as they choose.
 /// Locations stay loaded once visited, so they are as the player left them.
 /// </summary>
 internal sealed partial class Game : Node2D
@@ -14,6 +14,10 @@ internal sealed partial class Game : Node2D
     private ColorRect shade = null!;
     private Label prompt = null!;
     private CustomizeScreen customize = null!;
+    private DialogueBox dialogue = null!;
+    private CanvasItem controls = null!;
+    private DialogueScript? script;
+    private Npc? listener;
     private Door? entering;
     private Appearance appearance = new();
     private Texture2D? sheet;
@@ -34,7 +38,7 @@ internal sealed partial class Game : Node2D
     [Inject(SceneKeys.Cave)]
     public IAsset<PackedScene>? CaveScene { get; set; }
 
-    /// <summary>Gets or sets the input that uses a door.</summary>
+    /// <summary>Gets or sets the input that uses a door or starts talking.</summary>
     [Inject(ActionKeys.Interact)]
     public IInput? Interact { get; set; }
 
@@ -53,6 +57,10 @@ internal sealed partial class Game : Node2D
     /// <summary>Gets or sets what turns an appearance into the player's art.</summary>
     [Inject]
     public IOutfitter? Outfitter { get; set; }
+
+    /// <summary>Gets or sets where the characters' dialogue is read from.</summary>
+    [Inject]
+    public IDialogueLibrary? Dialogue { get; set; }
 
     /// <summary>Gets the location the player is in.</summary>
     public Level Level => level;
@@ -73,6 +81,14 @@ internal sealed partial class Game : Node2D
         customize = GetNode<CustomizeScreen>("Hud/Customize");
         customize.Changed += OnAppearanceChanged;
         customize.Closed += OnCustomizeClosed;
+        dialogue = GetNode<DialogueBox>("Hud/Dialogue");
+        dialogue.Closed += OnDialogueClosed;
+        controls = GetNode<CanvasItem>("Hud/Controls");
+
+        if (Dialogue is not null)
+        {
+            script = await Dialogue.Load();
+        }
 
         if (Store is not null)
         {
@@ -88,15 +104,16 @@ internal sealed partial class Game : Node2D
     /// <inheritdoc />
     public override void _PhysicsProcess(double delta)
     {
-        if (customize.Visible)
+        if (customize.Visible || dialogue.Visible)
         {
             return;
         }
 
-        // One step late, so the press that closed the screen is not also read as a jump or a swing.
+        // One step late, so the press that closed a screen is not also read as a jump or a swing.
         if (resuming)
         {
             resuming = false;
+            player.Held = false;
             player.SetPhysicsProcess(true);
             return;
         }
@@ -115,8 +132,8 @@ internal sealed partial class Game : Node2D
             previousX = respawnPoint.X;
         }
 
-        UseDoors();
-        if (Fade is not { Running: true } && player.IsOnFloor() && Customize?.IsJustPressed() == true)
+        Offer();
+        if (Fade is not { Running: true } && !dialogue.Visible && player.IsOnFloor() && Customize?.IsJustPressed() == true)
         {
             OpenCustomization();
         }
@@ -192,23 +209,80 @@ internal sealed partial class Game : Node2D
         }
     }
 
-    private void UseDoors()
+    // A doorway wins over a character standing in it, so that nobody can block a door by walking past.
+    private void Offer()
     {
-        Door? door = player.IsOnFloor() ? level.DoorAt(player.Position) : null;
-        bool usable = door is not null && levels.ContainsKey(door.Destination) && Fade is not null;
-        prompt.Visible = usable;
-        if (!usable)
+        bool standing = player.IsOnFloor();
+        Door? door = standing ? level.DoorAt(player.Position) : null;
+        if (door is not null && levels.ContainsKey(door.Destination) && Fade is not null)
+        {
+            OfferDoor(door, Fade);
+            return;
+        }
+
+        Npc? npc = standing ? level.NpcAt(player.Position) : null;
+        DialogueSpeaker? speaker = null;
+        if (npc is not null)
+        {
+            script?.Characters.TryGetValue(npc.Character, out speaker);
+        }
+
+        prompt.Visible = speaker is not null;
+        if (npc is null || speaker is null)
         {
             return;
         }
 
-        prompt.Text = $"E: {door!.Prompt}";
+        prompt.Text = $"E: Talk to {speaker.Name}";
+        if (Interact?.IsJustPressed() == true)
+        {
+            Talk(npc, speaker);
+        }
+    }
+
+    private void OfferDoor(Door door, IFade fade)
+    {
+        prompt.Visible = true;
+        prompt.Text = $"E: {door.Prompt}";
         if (Interact?.IsJustPressed() == true)
         {
             entering = door;
             prompt.Visible = false;
             player.SetPhysicsProcess(false);
-            Fade!.Start();
+            fade.Start();
+        }
+    }
+
+    private async void Talk(Npc npc, DialogueSpeaker speaker)
+    {
+        listener = npc;
+        player.Held = true;
+        player.StopAndFace(npc.Position.X);
+        npc.Attend(player.Position.X);
+        prompt.Visible = false;
+        controls.Visible = false;
+        dialogue.Open(npc.Character, speaker);
+
+        // Nobody chats with a blade pointed at them: the weapon is put away until the conversation ends.
+        if (Outfitter is not null && appearance.Weapon != Weapon.None)
+        {
+            Texture2D unarmed = await Outfitter.Dress(appearance with { Weapon = Weapon.None });
+            if (IsInstanceValid(this) && listener == npc)
+            {
+                player.Wear(unarmed);
+            }
+        }
+    }
+
+    private void OnDialogueClosed()
+    {
+        resuming = true;
+        controls.Visible = true;
+        listener?.Dismiss();
+        listener = null;
+        if (sheet is not null)
+        {
+            player.Wear(sheet);
         }
     }
 

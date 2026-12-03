@@ -41,6 +41,13 @@ Skin, hair and clothes are stored as pixels naming a color zone and a shade leve
 the chosen color at that shade. Tinting a grey layer would need one image per zone per outfit and could
 not make both pale and dark colors shade well.
 
+## Dialogue is data
+
+What characters say is one JSON file rather than code or scenes, so writing and rewording need no
+rebuild of logic and every conversation can be checked together by a test. The format has only lines,
+replies and links. Nothing in it reads or changes the game, which keeps it that simple until something
+in the world needs to respond.
+
 ## Generated art reduced to a pixel grid
 
 Images from a generator only imitate pixel art: edges drift off the grid and details change between

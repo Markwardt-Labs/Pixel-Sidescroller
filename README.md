@@ -7,7 +7,8 @@
 
 A pixel art side-scrolling game: guide an adventurer through a village, a forest and a river crossing,
 past villagers and animals, into the cottage and the tavern, and through a cave that runs under the river.
-Choose the adventurer's outfit, colors, skin, hair, hat and weapon at any time. Built with Godot 4.7 and C#; dependency licenses are in
+Choose the adventurer's outfit, colors, skin, hair, hat and weapon at any time, and talk with the
+people and animals you meet. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The art was made with an AI image generator and then
 reduced to a true pixel grid.
 
@@ -18,8 +19,12 @@ reduced to a true pixel grid.
 | Move | A / D or Left / Right | Left stick or D-pad |
 | Jump (hold for higher) | Space, W or Up | A |
 | Weapon swing | J or left click | X |
-| Go through a door or cave mouth | E | Y |
+| Talk, or go through a door or cave mouth | E | Y |
 | Customize your character (while standing) | C | Start |
+
+In a conversation, E, Enter or Space finish the line and then continue, W / S or Up / Down pick a reply, and
+Esc or C walk away (gamepad: Y or A, D-pad or left stick, B). The mouse can click through lines and pick
+replies. Who you have already met is remembered until you quit.
 
 On the customization screen, W / S or Up / Down pick a line, A / D or Left / Right change it, Enter or Space
 select, and C or Esc close (gamepad: D-pad or left stick, A, B). The arrows can also be clicked. Your choices

@@ -26,6 +26,9 @@ internal sealed partial class Player : CharacterBody2D
     [Inject]
     public IPlayerAnimator? Animator { get; set; }
 
+    /// <summary>Gets or sets whether the player ignores the controls, standing where they are.</summary>
+    public bool Held { get; set; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -41,11 +44,20 @@ internal sealed partial class Player : CharacterBody2D
             return;
         }
 
-        PlayerCommand command = new(Move.Value, Jump.IsJustPressed(), Jump.IsPressed(), Attack.IsJustPressed());
+        PlayerCommand command = Held ? default : new(Move.Value, Jump.IsJustPressed(), Jump.IsPressed(), Attack.IsJustPressed());
         Velocity = Motor.Step(command, Velocity, IsOnFloor(), delta);
         MoveAndSlide();
         sprite.FlipH = !Motor.FacingRight;
         sprite.Frame = Animator.Update(Velocity, IsOnFloor(), Motor.AttackProgress, delta);
+    }
+
+    /// <summary>Stops the player and turns them to look at something, ending any swing.</summary>
+    /// <param name="x">Its horizontal position.</param>
+    public void StopAndFace(float x)
+    {
+        Velocity = Vector2.Zero;
+        Motor?.Reset();
+        Motor?.Face(x >= Position.X);
     }
 
     /// <summary>Changes how the character looks.</summary>

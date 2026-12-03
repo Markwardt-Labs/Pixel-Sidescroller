@@ -84,6 +84,19 @@ internal sealed class PlayerMotorTests(Node testScene) : TestClass(testScene)
         motor.AttackProgress.ShouldBeNull();
     }
 
+    /// <summary>The player can be turned without moving.</summary>
+    [Test]
+    public void TurnsOnRequest()
+    {
+        PlayerMotor motor = Motor();
+
+        motor.Face(false);
+
+        motor.FacingRight.ShouldBeFalse();
+        motor.Step(Command(), Vector2.Zero, true, 0.016);
+        motor.FacingRight.ShouldBeFalse();
+    }
+
     /// <summary>The player faces where they steer, and resetting faces them right again.</summary>
     [Test]
     public void FacesTheSteeredDirection()

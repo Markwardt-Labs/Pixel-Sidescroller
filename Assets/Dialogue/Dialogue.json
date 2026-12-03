@@ -1,0 +1,1265 @@
+{
+  "characters": {
+    "smith": {
+      "name": "Bram the Smith",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Mind the sparks. You're new here, or I'd know your boots.",
+            "Bram. If it's iron and it's bent, it ends up on my anvil sooner or later."
+          ],
+          "choices": [
+            {
+              "text": "What are you working on?",
+              "goto": "work"
+            },
+            {
+              "text": "Anything I should know about the road?",
+              "goto": "road"
+            },
+            {
+              "text": "You have a twin in the tavern?",
+              "goto": "twin"
+            },
+            {
+              "text": "I'll let you get on.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Back again? The forge is still hot and so am I."
+          ],
+          "choices": [
+            {
+              "text": "What are you working on?",
+              "goto": "work"
+            },
+            {
+              "text": "Anything I should know about the road?",
+              "goto": "road"
+            },
+            {
+              "text": "You have a twin in the tavern?",
+              "goto": "twin"
+            },
+            {
+              "text": "I'll let you get on.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Anything else?"
+          ],
+          "choices": [
+            {
+              "text": "What are you working on?",
+              "goto": "work"
+            },
+            {
+              "text": "Anything I should know about the road?",
+              "goto": "road"
+            },
+            {
+              "text": "You have a twin in the tavern?",
+              "goto": "twin"
+            },
+            {
+              "text": "I'll let you get on.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "work": {
+          "lines": [
+            "Hinges, mostly. Everyone wants a hero's blade in the stories.",
+            "In real life they want a hinge that doesn't squeak."
+          ],
+          "goto": "menu"
+        },
+        "road": {
+          "lines": [
+            "East past the tavern the ground breaks up. Jump the water, don't wade it.",
+            "Further on there are plank crossings over the river. They look worse than they are."
+          ],
+          "goto": "menu"
+        },
+        "twin": {
+          "lines": [
+            "That's Tobb. My brother. He claims to be the handsome one.",
+            "We have the same face, so I don't see how."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Aye. Come back in one piece."
+          ]
+        }
+      }
+    },
+    "farmer": {
+      "name": "Osric the Farmer",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Oh! Didn't see you there. I was counting my steps."
+          ],
+          "choices": [
+            {
+              "text": "Where are you walking to?",
+              "goto": "walk"
+            },
+            {
+              "text": "How are the fields?",
+              "goto": "fields"
+            },
+            {
+              "text": "Good day to you.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Hello again. You made me lose count. It's all right."
+          ],
+          "choices": [
+            {
+              "text": "Where are you walking to?",
+              "goto": "walk"
+            },
+            {
+              "text": "How are the fields?",
+              "goto": "fields"
+            },
+            {
+              "text": "Good day to you.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Something else?"
+          ],
+          "choices": [
+            {
+              "text": "Where are you walking to?",
+              "goto": "walk"
+            },
+            {
+              "text": "How are the fields?",
+              "goto": "fields"
+            },
+            {
+              "text": "Good day to you.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "walk": {
+          "lines": [
+            "To that end of the lane and back. Gran Elsbeth says it's good for the knees.",
+            "Her cottage is the thatched one. Door's always open if you knock politely. Or don't."
+          ],
+          "goto": "menu"
+        },
+        "fields": {
+          "lines": [
+            "Resting. Same as I should be.",
+            "The hay's in, mind. That's the main thing."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "And to you. One, two, three..."
+          ]
+        }
+      }
+    },
+    "baker": {
+      "name": "Marta the Baker",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Morning, love! Though by the tavern windows you'd think it was always sunset."
+          ],
+          "choices": [
+            {
+              "text": "Something smells wonderful.",
+              "goto": "bread"
+            },
+            {
+              "text": "What's the news in town?",
+              "goto": "news"
+            },
+            {
+              "text": "Just looking, thanks.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "There you are! You look like someone who skipped breakfast."
+          ],
+          "choices": [
+            {
+              "text": "Something smells wonderful.",
+              "goto": "bread"
+            },
+            {
+              "text": "What's the news in town?",
+              "goto": "news"
+            },
+            {
+              "text": "Just looking, thanks.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "What else can I tell you?"
+          ],
+          "choices": [
+            {
+              "text": "Something smells wonderful.",
+              "goto": "bread"
+            },
+            {
+              "text": "What's the news in town?",
+              "goto": "news"
+            },
+            {
+              "text": "Just looking, thanks.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "bread": {
+          "lines": [
+            "Seeded rye. The secret is patience and a very warm shelf.",
+            "The other secret is keeping Biscuit away from it."
+          ],
+          "choices": [
+            {
+              "text": "Who is Biscuit?",
+              "goto": "biscuit"
+            },
+            {
+              "text": "I'll remember that.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "biscuit": {
+          "lines": [
+            "The dog. Golden, quick, shameless. You'll see him trotting about by the well."
+          ],
+          "goto": "menu"
+        },
+        "news": {
+          "lines": [
+            "Lark has a new song at the tavern. It rhymes 'river' with 'river' twice.",
+            "And old Garrick hasn't come up from the cave in days. He says he's busy."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Look all you like. Looking's free."
+          ]
+        }
+      }
+    },
+    "dog": {
+      "name": "Biscuit",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Woof!",
+            "*He sniffs your boots very thoroughly.*"
+          ],
+          "choices": [
+            {
+              "text": "Good boy.",
+              "goto": "pat"
+            },
+            {
+              "text": "No, I have no bread.",
+              "goto": "bread"
+            },
+            {
+              "text": "*Back away slowly.*"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Woof! Woof!",
+            "*He remembers your boots.*"
+          ],
+          "choices": [
+            {
+              "text": "Good boy.",
+              "goto": "pat"
+            },
+            {
+              "text": "Still no bread.",
+              "goto": "bread"
+            },
+            {
+              "text": "*Wave goodbye.*"
+            }
+          ]
+        },
+        "pat": {
+          "lines": [
+            "*His tail goes so fast it could churn butter.*"
+          ]
+        },
+        "bread": {
+          "lines": [
+            "*He looks at you as though you have personally wronged him.*"
+          ]
+        }
+      }
+    },
+    "village_cat": {
+      "name": "Soot",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Mrrp.",
+            "*The cat regards you, then the middle distance, which is more interesting.*"
+          ],
+          "choices": [
+            {
+              "text": "Here, puss.",
+              "goto": "come"
+            },
+            {
+              "text": "Fine, be like that."
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Mrow."
+          ],
+          "choices": [
+            {
+              "text": "Here, puss.",
+              "goto": "come"
+            },
+            {
+              "text": "*Leave the cat be.*"
+            }
+          ]
+        },
+        "come": {
+          "lines": [
+            "*The cat does not come. The cat has never come.*",
+            "...Purr."
+          ]
+        }
+      }
+    },
+    "forest_guard": {
+      "name": "Corporal Hale",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Halt. Well. You needn't halt. I'm obliged to say it.",
+            "Corporal Hale. I watch the east end of the village."
+          ],
+          "choices": [
+            {
+              "text": "What's past here?",
+              "goto": "past"
+            },
+            {
+              "text": "Seen any trouble?",
+              "goto": "trouble"
+            },
+            {
+              "text": "Carry on.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Halt. Yes, I know it's you. Rules."
+          ],
+          "choices": [
+            {
+              "text": "What's past here?",
+              "goto": "past"
+            },
+            {
+              "text": "Seen any trouble?",
+              "goto": "trouble"
+            },
+            {
+              "text": "Carry on.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Anything further?"
+          ],
+          "choices": [
+            {
+              "text": "What's past here?",
+              "goto": "past"
+            },
+            {
+              "text": "Seen any trouble?",
+              "goto": "trouble"
+            },
+            {
+              "text": "Carry on.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "past": {
+          "lines": [
+            "Water first, then forest. Past the pines there's a cave mouth in the hillside.",
+            "It comes out again beyond the river. Handy if you dislike planks."
+          ],
+          "goto": "menu"
+        },
+        "trouble": {
+          "lines": [
+            "A cat stared at me for an hour. I've filed a report."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Watch your step at the water. I'm not fishing anyone out."
+          ]
+        }
+      }
+    },
+    "wizard": {
+      "name": "Aldous the Wizard",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Ah. A traveller. I foresaw you.",
+            "...Roughly. I foresaw somebody. Sit by the fire, if you like."
+          ],
+          "choices": [
+            {
+              "text": "What are you doing out here?",
+              "goto": "camp"
+            },
+            {
+              "text": "Tell me about the cave.",
+              "goto": "cave"
+            },
+            {
+              "text": "What is that castle on the mountains?",
+              "goto": "castle"
+            },
+            {
+              "text": "Farewell.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "You return. As I foresaw, a moment ago, when I saw you coming."
+          ],
+          "choices": [
+            {
+              "text": "What are you doing out here?",
+              "goto": "camp"
+            },
+            {
+              "text": "Tell me about the cave.",
+              "goto": "cave"
+            },
+            {
+              "text": "What is that castle on the mountains?",
+              "goto": "castle"
+            },
+            {
+              "text": "Farewell.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Ask. The fire and I have all evening."
+          ],
+          "choices": [
+            {
+              "text": "What are you doing out here?",
+              "goto": "camp"
+            },
+            {
+              "text": "Tell me about the cave.",
+              "goto": "cave"
+            },
+            {
+              "text": "What is that castle on the mountains?",
+              "goto": "castle"
+            },
+            {
+              "text": "Farewell.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "camp": {
+          "lines": [
+            "Studying the river. It has run the same way for three hundred years.",
+            "I intend to be here the day it changes its mind."
+          ],
+          "goto": "menu"
+        },
+        "cave": {
+          "lines": [
+            "Its western mouth is just back along the path. It passes clean under the river.",
+            "There are lights down there that are not torches. Crystals. Mushrooms. Do not lick either."
+          ],
+          "choices": [
+            {
+              "text": "Are the bats dangerous?",
+              "goto": "bats"
+            },
+            {
+              "text": "Wise advice.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "bats": {
+          "lines": [
+            "Only to one's dignity."
+          ],
+          "goto": "menu"
+        },
+        "castle": {
+          "lines": [
+            "A place where people are very busy being important.",
+            "I left. The soup was poor."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Go well. Try not to be foreseen by anyone less friendly."
+          ]
+        }
+      }
+    },
+    "hill_guard": {
+      "name": "Sentry Ivo",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Someone came all this way! Over the planks and everything!",
+            "Sorry. It's very quiet up here."
+          ],
+          "choices": [
+            {
+              "text": "Good view from up here?",
+              "goto": "view"
+            },
+            {
+              "text": "What are you guarding?",
+              "goto": "guarding"
+            },
+            {
+              "text": "I'll leave you to it.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "You came back! I mean: greetings, citizen."
+          ],
+          "choices": [
+            {
+              "text": "Good view from up here?",
+              "goto": "view"
+            },
+            {
+              "text": "What are you guarding?",
+              "goto": "guarding"
+            },
+            {
+              "text": "I'll leave you to it.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Stay a while. Ask me anything."
+          ],
+          "choices": [
+            {
+              "text": "Good view from up here?",
+              "goto": "view"
+            },
+            {
+              "text": "What are you guarding?",
+              "goto": "guarding"
+            },
+            {
+              "text": "I'll leave you to it.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "view": {
+          "lines": [
+            "The whole river. On clear days I can almost see Corporal Hale not waving back."
+          ],
+          "goto": "menu"
+        },
+        "guarding": {
+          "lines": [
+            "The road. It ends just past me, so it's mostly a formality.",
+            "Somebody has to stop it going any further."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Oh. Right. Safe travels."
+          ]
+        }
+      }
+    },
+    "grandmother": {
+      "name": "Gran Elsbeth",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Come in, come in, you're letting the warm out.",
+            "I'm Elsbeth. Everyone calls me Gran, whether I had any say in it or not."
+          ],
+          "choices": [
+            {
+              "text": "You have a lovely home.",
+              "goto": "home"
+            },
+            {
+              "text": "Any advice for a traveller?",
+              "goto": "advice"
+            },
+            {
+              "text": "Tell me about your cat.",
+              "goto": "cat"
+            },
+            {
+              "text": "I should be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Back already, dear? Stand by the fire. You look peaky."
+          ],
+          "choices": [
+            {
+              "text": "You have a lovely home.",
+              "goto": "home"
+            },
+            {
+              "text": "Any advice for a traveller?",
+              "goto": "advice"
+            },
+            {
+              "text": "Tell me about your cat.",
+              "goto": "cat"
+            },
+            {
+              "text": "I should be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "What else, dear?"
+          ],
+          "choices": [
+            {
+              "text": "You have a lovely home.",
+              "goto": "home"
+            },
+            {
+              "text": "Any advice for a traveller?",
+              "goto": "advice"
+            },
+            {
+              "text": "Tell me about your cat.",
+              "goto": "cat"
+            },
+            {
+              "text": "I should be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "home": {
+          "lines": [
+            "Forty winters in it. The roof leaks in one place, and I've named the bucket."
+          ],
+          "goto": "menu"
+        },
+        "advice": {
+          "lines": [
+            "Dress for the day you're having. You can change whenever you're standing still.",
+            "Just press C. In my day that took a whole wardrobe and a sister."
+          ],
+          "goto": "menu"
+        },
+        "cat": {
+          "lines": [
+            "Pumpkin. Not orange, I know. My eyes were better at the naming than you'd think.",
+            "She sleeps by the chest and pretends to guard it."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Mind how you go. And close the door."
+          ]
+        }
+      }
+    },
+    "cottage_cat": {
+      "name": "Pumpkin",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Prrrrr.",
+            "*She is warm from the fire and has no plans.*"
+          ],
+          "choices": [
+            {
+              "text": "*Scratch behind her ears.*",
+              "goto": "scratch"
+            },
+            {
+              "text": "*Let her rest.*"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Prr?"
+          ],
+          "choices": [
+            {
+              "text": "*Scratch behind her ears.*",
+              "goto": "scratch"
+            },
+            {
+              "text": "*Let her rest.*"
+            }
+          ]
+        },
+        "scratch": {
+          "lines": [
+            "*The purring becomes loud enough to rattle the jars.*"
+          ]
+        }
+      }
+    },
+    "smith_brother": {
+      "name": "Tobb",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Before you ask: no, I'm not Bram. I'm the handsome one."
+          ],
+          "choices": [
+            {
+              "text": "Aren't you at the forge?",
+              "goto": "forge"
+            },
+            {
+              "text": "What are you drinking?",
+              "goto": "drink"
+            },
+            {
+              "text": "Enjoy your evening.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Still not Bram."
+          ],
+          "choices": [
+            {
+              "text": "Aren't you at the forge?",
+              "goto": "forge"
+            },
+            {
+              "text": "What are you drinking?",
+              "goto": "drink"
+            },
+            {
+              "text": "Enjoy your evening.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Well?"
+          ],
+          "choices": [
+            {
+              "text": "Aren't you at the forge?",
+              "goto": "forge"
+            },
+            {
+              "text": "What are you drinking?",
+              "goto": "drink"
+            },
+            {
+              "text": "Enjoy your evening.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "forge": {
+          "lines": [
+            "I work the bellows mornings. Evenings I work this floorboard."
+          ],
+          "goto": "menu"
+        },
+        "drink": {
+          "lines": [
+            "Whatever Dunmore poured. It's brown. I don't pry."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "I intend to."
+          ]
+        }
+      }
+    },
+    "bard": {
+      "name": "Lark the Bard",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "A new face! And new faces haven't heard any of my songs yet.",
+            "Lark. Poet, lutenist, three weeks behind on my tab."
+          ],
+          "choices": [
+            {
+              "text": "Play me something.",
+              "goto": "song"
+            },
+            {
+              "text": "Heard any good stories?",
+              "goto": "story"
+            },
+            {
+              "text": "Maybe later.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "My audience returns! All of it."
+          ],
+          "choices": [
+            {
+              "text": "Play me something.",
+              "goto": "song"
+            },
+            {
+              "text": "Heard any good stories?",
+              "goto": "story"
+            },
+            {
+              "text": "Maybe later.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "An encore? A question?"
+          ],
+          "choices": [
+            {
+              "text": "Play me something.",
+              "goto": "song"
+            },
+            {
+              "text": "Heard any good stories?",
+              "goto": "story"
+            },
+            {
+              "text": "Maybe later.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "song": {
+          "lines": [
+            "Oh the river, the river, it runs to the river...",
+            "...it's a work in progress."
+          ],
+          "choices": [
+            {
+              "text": "It's lovely.",
+              "goto": "praise"
+            },
+            {
+              "text": "It needs another word.",
+              "goto": "critic"
+            }
+          ]
+        },
+        "praise": {
+          "lines": [
+            "You have exquisite taste. Tell Dunmore. Loudly."
+          ],
+          "goto": "menu"
+        },
+        "critic": {
+          "lines": [
+            "I have another word. It's 'river'."
+          ],
+          "goto": "menu"
+        },
+        "story": {
+          "lines": [
+            "Garrick swears there's a chest on a high ledge in the cave, by the purple crystals.",
+            "He's never got it open. I've got four verses out of that already."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "I'll be here. Literally. See: tab."
+          ]
+        }
+      }
+    },
+    "offduty_guard": {
+      "name": "Rusk",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "If this is about guarding something, I'm off until morning."
+          ],
+          "choices": [
+            {
+              "text": "Off duty?",
+              "goto": "duty"
+            },
+            {
+              "text": "What do the other guards do?",
+              "goto": "others"
+            },
+            {
+              "text": "Rest well.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Still off duty."
+          ],
+          "choices": [
+            {
+              "text": "Off duty?",
+              "goto": "duty"
+            },
+            {
+              "text": "What do the other guards do?",
+              "goto": "others"
+            },
+            {
+              "text": "Rest well.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Hm?"
+          ],
+          "choices": [
+            {
+              "text": "Off duty?",
+              "goto": "duty"
+            },
+            {
+              "text": "What do the other guards do?",
+              "goto": "others"
+            },
+            {
+              "text": "Rest well.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "duty": {
+          "lines": [
+            "The armour stays on. Takes an hour to get back into."
+          ],
+          "goto": "menu"
+        },
+        "others": {
+          "lines": [
+            "Hale watches the village end. Ivo has the hill across the river.",
+            "Ivo gets lonely. If you're over that way, say hello."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Doing my best."
+          ]
+        }
+      }
+    },
+    "innkeeper": {
+      "name": "Dunmore the Innkeeper",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Welcome, welcome! Wipe your feet, or don't, the floor's seen worse.",
+            "I'm Dunmore. This is my counter, and those are my barrels, and I love them equally."
+          ],
+          "choices": [
+            {
+              "text": "What's good tonight?",
+              "goto": "tonight"
+            },
+            {
+              "text": "Who are your regulars?",
+              "goto": "regulars"
+            },
+            {
+              "text": "Nice place. Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "My favourite customer! I say that to everyone. I mean it every time."
+          ],
+          "choices": [
+            {
+              "text": "What's good tonight?",
+              "goto": "tonight"
+            },
+            {
+              "text": "Who are your regulars?",
+              "goto": "regulars"
+            },
+            {
+              "text": "Nice place. Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "What else can I do for you?"
+          ],
+          "choices": [
+            {
+              "text": "What's good tonight?",
+              "goto": "tonight"
+            },
+            {
+              "text": "Who are your regulars?",
+              "goto": "regulars"
+            },
+            {
+              "text": "Nice place. Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "tonight": {
+          "lines": [
+            "The ale is brown and the stew is also brown. Consistency is a virtue."
+          ],
+          "goto": "menu"
+        },
+        "regulars": {
+          "lines": [
+            "Tobb, who is not Bram. Rusk, who is not working. Lark, who is not paying."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Come back thirsty!"
+          ]
+        }
+      }
+    },
+    "miner": {
+      "name": "Old Garrick",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Gah! Don't creep up on a fellow with a pickaxe.",
+            "Garrick. Been down here since... what day is it? Never mind."
+          ],
+          "choices": [
+            {
+              "text": "What are you digging for?",
+              "goto": "digging"
+            },
+            {
+              "text": "Is there treasure down here?",
+              "goto": "treasure"
+            },
+            {
+              "text": "How do I get out?",
+              "goto": "out"
+            },
+            {
+              "text": "Stay safe.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "You again. Good. The bats are poor conversation."
+          ],
+          "choices": [
+            {
+              "text": "What are you digging for?",
+              "goto": "digging"
+            },
+            {
+              "text": "Is there treasure down here?",
+              "goto": "treasure"
+            },
+            {
+              "text": "How do I get out?",
+              "goto": "out"
+            },
+            {
+              "text": "Stay safe.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Spit it out."
+          ],
+          "choices": [
+            {
+              "text": "What are you digging for?",
+              "goto": "digging"
+            },
+            {
+              "text": "Is there treasure down here?",
+              "goto": "treasure"
+            },
+            {
+              "text": "How do I get out?",
+              "goto": "out"
+            },
+            {
+              "text": "Stay safe.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "digging": {
+          "lines": [
+            "Copper, officially. Unofficially, a bit of peace.",
+            "Marta thinks I should come up for bread. Marta has a point."
+          ],
+          "goto": "menu"
+        },
+        "treasure": {
+          "lines": [
+            "A chest, up on the high planks west of here, next to the purple crystals.",
+            "Lid's stuck fast. I've stopped taking it personally."
+          ],
+          "goto": "menu"
+        },
+        "out": {
+          "lines": [
+            "East mouth's right beside you and comes up past the river.",
+            "West mouth is the long way, over the pool. Mind the planks."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "I've lasted this long."
+          ]
+        }
+      }
+    }
+  }
+}

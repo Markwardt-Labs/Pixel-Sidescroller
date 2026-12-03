@@ -6,7 +6,7 @@ document covers the design and flow of its shape.
 ## Shape
 
 `GameServices` is the composition root, an autoload that registers the player's tuning (`PlayerSettings`)
-and save file, the game and location scenes, the character art and the inputs; classes named `Thing` implementing `IThing` are registered by
+and save file, the game and location scenes, the character art, the dialogue file and the inputs; classes named `Thing` implementing `IThing` are registered by
 convention. Nodes are the glue between the engine and plain classes that hold the rules: `Player` moves
 a body using `IPlayerMotor` and picks its frame with `IPlayerAnimator`, `Npc` walks with `IPatrol`, and
 `Game` joins the current `Level` and the `Player`. A `Level` is any location, outdoors or in, and its
@@ -16,17 +16,22 @@ The player's look is an `Appearance`. `CustomizeScreen` shows the choices held b
 `IOutfitter` turns an appearance into an animation sheet using `IHeroComposer`, and `IAppearanceStore`
 keeps it between runs.
 
+An `Npc` names its `Character`. `IDialogueLibrary` reads what each one says as a `DialogueScript`,
+`IConversation` follows one speaker's part of it, and `DialogueBox` shows it.
+
 ## Flow
 
-1. `Boot` opens the game scene, which starts in the village, dresses the player as last saved and loads
-   the other locations.
+1. `Boot` opens the game scene, which starts in the village, loads the dialogue, dresses the player as
+   last saved and loads the other locations.
 2. `Game` limits the camera to the level and puts the player on the spawn point.
 3. Each physics step `Player` reads the inputs into a `PlayerCommand`, asks the motor for a velocity,
    moves, and asks the animator for a frame.
 4. `Game` remembers the last checkpoint passed, and returns the player to it after a fall below the level.
 5. A player standing in a doorway is shown its prompt. Using it fades to black, swaps the level, places
    the player in the destination door and fades back.
-6. A standing player can open the customization screen. The player holds still while it is open, each
+6. Otherwise a player standing by a character is offered a talk. Both stop and face each other, and play
+   resumes when the conversation ends.
+7. A standing player can open the customization screen. The player holds still while it is open, each
    change is worn at once, and closing it saves.
 
 ## Level contract

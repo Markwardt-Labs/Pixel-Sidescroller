@@ -87,6 +87,7 @@ offset = Vector2(-13, -27)
 [node name="Blacksmith" type="Node2D" parent="Npcs" unique_id=612879]
 position = Vector2(210, 314)
 script = ExtResource("7_c3n8h")
+Character = "smith_brother"
 FramesPerSecond = 3.0
 
 [node name="Sprite" type="Sprite2D" parent="Npcs/Blacksmith" unique_id=895910520]
@@ -98,6 +99,7 @@ hframes = 5
 [node name="Bard" type="Node2D" parent="Npcs" unique_id=1636261383]
 position = Vector2(440, 314)
 script = ExtResource("7_c3n8h")
+Character = "bard"
 
 [node name="Sprite" type="Sprite2D" parent="Npcs/Bard" unique_id=396410844]
 texture = ExtResource("9_535ta")
@@ -108,6 +110,7 @@ hframes = 5
 [node name="Guard" type="Node2D" parent="Npcs" unique_id=795457630]
 position = Vector2(662, 314)
 script = ExtResource("7_c3n8h")
+Character = "offduty_guard"
 FramesPerSecond = 3.0
 
 [node name="Sprite" type="Sprite2D" parent="Npcs/Guard" unique_id=1586103428]
@@ -120,6 +123,7 @@ hframes = 5
 [node name="TavernKeeper" type="Node2D" parent="Npcs" unique_id=2032120449]
 position = Vector2(832, 300)
 script = ExtResource("7_c3n8h")
+Character = "innkeeper"
 FramesPerSecond = 3.5
 
 [node name="Sprite" type="Sprite2D" parent="Npcs/TavernKeeper" unique_id=1516688040]

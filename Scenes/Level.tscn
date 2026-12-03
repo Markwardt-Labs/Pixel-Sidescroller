@@ -541,6 +541,7 @@ offset = Vector2(-12, -60)
 [node name="Cat" type="Node2D" parent="Npcs" unique_id=749226545]
 position = Vector2(252, 358)
 script = ExtResource("26_jka3g")
+Character = "village_cat"
 
 [node name="Sprite" type="Sprite2D" parent="Npcs/Cat" unique_id=1649610986]
 texture = ExtResource("27_xb3nj")
@@ -551,6 +552,7 @@ hframes = 6
 [node name="Blacksmith" type="Node2D" parent="Npcs" unique_id=1184016119]
 position = Vector2(424, 358)
 script = ExtResource("26_jka3g")
+Character = "smith"
 FramesPerSecond = 4.0
 
 [node name="Sprite" type="Sprite2D" parent="Npcs/Blacksmith" unique_id=1632307078]
@@ -562,6 +564,7 @@ hframes = 5
 [node name="Farmer" type="Node2D" parent="Npcs" unique_id=1572719155]
 position = Vector2(128, 358)
 script = ExtResource("26_jka3g")
+Character = "farmer"
 FramesPerSecond = 8.0
 PatrolDistance = 190.0
 PatrolSpeed = 28.0
@@ -575,6 +578,7 @@ hframes = 6
 [node name="Baker" type="Node2D" parent="Npcs" unique_id=77484883]
 position = Vector2(634, 358)
 script = ExtResource("26_jka3g")
+Character = "baker"
 FramesPerSecond = 4.0
 
 [node name="Sprite" type="Sprite2D" parent="Npcs/Baker" unique_id=535496285]
@@ -587,6 +591,7 @@ hframes = 5
 [node name="Dog" type="Node2D" parent="Npcs" unique_id=1829593721]
 position = Vector2(704, 358)
 script = ExtResource("26_jka3g")
+Character = "dog"
 FramesPerSecond = 10.0
 PatrolDistance = 150.0
 PatrolSpeed = 48.0
@@ -600,6 +605,7 @@ hframes = 6
 [node name="Guard" type="Node2D" parent="Npcs" unique_id=531114772]
 position = Vector2(1070, 358)
 script = ExtResource("26_jka3g")
+Character = "forest_guard"
 FramesPerSecond = 3.0
 
 [node name="Sprite" type="Sprite2D" parent="Npcs/Guard" unique_id=378843189]
@@ -612,6 +618,7 @@ hframes = 5
 [node name="Wizard" type="Node2D" parent="Npcs" unique_id=1579523813]
 position = Vector2(2420, 358)
 script = ExtResource("26_jka3g")
+Character = "wizard"
 FramesPerSecond = 3.5
 
 [node name="Sprite" type="Sprite2D" parent="Npcs/Wizard" unique_id=343732892]
@@ -623,6 +630,7 @@ hframes = 5
 [node name="Guard2" type="Node2D" parent="Npcs" unique_id=1998361723]
 position = Vector2(3392, 294)
 script = ExtResource("26_jka3g")
+Character = "hill_guard"
 FramesPerSecond = 3.0
 
 [node name="Sprite" type="Sprite2D" parent="Npcs/Guard2" unique_id=1131844762]

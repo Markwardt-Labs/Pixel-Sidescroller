@@ -17,6 +17,10 @@ internal interface IPlayerMotor
     /// <returns>The velocity to move with.</returns>
     Vector2 Step(PlayerCommand command, Vector2 velocity, bool onFloor, double delta);
 
+    /// <summary>Turns the player.</summary>
+    /// <param name="right">Whether to face right.</param>
+    void Face(bool right);
+
     /// <summary>Forgets any jump or attack in progress and faces right.</summary>
     void Reset();
 }
@@ -73,6 +77,9 @@ internal sealed class PlayerMotor(PlayerSettings settings) : IPlayerMotor
 
         return new Vector2(horizontal, vertical);
     }
+
+    /// <inheritdoc />
+    public void Face(bool right) => FacingRight = right;
 
     /// <inheritdoc />
     public void Reset()

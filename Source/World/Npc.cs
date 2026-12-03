@@ -6,6 +6,8 @@ internal sealed partial class Npc : Node2D
     private Sprite2D sprite = null!;
     private Vector2 origin;
     private double elapsed;
+    private bool attending;
+    private bool facedLeft;
 
     /// <summary>Gets or sets how fast the sheet's frames play.</summary>
     [Export]
@@ -23,6 +25,10 @@ internal sealed partial class Npc : Node2D
     [Export]
     public bool AnimatesWhileResting { get; set; }
 
+    /// <summary>Gets or sets who this is in the dialogue; empty cannot be talked to.</summary>
+    [Export]
+    public string Character { get; set; } = string.Empty;
+
     /// <summary>Gets or sets the walking rules.</summary>
     [Inject]
     public IPatrol? Patrol { get; set; }
@@ -38,7 +44,11 @@ internal sealed partial class Npc : Node2D
     public override void _PhysicsProcess(double delta)
     {
         bool animating = true;
-        if (PatrolDistance > 0 && Patrol is not null)
+        if (attending)
+        {
+            animating = PatrolDistance <= 0 || AnimatesWhileResting;
+        }
+        else if (PatrolDistance > 0 && Patrol is not null)
         {
             PatrolStep step = Patrol.Advance(PatrolDistance, PatrolSpeed, delta);
             Position = origin + new Vector2(step.Offset, 0);
@@ -48,5 +58,33 @@ internal sealed partial class Npc : Node2D
 
         elapsed = animating ? elapsed + delta : 0;
         sprite.Frame = (int)(elapsed * FramesPerSecond) % sprite.Hframes;
+    }
+
+    /// <summary>Gets whether the player is close enough to talk.</summary>
+    /// <param name="feet">The player's position.</param>
+    /// <returns>Whether this character can be talked to from there.</returns>
+    public bool Reaches(Vector2 feet) => Character.Length > 0 && Mathf.Abs(feet.X - Position.X) <= 30 && Mathf.Abs(feet.Y - Position.Y) <= 24;
+
+    /// <summary>Stops any walking and turns to someone.</summary>
+    /// <param name="x">Their horizontal position.</param>
+    public void Attend(float x)
+    {
+        if (!attending)
+        {
+            facedLeft = sprite.FlipH;
+        }
+
+        attending = true;
+        sprite.FlipH = x < Position.X;
+    }
+
+    /// <summary>Goes back to what they were doing.</summary>
+    public void Dismiss()
+    {
+        if (attending)
+        {
+            attending = false;
+            sprite.FlipH = facedLeft;
+        }
     }
 }
