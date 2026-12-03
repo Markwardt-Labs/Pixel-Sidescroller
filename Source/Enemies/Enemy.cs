@@ -25,6 +25,10 @@ internal sealed partial class Enemy : Node2D
     [Export]
     public bool Dormant { get; set; }
 
+    /// <summary>Gets or sets whether it is only about after dark.</summary>
+    [Export]
+    public bool Nocturnal { get; set; }
+
     /// <summary>Gets or sets the x west of which blows cannot reach it; 0 for none.</summary>
     [Export]
     public float WardedWestOf { get; set; }
@@ -39,6 +43,18 @@ internal sealed partial class Enemy : Node2D
     /// <summary>Gets or sets whether the player could execute it now, which is shown over it.</summary>
     public bool Marked { get; set; }
 
+    /// <summary>Gets how far its feet reach to either side, which is how near it may come to a step or a drop.</summary>
+    public float Footing
+        => Kind switch
+        {
+            EnemyKind.Brute or EnemyKind.BarrowKing => 22,
+            EnemyKind.Shellback => 20,
+            EnemyKind.Mimic => 19,
+            EnemyKind.Slime => 18,
+            EnemyKind.Skeleton or EnemyKind.Bandit => 15,
+            _ => 12,
+        };
+
     /// <summary>Gets the space it can be hit in.</summary>
     public Rect2 Body
     {
@@ -50,6 +66,7 @@ internal sealed partial class Enemy : Node2D
                 EnemyKind.Brute => (new Vector2(34, 60), 0f),
                 EnemyKind.BarrowKing => (new Vector2(36, 68), 0f),
                 EnemyKind.Bat => (new Vector2(24, 24), 6f),
+                EnemyKind.Wisp => (new Vector2(22, 24), 6f),
 
                 // A little taller than it is drawn, so that arrows and bolts leaving the hand do not pass over it.
                 EnemyKind.Slime => (new Vector2(28, 32), 0f),
@@ -79,15 +96,15 @@ internal sealed partial class Enemy : Node2D
         }
 
         Vector2 home = IsNodeReady() ? post : Position;
-        (float minimum, float maximum) = level.GroundSpan(home);
+        (float minimum, float maximum) = level.GroundSpan(home, Footing);
         Brain.Begin(Kind, home.X, PatrolRange, minimum, maximum, !FacesLeft);
         begun = Brain;
         // Before it is ready the position is still to be taken as its post, so it is left on the ground.
         Position = IsNodeReady() ? home - new Vector2(0, Brain.Height) : home;
         Marked = false;
         flash = 0;
-        Sleeping = Dormant;
-        Visible = !Dormant;
+        Sleeping = Dormant || Nocturnal;
+        Visible = !Sleeping;
         if (IsNodeReady())
         {
             Show(new EnemyStep(home.X, !FacesLeft, 0, 0, Height: Brain.Height));
@@ -105,6 +122,22 @@ internal sealed partial class Enemy : Node2D
             Visible = true;
             Brain.Rouse(x);
         }
+    }
+
+    /// <summary>Brings out a nocturnal one, unhurt and at its post, as night falls.</summary>
+    /// <param name="level">The level it stands in.</param>
+    public void Emerge(Level level)
+    {
+        Revive(level);
+        Sleeping = false;
+        Visible = true;
+    }
+
+    /// <summary>Takes a nocturnal one away again, as day breaks.</summary>
+    public void Vanish()
+    {
+        Sleeping = true;
+        Visible = false;
     }
 
     /// <summary>Gets whether it has been put at its post with the wits it has now.</summary>
@@ -176,6 +209,7 @@ internal sealed partial class Enemy : Node2D
         sprite.Frame = Math.Clamp(update.Frame, 0, (sprite.Hframes * sprite.Vframes) - 1);
         Sleeping = update.Sleeping;
         Visible = !Sleeping;
+        Douse();
         Color tint = Brain.State == EnemyState.Frozen ? new Color(0.55f, 0.85f, 1.5f) : Colors.White;
         sprite.Modulate = update.Flashing ? new Color(2.2f, 2.2f, 2.2f) : tint;
         QueueRedraw();
@@ -222,6 +256,15 @@ internal sealed partial class Enemy : Node2D
         }
     }
 
+    // The light of one that carries its own goes out with it.
+    private void Douse()
+    {
+        if (GetNodeOrNull<Glow>("Glow") is Glow glow)
+        {
+            glow.Visible = Brain?.Alive != false;
+        }
+    }
+
     private Color Tone(string name) => ThemeDB.GetProjectTheme().GetColor(name, "Palette");
 
     private void Box(Rect2 area, Color color, int radius)
@@ -253,6 +296,7 @@ internal sealed partial class Enemy : Node2D
 
         Color tint = Brain?.State == EnemyState.Frozen ? new Color(0.55f, 0.85f, 1.5f) : Colors.White;
         sprite.Modulate = flash > 0 ? new Color(2.2f, 2.2f, 2.2f) : tint;
+        Douse();
         QueueRedraw();
     }
 }

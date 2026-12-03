@@ -26,4 +26,7 @@ internal enum ProjectileKind
 
     /// <summary>A seed batted back the way it came, which hits like a heavy blow.</summary>
     ReturnedSeed,
+
+    /// <summary>A wisp's bolt of cold light, slow and straight.</summary>
+    Mote,
 }

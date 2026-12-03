@@ -71,10 +71,10 @@ internal sealed class BattlefieldTests(Node testScene) : TestClass(testScene)
     public async Task PlacesEnemiesOnGroundAndKeepsThemThere()
     {
         List<Enemy> enemies = [.. level.Enemies];
-        enemies.Count.ShouldBe(12);
+        enemies.Count.ShouldBe(16);
         await Frames(240);
 
-        foreach (Enemy enemy in enemies)
+        foreach (Enemy enemy in enemies.Where(enemy => !enemy.Nocturnal))
         {
             (float minimum, float maximum) = level.GroundSpan(enemy.Position);
             maximum.ShouldBeGreaterThan(minimum, enemy.Name);

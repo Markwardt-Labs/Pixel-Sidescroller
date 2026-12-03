@@ -80,6 +80,7 @@ internal sealed class Progression(ISatchel satchel) : IProgression
         [EnemyKind.Briar] = 18,
         [EnemyKind.Shellback] = 28,
         [EnemyKind.Mimic] = 40,
+        [EnemyKind.Wisp] = 22,
         [EnemyKind.BarrowKing] = 300,
     };
 

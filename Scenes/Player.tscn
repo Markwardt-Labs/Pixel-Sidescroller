@@ -1,6 +1,7 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://Source/Player/Player.cs" id="1"]
+[ext_resource type="Script" path="res://Source/World/Glow.cs" id="glow"]
 
 [sub_resource type="RectangleShape2D" id="body"]
 size = Vector2(14, 42)
@@ -28,3 +29,8 @@ vframes = 10
 
 [node name="Camera" type="Camera2D" parent="."]
 position = Vector2(0, -40)
+
+[node name="Glow" type="PointLight2D" parent="."]
+position = Vector2(0, -24)
+script = ExtResource("glow")
+Radius = 46.0

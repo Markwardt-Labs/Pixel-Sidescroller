@@ -30,5 +30,9 @@ internal sealed partial class Waystone : Marker2D
 
         // The first frame is dark; the others differ only in how brightly the carving burns.
         sprite.Frame = Lit ? 1 + ((int)(clock * framesPerSecond) % (sprite.Hframes - 1)) : 0;
+        if (GetNodeOrNull<Glow>("Glow") is Glow glow)
+        {
+            glow.Visible = Lit;
+        }
     }
 }

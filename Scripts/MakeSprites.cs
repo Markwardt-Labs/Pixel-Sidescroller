@@ -13,8 +13,9 @@ using System.IO.Compression;
 // Walking villagers and animals: the first frame's head is carried by all the others, and the dog's coat keeps its
 // shading. The sitting cat is its first frame with only the tail taken from the others.
 //
-// Slime, briar, shellback, bounty board, waystone, garden bed and the newer item and charm icons: drawn from scratch
-// here (a ripe garden bed from the art of the wild plants, and the mimic from that of the treasure chest).
+// Slime, briar, shellback, wisp, bounty board, waystone, garden bed, the stars and moon of the night sky and the newer
+// item and charm icons: drawn from scratch here (a ripe garden bed from the art of the wild plants, and the mimic from
+// that of the treasure chest). The clouds are also cut out of the sky, to be laid in front of the stars.
 //
 // Cleanup: tints left over from keying out a magenta background are turned back to the color around them, and dark
 // single pixels jutting out of an outline are taken off. The guard's spear and the wizard's staff are held still
@@ -145,6 +146,9 @@ Drawn.Board("Assets/Props/BountyBoard.png");
 Drawn.Waystone("Assets/Props/Waystone.png");
 Drawn.Garden("Assets/Props/GardenBed.png", "Assets/Props/Redleaf.png", "Assets/Props/Moonflower.png", "Assets/Props/Glowcap.png");
 Drawn.Mimic("Assets/Enemies/Mimic.png", "Assets/Props/TreasureChest.png");
+Drawn.Wisp("Assets/Enemies/Wisp.png");
+Drawn.Stars("Assets/Backgrounds/Stars.png");
+Drawn.Clouds("Assets/Backgrounds/Clouds.png", "Assets/Backgrounds/Sky.png");
 Drawn.Icons("Assets/Items/Icons.png");
 
 // Villagers and animals: only outlines to tidy, a frame being 64 wide for people and narrower for the rest.
@@ -1064,6 +1068,258 @@ internal static class Drawn
         Png.Write(path, sheet);
     }
 
+    // Rows are as for every enemy, though a wisp is always aloft. Each frame is how far it bobs, how big its heart is,
+    // how long its tail of flame is, which way the tip of that tail has curled and its face.
+    public static void Wisp(string path)
+    {
+        (int Bob, int Size, int Tail, int Curl, Face Face)[][] frames =
+        [
+            [(0, 7, 10, 0, Face.Open), (0, 7, 11, 1, Face.Open), (1, 7, 11, 1, Face.Open), (1, 7, 10, 1, Face.Open), (1, 7, 9, 0, Face.Open), (0, 7, 9, -1, Face.Open)],
+            [(0, 7, 11, 0, Face.Open), (1, 7, 12, 1, Face.Open), (1, 7, 13, 2, Face.Open), (0, 7, 12, 1, Face.Open), (0, 7, 11, 0, Face.Open), (0, 7, 11, -1, Face.Open)],
+            [(0, 7, 9, 0, Face.Open), (-1, 8, 11, 1, Face.Shut), (-2, 9, 12, 2, Face.Shut), (0, 8, 13, 0, Face.Bite), (0, 7, 11, -1, Face.Bite), (0, 7, 10, 0, Face.Open)],
+            [(1, 6, 6, -2, Face.Shut), (2, 7, 8, 2, Face.Shut)],
+        ];
+        Image sheet = new(32 * 6, 40 * 4);
+        for (int row = 0; row < frames.Length; row++)
+        {
+            for (int column = 0; column < frames[row].Length; column++)
+            {
+                (int bob, int size, int tail, int curl, Face face) = frames[row][column];
+                int lean = row == 1 || (row == 2 && column == 3) ? -1 : 0;
+                sheet.Paste(Spirit(24 + bob, size, tail, curl, lean, face), column * 32, row * 40);
+            }
+        }
+
+        // Dying, it gutters: smaller each time, then only sparks drifting apart.
+        sheet.Paste(Spirit(27, 5, 5, 1, 0, Face.Shut), 2 * 32, 3 * 40);
+        sheet.Paste(Spirit(28, 3, 3, -1, 0, Face.None), 3 * 32, 3 * 40);
+        foreach ((int column, (int X, int Y)[] sparks) in new[]
+        {
+            (4, new[] { (15, 26), (10, 30), (20, 29), (13, 33), (19, 22) }),
+            (5, new[] { (13, 31), (6, 35), (24, 34), (16, 36) }),
+        })
+        {
+            foreach ((int x, int y) in sparks)
+            {
+                Image spark = new(32, 40);
+                for (int dx = 0; dx < 2; dx++)
+                {
+                    for (int dy = 0; dy < 2; dy++)
+                    {
+                        spark.Set(x + dx, y + dy, dx + dy == 0 ? 0xFFE8FFF8 : 0xFF56D8D0);
+                    }
+                }
+
+                Image cell = sheet.Crop(column * 32, 3 * 40, 32, 40);
+                Lay(cell, spark, 0xFF0E3A48);
+                sheet.Paste(cell, column * 32, 3 * 40);
+            }
+        }
+
+        Png.Write(path, sheet);
+    }
+
+    // A drop of cold flame, point upward, in three bands of light round a face.
+    private static Image Spirit(int middle, int size, int tail, int curl, int lean, Face face)
+    {
+        Image cell = new(32, 40);
+        Image Drop(int radius, int length, int low, uint color, double bend)
+        {
+            // A row at a time, so that however the tip curls its edge has no nicks in it.
+            Image layer = new(32, 40);
+            (int From, int To)? under = null;
+            for (int y = 39; y >= 0; y--)
+            {
+                double above = middle + low - (y + 0.5);
+                double round = Math.Sqrt(Math.Max((radius * radius) - (above * above), 0));
+                double along = above > 0 && length > 0 ? above / length : 0;
+                if (along >= 1 || (above <= 0 && round == 0))
+                {
+                    continue;
+                }
+
+                // The tail narrows from the heart to its tip, which curls to one side and trails when it moves.
+                double half = above > 0 ? Math.Max(radius * (1 - along), round) : round;
+                double centre = 16 + (bend * (curl + (lean * 5)) * along);
+                int from = (int)Math.Floor(centre - half + 0.5);
+                int to = Math.Max((int)Math.Floor(centre + half + 0.5), from + 1);
+
+                // Joined to the row below by a side, never only by a corner.
+                if (under is (int left, int right))
+                {
+                    from = Math.Min(from, right - 1);
+                    to = Math.Max(to, left + 1);
+                }
+
+                under = (from, to);
+                for (int x = from; x < to; x++)
+                {
+                    layer.Set(x, y, color);
+                }
+            }
+
+            return layer;
+        }
+
+        Lay(cell, Drop(size, size + tail, 0, 0xFF2496AE, 1), 0xFF0E3A48);
+        // Only the outer layers bend: a heart this small would grow notches.
+        foreach (Image layer in new[] { Drop(size - 2, size + (tail / 2), 1, 0xFF56D8D0, 0.5), Drop(Math.Max(size - 4, 1), tail / 3, 1, 0xFFC8FFF0, 0) })
+        {
+            for (int y = 0; y < 40; y++)
+            {
+                for (int x = 0; x < 32; x++)
+                {
+                    if (layer.Alpha(x, y) != 0 && cell.Alpha(x, y) != 0)
+                    {
+                        cell.Set(x, y, layer.Get(x, y));
+                    }
+                }
+            }
+        }
+
+        uint hole = 0xFF0E2A38;
+        if (face != Face.None)
+        {
+            foreach (int x in new[] { 15, 19 })
+            {
+                cell.Set(x, middle, hole);
+                cell.Set(x - 1, middle, hole);
+                if (face != Face.Shut)
+                {
+                    cell.Set(x, middle - 1, hole);
+                    cell.Set(x - 1, middle - 1, hole);
+                }
+            }
+        }
+
+        if (face == Face.Bite)
+        {
+            for (int x = 15; x <= 18; x++)
+            {
+                cell.Set(x, middle + 3, hole);
+                cell.Set(x, middle + 4, x is 15 or 18 ? 0xFFC8FFF0 : hole);
+            }
+        }
+
+        return cell;
+    }
+
+    // The night sky: stars of a few sizes scattered the same way every time, and a moon.
+    public static void Clouds(string path, string skyPath)
+    {
+        // The clouds alone, to be laid back over the sky in front of what shines behind them. The sky is a gradient
+        // dithered row by row, so a cloud is whatever is lighter than its row's color by more than the dither is.
+        Image sky = Png.Read(skyPath);
+        Image clouds = new(sky.Width, sky.Height);
+        HashSet<(int X, int Y)> open = [];
+        Queue<(int X, int Y)> next = new();
+        void Reach(int x, int y)
+        {
+            if (x >= 0 && y >= 0 && x < sky.Width && y < sky.Height && clouds.Alpha(x, y) == 0 && open.Add((x, y)))
+            {
+                next.Enqueue((x, y));
+            }
+        }
+
+        int Light(uint pixel) => (int)((pixel & 255) + ((pixel >> 8) & 255) + ((pixel >> 16) & 255));
+        for (int y = 0; y < sky.Height; y++)
+        {
+            uint clear = Enumerable.Range(0, sky.Width).GroupBy(x => sky.Get(x, y)).MaxBy(shade => shade.Count())!.Key;
+            for (int x = 0; x < sky.Width; x++)
+            {
+                if (Light(sky.Get(x, y)) - Light(clear) > 15)
+                {
+                    clouds.Set(x, y, sky.Get(x, y));
+                }
+            }
+        }
+
+        // A gap shut inside a cloud is part of it, so that nothing shines through the middle of one.
+        for (int x = 0; x < sky.Width; x++)
+        {
+            Reach(x, 0);
+            Reach(x, sky.Height - 1);
+        }
+
+        while (next.TryDequeue(out (int X, int Y) at))
+        {
+            Reach(at.X - 1, at.Y);
+            Reach(at.X + 1, at.Y);
+            Reach(at.X, at.Y - 1);
+            Reach(at.X, at.Y + 1);
+        }
+
+        for (int y = 0; y < sky.Height; y++)
+        {
+            for (int x = 0; x < sky.Width; x++)
+            {
+                if (clouds.Alpha(x, y) == 0 && !open.Contains((x, y)))
+                {
+                    clouds.Set(x, y, sky.Get(x, y));
+                }
+            }
+        }
+
+        Png.Write(path, clouds);
+    }
+
+    public static void Stars(string path)
+    {
+        Image sky = new(640, 360);
+        uint bright = 0xFFFFFFFF;
+        uint dim = 0xFFB8C4E8;
+        uint seed = 2463534242;
+        int Next(int below)
+        {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            return (int)(seed % (uint)below);
+        }
+
+        // One star to each patch, so that none run together.
+        for (int row = 0; row < 8; row++)
+        {
+            for (int column = 0; column < 20; column++)
+            {
+                int x = (column * 32) + 4 + Next(24);
+                int y = (row * 24) + 4 + Next(16);
+                int kind = Next(10);
+                if (kind >= 6 || (Math.Abs(x - 470) < 30 && Math.Abs(y - 78) < 30))
+                {
+                    continue;
+                }
+
+                sky.Set(x, y, kind < 4 ? dim : bright);
+                if (kind == 5)
+                {
+                    sky.Set(x - 1, y, dim);
+                    sky.Set(x + 1, y, dim);
+                    sky.Set(x, y - 1, dim);
+                    sky.Set(x, y + 1, dim);
+                }
+            }
+        }
+
+        for (int y = -14; y <= 14; y++)
+        {
+            for (int x = -14; x <= 14; x++)
+            {
+                if ((x * x) + (y * y) > 182)
+                {
+                    continue;
+                }
+
+                // Lit from the upper right, with a few seas.
+                bool shade = ((x + 3) * (x + 3)) + ((y - 3) * (y - 3)) > 196;
+                bool sea = ((x + 4) * (x + 4)) + ((y + 3) * (y + 3)) <= 12 || ((x - 5) * (x - 5)) + ((y - 4) * (y - 4)) <= 7 || ((x - 2) * (x - 2)) + ((y + 7) * (y + 7)) <= 3;
+                sky.Set(470 + x, 78 + y, sea ? 0xFFC8CCE0 : shade ? dim : bright);
+            }
+        }
+
+        Png.Write(path, sky);
+    }
+
     private static Image Chest(Image closed, int gape, int left, int top, Face face, bool tongue)
     {
         Image cell = new(64, 56);
@@ -1835,11 +2091,12 @@ internal static class Drawn
     public static void Icons(string path)
     {
         Image old = Png.Read(path);
-        Image sheet = new(34 * 18, 18);
+        Image sheet = new(36 * 18, 18);
         sheet.Paste(old.Crop(0, 0, 16 * 18, 18), 0, 0);
         Charms(sheet, 18 * 18);
         Catches(sheet, 23 * 18);
         Hides(sheet, 32 * 18);
+        Night(sheet, 34 * 18);
         Dictionary<char, uint> colors = new() { ['#'] = Line, ['d'] = Deep, ['g'] = Body, ['l'] = Light, ['s'] = Shine, ['c'] = 0xFF8A5A2E, ['k'] = 0xFFB9D6DE, ['t'] = 0xFF2FC1B0, ['u'] = 0xFF15796F, ['w'] = 0xFFF4FFFF };
         Stamp(
             sheet,
@@ -2111,6 +2368,63 @@ internal static class Drawn
                 "....#LLMMMMMdd#...",
                 "....#LLLLLLddd#...",
                 ".....#ddddddd#....",
+                "......#######.....",
+                "..................",
+                "..................",
+            ]);
+    }
+
+    // Wisp ember and the nightfall draught.
+    private static void Night(Image sheet, int left)
+    {
+        Dictionary<char, uint> colors = new()
+        {
+            ['#'] = 0xFF0E2A38, ['t'] = 0xFF2496AE, ['c'] = 0xFF56D8D0, ['w'] = 0xFFC8FFF0, ['b'] = 0xFF8A5A2E, ['k'] = 0xFFB9D6DE, ['p'] = 0xFF2A2468, ['q'] = 0xFF4A44A0, ['y'] = 0xFFF4ECC0,
+        };
+        Stamp(
+            sheet,
+            left,
+            colors,
+            [
+                "..................",
+                "..........##......",
+                ".........#t#......",
+                "........#tt#......",
+                ".......#tct#......",
+                "......#tcct##.....",
+                ".....#tccctt#t#...",
+                "....#tcwwcctttt#..",
+                "....#tcwwwcccct#..",
+                "...#tccwwwwwcct#..",
+                "...#tcwwwwwwcct#..",
+                "...#tccwwwwccct#..",
+                "....#tccwwccct#...",
+                "....##ttcccctt#...",
+                "......##tttt##....",
+                "........####......",
+                "..................",
+                "..................",
+            ]);
+        Stamp(
+            sheet,
+            left + 18,
+            colors,
+            [
+                "..................",
+                "......######......",
+                "......#bbbb#......",
+                "......######......",
+                ".......#kk#.......",
+                ".......#kk#.......",
+                "......#kkkk#......",
+                ".....#kk..kk#.....",
+                "....#kqqqqqqk#....",
+                "....#qqqyyqqqk#...",
+                "....#qqyyqqqqp#...",
+                "....#qqyyqqqpp#...",
+                "....#qqqyyqppp#...",
+                "....#qqqqqpppp#...",
+                ".....#ppppppp#....",
                 "......#######.....",
                 "..................",
                 "..................",

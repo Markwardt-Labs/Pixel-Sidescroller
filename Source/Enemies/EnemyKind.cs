@@ -32,4 +32,7 @@ internal enum EnemyKind
 
     /// <summary>Something passing itself off as a treasure chest, which bites whoever comes to open it.</summary>
     Mimic,
+
+    /// <summary>A light that only walks abroad after dark, keeps its distance and throws slow bolts.</summary>
+    Wisp,
 }

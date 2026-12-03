@@ -38,6 +38,46 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>Everything hanging from a ceiling is fixed to rock along the whole of its root.</summary>
+    [Test]
+    public void HangsEverythingFromRock()
+    {
+        foreach (string name in new[] { "Cave", "Barrow" })
+        {
+            Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
+            TileMapLayer terrain = level.GetNode<TileMapLayer>("Terrain");
+            foreach (Sprite2D thing in level.GetNode("Hanging").GetChildren().OfType<Sprite2D>())
+            {
+                (Image image, Vector2 offset) = Picture(thing);
+                Rect2I used = image.GetUsedRect();
+                foreach (int column in Enumerable.Range(used.Position.X, used.Size.X).Where(column => image.GetPixel(column, used.Position.Y).A > 0))
+                {
+                    Vector2 root = thing.Position + offset + new Vector2(column + 0.5f, used.Position.Y - 0.5f);
+                    terrain.GetCellSourceId(terrain.LocalToMap(root)).ShouldBeGreaterThanOrEqualTo(0, $"{name} {thing.Name} hangs from nothing at {root}");
+                }
+            }
+
+            level.Free();
+        }
+    }
+
+    /// <summary>Every enemy is posted where all of it has room, so that its first step does not shift it.</summary>
+    [Test]
+    public void PostsEveryEnemyWithRoomToStand()
+    {
+        foreach (string name in new[] { "Level", "Wilds", "Cave", "Barrow" })
+        {
+            Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
+            foreach (Enemy enemy in level.Enemies)
+            {
+                (float minimum, float maximum) = level.GroundSpan(enemy.Position, enemy.Footing);
+                enemy.Position.X.ShouldBeInRange(minimum, maximum, $"{name} {enemy.Name}");
+            }
+
+            level.Free();
+        }
+    }
+
     private (Image Image, Vector2 Offset) Picture(Node2D thing)
     {
         if (thing is AnimatedSprite2D animated)

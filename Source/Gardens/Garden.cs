@@ -34,7 +34,8 @@ internal interface IGarden
 
     /// <summary>Lets every bed grow.</summary>
     /// <param name="seconds">How much growing time passes.</param>
-    void Grow(double seconds);
+    /// <param name="dark">Whether it is night, which hurries what blooms by night.</param>
+    void Grow(double seconds, bool dark = false);
 }
 
 /// <inheritdoc cref="IGarden" />
@@ -49,7 +50,7 @@ internal sealed class Garden(ISatchel satchel) : IGarden
     public IReadOnlyList<Crop> Crops { get; } =
     [
         new() { Item = "redleaf", Seconds = 150, Yield = 3 },
-        new() { Item = "moonflower", Seconds = 240, Yield = 3 },
+        new() { Item = "moonflower", Seconds = 240, Yield = 3, Nightblooming = true },
         new() { Item = "glowcap", Seconds = 240, Yield = 3 },
     ];
 
@@ -103,11 +104,11 @@ internal sealed class Garden(ISatchel satchel) : IGarden
     }
 
     /// <inheritdoc />
-    public void Grow(double seconds)
+    public void Grow(double seconds, bool dark = false)
     {
         foreach (Crop crop in Crops)
         {
-            satchel.Nurture(crop.Item, seconds, crop.Seconds);
+            satchel.Nurture(crop.Item, dark && crop.Nightblooming ? seconds * 2 : seconds, crop.Seconds);
         }
     }
 }

@@ -11,6 +11,14 @@ internal sealed partial class Game : Node2D
     private Level level = null!;
     private Player player = null!;
     private CanvasItem background = null!;
+    private readonly Color nightfall = new(0.34f, 0.39f, 0.66f);
+    private readonly Color deepSky = new(0.5f, 0.42f, 0.62f);
+    private CanvasModulate shadow = null!;
+    private Ambience fireflies = null!;
+    private CanvasItem sky = null!;
+    private CanvasItem stars = null!;
+    private CanvasItem clouds = null!;
+    private bool? wasDark;
     private ColorRect shade = null!;
     private PromptBanner prompt = null!;
     private CustomizeScreen customize = null!;
@@ -280,6 +288,10 @@ internal sealed partial class Game : Node2D
     [Inject]
     public IWeather? Weather { get; set; }
 
+    /// <summary>Gets or sets the turn of day and night.</summary>
+    [Inject]
+    public IDaylight? Daylight { get; set; }
+
     /// <summary>Gets the location the player is in.</summary>
     public Level Level => level;
 
@@ -290,6 +302,11 @@ internal sealed partial class Game : Node2D
         levels[Location.Village] = level;
         player = GetNode<Player>("Player");
         background = GetNode<CanvasItem>("Background");
+        sky = GetNode<CanvasItem>("Background/Sky/Sprite");
+        stars = GetNode<CanvasItem>("Background/Stars/Sprite");
+        clouds = GetNode<CanvasItem>("Background/Clouds/Sprite");
+        shadow = GetNode<CanvasModulate>("Night");
+        fireflies = GetNode<Ambience>("Fireflies");
         shade = GetNode<ColorRect>("Hud/Shade");
         prompt = GetNode<PromptBanner>("Hud/Prompt");
         respawnPoint = level.SpawnPoint;
@@ -441,6 +458,7 @@ internal sealed partial class Game : Node2D
         controls.Visible = !screened && fishing is null;
         rain.Strength = level.Outdoors ? Weather?.Rain ?? 0 : 0;
         rain.Blocked = RainStops;
+        ShowNight();
         hud.Refresh(style, player.Combat, Mount);
         ShowBoss();
         ShowMounts(delta);
@@ -590,7 +608,7 @@ internal sealed partial class Game : Node2D
 
         // Rain brings on whatever grows under the open sky twice as fast.
         float shower = Weather?.Rain ?? 0;
-        Garden?.Grow(delta * (1 + shower));
+        Garden?.Grow(delta * (1 + shower), Daylight?.Night >= 0.5f);
         foreach (Level place in levels.Values)
         {
             foreach (Gatherable plant in place.Gatherables)
@@ -641,6 +659,53 @@ internal sealed partial class Game : Node2D
     }
 
     private void OnCoinsCollected(int coins) => Satchel?.Earn(coins);
+
+    // Only the open sky has a night. The sky itself darkens further than what stands under it, so that stars show.
+    private void ShowNight()
+    {
+        float night = level.Outdoors ? Daylight?.Night ?? 0 : 0;
+        battlefield.Night = night;
+        // Only one tint holds on a canvas, so night takes over the level's own and darkens on from it.
+        CanvasModulate? own = level.Outdoors ? level.Tint : null;
+        shadow.Color = (own?.Color ?? Colors.White).Lerp(nightfall, night);
+        shadow.Visible = night > 0;
+        if (own is not null)
+        {
+            own.Visible = night <= 0;
+        }
+
+        // What shines of itself is given back what night takes from everything else, but keeps the level's own tint.
+        Color tint = own?.Color ?? Colors.White;
+        Color undimmed = night > 0 ? new Color(tint.R / shadow.Color.R, tint.G / shadow.Color.G, tint.B / shadow.Color.B) : Colors.White;
+        battlefield.Brighten(undimmed);
+        foreach (Npc npc in level.Npcs)
+        {
+            if (npc.GetNodeOrNull<CanvasItem>("Badge") is CanvasItem badge)
+            {
+                badge.Modulate = undimmed;
+            }
+        }
+
+        sky.Modulate = Colors.White.Lerp(deepSky, night);
+        clouds.Modulate = sky.Modulate;
+        stars.Modulate = undimmed with { A = night };
+        fireflies.Strength = night * (1 - rain.Strength);
+        fireflies.Blocked = RainStops;
+        fireflies.Modulate = undimmed;
+        player.GetNodeOrNull<Glow>("Glow")?.Shine(night);
+        foreach (Glow glow in level.Glows)
+        {
+            glow.Shine(night);
+        }
+
+        bool dark = Daylight?.Night >= 0.5f;
+        if (level.Outdoors && wasDark is bool before && before != dark)
+        {
+            battlefield.Announce(player.Position + new Vector2(0, -36), dark ? "NIGHT FALLS" : "DAY BREAKS", dark ? new Color(0.65f, 0.78f, 1) : new Color(1, 0.85f, 0.5f));
+        }
+
+        wasDark = dark;
+    }
 
     private void ShowGarden()
     {

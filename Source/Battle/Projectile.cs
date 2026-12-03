@@ -52,7 +52,7 @@ internal sealed partial class Projectile : Node2D
             sprite.Frame = (int)(Age * 14) % sprite.Hframes;
             sprite.FlipH = Velocity.X < 0;
         }
-        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Seed or ProjectileKind.ReturnedSeed)
+        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote)
         {
             QueueRedraw();
         }
@@ -70,6 +70,12 @@ internal sealed partial class Projectile : Node2D
         if (Kind is ProjectileKind.Seed or ProjectileKind.ReturnedSeed)
         {
             Seed();
+            return;
+        }
+
+        if (Kind == ProjectileKind.Mote)
+        {
+            Mote();
             return;
         }
 
@@ -135,6 +141,22 @@ internal sealed partial class Projectile : Node2D
             DrawRect(new Rect2(back.X - 1, back.Y - 1, 2, 2), heart);
             DrawRect(new Rect2((back.X * 2) - 1, (back.Y * 2) - 1, 1, 1), heart);
         }
+    }
+
+    // A bright heart in a ring of cold light that throbs, trailing two sparks.
+    private void Mote()
+    {
+        Color rim = new(0.1f, 0.45f, 0.55f);
+        Color light = new(0.38f, 0.9f, 0.88f);
+        Color heart = new(0.92f, 1, 0.98f);
+        int swell = (int)(Age * 10) % 2;
+        DrawRect(new Rect2(-3, -2 - swell, 6, 4 + (swell * 2)), rim);
+        DrawRect(new Rect2(-2 - swell, -3, 4 + (swell * 2), 6), rim);
+        DrawRect(new Rect2(-2, -2, 4, 4), light);
+        DrawRect(new Rect2(-1, -1, 2, 2), heart);
+        Vector2 back = (-Velocity.Normalized() * 6).Round();
+        DrawRect(new Rect2(back.X - 1, back.Y - 1, 2, 2), light);
+        DrawRect(new Rect2((back * 2) - new Vector2(0, swell), Vector2.One), light);
     }
 
     // Flickering tongues, tallest at the front, drawn in whole pixels with the position on the ground.

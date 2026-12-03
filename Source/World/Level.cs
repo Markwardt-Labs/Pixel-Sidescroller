@@ -3,6 +3,7 @@ namespace Markwardt.PixelSidescroller;
 /// <summary>A location: its terrain and scenery, its doors and characters, and where the player comes back after falling.</summary>
 internal sealed partial class Level : Node2D
 {
+    private List<Glow>? glows;
     /// <summary>Gets or sets the level's size in pixels.</summary>
     [Export]
     public Vector2I Size { get; set; }
@@ -53,6 +54,13 @@ internal sealed partial class Level : Node2D
 
     /// <summary>Gets the waystones standing here.</summary>
     public IEnumerable<Waystone> Waystones => GetNodeOrNull("Waystones")?.GetChildren().OfType<Waystone>() ?? [];
+
+    /// <summary>Gets the tint the level lays over itself, if it has one.</summary>
+    public CanvasModulate? Tint => GetNodeOrNull<CanvasModulate>("Dusk");
+
+    /// <summary>Gets everything in the level that gives light after dark, wherever it hangs from.</summary>
+    public IReadOnlyList<Glow> Glows
+        => glows ??= [.. FindChildren("*", string.Empty, true, false).OfType<Glow>()];
 
     /// <summary>Gets the waystone the player is close enough to touch.</summary>
     /// <param name="feet">The player's position.</param>
@@ -141,8 +149,9 @@ internal sealed partial class Level : Node2D
 
     /// <summary>Gets how far along flat ground something standing somewhere could walk.</summary>
     /// <param name="feet">Where it stands.</param>
-    /// <returns>The leftmost and rightmost positions, stopping short of drops and walls.</returns>
-    public (float Minimum, float Maximum) GroundSpan(Vector2 feet)
+    /// <param name="margin">How far it reaches to either side of where it stands.</param>
+    /// <returns>The leftmost and rightmost positions, keeping all of it short of drops and walls.</returns>
+    public (float Minimum, float Maximum) GroundSpan(Vector2 feet, float margin = 12)
     {
         if (GetNodeOrNull<TileMapLayer>("Terrain") is not TileMapLayer terrain)
         {
@@ -168,7 +177,11 @@ internal sealed partial class Level : Node2D
             right++;
         }
 
-        return ((left * 32) + 12, ((right + 1) * 32) - 12);
+        float start = (left * 32) + margin;
+        float end = ((right + 1) * 32) - margin;
+
+        // Ground narrower than what stands on it leaves only the middle.
+        return start <= end ? (start, end) : ((start + end) / 2, (start + end) / 2);
     }
 
     /// <summary>Gets the point to come back to after moving past checkpoints, in either direction.</summary>

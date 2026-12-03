@@ -12,8 +12,8 @@ animals you meet, ride a horse, dire wolf or war boar, and take the road east to
 warrior, mage, ranger or rogue, on foot or from the saddle. Beyond the ruins lies a barrow, with great bats
 and a dead king to unseat. Gain levels and choose talents, gather materials, forge better gear and brew
 potions, grow herbs, wear charms, fish the streams and the cave lake, trade at the village stall, hunt for treasure, take
-bounties and run errands for the people you meet, in sun or rain, alone or with up to three friends joining
-over the network. Built with Godot 4.7 and C#; dependency licenses are in
+bounties and run errands for the people you meet, by day or night, in sun or rain, alone or with up to three
+friends joining over the network. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). Most of the art was made with an AI image generator and then
 reduced to a true pixel grid, and the sound effects and music are synthesized by scripts. The interface is drawn at the screen's own resolution, in the Cinzel and
 Alegreya Sans fonts.
@@ -126,7 +126,7 @@ The warrior uses the melee weapon chosen on the customization screen (axes and h
 slower, spears reach further). The other styles carry their own staff, bow or dagger.
 
 Practise on the dummy by the smithy; it never hits back. Slimes and shellbacks haunt the cave, and the Wilds hold
-skeletons, bandit archers, spitting briars and a brute. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
+skeletons, bandit archers, spitting briars and a brute, and wisps at night. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
 without enemies restores your health, stamina and mana.
 
 In a conversation, E, Enter or Space finish the line and then continue, W / S or Up / Down pick a reply, and
@@ -209,6 +209,17 @@ Pulling early scares the fish and waiting too long loses it. Moving, or Esc, put
 A shower passes over the outdoor places every few minutes. While it lasts, fish bite twice as soon, eels rise,
 plants, ore and log piles outdoors come back twice as fast, and the garden grows twice as fast.
 
+## Day and night
+
+The outdoor places go round a ten minute day: six minutes of daylight, half a minute of dusk, three minutes of
+dark and half a minute of dawn. Lamps, torches, campfires and windows light up, you carry a small light of your own, stars come out
+and fireflies drift when it is not raining. In the dark enemies see a quarter less far, and moonflower beds grow
+twice as fast.
+
+Wisps walk the Wilds after nightfall. They hang in the air at a distance and throw cold light, which can be
+dodged, blocked or struck down, and they are gone again by day. A felled one leaves a wisp ember: sell it, or
+brew it with a moonflower into a Nightfall draught.
+
 ## Levels and talents
 
 Felled enemies and finished quests give experience, and each level (up to 12) takes more than the last and
@@ -290,7 +301,7 @@ You cannot talk or customize from the saddle. Resting anywhere without enemies r
 Press E beside a plant, ore vein, log pile or crystal to gather it; it grows back after two minutes.
 Enemies leave materials behind when they fall: bones from skeletons, leather and timber from bandits, a
 tusk and iron from the brute, leather from great bats, gel from slimes, chitin from shellbacks, redleaf and timber from briars, a crystal
-shard and iron from mimics, and a hoard from the Barrow King.
+shard and iron from mimics, embers from wisps, and a hoard from the Barrow King.
 
 | Material | Where |
 |----------|-------|
@@ -298,11 +309,12 @@ shard and iron from mimics, and a hoard from the Barrow King.
 | Glowcap, crystal shard, iron ore | The cave (crystal also grows in the Wilds) |
 | Crystal shard, iron ore | The Barrow |
 | Bone, leather, orc tusk, slime gel, chitin | Fallen enemies |
+| Wisp ember | Wisps, in the Wilds at night |
 | Redleaf, timber | Also fallen briars |
 
 **Grow** herbs in the three garden beds in the village. Press E at a bare bed and plant one redleaf,
 moonflower or glowcap that you carry; once it is ripe, press E again to harvest three. Redleaf ripens in two and
-a half minutes, moonflower and glowcap in four. Beds grow while you play, wherever you are, and keep their
+a half minutes, moonflower and glowcap in four (moonflower twice as fast at night). Beds grow while you play, wherever you are, and keep their
 plants in your saved game.
 
 **Forge** at the anvil in Bram's smithy. Upgrades are permanent: weapon edge, bodkin arrows, crystal focus
@@ -317,6 +329,7 @@ each. A mixture that makes nothing is lost.
 | Healing, mana, stamina | Restore health, mana or stamina |
 | Strength, stoneskin | Hit harder, or be hurt less, for 20 seconds |
 | Veil | Enemies lose sight of you for 7 seconds |
+| Nightfall draught (wisp ember) | Enemies lose sight of you for 16 seconds |
 | Antidote | Ends poison and restores a little health |
 | Fire flask | Thrown; bursts into flame |
 | Fisher's chowder (trout) | Restores more health than a healing draught |

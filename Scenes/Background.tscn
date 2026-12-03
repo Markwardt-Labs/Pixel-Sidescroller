@@ -4,6 +4,8 @@
 [ext_resource type="Texture2D" path="res://Assets/Backgrounds/Mountains.png" id="2_etw40"]
 [ext_resource type="Texture2D" path="res://Assets/Backgrounds/ForestFar.png" id="3_27ak2"]
 [ext_resource type="Texture2D" path="res://Assets/Backgrounds/ForestNear.png" id="4_7kl6s"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/Stars.png" id="5_stars"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/Clouds.png" id="6_cloud"]
 
 [node name="Background" type="Node2D" unique_id=514355362]
 z_index = -10
@@ -16,6 +18,24 @@ repeat_times = 3
 
 [node name="Sprite" type="Sprite2D" parent="Sky" unique_id=515975864]
 texture = ExtResource("1_laxsj")
+centered = false
+
+[node name="Stars" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0, 0)
+
+[node name="Sprite" type="Sprite2D" parent="Stars"]
+modulate = Color(1, 1, 1, 0)
+texture = ExtResource("5_stars")
+centered = false
+
+[node name="Clouds" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0, 0)
+repeat_size = Vector2(640, 0)
+autoscroll = Vector2(-4, 0)
+repeat_times = 3
+
+[node name="Sprite" type="Sprite2D" parent="Clouds"]
+texture = ExtResource("6_cloud")
 centered = false
 
 [node name="Mountains" type="Parallax2D" parent="." unique_id=666100100]

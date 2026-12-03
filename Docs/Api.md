@@ -33,7 +33,8 @@ rules of forging, brewing, using, looting and trading over what `ISatchel` holds
 the satchel's among others.
 
 `IAngler` holds the rules of fishing from a `FishingSpot`, and the game scene's `FishingLine` draws it.
-`IWeather` says how hard it is raining.
+`IWeather` says how hard it is raining and `IDaylight` how far night has come on; `Game` tints the world by it
+and lights each level's `Glow`s.
 
 `ICharms` says what the worn relics add, and `IBountyBoard` holds the repeatable hunting contracts, which
 `BountyMenu` shows at a `Board` station.
@@ -90,4 +91,5 @@ A level is a scene whose root is a `Level` with its pixel size, whether it is ou
 sprites to hide in, a `Mounts` node of `Steed`s, a `Gather` node of `Gatherable`s and a `Stations` node
 of `Station`s, a `Garden` node of `GardenBed`s, a `Chests` node of `TreasureChest`s, a `Fishing` node of `FishingSpot`s and an `Ambience`. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
 marker. Doors and markers sit on the ground, because they are where the player's feet are placed. A level
-must cover the 640x360 view.
+must cover the 640x360 view. `Glow` nodes anywhere in it light up after dark, and a `CanvasModulate` named
+`Dusk` is a tint of its own, which night takes over from.

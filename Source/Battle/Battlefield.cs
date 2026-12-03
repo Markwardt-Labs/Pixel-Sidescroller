@@ -11,6 +11,7 @@ internal sealed partial class Battlefield : Node2D
     private readonly List<Effect> effects = [];
     private readonly List<(Sprite2D Figure, double Age)> echoes = [];
     private readonly double echoSeconds = 0.24;
+    private readonly float nightBlindness = 0.25f;
     private readonly List<Coin> coins = [];
     private readonly int mostCoins = 8;
     private readonly float coinReach = 72;
@@ -139,6 +140,32 @@ internal sealed partial class Battlefield : Node2D
         => Living.FirstOrDefault(enemy => enemy.Kind == EnemyKind.BarrowKing
             && (enemy.Brain!.Health < enemy.Brain.Stats.Health || enemy.Brain.State is not (EnemyState.Patrol or EnemyState.Suspicious)));
 
+    /// <summary>Gets or sets how far night has come on where the fight is, from 0 to 1.</summary>
+    public float Night { get; set; }
+
+    /// <summary>
+    /// Gets what words and marks over the world are tinted by, which undoes the dark so that they read as well by night.
+    /// </summary>
+    public Color Undimmed { get; private set; } = Colors.White;
+
+    /// <summary>Keeps what is written over the world bright under a tint laid over it all.</summary>
+    /// <param name="undimmed">What undoes the tint.</param>
+    public void Brighten(Color undimmed)
+    {
+        Undimmed = undimmed;
+
+        // An enemy's own drawing is its bar and marks; its picture is a child, and is left to the dark.
+        foreach (Enemy enemy in Foes)
+        {
+            enemy.SelfModulate = undimmed;
+        }
+
+        foreach (Effect effect in effects.Where(effect => IsInstanceValid(effect) && effect.Kind == EffectKind.Text))
+        {
+            effect.Modulate = undimmed;
+        }
+    }
+
     /// <summary>Gets or sets whether everything stands still, as during a conversation.</summary>
     public bool Paused { get; set; }
 
@@ -250,6 +277,7 @@ internal sealed partial class Battlefield : Node2D
         }
         else
         {
+            Haunt();
             Simulate(delta);
         }
 
@@ -913,8 +941,8 @@ internal sealed partial class Battlefield : Node2D
             Weigh(actor, heavy ? 0.09f : 0.05f, heavy ? 2 : 0);
         }
 
-        // A blade also knocks arrows out of the air.
-        foreach (Projectile arrow in projectiles.Where(p => p.Kind == ProjectileKind.EnemyArrow && swing.HasPoint(p.Position)).ToList())
+        // A blade also knocks arrows and bolts of light out of the air.
+        foreach (Projectile arrow in projectiles.Where(p => p.Kind is ProjectileKind.EnemyArrow or ProjectileKind.Mote && swing.HasPoint(p.Position)).ToList())
         {
             Display(EffectKind.Spark, arrow.Position);
             Noise(Sound.Block);
@@ -984,6 +1012,7 @@ internal sealed partial class Battlefield : Node2D
                 EnemyKind.Briar => new Color(0.75f, 0.25f, 0.42f),
                 EnemyKind.Shellback => new Color(0.66f, 0.3f, 0.14f),
                 EnemyKind.Mimic => new Color(0.62f, 0.38f, 0.14f),
+                EnemyKind.Wisp => new Color(0.38f, 0.9f, 0.88f),
                 _ => new Color(0.55f, 0.36f, 0.25f),
             };
             Display(EffectKind.Poof, enemy.Position + new Vector2(0, -20), scraps);
@@ -1002,6 +1031,25 @@ internal sealed partial class Battlefield : Node2D
         Tell(enemy.Position + new Vector2(0, -14), "MIMIC!", new Color(1, 0.8f, 0.3f));
         Noise(Sound.Chest);
         Display(EffectKind.Dust, enemy.Position);
+    }
+
+    // What walks by night comes out as it falls and is gone with the day, though the fallen lie where they fell.
+    private void Haunt()
+    {
+        bool dark = Night >= 0.5f;
+        foreach (Enemy enemy in level!.Enemies.Where(enemy => enemy.Nocturnal && enemy.Started && enemy.Sleeping == dark && enemy.Brain!.Alive).ToList())
+        {
+            if (dark)
+            {
+                enemy.Emerge(level);
+            }
+            else
+            {
+                enemy.Vanish();
+            }
+
+            Display(EffectKind.Poof, enemy.Position + new Vector2(0, -18), new Color(0.38f, 0.9f, 0.88f));
+        }
     }
 
     // A boss goes with more of a show than the rest.
@@ -1125,12 +1173,19 @@ internal sealed partial class Battlefield : Node2D
         {
             projectile.Shaft = Shaft(look);
         }
-        else if (kind is not (ProjectileKind.Shockwave or ProjectileKind.Seed or ProjectileKind.ReturnedSeed))
+        else if (kind is not (ProjectileKind.Shockwave or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote))
         {
             projectile.AddChild(new Sprite2D { Texture = art.GetValueOrDefault(look), Hframes = kind == ProjectileKind.Firebolt ? 4 : 1, Modulate = kind == ProjectileKind.Flask ? new Color(2, 0.9f, 0.4f) : Colors.White });
         }
 
+        if (kind is ProjectileKind.Mote or ProjectileKind.Firebolt or ProjectileKind.Shockwave)
+        {
+            Glow light = new() { Name = "Glow", Radius = 30, Cold = kind != ProjectileKind.Firebolt };
+            projectile.AddChild(light);
+        }
+
         AddChild(projectile);
+        projectile.GetNodeOrNull<Glow>("Glow")?.Shine(Night);
         projectile.ResetPhysicsInterpolation();
         return projectile;
     }
@@ -1176,7 +1231,7 @@ internal sealed partial class Battlefield : Node2D
             return Sweep(projectile, point, fighters);
         }
 
-        if (projectile.Kind is ProjectileKind.EnemyArrow or ProjectileKind.Seed)
+        if (projectile.Kind is ProjectileKind.EnemyArrow or ProjectileKind.Seed or ProjectileKind.Mote)
         {
             if (fighters.FirstOrDefault(fighter => !fighter.Evading && !fighter.Away && fighter.Body.HasPoint(point)) is Fighter hit)
             {
@@ -1309,7 +1364,9 @@ internal sealed partial class Battlefield : Node2D
     private float Notice(Enemy enemy, Fighter fighter)
     {
         IEnemyBrain brain = enemy.Brain!;
-        return Perception!.Notice(fighter.Position - enemy.Position, brain.FacingRight, brain.Stats.Sight, fighter.Stance, fighter.Concealed || fighter.Down || fighter.Away, brain.State == EnemyState.Alert);
+        // In the dark everything but a light of its own sees less far.
+        float sight = brain.Stats.Sight * (enemy.Kind == EnemyKind.Wisp ? 1 : 1 - (nightBlindness * Night));
+        return Perception!.Notice(fighter.Position - enemy.Position, brain.FacingRight, sight, fighter.Stance, fighter.Concealed || fighter.Down || fighter.Away, brain.State == EnemyState.Alert);
     }
 
     private void AdvanceEnemies(IReadOnlyList<Fighter> fighters, double delta)
@@ -1402,7 +1459,7 @@ internal sealed partial class Battlefield : Node2D
         Noise(Sound.Roar);
         Jolt(2, 0.4);
         Tell(caller.Position + new Vector2(0, -30), "RISE, MY BROOD!", new Color(0.5f, 1, 0.9f));
-        foreach (Enemy sleeper in level!.Enemies.Where(enemy => enemy.Sleeping).ToList())
+        foreach (Enemy sleeper in level!.Enemies.Where(enemy => enemy.Sleeping && enemy.Dormant).ToList())
         {
             sleeper.Wake(target.Position.X);
             Display(EffectKind.Poof, sleeper.Position + new Vector2(0, -16), new Color(0.4f, 0.9f, 0.8f));
@@ -1411,6 +1468,16 @@ internal sealed partial class Battlefield : Node2D
 
     private void Shoot(Enemy enemy, bool facingRight, Fighter target)
     {
+        // A wisp throws light straight at its mark, slowly enough to be stepped round.
+        if (enemy.Kind == EnemyKind.Wisp)
+        {
+            Vector2 heart = enemy.Position + new Vector2(facingRight ? 10 : -10, -18);
+            Vector2 at = target.Position + new Vector2(0, target.Mounted ? -46 : -26);
+            Noise(Sound.Frost);
+            Launch(ProjectileKind.Mote, heart, (at - heart).Normalized() * 130, 0, enemy.Brain!.Stats.Damage);
+            return;
+        }
+
         // A briar lobs from the mouth, slowly enough to be met with a blade; an archer shoots flat and fast.
         bool seed = enemy.Kind == EnemyKind.Briar;
         Vector2 from = enemy.Position + new Vector2(facingRight ? 14 : -14, seed ? -34 : -32);
@@ -1586,6 +1653,11 @@ internal sealed partial class Battlefield : Node2D
 
     private void Add(Effect effect)
     {
+        if (effect.Kind == EffectKind.Text)
+        {
+            effect.Modulate = Undimmed;
+        }
+
         AddChild(effect);
         effect.ResetPhysicsInterpolation();
         effects.Add(effect);

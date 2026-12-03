@@ -53,18 +53,24 @@ Add a `Node2D` with `Enemy.cs` under a level's `Enemies` node, where its feet go
 named `Sprite` using a sheet of `Assets/Enemies/` (6 columns, 4 rows, `Centered` off, offset
 `(-cell width / 2, -cell height)`). Set `Kind`, `PatrolRange` and `FacesLeft`, and set the level's `Hostile`.
 Bushes or tall grass under a `Cover` node become hiding places. A bat is placed on the ground like the rest
-and hangs above it by itself. Set `Dormant` to keep one out of sight until a boss calls. Enemies walk only
+and hangs above it by itself. Set `Dormant` to keep one out of sight until a boss calls, or `Nocturnal` to
+keep it away until night. Enemies walk only
 flat ground, so a one-tile step is enough to keep one to its own stretch; `WardedWestOf` stops one being
 attacked from beyond such a step. The boss bar, boss music and the
 call are written for the one boss, `BarrowKing`.
+
+## Adding a light
+
+Add a `PointLight2D` with `Glow.cs` anywhere in an outdoor level, at the flame or window, and set its `Radius`,
+and `Cold` for a pale light. Under an enemy, a child named `Glow` goes out when it falls.
 
 ## Redrawing generated frames
 
 `Scripts/MakeSprites.cs` writes some of the art: the stand and walk rows of enemy and mount sheets (from each
 sheet's first frame), the skeleton's flinch and fall, the head on every hero body pose (with `BodyAnchors`), the
 head of the walking farmer and dog (and the dog's coat), the sitting cat (all but its tail from one frame), the
-slime, the briar, the shellback, the mimic (from the treasure chest), the bounty board, the waystone, the garden
-bed and the item icons from slime gel on.
+slime, the briar, the shellback, the wisp, the mimic (from the treasure chest), the bounty board, the waystone,
+the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`) and the item icons from slime gel on.
 It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's
 spear and the wizard's staff held still), the firebolt and the top of the hero staff's smear. Edits to
 pixels it draws are lost when it next runs, so change the source frame or the script instead, run

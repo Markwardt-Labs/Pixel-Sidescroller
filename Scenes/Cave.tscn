@@ -294,7 +294,7 @@ centered = false
 offset = Vector2(-23, 0)
 
 [node name="SmallStalactites3" type="Sprite2D" parent="Hanging" unique_id=28555719]
-position = Vector2(690, 91)
+position = Vector2(680, 91)
 texture = ExtResource("3_nyywh")
 centered = false
 offset = Vector2(-23, 0)
@@ -306,7 +306,7 @@ centered = false
 offset = Vector2(-23, 0)
 
 [node name="Stalactites2" type="Sprite2D" parent="Hanging" unique_id=1081424788]
-position = Vector2(1180, 123)
+position = Vector2(1190, 123)
 texture = ExtResource("4_0pdb5")
 centered = false
 offset = Vector2(-37, 0)
@@ -318,13 +318,13 @@ centered = false
 offset = Vector2(-23, 0)
 
 [node name="Stalactites3" type="Sprite2D" parent="Hanging" unique_id=29242213]
-position = Vector2(1470, 123)
+position = Vector2(1466, 123)
 texture = ExtResource("4_0pdb5")
 centered = false
 offset = Vector2(-37, 0)
 
 [node name="SmallStalactites6" type="Sprite2D" parent="Hanging" unique_id=353876725]
-position = Vector2(1700, 123)
+position = Vector2(1640, 91)
 texture = ExtResource("3_nyywh")
 centered = false
 offset = Vector2(-23, 0)
@@ -588,7 +588,7 @@ hframes = 5
 [node name="Npcs" type="Node2D" parent="." unique_id=994348404]
 
 [node name="Miner" type="Node2D" parent="Npcs" unique_id=418235861]
-position = Vector2(1432, 354)
+position = Vector2(1426, 354)
 script = ExtResource("16_whhfs")
 Character = "miner"
 FramesPerSecond = 3.0
@@ -701,7 +701,7 @@ hframes = 6
 vframes = 4
 
 [node name="Shellback2" type="Node2D" parent="Enemies"]
-position = Vector2(1584, 322)
+position = Vector2(1578, 322)
 script = ExtResource("enemy_script")
 Kind = 8
 PatrolRange = 0.0

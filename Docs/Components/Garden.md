@@ -10,7 +10,7 @@ the player's satchel each step, so nothing about beds is sent between players.
 
 ## Growing
 
-Beds grow with play time, wherever the player is, and faster in rain. They hold still while play is paused and
+Beds grow with play time, wherever the player is, faster in rain, and a night blooming crop faster in the dark. They hold still while play is paused and
 while the game is closed. Growth does not move the satchel's revision, which would save the game every step;
 it is written out with the next save for any other reason.
 

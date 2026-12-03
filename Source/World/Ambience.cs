@@ -14,10 +14,10 @@ internal sealed partial class Ambience : Node2D
     [Export]
     public AmbienceKind Kind { get; set; }
 
-    /// <summary>Gets or sets how heavy a shower is, from 0 to 1.</summary>
+    /// <summary>Gets or sets how heavy a shower is, or how thick the fireflies are, from 0 to 1.</summary>
     public float Strength { get; set; }
 
-    /// <summary>Gets or sets where a shower cannot reach, such as inside the ground.</summary>
+    /// <summary>Gets or sets where a shower or a firefly cannot reach, such as inside the ground.</summary>
     public Func<Vector2, bool>? Blocked { get; set; }
 
     /// <summary>Gets how many are in view at once.</summary>
@@ -27,6 +27,7 @@ internal sealed partial class Ambience : Node2D
             AmbienceKind.Leaves => 22,
             AmbienceKind.Drips => 12,
             AmbienceKind.Rain => (int)(170 * Strength),
+            AmbienceKind.Fireflies => (int)(26 * Strength),
             _ => 36,
         };
 
@@ -88,6 +89,13 @@ internal sealed partial class Ambience : Node2D
                 at = new Vector2(homeX - (45 * t), homeY + (270 * (0.85f + (pace * 0.15f)) * t));
                 size = new Vector2(1, Scatter(index, 6) > 0.5f ? 5 : 3);
                 break;
+            case AmbienceKind.Fireflies:
+                // Each wanders about a spot of its own in the lower part of the view.
+                at = new Vector2(
+                    homeX + (Mathf.Sin((t * 0.5f * pace) + phase) * 18) - (3 * pace * t),
+                    (view.Size.Y * (0.55f + (Scatter(index, 2) * 0.3f))) + (Mathf.Sin((t * 0.9f * pace) + (phase * 2)) * 9));
+                size = new Vector2(2, 2);
+                break;
             default:
                 at = new Vector2(homeX + (Mathf.Sin((t * 0.8f * pace) + phase) * 12), homeY - (9 * pace * t));
                 size = Scatter(index, 6) > 0.75f ? new Vector2(2, 2) : Vector2.One;
@@ -109,6 +117,9 @@ internal sealed partial class Ambience : Node2D
             AmbienceKind.Leaves => leafColors[index % leafColors.Length],
             AmbienceKind.Drips => new Color(0.65f, 0.82f, 1, 0.7f),
             AmbienceKind.Rain => new Color(0.75f, 0.85f, 1, 0.55f),
+
+            // On or off, never fading, as a light a couple of pixels wide would be.
+            AmbienceKind.Fireflies => new Color(0.85f, 1, 0.45f, Mathf.Sin(((float)time * 1.9f) + (index * 2.3f)) > -0.2f ? 0.95f : 0),
             _ => new Color(0.45f, 0.95f, 0.82f, 0.25f + (0.5f * Mathf.Abs(Mathf.Sin(((float)time * 1.3f) + (index * 1.7f))))),
         };
 

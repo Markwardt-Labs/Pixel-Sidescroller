@@ -21,6 +21,21 @@ A bat is anchored on the ground like any enemy and hangs above it. It holds a li
 through where the player was, biting once if it comes low enough. Frozen, staggered or dead, it drops to the
 ground, which is when a melee fighter has it.
 
+## Wisps
+
+A wisp is a flyer that throws: it keeps between a short and a long distance, never swoops, and sees as far by
+night as by day. Its mote is a projectile like an arrow, so the same guard, dodge and blade answer it.
+
+## Nocturnal enemies
+
+A `Nocturnal` enemy sleeps by day. The level's simulator brings it out when night is half come on and sends it
+off when it is half gone; one that was felled stays felled. Others are told it sleeps as part of its state.
+
+## Footing
+
+An enemy's post and rounds are kept far enough from drops and walls for its whole width (`Footing`), so a wide
+one is never drawn standing on air. A test checks that every post leaves that room.
+
 ## Slimes
 
 A slime moves only during the airborne frames of its walk, at twice its average speed, so what is seen and

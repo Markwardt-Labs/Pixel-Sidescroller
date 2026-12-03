@@ -1027,6 +1027,46 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.Level.ShouldBeSameAs(level);
     }
 
+    /// <summary>Night darkens the open sky and lights its lamps, spares what is indoors and hands back at dawn.</summary>
+    [Test]
+    public async Task TurnsToNightOutdoors()
+    {
+        float night = 0;
+        Mock<IDaylight> daylight = new Mock<IDaylight>();
+        daylight.Setup(d => d.Night).Returns(() => night);
+        game.Daylight = daylight.Object;
+        CanvasModulate dark = game.GetNode<CanvasModulate>("Night");
+        Glow lamp = level.GetNode<Glow>("Decor/Lamp/Glow");
+        Battlefield field = game.GetNode<Battlefield>("Battlefield");
+        await Frames(5);
+        dark.Visible.ShouldBeFalse();
+        lamp.Enabled.ShouldBeFalse();
+        field.GetChildren().OfType<Effect>().ShouldNotContain(effect => effect.Text == "NIGHT FALLS");
+
+        night = 1;
+        await Frames(5);
+
+        dark.Visible.ShouldBeTrue();
+        dark.Color.R.ShouldBeLessThan(0.5f);
+        lamp.Enabled.ShouldBeTrue();
+        player.GetNode<Glow>("Glow").Enabled.ShouldBeTrue();
+        game.GetNode<CanvasItem>("Background/Stars/Sprite").Modulate.A.ShouldBe(1);
+        Node stars = game.GetNode("Background/Stars");
+        game.GetNode("Background/Clouds").GetIndex().ShouldBeGreaterThan(stars.GetIndex(), "stars shine from behind the clouds");
+        game.GetNode<CanvasItem>("Background/Clouds/Sprite").Modulate.ShouldBe(game.GetNode<CanvasItem>("Background/Sky/Sprite").Modulate);
+        game.GetNode<Ambience>("Fireflies").Count.ShouldBeGreaterThan(0);
+        field.GetChildren().OfType<Effect>().ShouldContain(effect => effect.Text == "NIGHT FALLS");
+
+        player.Position = level.Door("Cottage").Position;
+        await Frames(10);
+        await Use();
+
+        game.Level.Outdoors.ShouldBeFalse();
+        dark.Visible.ShouldBeFalse();
+        field.Night.ShouldBe(0);
+        player.GetNode<Glow>("Glow").Enabled.ShouldBeFalse();
+    }
+
     /// <summary>A bed is planted from its menu, grows as the game goes on and is harvested by hand.</summary>
     [Test]
     public async Task PlantsAndHarvestsTheGarden()

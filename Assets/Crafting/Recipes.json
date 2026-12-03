@@ -56,6 +56,13 @@
       "effect": "Stoneskin",
       "seconds": 45
     },
+    "nightfall": {
+      "name": "Nightfall draught",
+      "description": "Enemies lose sight of you for 16 seconds.",
+      "icon": 35,
+      "effect": "Veil",
+      "seconds": 16
+    },
     "antidote": {
       "name": "Antidote",
       "description": "Ends poison and restores 15 health.",
@@ -168,6 +175,11 @@
       "name": "Slime gel",
       "description": "Still wobbling. Draws poison out when brewed.",
       "icon": 16
+    },
+    "ember": {
+      "name": "Wisp ember",
+      "description": "What is left of a night light. Cold, and still glowing.",
+      "icon": 34
     }
   },
   "brews": [
@@ -248,6 +260,14 @@
         "glowcap": 1
       },
       "hint": "A beetle's coat, steeped in what lights its home."
+    },
+    {
+      "result": "nightfall",
+      "ingredients": {
+        "ember": 1,
+        "moonflower": 1
+      },
+      "hint": "A light that walks at night, shut up with a flower that opens then."
     },
     {
       "result": "veil",
@@ -394,6 +414,9 @@
     "Shellback": {
       "chitin": 1
     },
+    "Wisp": {
+      "ember": 1
+    },
     "Mimic": {
       "crystal": 1,
       "iron": 1
@@ -413,6 +436,7 @@
     "Slime": 2,
     "Briar": 4,
     "Shellback": 7,
+    "Wisp": 4,
     "Mimic": 40,
     "BarrowKing": 120
   },
@@ -437,6 +461,7 @@
       "redleaf": 2,
       "gel": 3,
       "chitin": 12,
+      "ember": 9,
       "glowcap": 3,
       "moonflower": 3,
       "timber": 3,

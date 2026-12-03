@@ -14,4 +14,7 @@ internal enum AmbienceKind
 
     /// <summary>A shower, as heavy as <see cref="Ambience.Strength"/> says.</summary>
     Rain,
+
+    /// <summary>Lights winking low over the ground after dark, as many as <see cref="Ambience.Strength"/> says.</summary>
+    Fireflies,
 }

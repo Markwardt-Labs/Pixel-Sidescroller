@@ -186,6 +186,7 @@ internal sealed class EnemyBrain : IEnemyBrain
             EnemyKind.Briar => new EnemyStats(48, 10, 0, 210, 0.7, 1.1, 220, Ranged: true),
             EnemyKind.Shellback => new EnemyStats(70, 12, 26, 34, 0.7, 1.1, 150),
             EnemyKind.Mimic => new EnemyStats(90, 16, 55, 34, 0.55, 0.9, 160),
+            EnemyKind.Wisp => new EnemyStats(26, 9, 45, 150, 0.7, 1.4, 190, Ranged: true, Flies: true),
             _ => new EnemyStats(1000, 0, 0, 0, 0, 0, 0, Sturdy: true),
         };
         Health = Stats.Health;
@@ -494,7 +495,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         bool level = Math.Abs(view.PlayerDy) < (Stats.Ranged || Stats.Flies ? 100 : 40);
         if (Stats.Flies)
         {
-            return Circle(target, distance, level && unseen <= 0, delta);
+            return Stats.Ranged ? Haunt(target, distance, level && unseen <= 0, delta) : Circle(target, distance, level && unseen <= 0, delta);
         }
         if (Stats.Ranged && distance < 70 && unseen <= 0 && Move(X - (Math.Sign(target - X) * 100), Stats.Speed, delta))
         {
@@ -556,7 +557,7 @@ internal sealed class EnemyBrain : IEnemyBrain
             return Pose(2, Math.Min((int)((1 - (timer / length)) * 3), 2));
         }
 
-        if (Stats.Flies)
+        if (Stats.Flies && !Stats.Ranged)
         {
             State = EnemyState.Swoop;
             timer = 0.7;
@@ -605,6 +606,25 @@ internal sealed class EnemyBrain : IEnemyBrain
         }
 
         return Pose(1, Cycle(10, 6));
+    }
+
+    // A flyer that throws things stays where it can, neither closing nor letting itself be cornered.
+    private EnemyStep Haunt(float target, float distance, bool seen, double delta)
+    {
+        if (seen && distance <= Stats.Range && cooldown <= 0)
+        {
+            BeginAttack(false);
+        }
+        else if (distance > Stats.Range * 0.8f)
+        {
+            Move(target, Stats.Speed, delta);
+        }
+        else if (distance < Stats.Range * 0.4f)
+        {
+            Move(X - (FacingRight ? 40 : -40), Stats.Speed * 0.8f, delta);
+        }
+
+        return Pose(1, Cycle(8, 6));
     }
 
     private EnemyStep Swoop(EnemyView view, double delta)

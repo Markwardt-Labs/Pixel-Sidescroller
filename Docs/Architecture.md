@@ -112,6 +112,12 @@ villagers') are one drawing stamped on every pose. A script does this, so it can
 simple enough to describe, like the slime, are drawn by the script outright, and the mimic is cut from the
 treasure chest it imitates.
 
+## Night is a tint and lights, by the wall clock
+
+Night is one tint over the world with 2D lights punched back into it, rather than second sets of art. A light's
+falloff is a few flat rings, so that it is as hard edged as what it falls on. The time of day is read from the
+clock, as rain is, so it needs no state, no saving and nothing sent between players.
+
 ## Multiplayer gives each machine what it can answer soonest
 
 Every player runs their own character, so controls never wait on the network, and each occupied level has one

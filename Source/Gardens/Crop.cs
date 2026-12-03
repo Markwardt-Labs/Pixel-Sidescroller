@@ -11,4 +11,7 @@ internal sealed record Crop
 
     /// <summary>Gets how many a harvest gives.</summary>
     public required int Yield { get; init; }
+
+    /// <summary>Gets whether it grows twice as fast after dark.</summary>
+    public bool Nightblooming { get; init; }
 }

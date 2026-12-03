@@ -59,6 +59,7 @@
 [ext_resource type="Texture2D" path="res://Assets/Props/Waystone.png" id="waystone_art"]
 [ext_resource type="Script" path="res://Source/Gardens/GardenBed.cs" id="bed_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/GardenBed.png" id="bed_art"]
+[ext_resource type="Script" path="res://Source/World/Glow.cs" id="glow"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_aufyu"]
 atlas = ExtResource("24_dbgx2")
@@ -1097,3 +1098,59 @@ script = ExtResource("fishing_script")
 [node name="Pool" type="Marker2D" parent="Fishing"]
 position = Vector2(2232, 358)
 script = ExtResource("fishing_script")
+
+[node name="Glow" type="PointLight2D" parent="Scenery/Smithy"]
+position = Vector2(38, -37)
+script = ExtResource("glow")
+Radius = 66.0
+
+[node name="Glow" type="PointLight2D" parent="Scenery/Tavern"]
+position = Vector2(-48, -28)
+script = ExtResource("glow")
+Radius = 46.0
+
+[node name="Glow2" type="PointLight2D" parent="Scenery/Tavern"]
+position = Vector2(46, -28)
+script = ExtResource("glow")
+Radius = 46.0
+
+[node name="Glow" type="PointLight2D" parent="Decor/Lamp"]
+position = Vector2(8, -45)
+script = ExtResource("glow")
+Radius = 70.0
+
+[node name="Glow" type="PointLight2D" parent="Decor/Lamp2"]
+position = Vector2(8, -45)
+script = ExtResource("glow")
+Radius = 70.0
+
+[node name="Glow" type="PointLight2D" parent="Decor/Campfire"]
+position = Vector2(0, -18)
+script = ExtResource("glow")
+Radius = 76.0
+
+[node name="Glow" type="PointLight2D" parent="Decor/Torch"]
+position = Vector2(0, -45)
+script = ExtResource("glow")
+Radius = 58.0
+
+[node name="Glow" type="PointLight2D" parent="Decor/Torch2"]
+position = Vector2(0, -45)
+script = ExtResource("glow")
+Radius = 58.0
+
+[node name="Glow" type="PointLight2D" parent="Decor/Torch3"]
+position = Vector2(0, -45)
+script = ExtResource("glow")
+Radius = 58.0
+
+[node name="Glow" type="PointLight2D" parent="Decor/Torch4"]
+position = Vector2(0, -45)
+script = ExtResource("glow")
+Radius = 58.0
+
+[node name="Glow" type="PointLight2D" parent="Waystones/Stone"]
+visible = false
+position = Vector2(0, -30)
+script = ExtResource("glow")
+Radius = 36.0
