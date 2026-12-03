@@ -99,7 +99,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
 
     /// <summary>
     /// Each feminine sheet is another figure with the same hands and the same crown of the head, so that weapons, hair and
-    /// hats sit on it as they do on the masculine one.
+    /// hats sit on it as they do on the masculine one. Its eyes are the masculine ones too, with no more than a lash added.
     /// </summary>
     [Test]
     public void ReshapesTheFigureAroundTheSameHeadAndHands()
@@ -122,6 +122,12 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
                 using Image head = one.GetRegion(crown);
                 using Image otherHead = other.GetRegion(crown);
                 otherHead.GetData().ShouldBe(head.GetData(), $"{name} crown, frame {frame}");
+
+                // From above the crown down past the eyes.
+                Rect2I face = new(anchors[frame].HeadX - 4, anchors[frame].HeadY - 1, 10, 6);
+                Vector2I lash = new(anchors[frame].HeadX + 1, anchors[frame].HeadY + 3);
+                pixels.Where(at => face.HasPoint(at) && one.GetPixelv(at) != other.GetPixelv(at))
+                    .ShouldAllBe(at => at == lash, $"{name} eyes, frame {frame}");
             }
 
             // Only the feminine face has color in its cheeks and lips.

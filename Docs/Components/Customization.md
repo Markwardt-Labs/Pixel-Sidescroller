@@ -11,6 +11,9 @@ to be drawn or animated separately. The top of the head and the hands stay exact
 one set of anchors, and every hairstyle, hat, weapon and seat fits both. Where an arm or the lean of a pose hides the
 chest or waist, that pose is left alone there, as is the face where a hand covers it or the head tips over.
 
+Both figures have one face design. The feminine one keeps the masculine eye, at its size and colors, and adds only a
+lash, a blush, small lips and a softer jaw: at this scale a pixel or two more eye reads as a different art style.
+
 Outfits are not all for both figures: `Outfit.Fits` says who can wear one, and the dress is feminine only, its
 masculine sheet being nothing but the script's source. The screen offers what fits the chosen body. Switching to a
 body that cannot wear the outfit puts on the tunic and sets the outfit aside, to return on switching back unless

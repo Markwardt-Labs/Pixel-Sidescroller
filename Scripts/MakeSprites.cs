@@ -1127,8 +1127,6 @@ internal static class Figures
     // Zone 6 is skin with color rising in it, so that both follow the skin chosen: level 0 a blush, level 1 the lips.
     private static readonly uint Blush = 0xFEF000FF;
     private static readonly uint Lips = 0xFEF001FF;
-    private static readonly uint Iris = 0xFF464A84;
-    private static readonly uint White = 0xFFF0F0F0;
 
     public static void Make(int columns)
     {
@@ -1264,8 +1262,8 @@ internal static class Figures
         bare.ForEach(point => cell.Set(point.X, point.Y, Heads.Outline));
     }
 
-    // A taller eye with a lash and a catch of light, a blush, small lips and a tapered jaw. Only the face's own skin is
-    // painted, as a hand may be raised in front of it.
+    // A lash, a blush, small lips and a tapered jaw. The eye stays the masculine one, so that both figures have the same
+    // face. Only the face's own skin is painted, as a hand may be raised in front of it.
     private static void Face(Image cell, int x, int y)
     {
         bool Skin(int right, int down) => Zone(At(cell, x + right, y + down)) == 1;
@@ -1273,16 +1271,12 @@ internal static class Figures
         bool Open(int right, int down) => At(cell, x + right, y + down) >> 24 == 0;
         void Paint(int right, int down, uint pixel) => Put(cell, x + right, y + down, pixel);
 
-        // The eye goes on whole or not at all.
-        if (Skin(1, 3) && Skin(1, 4) && Skin(2, 5) && Skin(3, 5) && Skin(2, 6) && Skin(3, 6))
+        // The lash and blush go on only where the eye they belong to shows.
+        if (Dark(2, 3) && Skin(1, 3) && Skin(1, 5) && Skin(2, 5))
         {
             Paint(1, 3, Heads.Outline);
-            Paint(1, 4, White);
-            Paint(2, 4, Iris);
-            Paint(2, 5, Iris);
-            Paint(3, 5, Heads.Outline);
-            Paint(2, 6, Blush);
-            Paint(3, 6, Blush);
+            Paint(1, 5, Blush);
+            Paint(2, 5, Blush);
         }
 
         if (!Skin(3, 7))
