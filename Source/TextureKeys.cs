@@ -12,9 +12,6 @@ internal static class TextureKeys
     /// <summary>The body sheet in the robe outfit.</summary>
     internal const string BodyRobe = nameof(BodyRobe);
 
-    /// <summary>The body sheet in the dress outfit.</summary>
-    internal const string BodyDress = nameof(BodyDress);
-
     /// <summary>The feminine body sheet in the tunic outfit.</summary>
     internal const string BodyTunicFeminine = nameof(BodyTunicFeminine);
 
@@ -24,7 +21,7 @@ internal static class TextureKeys
     /// <summary>The feminine body sheet in the robe outfit.</summary>
     internal const string BodyRobeFeminine = nameof(BodyRobeFeminine);
 
-    /// <summary>The feminine body sheet in the dress outfit.</summary>
+    /// <summary>The body sheet in the dress outfit, which only the feminine figure wears.</summary>
     internal const string BodyDressFeminine = nameof(BodyDressFeminine);
 
     /// <summary>The short hairstyle.</summary>

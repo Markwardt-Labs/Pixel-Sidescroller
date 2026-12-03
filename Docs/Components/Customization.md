@@ -5,17 +5,24 @@ choosing and drawing the player's look.
 
 ## Two figures
 
-Each outfit has a masculine and a feminine body sheet, and the choice of body only picks between them. The feminine
-sheet is the masculine one reshaped by a script (shoulders and arm, waist, bust, face, and hips under the tunic),
-pose by pose, so it never has to be drawn or animated separately. The head's crown and the hands stay exactly where
-they are: both figures share one set of anchors, and every hairstyle, hat, weapon and seat fits both. Where an arm
-or the lean of a pose hides the chest or waist, that pose is left alone there.
+The choice of body picks which figure's sheet of the outfit is drawn. A feminine sheet is the masculine drawing
+reshaped by a script (shoulders and arm, waist, bust, face, and hips under the tunic), pose by pose, so it never has
+to be drawn or animated separately. The top of the head and the hands stay exactly where they are: both figures share
+one set of anchors, and every hairstyle, hat, weapon and seat fits both. Where an arm or the lean of a pose hides the
+chest or waist, that pose is left alone there, as is the face where a hand covers it or the head tips over.
+
+Outfits are not all for both figures: `Outfit.Fits` says who can wear one, and the dress is feminine only, its
+masculine sheet being nothing but the script's source. The screen offers what fits the chosen body. Switching to a
+body that cannot wear the outfit puts on the tunic and sets the outfit aside, to return on switching back unless
+another was chosen meanwhile. A saved or received appearance that does not fit becomes the tunic too, keeping its
+body.
 
 ## Color markers
 
 In body and hair art, a pixel with alpha 254 is a marker: red / 40 is the zone (1 skin, 2 outfit color,
-3 trim color, 4 weapon hand, 5 hair) and green is the shade, 0 darkest to 4 lightest with 2 the chosen color.
-All other pixels are drawn unchanged. The textures must stay losslessly imported or the markers are lost.
+3 trim color, 4 weapon hand, 5 hair, 6 flushed skin) and green is the shade, 0 darkest to 4 lightest with 2 the
+chosen color. Flushed skin has no shades: there 0 is a blush and 1 the lips, both mixed from the skin color so that
+they suit every tone. All other pixels are drawn unchanged. The textures must stay losslessly imported or the markers are lost.
 The weapon hand takes the skin color, or gauntlet grey in armor.
 
 ## Layer order

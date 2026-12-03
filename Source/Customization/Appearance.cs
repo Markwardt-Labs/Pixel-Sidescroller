@@ -48,6 +48,11 @@ internal static class AppearanceExtensions
                 _ => appearance,
             };
 
+        /// <summary>Gets the appearance with an outfit its figure can wear: the one chosen, or else the tunic.</summary>
+        /// <returns>The appearance.</returns>
+        public Appearance Fitted()
+            => appearance.Outfit.Fits(appearance.Body) ? appearance : appearance with { Outfit = Outfit.Tunic };
+
         /// <summary>Gets the appearance as sent to others.</summary>
         /// <returns>The message.</returns>
         public Look ToLook()
@@ -67,7 +72,9 @@ internal static class AppearanceExtensions
 
     extension(Look look)
     {
-        /// <summary>Gets the appearance another sent, with anything unknown left as at the start.</summary>
+        /// <summary>
+        /// Gets the appearance another sent, with anything unknown left as at the start and an outfit the figure can wear.
+        /// </summary>
         /// <returns>The appearance.</returns>
         public Appearance ToAppearance()
         {
@@ -83,7 +90,7 @@ internal static class AppearanceExtensions
                 HairColor = Known((HairColor)look.HairColor, start.HairColor),
                 Hat = Known((Hat)look.Hat, start.Hat),
                 Weapon = Known((Weapon)look.Weapon, start.Weapon),
-            };
+            }.Fitted();
         }
     }
 

@@ -159,8 +159,8 @@ replies. Who you have already met is remembered in your saved game.
 
 On the customization screen, W / S or Up / Down pick a line, A / D or Left / Right change it, Enter or Space
 select, and C or Esc close (gamepad: D-pad or left stick, A, B). The arrows and color swatches can also be
-clicked. Every outfit, hairstyle, hat and weapon goes with either body. Your choices are saved when you close the
-screen. Body and clothes change looks only.
+clicked. Every hairstyle, hat and weapon goes with either body, as does every outfit but the dress, which is for the
+feminine one. Your choices are saved when you close the screen. Body and clothes change looks only.
 
 ## Slimes and poison
 

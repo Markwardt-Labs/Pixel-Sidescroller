@@ -397,7 +397,8 @@ internal sealed partial class Game : Node2D
 
         if (campaign is not null)
         {
-            appearance = campaign.Appearance;
+            // A game saved before outfits were fitted to figures may have one its figure no longer wears.
+            appearance = campaign.Appearance.Fitted();
             style = campaign.Style;
             player.Style = style;
         }

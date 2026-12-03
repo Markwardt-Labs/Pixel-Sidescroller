@@ -11,7 +11,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         List<Appearance> looks = [];
         foreach (BodyType body in Enum.GetValues<BodyType>())
         {
-            looks.AddRange(Enum.GetValues<Outfit>().Select(outfit => new Appearance { Body = body, Outfit = outfit }));
+            looks.AddRange(Enum.GetValues<Outfit>().Where(outfit => outfit.Fits(body)).Select(outfit => new Appearance { Body = body, Outfit = outfit }));
             looks.AddRange(Enum.GetValues<HairStyle>().Select(hair => new Appearance { Body = body, Hair = hair }));
             looks.AddRange(Enum.GetValues<Hat>().Select(hat => new Appearance { Body = body, Hat = hat }));
             looks.AddRange(Enum.GetValues<Weapon>().Select(weapon => new Appearance { Body = body, Weapon = weapon }));
@@ -117,11 +117,18 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
 
                 pixels.Where(at => IsHand(one.GetPixelv(at)) || IsHand(other.GetPixelv(at)))
                     .ShouldAllBe(at => one.GetPixelv(at) == other.GetPixelv(at), $"{name} hands, frame {frame}");
-                Rect2I crown = new(anchors[frame].HeadX - 6, anchors[frame].HeadY - 2, 12, 5);
+                Rect2I crown = new(anchors[frame].HeadX - 6, anchors[frame].HeadY - 2, 12, 4);
                 using Image head = one.GetRegion(crown);
                 using Image otherHead = other.GetRegion(crown);
                 otherHead.GetData().ShouldBe(head.GetData(), $"{name} crown, frame {frame}");
             }
+
+            // Only the feminine face has color in its cheeks and lips.
+            Rect2I standing = new(0, 0, PlayerSheet.CellWidth, PlayerSheet.CellHeight);
+            using Image plain = masculine.GetRegion(standing);
+            using Image flushed = feminine.GetRegion(standing);
+            Flushed(plain).ShouldBeEmpty(name);
+            Flushed(flushed).Distinct().ShouldBe([0, 1], ignoreOrder: true, name);
 
             // Standing, running and swinging all show it, not only the face.
             foreach (int frame in new[] { 0, 7, 18 })
@@ -208,7 +215,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     public async Task SeatsARiderInEveryOutfit()
     {
         Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
-        foreach ((BodyType body, Outfit outfit) in Enum.GetValues<BodyType>().SelectMany(body => Enum.GetValues<Outfit>().Select(outfit => (body, outfit))))
+        foreach ((BodyType body, Outfit outfit) in Enum.GetValues<BodyType>().SelectMany(body => Enum.GetValues<Outfit>().Where(outfit => outfit.Fits(body)).Select(outfit => (body, outfit))))
         {
             Appearance look = new() { Body = body, Outfit = outfit, Weapon = Weapon.None };
             Image standing = (await outfitter.Dress(look)).GetImage();
@@ -253,6 +260,13 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     }
 
     private bool IsHand(Color color) => color.A8 == 254 && color.R8 == 160;
+
+    // The levels of every pixel marked as flushed skin.
+    private IEnumerable<int> Flushed(Image cell)
+        => Enumerable.Range(0, cell.GetHeight())
+            .SelectMany(y => Enumerable.Range(0, cell.GetWidth()).Select(x => cell.GetPixel(x, y)))
+            .Where(color => color.A8 == 254 && color.R8 == 240)
+            .Select(color => color.G8);
 
     private IServiceProvider Services()
     {

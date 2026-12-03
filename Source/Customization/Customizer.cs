@@ -44,6 +44,7 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
 {
     private readonly Random random = new();
     private readonly Weapon[] melee = [.. Enum.GetValues<Weapon>().Where(weapon => weapon != Weapon.Bow)];
+    private Outfit? setAside;
 
     /// <inheritdoc />
     public Appearance Appearance { get; private set; } = new();
@@ -55,7 +56,7 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
     public IReadOnlyList<CustomizerRow> Rows =>
     [
         Row(CustomizerField.Body, "Body", Appearance.Body),
-        Row(CustomizerField.Outfit, "Outfit", Appearance.Outfit),
+        Row(CustomizerField.Outfit, "Outfit", Appearance.Outfit, Wardrobe(Appearance.Body)),
         Row(CustomizerField.OutfitColor, "Outfit color", Appearance.OutfitColor, palette.Of),
         Row(CustomizerField.TrimColor, "Trim color", Appearance.TrimColor, palette.Of),
         Row(CustomizerField.Skin, "Skin", Appearance.Skin, palette.Of),
@@ -70,8 +71,9 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
     /// <inheritdoc />
     public void Open(Appearance appearance)
     {
-        Appearance = appearance;
+        Appearance = appearance.Fitted();
         Selected = CustomizerField.Body;
+        setAside = null;
     }
 
     /// <inheritdoc />
@@ -86,17 +88,24 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
         Appearance before = Appearance;
         Appearance = Selected switch
         {
-            CustomizerField.Body => before with { Body = Cycle(before.Body, step) },
-            CustomizerField.Outfit => before with { Outfit = Cycle(before.Outfit, step) },
+            CustomizerField.Body => Reshaped(before, Cycle(before.Body, step)),
+            CustomizerField.Outfit => before with { Outfit = Next(Wardrobe(before.Body), before.Outfit, step) },
             CustomizerField.OutfitColor => before with { OutfitColor = Cycle(before.OutfitColor, step) },
             CustomizerField.TrimColor => before with { TrimColor = Cycle(before.TrimColor, step) },
             CustomizerField.Skin => before with { Skin = Cycle(before.Skin, step) },
             CustomizerField.Hair => before with { Hair = Cycle(before.Hair, step) },
             CustomizerField.HairColor => before with { HairColor = Cycle(before.HairColor, step) },
             CustomizerField.Hat => before with { Hat = Cycle(before.Hat, step) },
-            CustomizerField.Weapon => before with { Weapon = melee[Mathf.PosMod(Array.IndexOf(melee, before.Weapon) + step, melee.Length)] },
+            CustomizerField.Weapon => before with { Weapon = Next(melee, before.Weapon, step) },
             _ => before,
         };
+
+        // An outfit chosen since takes the place of whatever was set aside.
+        if (Selected == CustomizerField.Outfit)
+        {
+            setAside = null;
+        }
+
         return Appearance != before;
     }
 
@@ -117,10 +126,13 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
 
         if (Selected == CustomizerField.Randomize)
         {
+            BodyType body = AnyOf<BodyType>();
+            Outfit[] wardrobe = Wardrobe(body);
+            setAside = null;
             Appearance = new Appearance
             {
-                Body = AnyOf<BodyType>(),
-                Outfit = AnyOf<Outfit>(),
+                Body = body,
+                Outfit = wardrobe[random.Next(wardrobe.Length)],
                 OutfitColor = AnyOf<ClothColor>(),
                 TrimColor = AnyOf<ClothColor>(),
                 Skin = AnyOf<SkinTone>(),
@@ -149,12 +161,34 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
         where T : struct, Enum
         => Row(field, label, value) with { Swatch = color(value), Swatches = [.. Enum.GetValues<T>().Select(color)] };
 
+    private Outfit[] Wardrobe(BodyType body)
+        => [.. Enum.GetValues<Outfit>().Where(outfit => outfit.Fits(body))];
+
+    // An outfit the other figure cannot wear is set aside, and put back on if the player switches back.
+    private Appearance Reshaped(Appearance before, BodyType body)
+    {
+        Appearance after = before with { Body = body };
+        if (setAside is Outfit own && own.Fits(body))
+        {
+            setAside = null;
+            return after with { Outfit = own };
+        }
+
+        if (!after.Outfit.Fits(body))
+        {
+            setAside = after.Outfit;
+        }
+
+        return after.Fitted();
+    }
+
     private T Cycle<T>(T value, int step)
         where T : struct, Enum
-    {
-        T[] values = Enum.GetValues<T>();
-        return values[Mathf.PosMod(Array.IndexOf(values, value) + step, values.Length)];
-    }
+        => Next(Enum.GetValues<T>(), value, step);
+
+    private T Next<T>(T[] values, T value, int step)
+        where T : struct, Enum
+        => values[Mathf.PosMod(Array.IndexOf(values, value) + step, values.Length)];
 
     private T AnyOf<T>()
         where T : struct, Enum

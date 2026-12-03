@@ -43,7 +43,7 @@ internal sealed class CustomizerTests(Node testScene) : TestClass(testScene)
     public void SwitchesTheBodyAlone()
     {
         Customizer customizer = Opened();
-        Appearance chosen = new() { Outfit = Outfit.Dress, Hair = HairStyle.Mohawk, Hat = Hat.Helmet, Weapon = Weapon.Axe };
+        Appearance chosen = new() { Outfit = Outfit.Robe, Hair = HairStyle.Mohawk, Hat = Hat.Helmet, Weapon = Weapon.Axe };
         customizer.Open(chosen);
 
         customizer.Change(1).ShouldBeTrue();
@@ -52,6 +52,65 @@ internal sealed class CustomizerTests(Node testScene) : TestClass(testScene)
         customizer.Rows.Single(row => row.Field == CustomizerField.Body).Value.ShouldBe("Feminine");
         customizer.Change(1);
         customizer.Appearance.ShouldBe(chosen);
+    }
+
+    /// <summary>The dress is offered to the feminine figure alone, and opening on a masculine one takes it off.</summary>
+    [Test]
+    public void OffersTheDressToTheFeminineFigureAlone()
+    {
+        Customizer customizer = Opened();
+
+        Offered(customizer).ShouldBe([Outfit.Armor, Outfit.Robe, Outfit.Tunic], ignoreOrder: true);
+        customizer.Rows.Single(row => row.Field == CustomizerField.Outfit).Count.ShouldBe(3);
+
+        customizer.Open(new Appearance { Body = BodyType.Feminine });
+
+        Offered(customizer).ShouldBe(Enum.GetValues<Outfit>(), ignoreOrder: true);
+        customizer.Rows.Single(row => row.Field == CustomizerField.Outfit).Count.ShouldBe(4);
+
+        customizer.Open(new Appearance { Outfit = Outfit.Dress });
+
+        customizer.Appearance.ShouldBe(new Appearance());
+    }
+
+    /// <summary>Switching to a body that cannot wear the outfit sets it aside until the player switches back.</summary>
+    [Test]
+    public void SetsAsideAnOutfitTheOtherBodyCannotWear()
+    {
+        Customizer customizer = Opened();
+        Appearance dressed = new() { Body = BodyType.Feminine, Outfit = Outfit.Dress };
+        customizer.Open(dressed);
+
+        customizer.Change(1);
+        customizer.Appearance.ShouldBe(new Appearance());
+        customizer.Select(CustomizerField.Hat);
+        customizer.Change(1);
+        customizer.Select(CustomizerField.Body);
+        customizer.Change(1);
+
+        customizer.Appearance.ShouldBe(dressed with { Hat = Hat.Wizard });
+    }
+
+    /// <summary>An outfit chosen since, or opening afresh, forgets the one set aside.</summary>
+    [Test]
+    public void ForgetsTheOutfitSetAside()
+    {
+        Customizer customizer = Opened();
+        customizer.Open(new Appearance { Body = BodyType.Feminine, Outfit = Outfit.Dress });
+        customizer.Change(1);
+        customizer.Select(CustomizerField.Outfit);
+        customizer.Change(1);
+        customizer.Select(CustomizerField.Body);
+        customizer.Change(1);
+
+        customizer.Appearance.ShouldBe(new Appearance { Body = BodyType.Feminine, Outfit = Outfit.Armor });
+
+        customizer.Open(new Appearance { Body = BodyType.Feminine, Outfit = Outfit.Dress });
+        customizer.Change(1);
+        customizer.Open(new Appearance());
+        customizer.Change(1);
+
+        customizer.Appearance.Outfit.ShouldBe(Outfit.Tunic);
     }
 
     /// <summary>Each choice line changes its own part of the appearance.</summary>
@@ -101,7 +160,29 @@ internal sealed class CustomizerTests(Node testScene) : TestClass(testScene)
         }
 
         looks.Distinct().Count().ShouldBeGreaterThan(1);
+        for (int i = 0; i < 200; i++)
+        {
+            customizer.Accept();
+            looks.Add(customizer.Appearance);
+        }
+
+        looks.ShouldAllBe(look => look.Outfit.Fits(look.Body));
         customizer.Select(CustomizerField.Done);
         customizer.Accept().ShouldBe(CustomizerResult.Closed);
+    }
+
+    // Every outfit the outfit line steps through.
+    private IEnumerable<Outfit> Offered(Customizer customizer)
+    {
+        customizer.Select(CustomizerField.Outfit);
+        List<Outfit> offered = [];
+        for (int i = 0; i < Enum.GetValues<Outfit>().Length * 2; i++)
+        {
+            customizer.Change(1);
+            offered.Add(customizer.Appearance.Outfit);
+        }
+
+        customizer.Select(CustomizerField.Body);
+        return offered.Distinct();
     }
 }

@@ -133,6 +133,8 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         chosen.ToLook().ToAppearance().ShouldBe(chosen);
         new Look { Hat = 500, Skin = -1 }.ToAppearance().Hat.ShouldBe(new Appearance().Hat);
         new Look { Body = 7 }.ToAppearance().Body.ShouldBe(BodyType.Masculine);
+        new Look { Outfit = (int)Outfit.Dress }.ToAppearance().Outfit.ShouldBe(Outfit.Tunic);
+        new Look { Body = (int)BodyType.Feminine, Outfit = (int)Outfit.Dress }.ToAppearance().Outfit.ShouldBe(Outfit.Dress);
         chosen.Holding(PlayStyle.Warrior).Weapon.ShouldBe(Weapon.Axe);
         chosen.Holding(PlayStyle.Mage).Weapon.ShouldBe(Weapon.Staff);
         chosen.Holding(PlayStyle.Rogue).Weapon.ShouldBe(Weapon.Dagger);

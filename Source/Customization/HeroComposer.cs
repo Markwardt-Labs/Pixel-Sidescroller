@@ -13,12 +13,13 @@ internal interface IHeroComposer
 /// <inheritdoc cref="IHeroComposer" />
 /// <remarks>
 /// A pixel with alpha 254 is a marker: red / 40 names what it is (1 skin, 2 outfit color, 3 trim color,
-/// 4 weapon hand, 5 hair) and green is its shade level. Every other pixel is drawn as it is.
+/// 4 weapon hand, 5 hair, 6 flushed skin) and green is its shade level. Every other pixel is drawn as it is.
 /// </remarks>
 internal sealed class HeroComposer(IPalette palette) : IHeroComposer
 {
     private readonly byte markerAlpha = 254;
     private readonly int handZone = 4;
+    private readonly int flushZone = 6;
 
     /// <inheritdoc />
     public PixelImage Compose(Appearance appearance, HeroLayers layers)
@@ -211,7 +212,8 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
 
                 if (marker)
                 {
-                    Color color = palette.Shade(zones[zone], (byte)(pixel >> 8));
+                    int level = (byte)(pixel >> 8);
+                    Color color = zone == flushZone ? palette.Flush(zones[1], level) : palette.Shade(zones[zone], level);
                     onto[x] = 0xFF000000u | ((uint)color.B8 << 16) | ((uint)color.G8 << 8) | (uint)color.R8;
                 }
                 else

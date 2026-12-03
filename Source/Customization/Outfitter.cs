@@ -59,14 +59,13 @@ internal sealed class Outfitter(IHeroComposer composer, IServiceProvider service
     private string Figure(BodyType body, Outfit outfit)
         => (body, outfit) switch
         {
+            (_, Outfit.Dress) => TextureKeys.BodyDressFeminine,
             (BodyType.Masculine, Outfit.Tunic) => TextureKeys.BodyTunic,
             (BodyType.Masculine, Outfit.Armor) => TextureKeys.BodyArmor,
-            (BodyType.Masculine, Outfit.Robe) => TextureKeys.BodyRobe,
-            (BodyType.Masculine, _) => TextureKeys.BodyDress,
+            (BodyType.Masculine, _) => TextureKeys.BodyRobe,
             (_, Outfit.Tunic) => TextureKeys.BodyTunicFeminine,
             (_, Outfit.Armor) => TextureKeys.BodyArmorFeminine,
-            (_, Outfit.Robe) => TextureKeys.BodyRobeFeminine,
-            _ => TextureKeys.BodyDressFeminine,
+            _ => TextureKeys.BodyRobeFeminine,
         };
 
     private string Seat(Outfit outfit)

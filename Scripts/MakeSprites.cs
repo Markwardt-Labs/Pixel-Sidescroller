@@ -939,7 +939,11 @@ internal static class Heads
 /// <summary>Takes out what keying and resampling generated art left behind.</summary>
 internal static class Figures
 {
-    private static readonly uint Lip = 0xFFB05054;
+    // Zone 6 is skin with color rising in it, so that both follow the skin chosen: level 0 a blush, level 1 the lips.
+    private static readonly uint Blush = 0xFEF000FF;
+    private static readonly uint Lips = 0xFEF001FF;
+    private static readonly uint Iris = 0xFF464A84;
+    private static readonly uint White = 0xFFF0F0F0;
 
     public static void Make(int columns)
     {
@@ -962,6 +966,7 @@ internal static class Figures
                     Face(cell, int.Parse(heads[pose].Groups[1].Value), int.Parse(heads[pose].Groups[2].Value));
                 }
 
+                Line(cell);
                 sheet.Paste(cell, left, top);
             }
 
@@ -1052,8 +1057,11 @@ internal static class Figures
                 }
             }
         }
+    }
 
-        // Whatever now meets open air gets a line around it.
+    // Whatever now meets open air gets a line around it.
+    private static void Line(Image cell)
+    {
         List<(int X, int Y)> bare = [];
         for (int row = 0; row < cell.Height; row++)
         {
@@ -1070,23 +1078,50 @@ internal static class Figures
         bare.ForEach(point => cell.Set(point.X, point.Y, Heads.Outline));
     }
 
-    // A lash, lip color and a smaller chin, painted only over face skin since a hand may be raised in front of it.
+    // A taller eye with a lash and a catch of light, a blush, small lips and a tapered jaw. Only the face's own skin is
+    // painted, as a hand may be raised in front of it.
     private static void Face(Image cell, int x, int y)
     {
-        if (Zone(At(cell, x + 1, y + 3)) == 1)
+        bool Skin(int right, int down) => Zone(At(cell, x + right, y + down)) == 1;
+        bool Dark(int right, int down) => IsDark(At(cell, x + right, y + down));
+        bool Open(int right, int down) => At(cell, x + right, y + down) >> 24 == 0;
+        void Paint(int right, int down, uint pixel) => Put(cell, x + right, y + down, pixel);
+
+        // The eye goes on whole or not at all.
+        if (Skin(1, 3) && Skin(1, 4) && Skin(2, 5) && Skin(3, 5) && Skin(2, 6) && Skin(3, 6))
         {
-            Put(cell, x + 1, y + 3, Heads.Outline);
+            Paint(1, 3, Heads.Outline);
+            Paint(1, 4, White);
+            Paint(2, 4, Iris);
+            Paint(2, 5, Iris);
+            Paint(3, 5, Heads.Outline);
+            Paint(2, 6, Blush);
+            Paint(3, 6, Blush);
         }
 
-        if (Zone(At(cell, x + 4, y + 7)) == 1)
+        if (!Skin(3, 7))
         {
-            Put(cell, x + 4, y + 7, Lip);
+            return;
         }
 
-        if (Zone(At(cell, x + 3, y + 8)) == 1 && IsDark(At(cell, x + 4, y + 8)) && At(cell, x + 5, y + 8) >> 24 == 0)
+        Paint(3, 7, Lips);
+        if (Skin(4, 7) && Dark(5, 7) && Open(6, 7))
         {
-            Put(cell, x + 3, y + 8, Heads.Outline);
-            Put(cell, x + 4, y + 8, 0);
+            Paint(4, 7, Heads.Outline);
+            Paint(5, 7, 0);
+        }
+
+        foreach (int right in new[] { 2, 3 })
+        {
+            if (Skin(right, 8))
+            {
+                Paint(right, 8, Heads.Outline);
+            }
+        }
+
+        if (Dark(4, 8) && Open(5, 8))
+        {
+            Paint(4, 8, 0);
         }
     }
 

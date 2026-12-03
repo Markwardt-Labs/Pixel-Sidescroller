@@ -174,7 +174,9 @@ key and case like the weapon's own) and its place, back or hip, in `Weapon.Stows
 An outfit is a body sheet of the masculine figure, drawn with color markers and bald, plus the head and hand
 position of each of its 60 frames in `BodyAnchors`. Add its name to the bodies in `Scripts/MakeSprites.cs`, both
 where heads are put on and where the feminine sheet is made, and run it. Then add the `Outfit` value, a texture
-key for each of the two sheets, and their cases in `Outfitter` and `HeroComposer`.
+key for each of the two sheets, and their cases in `Outfitter` and `HeroComposer`. An outfit for one figure only
+says so in `Outfit.Fits`, and needs a texture key for that figure's sheet alone; the script still draws a feminine
+sheet from the masculine drawing.
 
 ## Writing dialogue
 

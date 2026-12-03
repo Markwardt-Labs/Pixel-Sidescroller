@@ -23,6 +23,27 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Get(result, 0, 13, 20).A.ShouldBe(0);
     }
 
+    /// <summary>Blush and lips are shades of whichever skin is chosen, each its own.</summary>
+    [Test]
+    public void FlushesTheChosenSkin()
+    {
+        PixelImage body = Sheet();
+        Put(body, 0, 10, 20, Marker(6, 0));
+        Put(body, 0, 11, 20, Marker(6, 1));
+
+        foreach (SkinTone tone in Enum.GetValues<SkinTone>())
+        {
+            Color skin = palette.Of(tone);
+
+            PixelImage result = new HeroComposer(palette).Compose(appearance with { Skin = tone }, new HeroLayers { Body = body });
+
+            Get(result, 0, 10, 20).ShouldBe(Rounded(palette.Flush(skin, 0)), tone.ToString());
+            Get(result, 0, 11, 20).ShouldBe(Rounded(palette.Flush(skin, 1)), tone.ToString());
+            Get(result, 0, 10, 20).ShouldNotBe(Rounded(skin), tone.ToString());
+            Get(result, 0, 11, 20).ShouldNotBe(Get(result, 0, 10, 20), tone.ToString());
+        }
+    }
+
     /// <summary>The weapon is held in front of the body with the fist over it, except while wound up.</summary>
     [Test]
     public void LayersTheWeaponAroundTheBody()

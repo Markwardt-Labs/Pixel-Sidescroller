@@ -23,6 +23,12 @@ internal interface IPalette
     /// <param name="level">From 0 (darkest) to 4 (lightest); 2 is the color itself.</param>
     /// <returns>The shade.</returns>
     Color Shade(Color color, int level);
+
+    /// <summary>Gets a skin color with color rising in it, as in a face.</summary>
+    /// <param name="skin">The skin's mid shade.</param>
+    /// <param name="level">0 for a blush, 1 for the lips.</param>
+    /// <returns>The color.</returns>
+    Color Flush(Color skin, int level);
 }
 
 /// <inheritdoc cref="IPalette" />
@@ -78,6 +84,10 @@ internal sealed class Palette : IPalette
         float factor = shades[Math.Clamp(level, 0, shades.Length - 1)];
         return new Color(Math.Min(color.R * factor, 1), Math.Min(color.G * factor, 1), Math.Min(color.B * factor, 1));
     }
+
+    /// <inheritdoc />
+    public Color Flush(Color skin, int level)
+        => level <= 0 ? skin.Lerp(Rgb(232, 84, 108), 0.32f) : skin.Lerp(Rgb(196, 52, 78), 0.6f);
 
     private Color Rgb(byte red, byte green, byte blue) => Color.Color8(red, green, blue);
 }
