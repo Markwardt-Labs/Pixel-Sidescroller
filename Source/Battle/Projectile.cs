@@ -52,7 +52,7 @@ internal sealed partial class Projectile : Node2D
             sprite.Frame = (int)(Age * 14) % sprite.Hframes;
             sprite.FlipH = Velocity.X < 0;
         }
-        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare)
+        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob)
         {
             QueueRedraw();
         }
@@ -82,6 +82,12 @@ internal sealed partial class Projectile : Node2D
         if (Kind is ProjectileKind.Web or ProjectileKind.Snare)
         {
             Tangle();
+            return;
+        }
+
+        if (Kind == ProjectileKind.Glob)
+        {
+            Gob();
             return;
         }
 
@@ -163,6 +169,36 @@ internal sealed partial class Projectile : Node2D
         Vector2 back = (-Velocity.Normalized() * 6).Round();
         DrawRect(new Rect2(back.X - 1, back.Y - 1, 2, 2), light);
         DrawRect(new Rect2((back * 2) - new Vector2(0, swell), Vector2.One), light);
+    }
+
+    // A round gob of gel that wobbles between wide and tall as it goes, shedding two drops behind it.
+    private void Gob()
+    {
+        Color rim = new(0.03f, 0.1f, 0.1f);
+        Color shade = new(0.1f, 0.58f, 0.48f);
+        Color body = new(0.25f, 0.85f, 0.68f);
+        Color shine = new(0.9f, 1, 0.95f);
+
+        // Half the width of each row, from the top.
+        int[] halves = (int)(Age * 9) % 2 == 0 ? [3, 5, 6, 6, 6, 6, 5, 3] : [2, 4, 5, 5, 5, 5, 5, 5, 4, 2];
+        int top = -halves.Length / 2;
+        for (int row = 0; row < halves.Length; row++)
+        {
+            DrawRect(new Rect2(-halves[row] - 1, top + row, (halves[row] * 2) + 2, 1), rim);
+        }
+
+        DrawRect(new Rect2(-halves[0], top - 1, halves[0] * 2, 1), rim);
+        DrawRect(new Rect2(-halves[^1], top + halves.Length, halves[^1] * 2, 1), rim);
+        for (int row = 0; row < halves.Length; row++)
+        {
+            DrawRect(new Rect2(-halves[row], top + row, halves[row] * 2, 1), row >= halves.Length - 3 ? shade : body);
+        }
+
+        DrawRect(new Rect2(-3, top + 2, 2, 2), shine);
+        DrawRect(new Rect2(-1, top + 1, 2, 1), shine);
+        Vector2 back = Velocity.IsZeroApprox() ? Vector2.Left : -Velocity.Normalized();
+        DrawRect(new Rect2((back * 10).Round() - Vector2.One, new Vector2(3, 3)), body);
+        DrawRect(new Rect2((back * 15).Round(), new Vector2(2, 2)), shade);
     }
 
     // A knot of web whose loose ends turn over as it flies; a thrown snare is a fatter bundle tied with a cord.

@@ -160,6 +160,7 @@ message Deed {
     bool vanish = 4;
     int32 parried = 5;
     float snare = 6;
+    bool summon = 7;
   }
 }
 

@@ -11,6 +11,7 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
     private Battlefield field = null!;
     private Vitals vitals = null!;
     private Enemy king = null!;
+    private float steer;
 
     private IReadOnlyList<Enemy> Brood => [.. level.Enemies.Where(enemy => enemy.Dormant)];
 
@@ -21,6 +22,7 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
         down.Clear();
         tapped.Clear();
         heard.Clear();
+        steer = 0;
         vitals = new Vitals();
         level = GD.Load<PackedScene>("res://Scenes/Barrow.tscn").Instantiate<Level>();
         foreach (Enemy enemy in level.Enemies)
@@ -29,7 +31,9 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
         }
 
         player = GD.Load<PackedScene>("res://Scenes/Player.tscn").Instantiate<Player>();
-        player.Move = new Mock<IInputAxis>().Object;
+        Mock<IInputAxis> axis = new Mock<IInputAxis>();
+        axis.Setup(a => a.Value).Returns(() => steer);
+        player.Move = axis.Object;
         player.Jump = Input("jump");
         player.Motor = new PlayerMotor(new PlayerSettings());
         player.Animator = new PlayerAnimator();
@@ -128,13 +132,17 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
         Projectile wave = field.GetChildren().OfType<Projectile>().Single(shot => shot.Kind == ProjectileKind.Shockwave);
         await Until(() => Math.Abs(wave.Position.X - player.Position.X) < 30, 90);
 
+        // Forward, so that the dodge goes through the wave and not away from it.
+        steer = 1;
         tapped.Add("dodge");
         await Frames(2);
         tapped.Clear();
+        steer = 0;
         await Frames(30);
 
         heard.ShouldContain(Sound.Dodge);
         vitals.Health.ShouldBe(vitals.Max);
+        player.Combat!.Riposting.ShouldBeTrue();
     }
 
     /// <summary>From behind the sill, where the king cannot follow, nothing reaches it.</summary>

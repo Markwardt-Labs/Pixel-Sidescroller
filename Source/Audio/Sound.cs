@@ -122,4 +122,7 @@ internal enum Sound
 
     /// <summary>A springy cap throwing someone up.</summary>
     Spring,
+
+    /// <summary>A heavy gob of gel flung or landing.</summary>
+    Squelch,
 }

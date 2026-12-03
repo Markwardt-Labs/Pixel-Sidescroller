@@ -21,6 +21,9 @@ internal interface IPlayerCombat
     /// <summary>Gets whether the player is slipping past blows in the middle of a dodge.</summary>
     bool Evading { get; }
 
+    /// <summary>Gets whether a perfect dodge has left the next attack stronger.</summary>
+    bool Riposting { get; }
+
     /// <summary>Gets the degrees above level the bow is aimed at.</summary>
     float Aim { get; }
 
@@ -45,6 +48,13 @@ internal interface IPlayerCombat
     /// <returns>What became of it.</returns>
     HitOutcome Receive(Hit hit, bool facing);
 
+    /// <summary>
+    /// Takes note of something that would have hit passing through a dodge, which is a perfect one: its stamina comes
+    /// back, and the next attack made soon after is stronger.
+    /// </summary>
+    /// <returns>Whether this is the first thing the dodge under way has slipped.</returns>
+    bool Slip();
+
     /// <summary>Drops whatever is under way and gets up.</summary>
     void Reset();
 }
@@ -64,6 +74,8 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private readonly double dodgeSeconds = 0.34;
     private readonly double evadeSeconds = 0.26;
     private readonly double dodgeWait = 0.6;
+    private readonly double riposteFor = 2;
+    private readonly float riposteBonus = 1.5f;
 
     private PoseKind action;
     private PoseKind reaction;
@@ -81,6 +93,8 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private int combo;
     private bool queued;
     private bool backward;
+    private bool slipped;
+    private double riposte;
 
     /// <inheritdoc />
     public bool Busy => action != PoseKind.None || reaction != PoseKind.None;
@@ -99,6 +113,9 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
 
     /// <inheritdoc />
     public bool Evading => action == PoseKind.Dodge && elapsed < evadeSeconds;
+
+    /// <inheritdoc />
+    public bool Riposting => riposte > 0;
 
     /// <inheritdoc />
     public float Aim { get; private set; }
@@ -187,9 +204,24 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     }
 
     /// <inheritdoc />
+    public bool Slip()
+    {
+        if (!Evading || slipped)
+        {
+            return false;
+        }
+
+        slipped = true;
+        riposte = riposteFor;
+        vitals.Refill(dodgeCost, 0);
+        return true;
+    }
+
+    /// <inheritdoc />
     public void Reset()
     {
         Cancel();
+        riposte = 0;
         cooldowns.Clear();
         reaction = PoseKind.None;
         reactionLeft = 0;
@@ -255,6 +287,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
 
         shieldLeft = Math.Max(shieldLeft - delta, 0);
         chainLeft = Math.Max(chainLeft - delta, 0);
+        riposte = Math.Max(riposte - delta, 0);
         if (chainLeft <= 0 && action == PoseKind.None)
         {
             combo = 0;
@@ -300,6 +333,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         pending = null;
         events.Add(new CombatEvent(CombatEventKind.Dodge));
         backward = command.Move == 0;
+        slipped = false;
         Sprinting = false;
         Crouching = false;
         return true;
@@ -540,6 +574,12 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         if (effect.Kind == CombatEventKind.Heal)
         {
             vitals.Heal(effect.Damage);
+        }
+
+        if (riposte > 0 && effect.Kind is CombatEventKind.Strike or CombatEventKind.Arrow or CombatEventKind.Volley or CombatEventKind.Firebolt or CombatEventKind.FrostNova or CombatEventKind.Lightning)
+        {
+            effect = effect with { Damage = effect.Damage * riposteBonus };
+            riposte = 0;
         }
 
         // A fan shot is three arrows at once.

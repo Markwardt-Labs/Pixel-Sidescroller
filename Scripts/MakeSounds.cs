@@ -172,6 +172,7 @@ Save("Chest", Mix((Tone(0.24, 150, 245, 'w', 0.03, 1.2, 31, 0.1), 0, 0.3), (Nois
 // Things that give way. These come last, so that the noise in the ones above stays as it was.
 Save("Shatter", Mix((Noise(0.09, 2600, 1400, 'h', 0.9, 0.001, 5), 0, 1), (Noise(0.3, 1900, 700, 'b', 2.4, 0.002, 6), 0.01, 0.8), (Chime(0.12, 2093, 9), 0.03, 0.2), (Chime(0.14, 1567.98, 9), 0.09, 0.2), (Noise(0.06, 3400, 2200, 'b', 3, 0.001, 6), 0.14, 0.45)), 0.4);
 Save("Spring", Mix((Tone(0.26, 150, 520, 's', 0.004, 2.5, 26, 0.08), 0, 1), (Tone(0.18, 300, 900, 't', 0.01, 4), 0.02, 0.35), (Noise(0.07, 500, 200, 'l', 1, 0.002, 5), 0, 0.5)), 0.42);
+Save("Squelch", Mix((Noise(0.16, 900, 260, 'l', 2.2, 0.01, 3), 0, 1), (Tone(0.18, 210, 80, 's', 0.008, 3, 31, 0.12), 0, 0.8), (Tone(0.07, 380, 760, 's', 0.004, 4), 0.11, 0.4)), 0.5);
 
 foreach (string path in Directory.GetFiles(folder, "*.wav").Order())
 {

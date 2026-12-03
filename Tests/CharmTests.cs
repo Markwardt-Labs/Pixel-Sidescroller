@@ -48,6 +48,20 @@ internal sealed class CharmTests(Node testScene) : TestClass(testScene)
         charms.Recovery.ShouldBe(1);
     }
 
+    /// <summary>Royal jelly mends a point a second, and only while it is worn.</summary>
+    [Test]
+    public void MendsWithRoyalJelly()
+    {
+        charms.Mending.ShouldBe(0);
+
+        charms.Grant(Charm.Jelly);
+        charms.Mending.ShouldBe(1);
+        charms.Toggle(Charm.Jelly);
+
+        charms.Mending.ShouldBe(0);
+        charms.Info(Charm.Jelly).Price.ShouldBe(0);
+    }
+
     /// <summary>What is worn shapes a fight, the ember only once its wearer is badly hurt.</summary>
     [Test]
     public void ShapesAFight()

@@ -449,6 +449,11 @@
       "crystal": 1,
       "iron": 1
     },
+    "SlimeQueen": {
+      "gel": 6,
+      "crystal": 2,
+      "glowcap": 2
+    },
     "BarrowKing": {
       "iron": 3,
       "crystal": 2,
@@ -467,7 +472,8 @@
     "Wisp": 4,
     "Spider": 3,
     "Mimic": 40,
-    "BarrowKing": 120
+    "BarrowKing": 120,
+    "SlimeQueen": 70
   },
   "market": {
     "stock": {

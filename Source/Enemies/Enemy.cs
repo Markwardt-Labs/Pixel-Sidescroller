@@ -51,12 +51,22 @@ internal sealed partial class Enemy : Node2D
     public float Footing
         => Kind switch
         {
+            EnemyKind.SlimeQueen => 34,
             EnemyKind.Brute or EnemyKind.BarrowKing => 22,
             EnemyKind.Shellback or EnemyKind.Spider => 20,
             EnemyKind.Mimic => 19,
             EnemyKind.Slime => 18,
             EnemyKind.Skeleton or EnemyKind.Bandit => 15,
             _ => 12,
+        };
+
+    /// <summary>Gets what a boss is called; empty for the rest.</summary>
+    public string Title
+        => Kind switch
+        {
+            EnemyKind.BarrowKing => "The Barrow King",
+            EnemyKind.SlimeQueen => "The Slime Queen",
+            _ => string.Empty,
         };
 
     /// <summary>Gets the space it can be hit in.</summary>
@@ -69,6 +79,7 @@ internal sealed partial class Enemy : Node2D
             {
                 EnemyKind.Brute => (new Vector2(34, 60), 0f),
                 EnemyKind.BarrowKing => (new Vector2(36, 68), 0f),
+                EnemyKind.SlimeQueen => (new Vector2(60, 48), 0f),
                 EnemyKind.Bat => (new Vector2(24, 24), 6f),
                 EnemyKind.Wisp => (new Vector2(22, 24), 6f),
 
@@ -243,7 +254,7 @@ internal sealed partial class Enemy : Node2D
         float top = Body.Position.Y - Position.Y - 8;
 
         // A boss has its bar across the top of the screen instead.
-        if (Brain.Health < Brain.Stats.Health && Kind != EnemyKind.BarrowKing)
+        if (Brain.Health < Brain.Stats.Health && !Brain.Stats.Boss)
         {
             Box(new Rect2(-14, top, 28, 4), new Color(0.05f, 0.03f, 0.07f, 0.92f), 2);
             Box(new Rect2(-13, top + 0.67f, 26 * Brain.Health / Brain.Stats.Health, 2.67f), Tone("health"), 1);

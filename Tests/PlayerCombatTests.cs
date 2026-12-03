@@ -393,6 +393,62 @@ internal sealed class PlayerCombatTests(Node testScene) : TestClass(testScene)
         Run(PlayStyle.Warrior, dodge).Pose.Kind.ShouldNotBe(PoseKind.Dodge);
     }
 
+    /// <summary>The first thing a dodge slips pays for it and strengthens the next attack, once.</summary>
+    [Test]
+    public void RewardsAPerfectDodge()
+    {
+        combat.Slip().ShouldBeFalse();
+        Run(PlayStyle.Warrior, new PlayerCommand { DodgePressed = true });
+        float spent = vitals.Stamina;
+
+        combat.Slip().ShouldBeTrue();
+        combat.Slip().ShouldBeFalse();
+
+        vitals.Stamina.ShouldBeGreaterThan(spent);
+        combat.Riposting.ShouldBeTrue();
+        Strike().ShouldBe(16.5f);
+        combat.Riposting.ShouldBeFalse();
+        Strike().ShouldBe(11);
+    }
+
+    /// <summary>A perfect dodge left unanswered for long enough is worth nothing more.</summary>
+    [Test]
+    public void LetsTheRiposteLapse()
+    {
+        Run(PlayStyle.Warrior, new PlayerCommand { DodgePressed = true });
+        combat.Slip();
+
+        for (int i = 0; i < 130; i++)
+        {
+            Run(PlayStyle.Warrior, new PlayerCommand());
+        }
+
+        combat.Riposting.ShouldBeFalse();
+        Strike().ShouldBe(11);
+    }
+
+    // Lets whatever is under way finish, then swings and gets the damage of the blow that comes of it.
+    private float Strike()
+    {
+        for (int i = 0; i < 90; i++)
+        {
+            Run(PlayStyle.Warrior, new PlayerCommand());
+        }
+
+        CombatStep result = Run(PlayStyle.Warrior, new PlayerCommand(0, false, false, true));
+        for (int i = 0; i < 60; i++)
+        {
+            foreach (CombatEvent move in result.Events.Where(move => move.Kind == CombatEventKind.Strike))
+            {
+                return move.Damage;
+            }
+
+            result = Run(PlayStyle.Warrior, new PlayerCommand());
+        }
+
+        return 0;
+    }
+
     private CombatStep Run(PlayStyle style, PlayerCommand command) => combat.Step(command, new CombatSituation(style, Weapon.Sword, true), step);
 
     private CombatStep Press(PlayStyle style, bool attack = false, bool secondary = false, bool special = false, bool extra = false)

@@ -12,6 +12,9 @@ internal interface ICharms
     /// <summary>Gets the health each felled enemy gives back.</summary>
     float Leech { get; }
 
+    /// <summary>Gets the health that comes back each second.</summary>
+    float Mending { get; }
+
     /// <summary>Gets what is said and shown of a charm.</summary>
     /// <param name="charm">The charm.</param>
     /// <returns>Its description.</returns>
@@ -57,6 +60,7 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
     private readonly int secondSlotLevel = 5;
     private readonly float recovery = 1.35f;
     private readonly float leech = 8;
+    private readonly float mending = 1;
     private readonly float ember = 1.25f;
     private readonly float pull = 3;
     private readonly Dictionary<Charm, CharmInfo> infos = new()
@@ -66,6 +70,7 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
         [Charm.Wellspring] = new() { Name = "Wellspring Pearl", Description = "Stamina and mana come back a third sooner.", Icon = 20 },
         [Charm.Fang] = new() { Name = "Leech Fang", Description = "Each enemy that falls gives back 8 health.", Icon = 21 },
         [Charm.Ember] = new() { Name = "Last Ember", Description = "Below half health, blows, arrows and spells hurt 25% more.", Icon = 22 },
+        [Charm.Jelly] = new() { Name = "Royal Jelly", Description = "Wounds slowly close: 1 health every second.", Icon = 39 },
     };
 
     /// <inheritdoc />
@@ -76,6 +81,9 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
 
     /// <inheritdoc />
     public float Leech => Worn(Charm.Fang) ? leech : 0;
+
+    /// <inheritdoc />
+    public float Mending => Worn(Charm.Jelly) ? mending : 0;
 
     /// <inheritdoc />
     public CharmInfo Info(Charm charm) => infos[charm];

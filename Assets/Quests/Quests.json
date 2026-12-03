@@ -125,6 +125,27 @@
       "reward": { "coins": 30, "items": { "snare": 2 }, "recipe": "snare" }
     },
     {
+      "id": "queen",
+      "name": "Her dripping majesty",
+      "giver": "miner",
+      "after": "webs",
+      "objective": { "kind": "Defeat", "target": "SlimeQueen", "count": 1 },
+      "summary": "Fill the stone bowl near the cave's village mouth with slime gel, and face whatever answers.",
+      "goal": "Slime Queen",
+      "report": "Report to Old Garrick",
+      "offer": [
+        "Seen that stone bowl by the way in? Crown carved on it. My gran said never fill it.",
+        "Thing is, the slimes come from somewhere. Pour three gels in, and end it at the source."
+      ],
+      "accept": "I'll fill the bowl.",
+      "accepted": ["Jump her waves, cut her gobs out of the air, and take an antidote."],
+      "waiting": ["Three gels in the bowl. Slimes carry the stuff, so go and squash some."],
+      "thanks": [
+        "You dethroned her! First quiet shift in forty years. Gran would've fainted."
+      ],
+      "reward": { "coins": 90, "items": { "healing": 2, "iron": 2 } }
+    },
+    {
       "id": "bats",
       "name": "Wings in the dark",
       "giver": "miner",

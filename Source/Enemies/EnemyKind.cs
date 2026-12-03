@@ -38,4 +38,7 @@ internal enum EnemyKind
 
     /// <summary>A cave spider, which waits on its thread overhead and spits webs.</summary>
     Spider,
+
+    /// <summary>The boss of the cave, called up at her font: a great slime that slams, lobs gel and calls her brood.</summary>
+    SlimeQueen,
 }

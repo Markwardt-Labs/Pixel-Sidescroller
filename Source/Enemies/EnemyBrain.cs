@@ -121,6 +121,11 @@ internal sealed class EnemyBrain : IEnemyBrain
     private readonly float spitFrom = 60;
     private readonly float spitTo = 170;
     private readonly double spitEvery = 3.5;
+    private readonly float lobFrom = 150;
+    private readonly float lobTo = 340;
+    private readonly float lobHeight = 170;
+    private readonly double lobEvery = 2.6;
+    private readonly double slowHopRate = 6.5;
     private float perch;
     private double spitWait;
     private bool spitting;
@@ -179,7 +184,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     public float Height { get; private set; }
 
     /// <inheritdoc />
-    public bool Enraged => kind == EnemyKind.BarrowKing && Health <= Stats.Health / 2;
+    public bool Enraged => Stats.Boss && Health <= Stats.Health / 2;
 
     /// <inheritdoc />
     public void Begin(EnemyKind kind, float home, float patrol, float minimum, float maximum, bool facingRight, float perch = 0)
@@ -195,13 +200,14 @@ internal sealed class EnemyBrain : IEnemyBrain
             EnemyKind.Bandit => new EnemyStats(42, 11, 60, 250, 0.8, 0.9, 260, Ranged: true),
             EnemyKind.Brute => new EnemyStats(200, 30, 34, 48, 0.85, 0.9, 160, Sturdy: true),
             EnemyKind.Bat => new EnemyStats(22, 8, 70, 18, 0.4, 0.8, 190, Flies: true),
-            EnemyKind.BarrowKing => new EnemyStats(520, 26, 42, 60, 0.8, 1, 300, Sturdy: true),
+            EnemyKind.BarrowKing => new EnemyStats(520, 26, 42, 60, 0.8, 1, 300, Sturdy: true, Boss: true),
             EnemyKind.Slime => new EnemyStats(34, 7, 40, 40, 0.5, 0.9, 140),
             EnemyKind.Briar => new EnemyStats(48, 10, 0, 210, 0.7, 1.1, 220, Ranged: true),
             EnemyKind.Shellback => new EnemyStats(70, 12, 26, 34, 0.7, 1.1, 150),
             EnemyKind.Mimic => new EnemyStats(90, 16, 55, 34, 0.55, 0.9, 160),
             EnemyKind.Wisp => new EnemyStats(26, 9, 45, 150, 0.7, 1.4, 190, Ranged: true, Flies: true),
             EnemyKind.Spider => new EnemyStats(44, 10, 40, 30, 0.55, 0.7, 170, Hangs: true),
+            EnemyKind.SlimeQueen => new EnemyStats(420, 18, 40, 48, 0.7, 1, 320, Sturdy: true, Boss: true),
             _ => new EnemyStats(1000, 0, 0, 0, 0, 0, 0, Sturdy: true),
         };
         Health = Stats.Health;
@@ -340,7 +346,7 @@ internal sealed class EnemyBrain : IEnemyBrain
             return true;
         }
 
-        if (kind == EnemyKind.BarrowKing && !called && Enraged)
+        if (!called && Enraged)
         {
             called = true;
             callDue = true;
@@ -349,11 +355,11 @@ internal sealed class EnemyBrain : IEnemyBrain
         if (hit.Kind == HitKind.Frost)
         {
             State = EnemyState.Frozen;
-            timer = kind == EnemyKind.BarrowKing ? 0.6 : Stats.Sturdy ? 1.2 : 2.5;
+            timer = Stats.Boss ? 0.6 : Stats.Sturdy ? 1.2 : 2.5;
         }
-        else if (hit.Glanced || (kind == EnemyKind.BarrowKing && hit.Kind != HitKind.Lightning))
+        else if (hit.Glanced || (Stats.Boss && hit.Kind != HitKind.Lightning))
         {
-            // Armour takes a glancing blow whole, and nothing short of lightning or a parry breaks the king's stride.
+            // Armour takes a glancing blow whole, and nothing short of lightning or a parry breaks a boss's stride.
             if (State is EnemyState.Patrol or EnemyState.Suspicious)
             {
                 State = EnemyState.Alert;
@@ -382,14 +388,8 @@ internal sealed class EnemyBrain : IEnemyBrain
         if (Alive && kind != EnemyKind.Dummy)
         {
             State = EnemyState.Staggered;
-            timer = kind switch
-            {
-                EnemyKind.BarrowKing => Math.Min(seconds, 0.7),
-
-                // However it was thrown, it is a while getting back on its feet.
-                EnemyKind.Shellback => upturnedFor,
-                _ => seconds,
-            };
+            // However a shellback was thrown, it is a while getting back on its feet.
+            timer = Stats.Boss ? Math.Min(seconds, 0.7) : kind == EnemyKind.Shellback ? upturnedFor : seconds;
         }
     }
 
@@ -400,7 +400,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         {
             State = EnemyState.Snared;
             Awareness = 1;
-            timer = kind == EnemyKind.BarrowKing ? Math.Min(seconds, 0.7) : Stats.Sturdy ? seconds / 2 : seconds;
+            timer = Stats.Boss ? Math.Min(seconds, 0.7) : Stats.Sturdy ? seconds / 2 : seconds;
         }
     }
 
@@ -533,6 +533,15 @@ internal sealed class EnemyBrain : IEnemyBrain
 
         bool level = Math.Abs(view.PlayerDy) < (Stats.Ranged || Stats.Flies ? 100 : 40);
 
+        // The queen lobs gel at whoever keeps far off or has climbed out of her reach.
+        if (kind == EnemyKind.SlimeQueen && unseen <= 0 && spitWait <= 0 && cooldown <= 0 && (!level || distance >= lobFrom) && distance <= lobTo && Math.Abs(view.PlayerDy) < lobHeight)
+        {
+            spitWait = lobEvery * (Enraged ? 0.75 : 1);
+            BeginAttack(false);
+            spitting = true;
+            return Pose(2, 0);
+        }
+
         // A spider spits from a distance now and then, and otherwise closes to bite.
         if (kind == EnemyKind.Spider && unseen <= 0 && spitWait <= 0 && cooldown <= 0 && distance >= spitFrom && distance <= spitTo && Math.Abs(view.PlayerDy) < 100)
         {
@@ -561,7 +570,7 @@ internal sealed class EnemyBrain : IEnemyBrain
             return Stand();
         }
 
-        if (kind == EnemyKind.BarrowKing && unseen <= 0 && level && distance <= slamReach && slamWait <= 0 && cooldown <= 0)
+        if (Stats.Boss && unseen <= 0 && level && distance <= slamReach && slamWait <= 0 && cooldown <= 0)
         {
             BeginAttack(true);
             return Pose(2, 0);
@@ -594,7 +603,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         slamming = slam;
         spitting = false;
 
-        // A wave takes longer to raise than a blow, and everything comes quicker once the king is enraged.
+        // A wave takes longer to raise than a blow, and everything comes quicker once a boss is enraged.
         length = (Stats.WindUp + (slam ? 0.3 : 0)) * (Enraged ? 0.75 : 1);
         timer = length;
     }
@@ -819,7 +828,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     private bool Move(float target, float speed, double delta)
     {
         float before = X;
-        if (kind is EnemyKind.Slime or EnemyKind.Mimic)
+        if (kind is EnemyKind.Slime or EnemyKind.Mimic or EnemyKind.SlimeQueen)
         {
             // A hopper only gets anywhere while it is off the ground, so it covers more while it is.
             if (Math.Abs(Math.Clamp(target, minimum, maximum) - X) < 0.001f)
@@ -827,7 +836,12 @@ internal sealed class EnemyBrain : IEnemyBrain
                 return false;
             }
 
-            (int landing, float stretch) = kind == EnemyKind.Slime ? (3, 2f) : (4, 1.5f);
+            (int landing, float stretch) = kind switch
+            {
+                EnemyKind.Slime => (3, 2f),
+                EnemyKind.SlimeQueen => (3, 2.2f),
+                _ => (4, 1.5f),
+            };
             if (Gait(hopRate) is int frame && frame >= 1 && frame <= landing)
             {
                 X = Math.Clamp(Mathf.MoveToward(X, target, speed * stretch * (float)delta), minimum, maximum);
@@ -847,6 +861,8 @@ internal sealed class EnemyBrain : IEnemyBrain
             kind switch
             {
                 EnemyKind.Slime or EnemyKind.Mimic => hopRate,
+                // Her bulk makes a slower thing of every hop.
+                EnemyKind.SlimeQueen => slowHopRate,
                 // Short legs have to scuttle to keep up, a spider's at the rate that keeps its planted feet from sliding.
                 EnemyKind.Shellback => framesPerSecond * 1.6,
                 EnemyKind.Spider => framesPerSecond * 2.25,

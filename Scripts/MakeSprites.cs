@@ -7,13 +7,14 @@ using System.IO.Compression;
 //
 // Enemies and mounts: the standing and walking loops are rebuilt from each sheet's first frame, so that only what
 // moves changes between frames (the upper body is one rigid picture that dips a pixel, and the legs are cut from
-// the same frame and swung from the hip), and floating feet are put back on the ground. A mount's saddle points
+// the same frame and swung from the hip), and floating feet are put back on the ground, the Barrow King's front
+// boot among them. A mount's saddle points
 // for the two loops are printed.
 //
 // Walking villagers and animals: the first frame's head is carried by all the others, and the dog's coat keeps its
 // shading. The sitting cat is its first frame with only the tail taken from the others.
 //
-// Slime, briar, shellback, wisp, spider, cobweb, breakable urns, loose dripstone, springcap, bounty board, waystone, garden bed, the stars and moon of the night sky and the newer
+// Slime, the Slime Queen and her font, briar, shellback, wisp, spider, cobweb, breakable urns, loose dripstone, springcap, bounty board, waystone, garden bed, the stars and moon of the night sky and the newer
 // item and charm icons: drawn from scratch here (a ripe garden bed from the art of the wild plants, and the mimic from
 // that of the treasure chest). The clouds are also cut out of the sky, to be laid in front of the stars.
 //
@@ -96,6 +97,19 @@ foreach (Creature creature in creatures)
     }
 
     Tidy.Bumps(sheet, creature.Width, creature.Height);
+
+    // The king's front boot was drawn a pixel clear of the ground. Planted in the first frame before the loops are
+    // cut from it, and in the frames of him on his feet.
+    if (name is "BarrowKing")
+    {
+        (int from, int to) = (74, 94);
+        Plant(sheet, creature, 0, 0, from, to);
+        foreach ((int column, int row) in new[] { (0, 2), (1, 2), (2, 2), (3, 2), (5, 2), (0, 3) })
+        {
+            Plant(sheet, creature, column, row, from, to);
+        }
+    }
+
     Image master = sheet.Crop(0, 0, creature.Width, creature.Height);
     for (int column = 0; column < columns; column++)
     {
@@ -142,6 +156,8 @@ HoldEye("Assets/Enemies/Bat.png", 48, 2, new(32, 31));
 
 Heads.Make(columns);
 Drawn.Slime("Assets/Enemies/Slime.png");
+Drawn.Queen("Assets/Enemies/SlimeQueen.png");
+Drawn.Font("Assets/Props/QueensFont.png");
 Drawn.Briar("Assets/Enemies/Briar.png");
 Drawn.Shellback("Assets/Enemies/Shellback.png");
 Drawn.Board("Assets/Props/BountyBoard.png");
@@ -643,6 +659,26 @@ void Ground(Image sheet, Creature creature, int column, int row)
     sheet.Paste(lowered, column * creature.Width, row * creature.Height);
 }
 
+// Lowers the front boot by the one pixel it floats, stretching the shin to meet it. Only what touches the boot's own
+// span is moved, and a boot already down is left as it is.
+void Plant(Image sheet, Creature creature, int column, int row, int from, int to)
+{
+    (int left, int bottom) = (column * creature.Width, ((row + 1) * creature.Height) - 1);
+    int[] sole = [.. Enumerable.Range(from, to - from + 1).Where(x => sheet.Alpha(left + x, bottom - 1) != 0)];
+    if (sole.Length == 0 || Enumerable.Range(sole[0], sole[^1] - sole[0] + 1).Any(x => sheet.Alpha(left + x, bottom) != 0))
+    {
+        return;
+    }
+
+    for (int y = bottom; y > bottom - 8; y--)
+    {
+        for (int x = sole[0] - 2; x <= sole[^1] + 2; x++)
+        {
+            sheet.Set(left + x, y, sheet.Get(left + x, y - 1));
+        }
+    }
+}
+
 /// <summary>The columns of a frame that one leg occupies below the cut.</summary>
 internal readonly record struct Span(int From, int To);
 
@@ -1044,6 +1080,109 @@ internal static class Drawn
             }
         }
 
+        Png.Write(path, sheet);
+    }
+
+    // The Slime Queen, 112 by 96: a slime grown huge, with a crown that rides on her dome and what she has swallowed
+    // showing through it. Rows are as for every enemy, and each frame is as for the slime.
+    public static void Queen(string path)
+    {
+        (int Wide, int High, int Forward, int Lift, Face Face)[][] frames =
+        [
+            [(66, 46, 0, 0, Face.Open), (66, 46, 0, 0, Face.Open), (68, 45, 0, 0, Face.Open), (70, 44, 0, 0, Face.Open), (70, 44, 0, 0, Face.Open), (68, 45, 0, 0, Face.Open)],
+            [(74, 39, 0, 0, Face.Open), (58, 56, 0, 6, Face.Open), (64, 49, 0, 16, Face.Open), (60, 53, 0, 9, Face.Open), (82, 35, 0, 0, Face.Open), (70, 43, 0, 0, Face.Open)],
+            [(72, 42, -2, 0, Face.Open), (78, 38, -4, 0, Face.Shut), (84, 34, -5, 0, Face.Shut), (88, 34, 8, 0, Face.Bite), (78, 40, 5, 0, Face.Bite), (70, 44, 1, 0, Face.Open)],
+            [(76, 40, -3, 0, Face.Shut), (60, 55, -2, 0, Face.Shut), (78, 38, 0, 0, Face.Shut), (88, 26, 0, 0, Face.Shut), (96, 15, 0, 0, Face.None), (104, 7, 0, 0, Face.None)],
+        ];
+        Image sheet = new(112 * 6, 96 * 4);
+        for (int row = 0; row < frames.Length; row++)
+        {
+            for (int column = 0; column < frames[row].Length; column++)
+            {
+                (int wide, int high, int forward, int lift, Face face) = frames[row][column];
+                sheet.Paste(Sovereign(wide, high, 56 + forward, 95 - lift, face), column * 112, row * 96);
+            }
+        }
+
+        Png.Write(path, sheet);
+    }
+
+    // The queen's font, two frames of 32 by 32: a stone bowl under a carved crown, dry, and then brimming with gel.
+    public static void Font(string path)
+    {
+        Image sheet = new(32 * 2, 32);
+        Dictionary<char, uint> colors = new()
+        {
+            ['#'] = 0xFF181A24, ['d'] = 0xFF3C4254, ['s'] = 0xFF5C6478, ['l'] = 0xFF8C95AA,
+            ['y'] = 0xFFD9A23C, ['Y'] = 0xFFFFDD7A, ['h'] = 0xFF232736,
+            ['g'] = 0xFF1F9B82, ['G'] = 0xFF4FD0A8, ['w'] = 0xFFD0FFEA, ['e'] = 0xFF136458,
+        };
+        string[] dry =
+        [
+            "................................",
+            "................................",
+            "................................",
+            "................................",
+            "..........#....##....#..........",
+            "..........##..#yy#..##..........",
+            "..........#y##yYyy##y#..........",
+            "..........#yYyyyyyyyy#..........",
+            "..........############..........",
+            "...........#lssssssd#...........",
+            "...........#lsyYysdd#...........",
+            "...........#lssyysdd#...........",
+            "...........#lssssssd#...........",
+            "...........#lssssssd#...........",
+            "..############################..",
+            ".#llllllllllllllllllllllllllld#.",
+            ".#lshhhhhhhhhhhhhhhhhhhhhhhhsd#.",
+            ".##############################.",
+            "..#lssssssssssssssssssssssssd#..",
+            "...#lsssssssssssssssssssssdd#...",
+            ".....#lsssssssssssssssssdd#.....",
+            ".......###ssssssssssdd###.......",
+            "..........##############........",
+            "...........#lssssssd#...........",
+            "...........#lssssssd#...........",
+            "...........#lssssddd#...........",
+            "..........#lssssssddd#..........",
+            "........################........",
+            ".......#llllllllllllllld#.......",
+            ".......#lssssssssssssssd#.......",
+            ".......#lssssssssssssddd#.......",
+            ".......##################.......",
+        ];
+        Stamp(sheet, 0, colors, dry);
+        Stamp(sheet, 32, colors, dry);
+
+        // Brimming, the gel heaps up over the rim and one run of it spills down the bowl.
+        Stamp(
+            sheet,
+            32,
+            colors,
+            [
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                "...........########.............",
+                ".......####GGwwGGGG####.........",
+                ".....##GGwwGGGGggggggg####......",
+                "....#GGGGGGGGgggggggggggge#.....",
+                "...#eGGGGggggggggggggggeeee#....",
+                "...#eggggggggggggggeeeeeeee#....",
+                ".......................#Ge#.....",
+                ".......................#Ge#.....",
+                ".......................#ge#.....",
+                "........................##......",
+            ]);
         Png.Write(path, sheet);
     }
 
@@ -2430,7 +2569,7 @@ internal static class Drawn
     public static void Icons(string path)
     {
         Image old = Png.Read(path);
-        Image sheet = new(39 * 18, 18);
+        Image sheet = new(40 * 18, 18);
         sheet.Paste(old.Crop(0, 0, 16 * 18, 18), 0, 0);
         Charms(sheet, 18 * 18);
         Catches(sheet, 23 * 18);
@@ -2438,6 +2577,7 @@ internal static class Drawn
         Night(sheet, 34 * 18);
         Webs(sheet, 36 * 18);
         Relic(sheet, 38 * 18);
+        Jelly(sheet, 39 * 18);
         Dictionary<char, uint> colors = new() { ['#'] = Line, ['d'] = Deep, ['g'] = Body, ['l'] = Light, ['s'] = Shine, ['c'] = 0xFF8A5A2E, ['k'] = 0xFFB9D6DE, ['t'] = 0xFF2FC1B0, ['u'] = 0xFF15796F, ['w'] = 0xFFF4FFFF };
         Stamp(
             sheet,
@@ -2979,6 +3119,36 @@ internal static class Drawn
             ]);
     }
 
+    // The Royal Jelly charm: a bead of the queen's gel hung from a little crown.
+    private static void Jelly(Image sheet, int left)
+    {
+        Dictionary<char, uint> colors = new() { ['#'] = 0xFF0A1F1E, ['d'] = 0xFF136458, ['g'] = 0xFF1F9B82, ['G'] = 0xFF4FD0A8, ['w'] = 0xFFD0FFEA, ['y'] = 0xFFE8AC34, ['Y'] = 0xFFFFE07A, ['k'] = 0xFF2A1A0C };
+        Stamp(
+            sheet,
+            left,
+            colors,
+            [
+                "..................",
+                "....k...kk...k....",
+                "....kk.kYYk.kk....",
+                "....kYkkYykkyk....",
+                "....kYYyyyyyyk....",
+                "....kkkkkkkkkk....",
+                "......##GG##......",
+                ".....#GGGGgg#.....",
+                "....#GwwGgggg#....",
+                "...#GwGGgggggd#...",
+                "...#GGGgggggdd#...",
+                "...#Ggggggggdd#...",
+                "...#ggggggdddd#...",
+                "....#gdddddddd#...",
+                ".....##dddd##.....",
+                ".......####.......",
+                "..................",
+                "..................",
+            ]);
+    }
+
     // Breakable pots, 20 by 24 each: a tall terracotta urn and a squat glazed jar, each followed by its shards.
     public static void Urns(string path)
     {
@@ -3199,6 +3369,139 @@ internal static class Drawn
                 }
             }
         }
+    }
+
+    // The slime's dome, grown large enough to carry a face with lashes, a crown and the remains of past meals.
+    private static Image Sovereign(int wide, int high, int middle, int ground, Face face)
+    {
+        uint line = 0xFF0A1F1E;
+        uint deep = 0xFF136458;
+        uint shade = 0xFF1A806E;
+        uint body = 0xFF1F9B82;
+        uint light = 0xFF4FD0A8;
+        uint shine = 0xFFD0FFEA;
+        Image cell = new(112, 96);
+        bool Inside(int x, int y)
+        {
+            double up = (ground - y + 0.5) / high;
+            if (up < 0 || up > 1)
+            {
+                return false;
+            }
+
+            double half = wide / 2.0 * Math.Sqrt(1 - Math.Pow(Math.Max(up - 0.18, 0) / 0.82, 2));
+            if (up < 0.1)
+            {
+                half -= up < 0.05 ? 2 : 1;
+            }
+
+            return Math.Abs(x + 0.5 - middle) < Math.Floor(half + 0.1);
+        }
+
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 112; x++)
+            {
+                if (!Inside(x, y))
+                {
+                    continue;
+                }
+
+                bool edge = !Inside(x - 1, y) || !Inside(x + 1, y) || !Inside(x, y - 1) || y == ground;
+                double across = (x + 0.5 - middle) / (wide / 2.0);
+                double up = (double)(ground - y) / high;
+                uint color = up - (across * 0.2) < 0.14 || across < -0.8 ? deep
+                    : up - (across * 0.25) < 0.3 || across < -0.62 ? shade
+                    : up + (across * 0.35) > 0.74 && up > 0.62 ? light
+                    : body;
+                cell.Set(x, y, edge ? line : color);
+            }
+        }
+
+        (int X, int Y) At(double across, double up) => (middle + (int)Math.Round(across * wide / 2), ground - (int)Math.Round(up * high));
+        void Marks((int X, int Y) at, Dictionary<char, uint> colors, string[] rows)
+        {
+            for (int y = 0; y < rows.Length; y++)
+            {
+                for (int x = 0; x < rows[y].Length; x++)
+                {
+                    int px = at.X + x - (rows[y].Length / 2);
+                    int py = at.Y + y - (rows.Length / 2);
+                    if (colors.TryGetValue(rows[y][x], out uint color) && cell.Alpha(px, py) != 0 && cell.Get(px, py) != line)
+                    {
+                        cell.Set(px, py, color);
+                    }
+                }
+            }
+        }
+
+        // What she has swallowed rides at the same share of her body in every frame; the last of her only hides it.
+        if (high >= 24)
+        {
+            Dictionary<char, uint> sunk = new() { ['b'] = 0xFF9AD8B8, ['B'] = 0xFF62AE94, ['c'] = 0xFFB6C660, ['C'] = 0xFF7E9A48, ['o'] = light };
+            Marks(At(-0.46, 0.34), sunk, [".bb......bb.", "bbbbbbbbbbbb", ".BBBBBBBBBB.", "BB........BB"]);
+            Marks(At(-0.16, 0.17), sunk, [".cccc.", "ccCCcc", "cCcccC", ".CCCC."]);
+            Marks(At(-0.58, 0.56), sunk, ["oo", "oo"]);
+            Marks(At(-0.34, 0.5), sunk, ["o"]);
+        }
+
+        if (high >= 12)
+        {
+            Marks(At(-0.3, 0.74), new() { ['w'] = shine }, ["..wwww", ".wwwww", "www...", "ww....", "w....."]);
+        }
+
+        Dictionary<char, uint> features = new() { ['#'] = 0xFF081410, ['w'] = 0xFFF4FFE8, ['d'] = deep, ['r'] = 0xFFB8325A };
+        foreach ((double across, bool near) in new[] { (0.12, false), (0.52, true) })
+        {
+            (int X, int Y) eye = At(across, 0.5);
+            if (face is Face.Open or Face.Bite)
+            {
+                Marks(eye, features, near ? [".....#", ".###..", "#ww##.", "#ww##.", "#####.", "####w.", ".###.."] : ["#.....", "..###.", ".#ww##", ".#ww##", ".#####", ".####w", "..###."]);
+            }
+            else if (face == Face.Shut)
+            {
+                Marks(eye, features, ["#....#", ".####."]);
+            }
+        }
+
+        if (face == Face.Bite)
+        {
+            Marks(At(0.34, 0.2), features, [".############.", "##wddddddddw##", "#dwddrrrrddwd#", ".#ddrrrrrrdd#.", "...########..."]);
+        }
+        else if (face != Face.None)
+        {
+            Marks(At(0.34, 0.27), features, ["#......#", ".######."]);
+        }
+
+        // The crown is the same pixels in every frame, set down on the top of the dome.
+        Dictionary<char, uint> gold = new() { ['#'] = 0xFF2A1A0C, ['g'] = 0xFFE8AC34, ['l'] = 0xFFFFE07A, ['d'] = 0xFFA66A1C, ['r'] = 0xFFD83848, ['w'] = 0xFFFFC8C8, ['b'] = 0xFF7AD8F0 };
+        string[] crown =
+        [
+            "...........##...........",
+            "..........#ll#..........",
+            ".##.......#lg#.......##.",
+            "#ll#.....#lggd#.....#ll#",
+            "#lg#....#lggggd#....#gd#",
+            "#lgg#..#lggggggd#..#ggd#",
+            "#lggg##lggggggggd##gggd#",
+            "#lgggggggggrrgggggggggd#",
+            "#lgbbggggrrwrrggggbbggd#",
+            "#lgbbggggrrrrrggggbbggd#",
+            "#ddddddddddddddddddddddd",
+            "########################",
+        ];
+        for (int y = 0; y < crown.Length; y++)
+        {
+            for (int x = 0; x < crown[y].Length; x++)
+            {
+                if (gold.TryGetValue(crown[y][x], out uint color))
+                {
+                    cell.Set(middle - 13 + x, ground - high - 7 + y, color);
+                }
+            }
+        }
+
+        return cell;
     }
 
     // A dome that spreads at its foot, lit from above and in front.

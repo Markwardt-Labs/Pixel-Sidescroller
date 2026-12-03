@@ -45,6 +45,14 @@ internal sealed partial class Level : Node2D
     /// <summary>Gets the treasure chests here.</summary>
     public IEnumerable<TreasureChest> Chests => GetNodeOrNull("Chests")?.GetChildren().OfType<TreasureChest>() ?? [];
 
+    /// <summary>Gets the fonts that call something up here.</summary>
+    public IEnumerable<QueensFont> Fonts => GetNodeOrNull("Fonts")?.GetChildren().OfType<QueensFont>() ?? [];
+
+    /// <summary>Gets the font the player is close enough to fill.</summary>
+    /// <param name="feet">The player's position.</param>
+    /// <returns>The font, or null when there is none.</returns>
+    public QueensFont? FontAt(Vector2 feet) => Fonts.FirstOrDefault(font => font.Reaches(feet));
+
     /// <summary>Gets the banks that can be fished from.</summary>
     public IEnumerable<FishingSpot> Fishing => GetNodeOrNull("Fishing")?.GetChildren().OfType<FishingSpot>() ?? [];
 

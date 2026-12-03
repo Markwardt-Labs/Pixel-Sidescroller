@@ -469,6 +469,7 @@ internal sealed partial class Game : Node2D
         ShowProgress(screened);
         ShowBelt();
         ShowChests();
+        ShowFonts();
         ShowWaystones();
         ShowGarden();
         ShowQuests();
@@ -612,6 +613,12 @@ internal sealed partial class Game : Node2D
 
         player.Webbed = Buffs?.Remaining(Buff.Webbed) > 0;
 
+        // Royal jelly mends whoever is still standing.
+        if (Charms?.Mending is float mending and > 0 && Vitals is { Health: > 0 })
+        {
+            Vitals.Heal(mending * (float)delta);
+        }
+
         // Poison wears at health, but never takes the last of it.
         if (Buffs?.Remaining(Buff.Poison) > 0 && Vitals is { Health: > 1 })
         {
@@ -640,7 +647,7 @@ internal sealed partial class Game : Node2D
     {
         if (battlefield.Boss?.Brain is { } brain)
         {
-            hud.ShowBoss("The Barrow King", brain.Health, brain.Stats.Health);
+            hud.ShowBoss(battlefield.Boss.Title, brain.Health, brain.Stats.Health);
         }
         else
         {
@@ -766,6 +773,32 @@ internal sealed partial class Game : Node2D
         int found = garden.Harvest(bed.Id);
         Sounds?.Play(Sound.Gather);
         battlefield.Announce(player.Position, $"+{found} {name}", new Color(0.75f, 0.9f, 1));
+    }
+
+    // A font stands full for as long as what it called up is about.
+    private void ShowFonts()
+    {
+        bool risen = level.Enemies.Any(enemy => enemy.Kind == EnemyKind.SlimeQueen && enemy.Started && !enemy.Sleeping && enemy.Brain!.Alive);
+        foreach (QueensFont font in level.Fonts)
+        {
+            font.Brimming = risen;
+        }
+    }
+
+    private void OfferFont(QueensFont font, ISatchel satchel, IWorkshop workshop)
+    {
+        string name = workshop.Book.Items.TryGetValue(font.Item, out ItemInfo? info) ? info.Name.ToLowerInvariant() : font.Item;
+        int held = satchel.Count(font.Item);
+        bool enough = held >= font.Amount;
+        string offer = $"Fill the font with {font.Amount} {name}";
+        prompt.Visible = true;
+        prompt.Say(
+            !enough ? string.Empty : player.Mounted ? "R" : "E",
+            !enough ? $"The font wants {font.Amount} {name} (you have {held})" : player.Mounted ? $"Dismount to {offer.ToLowerInvariant()}" : offer);
+        if (enough && !player.Mounted && Interact?.IsJustPressed() == true && satchel.Spend(new Dictionary<string, int> { [font.Item] = font.Amount }))
+        {
+            battlefield.Summon();
+        }
     }
 
     private void ShowWaystones()
@@ -1178,9 +1211,16 @@ internal sealed partial class Game : Node2D
             Vitals.Heal(leech);
         }
 
-        if (enemy.Kind == EnemyKind.BarrowKing)
+        if (enemy.Title.Length > 0)
         {
-            Notice("The Barrow King has fallen");
+            Notice($"{enemy.Title} has fallen");
+        }
+
+        // The queen leaves what she was made of, the first time.
+        if (enemy.Kind == EnemyKind.SlimeQueen && Charms?.Grant(Charm.Jelly) == true)
+        {
+            Sounds?.Play(Sound.QuestReady);
+            Notice($"The Slime Queen has fallen. You found a charm: {Charms.Info(Charm.Jelly).Name}");
         }
 
         int line = 0;
@@ -1421,6 +1461,12 @@ internal sealed partial class Game : Node2D
         if (standing && Waystones is not null && WaystoneMenu is not null && level.WaystoneAt(player.Position) is Waystone stone)
         {
             OfferWaystone(stone, Waystones, WaystoneMenu);
+            return;
+        }
+
+        if (standing && Satchel is not null && Workshop is not null && level.FontAt(player.Position) is QueensFont font && battlefield.CanSummon)
+        {
+            OfferFont(font, Satchel, Workshop);
             return;
         }
 

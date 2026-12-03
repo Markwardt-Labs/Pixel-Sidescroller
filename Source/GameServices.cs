@@ -145,6 +145,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<AudioStream>(SoundKeys.Chest, "res://Assets/Sounds/Chest.wav");
         services.AddAsset<AudioStream>(SoundKeys.Shatter, "res://Assets/Sounds/Shatter.wav");
         services.AddAsset<AudioStream>(SoundKeys.Spring, "res://Assets/Sounds/Spring.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Squelch, "res://Assets/Sounds/Squelch.wav");
         services.AddAsset<AudioStream>(MusicKeys.VillageMusic, "res://Assets/Music/Village.wav");
         services.AddAsset<AudioStream>(MusicKeys.IndoorsMusic, "res://Assets/Music/Indoors.wav");
         services.AddAsset<AudioStream>(MusicKeys.CaveMusic, "res://Assets/Music/Cave.wav");

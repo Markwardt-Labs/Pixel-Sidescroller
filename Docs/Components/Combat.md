@@ -54,6 +54,12 @@ and staggers a melee attacker. A later one costs stamina and lets a little damag
 stamina the guard breaks. Being hit cancels the action under way and shields the player for a moment.
 An execution cannot be interrupted.
 
+## Perfect dodges
+
+Shots and waves skip a dodging player altogether, so besides the blows reported as ignored, the battlefield looks
+each step for anything in flight overlapping a dodger. The first such thing in a dodge refunds it and makes the
+next attack stronger for a short while. It is judged on the dodger's own machine, so it needs nothing sent.
+
 ## Several fighters
 
 The battlefield sees everyone as a `Fighter`: the local player, and in a shared game the others in the level.
@@ -70,7 +76,7 @@ the move.
 ## Projectiles
 
 Shots are tested at points along each step's travel so that fast ones cannot pass through a body. They
-stop at ground but fly through thin plank platforms. A warrior's swing destroys enemy arrows; a boss's wave
+stop at ground but fly through thin plank platforms. A warrior's swing destroys enemy arrows and gobs of gel; a boss's wave
 along the ground cannot be cut down, only jumped, dodged or blocked, and stops at a step. Arrows are
 drawn unit by unit, turned along their flight, so that they stay on the art grid.
 

@@ -147,7 +147,7 @@ internal sealed partial class Battlefield : Node2D
 
     /// <summary>Gets the boss that has taken up the fight, or null when there is none.</summary>
     public Enemy? Boss
-        => Living.FirstOrDefault(enemy => enemy.Kind == EnemyKind.BarrowKing
+        => Living.FirstOrDefault(enemy => enemy.Brain!.Stats.Boss
             && (enemy.Brain!.Health < enemy.Brain.Stats.Health || enemy.Brain.State is not (EnemyState.Patrol or EnemyState.Suspicious)));
 
     /// <summary>Gets or sets how far night has come on where the fight is, from 0 to 1.</summary>
@@ -298,6 +298,7 @@ internal sealed partial class Battlefield : Node2D
             Simulate(delta);
         }
 
+        Graze(combat);
         AdvanceCoins(delta);
         AdvanceEffects(delta);
         MarkExecution(Local(), combat);
@@ -383,6 +384,9 @@ internal sealed partial class Battlefield : Node2D
                 break;
             case Deed.WhatOneofCase.Vanish:
                 Unseen(actor);
+                break;
+            case Deed.WhatOneofCase.Summon:
+                Rise(actor.Position.X);
                 break;
             case Deed.WhatOneofCase.Parried when level.Enemies.ElementAtOrDefault(deed.Parried)?.Brain is IEnemyBrain attacker:
                 attacker.Stagger(1.4);
@@ -682,6 +686,28 @@ internal sealed partial class Battlefield : Node2D
             coin.ResetPhysicsInterpolation();
             coins.Add(coin);
         }
+    }
+
+    /// <summary>Gets whether a boss waits here to be called up.</summary>
+    public bool CanSummon => Waiting is not null;
+
+    private Enemy? Waiting => level?.Enemies.FirstOrDefault(enemy => enemy.Kind == EnemyKind.SlimeQueen && enemy.Started && enemy.Sleeping && enemy.Brain!.Alive);
+
+    /// <summary>Calls up the boss that waits here, or asks the simulating player to.</summary>
+    public void Summon()
+    {
+        if (player is null)
+        {
+            return;
+        }
+
+        if (Mirrored)
+        {
+            Asked?.Invoke(new Deed { Summon = true });
+            return;
+        }
+
+        Rise(player.Position.X);
     }
 
     /// <summary>Makes every nearby hunter lose track of the player.</summary>
@@ -1011,7 +1037,7 @@ internal sealed partial class Battlefield : Node2D
         Reach(swing, actor.Id);
 
         // A blade also knocks arrows, bolts of light and web out of the air.
-        foreach (Projectile arrow in projectiles.Where(p => p.Kind is ProjectileKind.EnemyArrow or ProjectileKind.Mote or ProjectileKind.Web && swing.HasPoint(p.Position)).ToList())
+        foreach (Projectile arrow in projectiles.Where(p => p.Kind is ProjectileKind.EnemyArrow or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Glob && swing.HasPoint(p.Position)).ToList())
         {
             Display(EffectKind.Spark, arrow.Position);
             Noise(Sound.Block);
@@ -1083,11 +1109,12 @@ internal sealed partial class Battlefield : Node2D
                 EnemyKind.Mimic => new Color(0.62f, 0.38f, 0.14f),
                 EnemyKind.Wisp => new Color(0.38f, 0.9f, 0.88f),
                 EnemyKind.Spider => new Color(0.5f, 0.38f, 0.62f),
+                EnemyKind.SlimeQueen => new Color(0.31f, 0.82f, 0.66f),
                 _ => new Color(0.55f, 0.36f, 0.25f),
             };
             Display(EffectKind.Poof, enemy.Position + new Vector2(0, -20), scraps);
             Noise(Sound.EnemyDeath);
-            if (enemy.Kind == EnemyKind.BarrowKing)
+            if (enemy.Brain.Stats.Boss)
             {
                 Fell(enemy);
             }
@@ -1145,7 +1172,7 @@ internal sealed partial class Battlefield : Node2D
         float damage = target.Kind switch
         {
             EnemyKind.Brute => target.Brain!.Stats.Health * 0.6f,
-            EnemyKind.BarrowKing => target.Brain!.Stats.Health * 0.2f,
+            EnemyKind.BarrowKing or EnemyKind.SlimeQueen => target.Brain!.Stats.Health * 0.2f,
             _ => target.Brain!.Health,
         };
         Display(EffectKind.Flash, target.Position);
@@ -1243,12 +1270,12 @@ internal sealed partial class Battlefield : Node2D
         {
             projectile.Shaft = Shaft(look);
         }
-        else if (kind is not (ProjectileKind.Shockwave or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare))
+        else if (kind is not (ProjectileKind.Shockwave or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob))
         {
             projectile.AddChild(new Sprite2D { Texture = art.GetValueOrDefault(look), Hframes = kind == ProjectileKind.Firebolt ? 4 : 1, Modulate = kind == ProjectileKind.Flask ? new Color(2, 0.9f, 0.4f) : Colors.White });
         }
 
-        if (kind is ProjectileKind.Mote or ProjectileKind.Firebolt or ProjectileKind.Shockwave)
+        if (kind is ProjectileKind.Mote or ProjectileKind.Firebolt or ProjectileKind.Shockwave or ProjectileKind.Glob)
         {
             Glow light = new() { Name = "Glow", Radius = 30, Cold = kind != ProjectileKind.Firebolt };
             projectile.AddChild(light);
@@ -1301,12 +1328,17 @@ internal sealed partial class Battlefield : Node2D
             return Sweep(projectile, point, fighters);
         }
 
-        if (projectile.Kind is ProjectileKind.EnemyArrow or ProjectileKind.Seed or ProjectileKind.Mote or ProjectileKind.Web)
+        if (projectile.Kind is ProjectileKind.EnemyArrow or ProjectileKind.Seed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Glob)
         {
             if (fighters.FirstOrDefault(fighter => !fighter.Evading && !fighter.Away && fighter.Body.HasPoint(point)) is Fighter hit)
             {
                 Remove(projectile);
-                HitKind blow = projectile.Kind == ProjectileKind.Web ? HitKind.Web : HitKind.Arrow;
+                HitKind blow = projectile.Kind switch
+                {
+                    ProjectileKind.Web => HitKind.Web,
+                    ProjectileKind.Glob => HitKind.Venom,
+                    _ => HitKind.Arrow,
+                };
                 Harm(hit, new Hit(projectile.Damage, blow, point.X - Math.Sign(projectile.Velocity.X)), null);
                 return true;
             }
@@ -1398,6 +1430,10 @@ internal sealed partial class Battlefield : Node2D
                 }
 
                 MakeNoise(point, 100);
+                break;
+            case ProjectileKind.Glob:
+                Noise(Sound.Squelch);
+                Display(EffectKind.Poof, point, new Color(0.31f, 0.82f, 0.66f));
                 break;
             case ProjectileKind.Stone:
                 Noise(Sound.ArrowHit);
@@ -1601,12 +1637,13 @@ internal sealed partial class Battlefield : Node2D
             }
 
             bool heavy = enemy.Kind is EnemyKind.Brute or EnemyKind.BarrowKing;
+            bool slimy = enemy.Kind is EnemyKind.Slime or EnemyKind.SlimeQueen;
             if (step.Strikes)
             {
                 Noise(brain.Stats.Flies ? Sound.Screech : heavy ? Sound.HeavySwing : Sound.Swing);
                 foreach (Fighter struck in fighters.Where(fighter => !fighter.Away && Reaches(enemy, step, fighter)))
                 {
-                    HitKind blow = heavy ? HitKind.Heavy : enemy.Kind == EnemyKind.Slime ? HitKind.Venom : HitKind.Light;
+                    HitKind blow = heavy ? HitKind.Heavy : slimy ? HitKind.Venom : HitKind.Light;
                     Harm(struck, new Hit(brain.Stats.Damage, blow, enemy.Position.X), enemy);
                 }
             }
@@ -1631,7 +1668,7 @@ internal sealed partial class Battlefield : Node2D
         {
             heralded = true;
             Noise(Sound.Roar);
-            Tell(boss.Position + new Vector2(0, -30), "THE BARROW KING", new Color(1, 0.8f, 0.3f));
+            Tell(boss.Position + new Vector2(0, -30), boss.Title.ToUpperInvariant(), new Color(1, 0.8f, 0.3f));
         }
     }
 
@@ -1653,7 +1690,7 @@ internal sealed partial class Battlefield : Node2D
         float direction = facingRight ? 1 : -1;
         Noise(Sound.Slam);
         Jolt(3, 0.25);
-        Display(EffectKind.Dust, enemy.Position + new Vector2(30 * direction, 0));
+        Display(EffectKind.Dust, enemy.Position + new Vector2(enemy.Footing * direction, 0));
         Wave(enemy, direction);
 
         // Enraged, the blow sends a wave behind as well.
@@ -1664,18 +1701,69 @@ internal sealed partial class Battlefield : Node2D
     }
 
     private void Wave(Enemy enemy, float direction)
-        => Launch(ProjectileKind.Shockwave, enemy.Position + new Vector2(30 * direction, 0), new Vector2(170 * direction, 0), 0, enemy.Brain!.Stats.Damage * 0.75f);
+        => Launch(ProjectileKind.Shockwave, enemy.Position + new Vector2((enemy.Footing + 8) * direction, 0), new Vector2(170 * direction, 0), 0, enemy.Brain!.Stats.Damage * 0.75f);
 
     private void Call(Enemy caller, Fighter target)
     {
         Noise(Sound.Roar);
         Jolt(2, 0.4);
-        Tell(caller.Position + new Vector2(0, -30), "RISE, MY BROOD!", new Color(0.5f, 1, 0.9f));
+        Tell(caller.Position + new Vector2(0, -30), caller.Kind == EnemyKind.SlimeQueen ? "COME, MY DARLINGS!" : "RISE, MY BROOD!", new Color(0.5f, 1, 0.9f));
         foreach (Enemy sleeper in level!.Enemies.Where(enemy => enemy.Sleeping && enemy.Dormant).ToList())
         {
             sleeper.Wake(target.Position.X);
             Display(EffectKind.Poof, sleeper.Position + new Vector2(0, -16), new Color(0.4f, 0.9f, 0.8f));
         }
+    }
+
+    private void Rise(float toward)
+    {
+        if (Waiting is not Enemy boss)
+        {
+            return;
+        }
+
+        boss.Wake(toward);
+        Noise(Sound.Squelch);
+        Jolt(3, 0.6);
+        foreach (Vector2 offset in new[] { new Vector2(-30, -8), new Vector2(30, -8), new Vector2(0, -34) })
+        {
+            Display(EffectKind.Poof, boss.Position + offset, new Color(0.31f, 0.82f, 0.66f));
+        }
+
+        Display(EffectKind.Dust, boss.Position);
+    }
+
+    // What flies at someone in the middle of a dodge passes them by without ever striking, so it is looked for here.
+    private void Graze(IPlayerCombat combat)
+    {
+        if (!combat.Evading || Away)
+        {
+            return;
+        }
+
+        Rect2 body = player!.Body;
+        if ((Mirrored ? reflected.Values : projectiles.AsEnumerable()).Any(shot => shot.Kind switch
+        {
+            ProjectileKind.Shockwave => body.Intersects(new Rect2(shot.Position.X - 8, shot.Position.Y - 14, 16, 13)),
+            ProjectileKind.EnemyArrow or ProjectileKind.Seed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Glob => body.HasPoint(shot.Position),
+            _ => false,
+        }))
+        {
+            Slip();
+        }
+    }
+
+    private void Slip()
+    {
+        if (player?.Combat?.Slip() != true)
+        {
+            return;
+        }
+
+        // Only the one who dodged is told of it.
+        Say(player.Position, "PERFECT DODGE", new Color(0.6f, 0.85f, 1));
+        Show(EffectKind.Spark, player.Position + new Vector2(0, -28));
+        Sounds?.Play(Sound.Parry);
     }
 
     private void Shoot(Enemy enemy, bool facingRight, Fighter target)
@@ -1697,6 +1785,17 @@ internal sealed partial class Battlefield : Node2D
             Vector2 mark = target.Position + new Vector2(0, target.Mounted ? -46 : -22);
             Noise(Sound.Dodge);
             Launch(ProjectileKind.Web, mouth, Lob(mouth, mark, 150, 220, facingRight), 220, 3);
+            return;
+        }
+
+        // The queen's gel goes high and takes its time, whether her mark is across the cave or over her head.
+        if (enemy.Kind == EnemyKind.SlimeQueen)
+        {
+            Vector2 mouth = enemy.Position + new Vector2(facingRight ? 24 : -24, -20);
+            Vector2 mark = target.Position + new Vector2(0, target.Mounted ? -46 : -22);
+            float time = Math.Max(Math.Abs(mark.X - mouth.X) / 170, 0.55f);
+            Noise(Sound.Squelch);
+            Launch(ProjectileKind.Glob, mouth, new Vector2((mark.X - mouth.X) / time, ((mark.Y - mouth.Y) / time) - (300 * time / 2)), 300, enemy.Brain!.Stats.Damage * 0.7f);
             return;
         }
 
@@ -1760,7 +1859,7 @@ internal sealed partial class Battlefield : Node2D
 
         if (outcome == HitOutcome.Ignored && player.Combat.Evading)
         {
-            Say(player.Position, "DODGED", new Color(0.6f, 0.85f, 1));
+            Slip();
         }
 
         switch (outcome)

@@ -6,7 +6,7 @@
 [![Coverage](https://raw.githubusercontent.com/Markwardt-Labs/Pixel-Sidescroller/main/.github/badges/badge_linecoverage.svg)](https://github.com/Markwardt-Labs/Pixel-Sidescroller/actions/workflows/build.yml)
 
 A pixel art side-scrolling game: guide an adventurer through a village, a forest and a river crossing,
-past villagers and animals, into the cottage and the tavern, and through a slime-ridden cave that runs under the river.
+past villagers and animals, into the cottage and the tavern, and through a slime-ridden cave that runs under the river, where something larger waits to be called.
 Choose the adventurer's outfit, colors, skin, hair, hat and weapon at any time, talk with the people and
 animals you meet, ride a horse, dire wolf or war boar, and take the road east to the Wilds to fight as a
 warrior, mage, ranger or rogue, on foot or from the saddle. Beyond the ruins lies a barrow, with great bats
@@ -70,7 +70,7 @@ version of the game.
 | Change playstyle | 1 to 4, or Tab for the next | Back |
 | Call your mount and get on, or get off | R | Right stick click |
 | Dodge on foot, or the mount's own attack | F | Left trigger |
-| Gather, tend a garden bed, fish, open a chest, touch a waystone, or use an anvil, cauldron, stall or bounty board | E | Y |
+| Gather, tend a garden bed, fish, open a chest, touch a waystone, fill the queen's bowl, or use an anvil, cauldron, stall or bounty board | E | Y |
 | Use the item at hand / put the next one at hand | X / Z | Right stick up / right |
 | Open the satchel | B | Right stick down |
 | Open the talents | T | Through the pause menu |
@@ -121,7 +121,8 @@ backstab. "Execute", with its key Q, appears over an enemy you can finish off: o
 that has not found you while you are behind it or hidden. A brute survives its first execution.
 
 Every style can dodge: F springs the way you are steering, or back if you are not, and nothing touches you
-for a moment. It costs stamina and needs a moment before the next.
+for a moment. It costs stamina and needs a moment before the next. Slip through a blow or a shot for a **perfect
+dodge**: the stamina comes straight back, and an attack made within two seconds hits half as hard again.
 
 The warrior uses the melee weapon chosen on the customization screen (axes and hammers hit harder and
 slower, spears reach further). The other styles carry their own staff, bow or dagger.
@@ -143,6 +144,19 @@ clicked. Your choices are saved when you close the screen. Clothes change looks 
 A slime only gets anywhere by hopping, and pounces once close. A pounce that gets through your guard poisons
 you: poison wears at your health for a few seconds but never takes the last of it. An antidote ends it, as does
 resting somewhere without enemies. Block the pounce, or get out of its way.
+
+## The Slime Queen
+
+By the cave's village mouth stands a stone bowl with a crown carved over it. Fill it with 3 slime gel and the
+queen answers. She is optional, and can be called again whenever you come back with more gel.
+
+- She hops after you, and her bite poisons.
+- She slams to send waves along the floor: jump them or dodge through.
+- Keep away or climb out of reach and she lobs gel, which poisons too. Dodge it, block it or cut it down.
+- At half health she quickens, sends waves both ways and calls two slimes.
+
+Beating her the first time gives the Royal Jelly charm. Old Garrick has an errand about her once you have dealt
+with the spiders.
 
 ## Briars
 
@@ -189,6 +203,7 @@ wear one at first and two from level 5.
 | Wellspring Pearl | Stamina and mana come back a third sooner | Your first bounty |
 | Leech Fang | Each enemy that falls gives back 8 health | Your third bounty |
 | Last Ember | Below half health you hit 25% harder | Your fifth bounty |
+| Royal Jelly | You heal 1 health every second | The Slime Queen |
 
 ## Bounties
 
@@ -279,8 +294,8 @@ journal on the pause menu lists every quest. Quests are saved with your game.
 | Innkeeper, miner, wizard | Tavern, cave and the wizard's camp |
 | Village cat, Lark the bard | The village and the tavern: both are after fish |
 
-The forest guard has further errands once their first one is done, and so has the miner: slimes in the cave and
-then the spiders there, and the bats of the Barrow. The wizard, once helped, has a use for grave relics.
+The forest guard has further errands once their first one is done, and so has the miner: slimes in the cave, then
+the spiders there and then the Slime Queen, and the bats of the Barrow. The wizard, once helped, has a use for grave relics.
 
 ## Waystones
 

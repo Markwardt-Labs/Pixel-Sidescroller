@@ -35,4 +35,7 @@ internal enum ProjectileKind
 
     /// <summary>A thrown snare, which bursts into web.</summary>
     Snare,
+
+    /// <summary>A gob of the Slime Queen's gel, lobbed high, which poisons and can be cut down.</summary>
+    Glob,
 }

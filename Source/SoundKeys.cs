@@ -122,4 +122,7 @@ internal static class SoundKeys
 
     /// <summary>The <see cref="Sound.Spring"/> effect.</summary>
     internal const string Spring = nameof(Spring);
+
+    /// <summary>The <see cref="Sound.Squelch"/> effect.</summary>
+    internal const string Squelch = nameof(Squelch);
 }

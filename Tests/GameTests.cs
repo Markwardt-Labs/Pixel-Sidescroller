@@ -909,6 +909,45 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         satchel.Count("healing").ShouldBe(healing + chest.Amount);
     }
 
+    /// <summary>Filling the font spends the gel and raises the queen, whose first fall leaves her charm.</summary>
+    [Test]
+    public async Task CallsUpTheSlimeQueen()
+    {
+        SavedPoint by = new() { X = 356, Y = 354 };
+        await Reopen(new Campaign { Id = "older", Location = Location.Cave, Position = by, Checkpoint = by });
+        ArmPlayer();
+        Level cave = game.Level;
+        foreach (Enemy enemy in cave.Enemies)
+        {
+            enemy.Brain = new EnemyBrain();
+        }
+
+        await Frames(30);
+        Offered().ShouldBe("The font wants 3 slime gel (you have 0)");
+        satchel.Add("gel", 4);
+        await Frames(2);
+        Offered().ShouldBe("E: Fill the font with 3 slime gel");
+
+        await Use();
+        await Frames(3);
+
+        Enemy queen = cave.Enemies.Single(enemy => enemy.Kind == EnemyKind.SlimeQueen);
+        satchel.Count("gel").ShouldBe(1);
+        queen.Sleeping.ShouldBeFalse();
+        cave.Fonts.Single().Brimming.ShouldBeTrue();
+
+        Battlefield battlefield = game.GetNode<Battlefield>("Battlefield");
+        Move blow = new() { Kind = (int)CombatEventKind.Strike, Damage = 1000, Reach = 60, Hit = (int)HitKind.Heavy };
+        battlefield.Perform(new Fighter { Id = battlefield.Self, Position = queen.Position + new Vector2(30, 0), FacingRight = false }, new Deed { Move = blow });
+        await Frames(3);
+
+        queen.Brain!.Alive.ShouldBeFalse();
+        cave.Fonts.Single().Brimming.ShouldBeFalse();
+        game.Charms!.Owned(Charm.Jelly).ShouldBeTrue();
+        // Hers, and that of any slime the same stroke caught.
+        satchel.Count("gel").ShouldBeGreaterThanOrEqualTo(7);
+    }
+
     /// <summary>The market stall opens its menu.</summary>
     [Test]
     public async Task TradesAtTheStall()

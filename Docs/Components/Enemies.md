@@ -85,6 +85,17 @@ by repeating one move.
 An enemy never leaves its stretch of ground, so a spot beyond it could be used to pelt it in safety. The
 king is warded against blows struck while the player stands west of the hall's sill.
 
+## The Slime Queen
+
+The cave's boss is optional: she and her brood are `Dormant` and only `QueensFont` brings her out, for a price in
+gel, so nothing about her needs saving and she can be fought again after leaving. A joiner pays and asks; the
+level's simulator raises her. She hops as a slime does, only slower, bites and slams as a venomous version of the
+king, and lobs gel at whoever keeps far off or climbs above her, so that the ledges beside her arena are no safe
+spot. The font stands full exactly while she is about, which is read from her state rather than stored.
+
+What makes a boss (enrage at half health, one call, brief freezes and staggers, the bar and music) is
+`EnemyStats.Boss`, not a particular kind.
+
 ## Dormant enemies
 
 A `Dormant` enemy is hidden and takes no part until a call wakes it. Entering the level puts it back to

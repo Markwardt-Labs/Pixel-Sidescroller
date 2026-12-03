@@ -17,4 +17,7 @@ internal enum Charm
 
     /// <summary>Makes a wounded wearer hit harder.</summary>
     Ember,
+
+    /// <summary>Slowly mends its wearer's wounds.</summary>
+    Jelly,
 }

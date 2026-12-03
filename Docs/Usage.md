@@ -57,8 +57,8 @@ and hangs above it by itself. A spider is placed the same way, with 5 rows in it
 to hang from. Set `Dormant` to keep one out of sight until a boss calls, or `Nocturnal` to
 keep it away until night. Enemies walk only
 flat ground, so a one-tile step is enough to keep one to its own stretch; `WardedWestOf` stops one being
-attacked from beyond such a step. The boss bar, boss music and the
-call are written for the one boss, `BarrowKing`.
+attacked from beyond such a step. A kind with `Boss` in its stats gets the boss
+bar, music, enrage and call; give it a `Title` in `Enemy`.
 
 ## Placing urns, loose rock and springcaps
 
@@ -77,7 +77,7 @@ and `Cold` for a pale light. Under an enemy, a child named `Glow` goes out when 
 `Scripts/MakeSprites.cs` writes some of the art: the stand and walk rows of enemy and mount sheets (from each
 sheet's first frame), the skeleton's flinch and fall, the head on every hero body pose (with `BodyAnchors`), the
 head of the walking farmer and dog (and the dog's coat), the sitting cat (all but its tail from one frame), the
-slime, the briar, the shellback, the wisp, the spider, the cobweb, the urns, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
+slime, the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the cobweb, the urns, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
 board, the waystone, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`) and the
 item icons from slime gel on.
 It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's
