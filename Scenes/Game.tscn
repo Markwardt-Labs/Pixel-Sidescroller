@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://Source/World/Game.cs" id="1"]
 [ext_resource type="PackedScene" path="res://Scenes/Background.tscn" id="2"]
@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://Source/Network/CoopSync.cs" id="17"]
 [ext_resource type="Script" path="res://Source/Fishing/FishingLine.cs" id="18"]
 [ext_resource type="Script" path="res://Source/World/Ambience.cs" id="19"]
+[ext_resource type="Script" path="res://Source/Screens/TabScreen.cs" id="20"]
 
 [node name="Game" type="Node2D"]
 script = ExtResource("1")
@@ -117,6 +118,12 @@ visible = false
 offset_right = 640.0
 offset_bottom = 360.0
 script = ExtResource("9")
+
+[node name="Tabs" type="Control" parent="Hud"]
+visible = false
+offset_right = 640.0
+offset_bottom = 360.0
+script = ExtResource("20")
 
 [node name="Pause" type="Control" parent="Hud"]
 visible = false

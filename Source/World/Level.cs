@@ -78,6 +78,9 @@ internal sealed partial class Level : Node2D
     /// <summary>Gets the waystones standing here.</summary>
     public IEnumerable<Waystone> Waystones => GetNodeOrNull("Waystones")?.GetChildren().OfType<Waystone>() ?? [];
 
+    /// <summary>Gets the doorways here.</summary>
+    public IEnumerable<Door> Doors => GetNodeOrNull("Doors")?.GetChildren().OfType<Door>() ?? [];
+
     /// <summary>Gets the tint the level lays over itself, if it has one.</summary>
     public CanvasModulate? Tint => GetNodeOrNull<CanvasModulate>("Dusk");
 
@@ -119,7 +122,7 @@ internal sealed partial class Level : Node2D
     /// <summary>Gets the door the player is standing in.</summary>
     /// <param name="feet">The player's position.</param>
     /// <returns>The door, or null away from every door.</returns>
-    public Door? DoorAt(Vector2 feet) => GetNode("Doors").GetChildren().OfType<Door>().FirstOrDefault(door => door.Reaches(feet));
+    public Door? DoorAt(Vector2 feet) => Doors.FirstOrDefault(door => door.Reaches(feet));
 
     /// <summary>Gets the character the player is close enough to talk to.</summary>
     /// <param name="feet">The player's position.</param>

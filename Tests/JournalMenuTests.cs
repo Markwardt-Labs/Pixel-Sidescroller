@@ -18,14 +18,16 @@ internal sealed class JournalMenuTests(Node testScene) : TestClass(testScene)
         menu.Open();
     }
 
-    /// <summary>With nothing taken on there is only the way out, and a word on where to look.</summary>
+    /// <summary>With nothing taken on there are no lines, only a word on where to look.</summary>
     [Test]
     public void StartsEmpty()
     {
-        menu.Rows.Select(row => row.Label).ShouldBe(["Close"]);
+        menu.Rows.ShouldBeEmpty();
         menu.Header.ShouldStartWith("0 of 3");
         menu.Header.ShouldContain("!");
-        menu.Accept().ShouldBeFalse();
+        menu.Move(1);
+        menu.Selected.ShouldBe(0);
+        menu.Accept().ShouldBeTrue();
     }
 
     /// <summary>Quests under way come first with their count, finished ones after.</summary>
@@ -36,7 +38,7 @@ internal sealed class JournalMenuTests(Node testScene) : TestClass(testScene)
         satchel.Add("redleaf");
         satchel.Complete("word");
 
-        menu.Rows.Select(row => (row.Label, row.Value)).ShouldBe([("The herbs", "1 / 3"), ("The word", "done"), ("Close", string.Empty)]);
+        menu.Rows.Select(row => (row.Label, row.Value)).ShouldBe([("The herbs", "1 / 3"), ("The word", "done")]);
         menu.Rows[0].Detail.ShouldContain("Count herbs: 1 of 3.");
         menu.Rows[0].Detail.ShouldContain("Reward: 2 x Healing draught.");
         menu.Rows[0].Icon.ShouldNotBeNull();

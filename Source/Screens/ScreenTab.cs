@@ -1,0 +1,23 @@
+namespace Markwardt.PixelSidescroller;
+
+/// <summary>A tab of the screens about the player, in the order they stand.</summary>
+internal enum ScreenTab
+{
+    /// <summary>Who the player is: level, vitals, what they do in a fight and what they wear.</summary>
+    Character,
+
+    /// <summary>What is carried.</summary>
+    Inventory,
+
+    /// <summary>The talents and the points to spend on them.</summary>
+    Talents,
+
+    /// <summary>The quests.</summary>
+    Journal,
+
+    /// <summary>What can be brewed and forged.</summary>
+    Recipes,
+
+    /// <summary>The places and how they join.</summary>
+    Map,
+}

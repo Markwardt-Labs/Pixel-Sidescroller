@@ -35,6 +35,8 @@ internal sealed partial class Game : Node2D
     private PlayStyle style;
     private Sprite2D waitingMount = null!;
     private MenuScreen menus = null!;
+    private TabScreen tabs = null!;
+    private Texture2D? portrait;
     private int savedRevision;
     private Level? waitingLevel;
     private Vector2 waitingAt;
@@ -198,9 +200,17 @@ internal sealed partial class Game : Node2D
     [Inject]
     public IAlchemyMenu? AlchemyMenu { get; set; }
 
-    /// <summary>Gets or sets the satchel's menu.</summary>
+    /// <summary>Gets or sets the inventory's list.</summary>
     [Inject]
     public ISatchelMenu? SatchelMenu { get; set; }
+
+    /// <summary>Gets or sets the recipes' list.</summary>
+    [Inject]
+    public IRecipesMenu? RecipesMenu { get; set; }
+
+    /// <summary>Gets or sets what tells of the character.</summary>
+    [Inject]
+    public ICharacterSheet? CharacterSheet { get; set; }
 
     /// <summary>Gets or sets the market stall's menu.</summary>
     [Inject]
@@ -234,9 +244,21 @@ internal sealed partial class Game : Node2D
     [Inject]
     public IWaystoneMenu? WaystoneMenu { get; set; }
 
-    /// <summary>Gets or sets the input that opens the satchel.</summary>
+    /// <summary>Gets or sets the input that opens the inventory.</summary>
     [Inject(ActionKeys.Satchel)]
     public IInput? OpenSatchel { get; set; }
+
+    /// <summary>Gets or sets the input that opens the tabbed screens on the tab last shown.</summary>
+    [Inject(ActionKeys.Screens)]
+    public IInput? OpenScreens { get; set; }
+
+    /// <summary>Gets or sets the input that opens the journal.</summary>
+    [Inject(ActionKeys.Journal)]
+    public IInput? OpenJournal { get; set; }
+
+    /// <summary>Gets or sets the input that opens the map.</summary>
+    [Inject(ActionKeys.Map)]
+    public IInput? OpenMap { get; set; }
 
     /// <summary>Gets or sets the input that puts the next item at hand.</summary>
     [Inject(ActionKeys.NextItem)]
@@ -327,10 +349,6 @@ internal sealed partial class Game : Node2D
         fallenNotice = GetNode<CanvasItem>("Hud/Fallen");
         pauseMenu = GetNode<PauseScreen>("Hud/Pause");
         pauseMenu.Closed += OnPauseClosed;
-        pauseMenu.WardrobeChosen += OpenCustomization;
-        pauseMenu.SatchelChosen += OnSatchelChosen;
-        pauseMenu.JournalChosen += OnJournalChosen;
-        pauseMenu.TalentsChosen += OnTalentsChosen;
         pauseMenu.MainMenuChosen += OnMainMenuChosen;
         pauseMenu.QuitChosen += OnQuitChosen;
         dialogue.Replied += OnReply;
@@ -341,6 +359,9 @@ internal sealed partial class Game : Node2D
         Angler?.Stop();
         menus = GetNode<MenuScreen>("Hud/Menu");
         menus.Closed += OnMenuClosed;
+        tabs = GetNode<TabScreen>("Hud/Tabs");
+        tabs.Closed += OnMenuClosed;
+        tabs.WardrobeChosen += OpenCustomization;
         battlefield.ItemUsed += OnItemUsed;
         battlefield.EnemyDefeated += OnEnemyDefeated;
         battlefield.Poisoned += OnPoisoned;
@@ -448,7 +469,7 @@ internal sealed partial class Game : Node2D
             return;
         }
 
-        bool screened = customize.Visible || dialogue.Visible || menus.Visible || pauseMenu.Visible;
+        bool screened = customize.Visible || dialogue.Visible || menus.Visible || tabs.Visible || pauseMenu.Visible;
         bool away = screened || resuming || Fade?.Running == true;
         sync.Step(Situation(away), delta);
         if (leaving)
@@ -535,22 +556,25 @@ internal sealed partial class Game : Node2D
         ChooseStyle();
         ToggleRide();
         Offer();
-        if (Fade is not { Running: true } && !dialogue.Visible && !menus.Visible && NextItem?.IsJustPressed() == true)
+        bool idle = Fade is not { Running: true } && !dialogue.Visible && !menus.Visible;
+        if (idle && NextItem?.IsJustPressed() == true)
         {
             Workshop?.NextHand();
         }
 
-        if (Fade is not { Running: true } && !dialogue.Visible && !menus.Visible && player.IsOnFloor() && SatchelMenu is not null && OpenSatchel?.IsJustPressed() == true)
+        ScreenTab? last = OpenScreens?.IsJustPressed() == true ? tabs.Current : null;
+        ScreenTab? asked = last
+            ?? (OpenSatchel?.IsJustPressed() == true ? ScreenTab.Inventory
+            : OpenTalents?.IsJustPressed() == true ? ScreenTab.Talents
+            : OpenJournal?.IsJustPressed() == true ? ScreenTab.Journal
+            : OpenMap?.IsJustPressed() == true ? ScreenTab.Map
+            : null);
+        if (idle && player.IsOnFloor() && asked is ScreenTab tab)
         {
-            Open(SatchelMenu);
+            OpenTabs(tab);
         }
 
-        if (Fade is not { Running: true } && !dialogue.Visible && !menus.Visible && player.IsOnFloor() && TalentMenu is not null && OpenTalents?.IsJustPressed() == true)
-        {
-            Open(TalentMenu);
-        }
-
-        if (Fade is not { Running: true } && !dialogue.Visible && !menus.Visible && player.IsOnFloor() && Customize?.IsJustPressed() == true)
+        if (idle && !tabs.Visible && player.IsOnFloor() && Customize?.IsJustPressed() == true)
         {
             if (player.Mounted)
             {
@@ -572,7 +596,7 @@ internal sealed partial class Game : Node2D
             Notice(word);
         }
 
-        if (noticeLeft > 0 && Fade is not { Running: true } && !dialogue.Visible && !customize.Visible && !menus.Visible)
+        if (noticeLeft > 0 && Fade is not { Running: true } && !dialogue.Visible && !customize.Visible && !menus.Visible && !tabs.Visible)
         {
             prompt.Say(string.Empty, notice);
             prompt.Visible = true;
@@ -954,14 +978,6 @@ internal sealed partial class Game : Node2D
         }
     }
 
-    private void OnJournalChosen()
-    {
-        if (JournalMenu is not null)
-        {
-            Open(JournalMenu);
-        }
-    }
-
     // Whatever changes the satchel is saved at once, as is a new checkpoint; the rest every so often.
     private void AutoSave(double delta)
     {
@@ -1123,14 +1139,6 @@ internal sealed partial class Game : Node2D
         }
     }
 
-    private void OnTalentsChosen()
-    {
-        if (TalentMenu is not null)
-        {
-            Open(TalentMenu);
-        }
-    }
-
     private void Open(IMenu menu)
     {
         player.Velocity = Vector2.Zero;
@@ -1142,6 +1150,41 @@ internal sealed partial class Game : Node2D
     }
 
     private void OnMenuClosed() => resuming = true;
+
+    // As with pausing, the player is only held where they are.
+    private void OpenTabs(ScreenTab tab)
+    {
+        player.SetPhysicsProcess(false);
+        prompt.Visible = false;
+        noticeLeft = 0;
+        tabs.Open(TabContents(), tab);
+        Sounds?.Play(Sound.MenuSelect);
+    }
+
+    private TabContent TabContents()
+    {
+        ICharacterSheet? sheet = CharacterSheet;
+        return new TabContent
+        {
+            Character = sheet is null ? null : () => sheet.Describe(style, appearance),
+            Portrait = portrait,
+            CanDress = !player.Mounted,
+            Inventory = SatchelMenu,
+            Talents = TalentMenu,
+            Journal = JournalMenu,
+            Recipes = RecipesMenu,
+            Map = Chart(),
+        };
+    }
+
+    private MapState Chart()
+        => new()
+        {
+            Here = location,
+            Places = [.. levels.Keys.Order()],
+            Ways = [.. levels.SelectMany(pair => pair.Value.Doors.Select(door => (pair.Key, door.Destination)))],
+            Stones = [.. levels.OrderBy(pair => pair.Key).SelectMany(pair => pair.Value.Waystones.Select(stone => (pair.Key, Waystones?.Attuned(stone.Id) == true)))],
+        };
 
     private void OnPoisoned() => Buffs?.Apply(Buff.Poison, poisonSeconds);
 
@@ -1350,23 +1393,14 @@ internal sealed partial class Game : Node2D
     // Nothing is stopped dead, so that a jump or a swing carries on where it was when the game resumes.
     private void OpenPause()
     {
-        bool free = player.IsOnFloor() && player.Combat is not { Busy: true, Switching: false };
         player.SetPhysicsProcess(false);
         prompt.Visible = false;
-        pauseMenu.Open(free && !player.Mounted, free && SatchelMenu is not null, free && JournalMenu is not null, free && TalentMenu is not null);
+        pauseMenu.Open();
         Sounds?.Play(Sound.MenuSelect);
         SaveNow();
     }
 
     private void OnPauseClosed() => resuming = true;
-
-    private void OnSatchelChosen()
-    {
-        if (SatchelMenu is not null)
-        {
-            Open(SatchelMenu);
-        }
-    }
 
     private async void OpenCustomization()
     {
@@ -1443,7 +1477,7 @@ internal sealed partial class Game : Node2D
         Texture2D seated = await sitting;
 
         // The customization screen shows the melee weapon being chosen, whatever the style in use carries.
-        Texture2D portrait = customize.Visible && appearance.Holding(style) != appearance ? await Outfitter.Dress(appearance) : dressed;
+        Texture2D shown = customize.Visible && appearance.Holding(style) != appearance ? await Outfitter.Dress(appearance) : dressed;
         if (dressing == dressings && IsInstanceValid(this) && IsInsideTree())
         {
             if (byHand && holding.Weapon != shownWeapon && holding.Weapon != Weapon.None && shownWeapon != Weapon.None)
@@ -1456,7 +1490,8 @@ internal sealed partial class Game : Node2D
             }
 
             shownWeapon = holding.Weapon;
-            customize.Preview(portrait);
+            portrait = dressed;
+            customize.Preview(shown);
         }
     }
 

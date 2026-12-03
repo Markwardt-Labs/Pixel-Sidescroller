@@ -8,8 +8,6 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
     private bool fullscreen;
     private int quits;
     private int closes;
-    private int wardrobes;
-    private int satchels;
     private int remembered;
 
     /// <summary>Opens a fresh menu.</summary>
@@ -18,7 +16,7 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
     {
         pressed.Clear();
         fullscreen = true;
-        quits = closes = wardrobes = satchels = remembered = 0;
+        quits = closes = remembered = 0;
         Mock<IGameWindow> window = new Mock<IGameWindow>();
         window.Setup(view => view.Fullscreen).Returns(() => fullscreen);
         window.ArrangeSetter(view => view.Fullscreen = The<bool>.IsAnyValue).Callback<bool>(value => fullscreen = value);
@@ -40,8 +38,6 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
             Pause = Input("pause"),
         };
         screen.Closed += () => closes++;
-        screen.WardrobeChosen += () => wardrobes++;
-        screen.SatchelChosen += () => satchels++;
         screen.QuitChosen += () => quits++;
         TestScene.AddChild(screen);
         screen.Open();
@@ -77,57 +73,20 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
         screen.Visible.ShouldBeTrue();
     }
 
-    /// <summary>Lines that cannot be used now are stepped over.</summary>
+    /// <summary>Everything offered is about the game: the character's screens are apart from it.</summary>
     [Test]
-    public void SkipsWhatCannotBeUsed()
+    public void OffersOnlyTheGame()
     {
-        screen.Open(false, false, false, false);
-        Step();
+        Enum.GetValues<PauseChoice>().ShouldBe([PauseChoice.Resume, PauseChoice.Controls, PauseChoice.Display, PauseChoice.Sound, PauseChoice.Music, PauseChoice.Multiplayer, PauseChoice.MainMenu, PauseChoice.Quit]);
+        foreach (string line in new[] { "Wardrobe", "Satchel", "Journal", "Talents" })
+        {
+            screen.FindChild(line, true, false).ShouldBeNull(line);
+        }
 
         Press("down");
         screen.Selected.ShouldBe(PauseChoice.Controls);
-        screen.Find<Button>("Wardrobe").Disabled.ShouldBeTrue();
-        screen.Find<Button>("Wardrobe").EmitSignal(Control.SignalName.MouseEntered);
-        screen.Selected.ShouldBe(PauseChoice.Controls);
-
         Press("up");
         screen.Selected.ShouldBe(PauseChoice.Resume);
-    }
-
-    /// <summary>The wardrobe and satchel lines close the menu and ask for their screen.</summary>
-    [Test]
-    public void AsksForOtherScreens()
-    {
-        Press("down");
-        Press("accept");
-        screen.Open();
-        screen.Find<Button>("Satchel").EmitSignal(BaseButton.SignalName.Pressed);
-
-        (wardrobes, satchels, closes).ShouldBe((1, 1, 2));
-    }
-
-    /// <summary>The journal line closes the menu and asks for the journal.</summary>
-    [Test]
-    public void AsksForTheJournal()
-    {
-        int journals = 0;
-        screen.JournalChosen += () => journals++;
-
-        screen.Find<Button>("Journal").EmitSignal(BaseButton.SignalName.Pressed);
-
-        (journals, closes).ShouldBe((1, 1));
-    }
-
-    /// <summary>The talents line closes the menu and asks for the talents.</summary>
-    [Test]
-    public void AsksForTheTalents()
-    {
-        int talents = 0;
-        screen.TalentsChosen += () => talents++;
-
-        screen.Find<Button>("Talents").EmitSignal(BaseButton.SignalName.Pressed);
-
-        (talents, closes).ShouldBe((1, 1));
     }
 
     /// <summary>The sound line steps the volume, says what it is now and plays at it.</summary>

@@ -69,11 +69,16 @@ internal abstract class MenuBase : IMenu
     }
 
     /// <inheritdoc />
-    public void Move(int step) => Selected = Mathf.PosMod(Selected + step, Rows.Count);
+    public void Move(int step) => Selected = Rows.Count > 0 ? Mathf.PosMod(Selected + step, Rows.Count) : 0;
 
     /// <inheritdoc />
     public bool Accept()
     {
+        if (Rows.Count == 0)
+        {
+            return true;
+        }
+
         MenuRow row = Rows[Math.Min(Selected, Rows.Count - 1)];
         if (!row.Enabled)
         {
@@ -89,7 +94,7 @@ internal abstract class MenuBase : IMenu
         Status = row.Choose();
 
         // Choosing can change how many lines there are.
-        Selected = Math.Min(Selected, Rows.Count - 1);
+        Selected = Math.Max(Math.Min(Selected, Rows.Count - 1), 0);
         return !row.Closes;
     }
 

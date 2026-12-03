@@ -6,18 +6,6 @@ internal enum PauseChoice
     /// <summary>Go back to the game.</summary>
     Resume,
 
-    /// <summary>Change the character's look.</summary>
-    Wardrobe,
-
-    /// <summary>Open the satchel.</summary>
-    Satchel,
-
-    /// <summary>Read the quests.</summary>
-    Journal,
-
-    /// <summary>Spend talent points.</summary>
-    Talents,
-
     /// <summary>See every key.</summary>
     Controls,
 

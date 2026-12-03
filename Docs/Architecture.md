@@ -87,7 +87,7 @@ collision shape does not grow, so a rider cannot get wedged where a walker fits.
 ## Menus are lists of rows
 
 The anvil, cauldron and satchel are plain classes that describe themselves as rows with a value, a detail
-text and what choosing does. One screen draws any of them, so their rules are tested without a screen and a
+text and what choosing does. One pane draws any of them, so their rules are tested without a screen and a
 new kind of workbench needs no new interface work.
 
 ## Crafting is data

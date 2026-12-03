@@ -43,13 +43,13 @@ internal sealed class MenuScreenTests(Node testScene) : TestClass(testScene)
 
         Press("up");
 
-        Find<Button>("Line11").Text.ShouldBe("Close");
+        Find<Button>("Line11").Text.ShouldBe(menu.Rows[^1].Label);
         Find<Label>("More").Text.ShouldBe("more above");
         Press("down");
         Find<Button>("Line0").Text.ShouldBe("Healing draught");
     }
 
-    /// <summary>Keys and mouse choose lines, and the closing line or key closes.</summary>
+    /// <summary>Keys and mouse choose lines, and a closing line or key closes.</summary>
     [Test]
     public void ChoosesAndCloses()
     {
@@ -65,6 +65,9 @@ internal sealed class MenuScreenTests(Node testScene) : TestClass(testScene)
         Press("interact");
         satchel.Selected.ShouldBe("healing");
 
+        screen.Open(new ForgeMenu(new Workshop(satchel, new Buffs()), satchel));
+        Step();
+        Find<Label>("Title").Text.ShouldBe("The anvil");
         Press("up");
         Press("accept");
         screen.Visible.ShouldBeFalse();

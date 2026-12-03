@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>The pause menu, with a page listing every control.</summary>
+/// <summary>The pause menu, which is about the game rather than the character, with a page listing every control.</summary>
 internal sealed partial class PauseScreen : Control
 {
     private readonly List<Button> choices = [];
@@ -11,25 +11,8 @@ internal sealed partial class PauseScreen : Control
     private int selected;
     private bool opening;
     private bool quitting;
-    private bool canDress;
-    private bool canPack;
-    private bool canRead;
-    private bool canTrain;
-
     /// <summary>Raised when the menu closes, however it closes.</summary>
     public event Action? Closed;
-
-    /// <summary>Raised after closing, when the player asked for the wardrobe.</summary>
-    public event Action? WardrobeChosen;
-
-    /// <summary>Raised after closing, when the player asked for the satchel.</summary>
-    public event Action? SatchelChosen;
-
-    /// <summary>Raised after closing, when the player asked for the journal.</summary>
-    public event Action? JournalChosen;
-
-    /// <summary>Raised after closing, when the player asked for the talents.</summary>
-    public event Action? TalentsChosen;
 
     /// <summary>Raised when leaving for the main menu is chosen.</summary>
     public event Action? MainMenuChosen;
@@ -150,16 +133,8 @@ internal sealed partial class PauseScreen : Control
     }
 
     /// <summary>Shows the menu.</summary>
-    /// <param name="dress">Whether the wardrobe can be opened from here and now.</param>
-    /// <param name="pack">Whether the satchel can be opened from here and now.</param>
-    /// <param name="read">Whether the journal can be opened from here and now.</param>
-    /// <param name="train">Whether the talents can be opened from here and now.</param>
-    public void Open(bool dress = true, bool pack = true, bool read = true, bool train = true)
+    public void Open()
     {
-        canDress = dress;
-        canPack = pack;
-        canRead = read;
-        canTrain = train;
         selected = 0;
         quitting = false;
         opening = true;
@@ -177,11 +152,7 @@ internal sealed partial class PauseScreen : Control
 
     private void Move(int step)
     {
-        do
-        {
-            selected = Mathf.PosMod(selected + step, choices.Count);
-        }
-        while (choices[selected].Disabled);
+        selected = Mathf.PosMod(selected + step, choices.Count);
         quitting = false;
         Sounds?.Play(Sound.MenuMove);
         Refresh();
@@ -189,7 +160,7 @@ internal sealed partial class PauseScreen : Control
 
     private void Select(int index)
     {
-        if (index != selected && !choices[index].Disabled)
+        if (index != selected)
         {
             selected = index;
             quitting = false;
@@ -204,22 +175,6 @@ internal sealed partial class PauseScreen : Control
         {
             case PauseChoice.Resume:
                 Close();
-                break;
-            case PauseChoice.Wardrobe:
-                Close();
-                WardrobeChosen?.Invoke();
-                break;
-            case PauseChoice.Satchel:
-                Close();
-                SatchelChosen?.Invoke();
-                break;
-            case PauseChoice.Journal:
-                Close();
-                JournalChosen?.Invoke();
-                break;
-            case PauseChoice.Talents:
-                Close();
-                TalentsChosen?.Invoke();
                 break;
             case PauseChoice.Controls:
                 ShowControls(true);
@@ -283,10 +238,6 @@ internal sealed partial class PauseScreen : Control
 
     private void Refresh()
     {
-        choices[(int)PauseChoice.Wardrobe].Disabled = !canDress;
-        choices[(int)PauseChoice.Satchel].Disabled = !canPack;
-        choices[(int)PauseChoice.Journal].Disabled = !canRead;
-        choices[(int)PauseChoice.Talents].Disabled = !canTrain;
         choices[(int)PauseChoice.Quit].Text = quitting ? "Choose again to quit" : "Quit game";
         for (int i = 0; i < choices.Count; i++)
         {
@@ -299,13 +250,13 @@ internal sealed partial class PauseScreen : Control
     private void BuildMain()
     {
         main = this.Add(new Control { Name = "Main", MouseFilter = MouseFilterEnum.Ignore });
-        main.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(220, 20), Size = new Vector2(200, 300) });
-        main.Add(new Label { Text = "Paused", ThemeTypeVariation = "Title", Position = new Vector2(220, 27), Size = new Vector2(200, 20), HorizontalAlignment = HorizontalAlignment.Center });
-        string[] names = ["Resume", "Wardrobe", "Satchel", "Journal", "Talents", "Controls", "Display", "Sound", "Music", "Multiplayer", "Main menu", "Quit game"];
+        main.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(220, 70), Size = new Vector2(200, 222) });
+        main.Add(new Label { Text = "Paused", ThemeTypeVariation = "Title", Position = new Vector2(220, 77), Size = new Vector2(200, 20), HorizontalAlignment = HorizontalAlignment.Center });
+        string[] names = ["Resume", "Controls", "Display", "Sound", "Music", "Multiplayer", "Main menu", "Quit game"];
         for (int i = 0; i < names.Length; i++)
         {
             int index = i;
-            Button button = main.Add(new Button { Name = $"{(PauseChoice)i}", Text = names[i], Position = new Vector2(240, 46 + (i * 20)), FocusMode = FocusModeEnum.None });
+            Button button = main.Add(new Button { Name = $"{(PauseChoice)i}", Text = names[i], Position = new Vector2(240, 98 + (i * 20)), FocusMode = FocusModeEnum.None });
             button.Size = new Vector2(160, 18);
             button.MouseEntered += () => Select(index);
             button.Pressed += () =>
@@ -316,8 +267,8 @@ internal sealed partial class PauseScreen : Control
             choices.Add(button);
         }
 
-        note = main.Add(new Label { Name = "Note", ThemeTypeVariation = "Small", Position = new Vector2(220, 288), Size = new Vector2(200, 10), HorizontalAlignment = HorizontalAlignment.Center });
-        HBoxContainer keys = main.Add(new HBoxContainer { Position = new Vector2(220, 303), Size = new Vector2(200, 12), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore });
+        note = main.Add(new Label { Name = "Note", ThemeTypeVariation = "Small", Position = new Vector2(220, 260), Size = new Vector2(200, 10), HorizontalAlignment = HorizontalAlignment.Center });
+        HBoxContainer keys = main.Add(new HBoxContainer { Position = new Vector2(220, 274), Size = new Vector2(200, 12), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore });
         keys.AddThemeConstantOverride("separation", 9);
         keys.AddChild(new KeyHint { Cap = "W/S", Text = "Choose" });
         keys.AddChild(new KeyHint { Cap = "Enter", Text = "Select" });

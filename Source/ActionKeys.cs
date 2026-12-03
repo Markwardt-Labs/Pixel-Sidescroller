@@ -87,11 +87,20 @@ internal static class ActionKeys
     /// <summary>Putting the next item at hand.</summary>
     internal const string NextItem = nameof(NextItem);
 
-    /// <summary>Opening the satchel.</summary>
+    /// <summary>Opening the inventory.</summary>
     internal const string Satchel = nameof(Satchel);
 
     /// <summary>Opening the talents.</summary>
     internal const string Talents = nameof(Talents);
+
+    /// <summary>Opening the tabbed screens, and closing them.</summary>
+    internal const string Screens = nameof(Screens);
+
+    /// <summary>Opening the journal.</summary>
+    internal const string Journal = nameof(Journal);
+
+    /// <summary>Opening the map.</summary>
+    internal const string Map = nameof(Map);
 
     /// <summary>Switching between fullscreen and a window.</summary>
     internal const string Fullscreen = nameof(Fullscreen);

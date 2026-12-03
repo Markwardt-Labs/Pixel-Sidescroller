@@ -2,7 +2,8 @@
 
 `Assets/Interface/`, `MainMenu`, `CombatHud`, `PromptBanner`, `QuickKeys`, `PauseScreen`, `DefeatScreen`,
 `ControlsPage`, `FormPage`, the shared
-pieces `KeyHint`, `Meter`, `AbilitySlot` and `IconButton`, and the look of `MenuScreen`, `CustomizeScreen` and `DialogueBox`.
+pieces `KeyHint`, `Meter`, `AbilitySlot` and `IconButton`, and the look of `MenuScreen`, `TabScreen`,
+`CustomizeScreen` and `DialogueBox`.
 
 ## One theme
 
@@ -47,10 +48,9 @@ the typing still counts as just pressed.
 ## Pausing
 
 `Game` pauses as it does for any screen, without stopping the player dead, so a jump carries on afterwards.
-The wardrobe, satchel, journal and talents lines are only enabled for a player standing still on the floor, and the
-wardrobe only on foot. The sound and music lines change their volumes without leaving the menu. Quitting takes two choices; going to the
-main menu takes one, as Continue undoes it. The choice between fullscreen and a window is remembered however
-it is made.
+The menu holds only what is about the game, so it opens at any moment, even in the air. The sound and music lines
+change their volumes without leaving the menu. Quitting takes two choices; going to the main menu takes one, as
+Continue undoes it. The choice between fullscreen and a window is remembered however it is made.
 Closing a screen with Esc does not also pause: `Game` skips the step in which a screen closes.
 
 ## Pixel art inside the interface

@@ -1,6 +1,6 @@
 # Crafting
 
-`Workshop`, `Satchel`, `Buffs`, `Boons`, the menus, `MenuScreen`, `Gatherable`, `Station`,
+`Workshop`, `Satchel`, `Buffs`, `Boons`, the station and satchel menus, `MenuScreen`, `Gatherable`, `Station`,
 `TreasureChest` and the crafting and trading parts of `Game`.
 
 ## Using an item

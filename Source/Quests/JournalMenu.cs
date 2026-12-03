@@ -18,7 +18,6 @@ internal sealed class JournalMenu(IQuestLog log, IWorkshop workshop) : MenuBase,
         [
             .. log.Current().Select(Line),
             .. Done().Select(Line),
-            new MenuRow { Label = "Close", Action = "Close" },
         ];
 
     private IReadOnlyList<Quest> Done() => [.. log.List.Quests.Where(quest => log.State(quest) == QuestState.Done)];

@@ -17,14 +17,14 @@ internal sealed partial class ControlsPage : Control
         Column(
             56,
             ("Moving", [("A/D", "Move"), ("Space", "Jump, hold for higher"), ("Shift", "Sprint or gallop"), ("S", "Sneak or crouch")]),
-            ("World", [("E", "Talk, enter, gather, use"), ("R", "Ride or dismount"), ("B", "Satchel"), ("T", "Talents"), ("X/Z", "Use item, next item"), ("C", "Wardrobe")]));
+            ("World", [("E", "Talk, enter, gather, use"), ("R", "Ride or dismount"), ("X/Z", "Use item, next item"), ("C", "Wardrobe")]));
         Column(
             238,
             ("Fighting", [("LMB", "Attack"), ("RMB", "Second move"), ("Q", "Special move"), ("V", "Heal or smoke"), ("F", "Dodge; mount attacks"), ("W/S", "Aim the bow"), ("G", "Sheathe or draw")]),
-            ("Styles", [("1 - 4", "Choose a style"), ("Tab", "Next style")]));
+            ("Styles", [("1 - 4", "Choose a style"), ("MMB", "Next style")]));
         Column(
             420,
-            ("Screens", [("W/S", "Choose"), ("A/D", "Change"), ("Enter", "Select"), ("Esc", "Back")]),
+            ("Screens", [("Tab", "Character screens"), ("B/T", "Inventory, talents"), ("J/M", "Journal, map"), ("W/S", "Choose"), ("A/D", "Change tab or choice"), ("Enter", "Select"), ("Esc", "Back")]),
             ("Game", [("Esc", "Pause"), ("F11", "Fullscreen or window")]));
         Button back = this.Add(new Button { Name = "ControlsBack", Text = "Back", ThemeTypeVariation = "Primary", Position = new Vector2(270, 297), FocusMode = FocusModeEnum.None });
         back.Size = new Vector2(100, 18);

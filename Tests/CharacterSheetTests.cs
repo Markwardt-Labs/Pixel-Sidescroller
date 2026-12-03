@@ -1,0 +1,106 @@
+namespace Markwardt.PixelSidescroller.Tests;
+
+/// <summary>Checks what the character tab is told, and the recipes list.</summary>
+internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
+{
+    private Satchel satchel = null!;
+    private Buffs buffs = null!;
+    private Workshop workshop = null!;
+    private Progression progression = null!;
+    private Charms charms = null!;
+    private Mount mount = null!;
+    private CharacterSheet sheet = null!;
+
+    /// <summary>Builds the sheet over an empty satchel.</summary>
+    [Setup]
+    public async Task Build()
+    {
+        satchel = new Satchel();
+        buffs = new Buffs();
+        workshop = new Workshop(satchel, buffs) { Book = await Books.Load() };
+        progression = new Progression(satchel);
+        charms = new Charms(satchel, progression);
+        mount = new Mount();
+        sheet = new CharacterSheet(new Vitals(), progression, satchel, workshop, charms, buffs, mount);
+    }
+
+    /// <summary>A new character has nothing to show for themselves.</summary>
+    [Test]
+    public void DescribesABeginner()
+    {
+        CharacterSummary summary = sheet.Describe(PlayStyle.Mage, new Appearance());
+
+        summary.Title.ShouldBe("Level 1 mage");
+        (summary.Points, summary.Health, summary.Max).ShouldBe((0, 100f, 100f));
+        Said(summary, "Carried").ShouldBe(["Weapon=Staff", "Coins=0", "Mount=Horse"]);
+        Said(summary, "Charms (0 of 1)").ShouldBe(["None worn="]);
+        Said(summary, "Effects").ShouldBe(["None="]);
+        Said(summary, "In a fight").ShouldBe(["Melee damage=normal", "Arrow damage=normal", "Spell damage=normal", "Damage taken=normal"]);
+        Said(summary, "Forged gear").Count.ShouldBe(5);
+    }
+
+    /// <summary>Talents, gear, charms and potions all show, and add up as they do in a fight.</summary>
+    [Test]
+    public void AddsUpWhatTheCharacterHasGained()
+    {
+        satchel.Train(1000);
+        progression.Learn(Talent.Might);
+        progression.Learn(Talent.Warding);
+        satchel.Raise("blade");
+        charms.Grant(Charm.Toadstone);
+        buffs.Apply(Buff.Strength, 12);
+
+        CharacterSummary summary = sheet.Describe(PlayStyle.Warrior, new Appearance { Weapon = Weapon.Axe });
+
+        Boons boons = charms.Enhance(progression.Enhance(workshop.Boons), 1);
+        Said(summary, "Carried")[0].ShouldBe("Weapon=Axe");
+        Said(summary, "Charms (1 of 2)").ShouldBe(["Toadstone="]);
+        Said(summary, "Effects").ShouldBe(["Strength=12s"]);
+        Said(summary, "In a fight")[0].ShouldBe($"Melee damage=+{Mathf.RoundToInt((boons.Melee - 1) * 100)}%");
+        Said(summary, "In a fight")[3].ShouldBe("Damage taken=-7%");
+        Said(summary, "Forged gear")[0].ShouldStartWith("Weapon edge=1 / ");
+    }
+
+    /// <summary>A bolted mount says when it is due back.</summary>
+    [Test]
+    public void SaysWhenTheMountIsDue()
+    {
+        mount.Choose(MountKind.Wolf);
+        mount.Ride();
+        mount.Take(10000);
+
+        Said(sheet.Describe(PlayStyle.Warrior, new Appearance()), "Carried")[2].ShouldBe("Mount=Dire wolf, back in 20s");
+    }
+
+    /// <summary>The recipes list what each known potion and each upgrade takes, and only a clue for the rest.</summary>
+    [Test]
+    public void ListsTheRecipes()
+    {
+        RecipesMenu menu = new(workshop, satchel);
+        menu.Open();
+
+        menu.Header.ShouldStartWith("5 of 14 potions known.");
+        menu.Rows.Count.ShouldBe(workshop.Book.Brews.Count + workshop.Book.Upgrades.Count);
+        MenuRow healing = menu.Rows[0];
+        (healing.Label, healing.Value, healing.Action).ShouldBe(("Healing draught", "have 2", string.Empty));
+        healing.Needs.ShouldHaveSingleItem().Need.ShouldBe(2);
+        MenuRow unknown = menu.Rows.First(row => row.Label.StartsWith("???"));
+        unknown.Detail.ShouldStartWith("Clue: ");
+        unknown.Needs.ShouldBeEmpty();
+        MenuRow edge = menu.Rows[workshop.Book.Brews.Count];
+        (edge.Label, edge.Value.StartsWith("level 0 / ")).ShouldBe(("Forge: Weapon edge", true));
+        edge.Needs.ShouldNotBeEmpty();
+        menu.Accept().ShouldBeTrue();
+
+        for (int i = 0; i < 10; i++)
+        {
+            satchel.Raise("blade");
+        }
+
+        menu.Rows[workshop.Book.Brews.Count].Detail.ShouldContain("As good as it gets.");
+        menu.Rows[workshop.Book.Brews.Count].Needs.ShouldBeEmpty();
+    }
+
+    private List<string> Said(CharacterSummary summary, string heading)
+        => [.. summary.Self.Concat(summary.Arms).Single(group => group.Heading == heading).Lines.Select(line => $"{line.Label}={line.Value}")];
+}

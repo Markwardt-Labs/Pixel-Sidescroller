@@ -10,7 +10,8 @@ A pit also needs a sprite under `Water` in each empty column. Change the level's
 
 Add a value to `Location`, a scene whose root has `Level.cs`, a key in `SceneKeys` registered in
 `GameServices.Configure`, and a property for it on `Game` that is loaded in `_Ready`. Then add a `Door` in
-each of the two scenes, each naming the other as its destination. Rooms are 360 pixels tall with their
+each of the two scenes, each naming the other as its destination. Give it a name and a spot on the chart, and
+the words for being there, in `MapPage`. Rooms are 360 pixels tall with their
 floor collision at `y = 316`.
 
 ## Reshaping the cave
@@ -133,6 +134,11 @@ Add a `Node2D` with `Ambience.cs` before a level's `Terrain` and choose its `Kin
 
 Add a value to `Talent`, say what its ranks do in `Progression` and describe it in `TalentMenu`. Saved games
 remember talents by name.
+
+## Adding a tab
+
+Add a value to `ScreenTab` and what it shows to `TabContent`, filled in `Game`. A list of rows needs only an
+`IMenu`; anything else needs a page of its own that `TabScreen` shows. Narrow the tab buttons to fit.
 
 ## Adding a charm
 

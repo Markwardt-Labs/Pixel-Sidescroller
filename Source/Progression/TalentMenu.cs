@@ -21,7 +21,7 @@ internal sealed class TalentMenu(IProgression progression) : MenuBase, ITalentMe
     }
 
     /// <inheritdoc />
-    public override IReadOnlyList<MenuRow> Rows => [.. Enum.GetValues<Talent>().Select(Line), new MenuRow { Label = "Close", Action = "Close" }];
+    public override IReadOnlyList<MenuRow> Rows => [.. Enum.GetValues<Talent>().Select(Line)];
 
     private MenuRow Line(Talent talent)
     {

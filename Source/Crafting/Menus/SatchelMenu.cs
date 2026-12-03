@@ -1,13 +1,13 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>The satchel: potions to keep at hand, materials, charms to wear and the gear forged so far.</summary>
+/// <summary>The inventory: potions to keep at hand, materials, charms to wear and the gear forged so far.</summary>
 internal interface ISatchelMenu : IMenu;
 
 /// <inheritdoc cref="ISatchelMenu" />
 internal sealed class SatchelMenu(IWorkshop workshop, ISatchel satchel, ICharms charms) : MenuBase, ISatchelMenu
 {
     /// <inheritdoc />
-    public override string Title => "Satchel";
+    public override string Title => "Inventory";
 
     /// <inheritdoc />
     public override string Header => workshop.Hand is string item ? $"At hand (X): {workshop.Book.Items[item].Name}" : "Nothing usable at hand.";
@@ -19,7 +19,6 @@ internal sealed class SatchelMenu(IWorkshop workshop, ISatchel satchel, ICharms 
             .. workshop.Book.Items.Where(pair => satchel.Count(pair.Key) > 0).OrderBy(pair => pair.Value.Effect == PotionEffect.None).Select(pair => Item(pair.Key, pair.Value)),
             .. Enum.GetValues<Charm>().Where(charms.Owned).Select(Relic),
             .. workshop.Book.Upgrades.Where(upgrade => satchel.Level(upgrade.Id) > 0).Select(upgrade => new MenuRow { Label = $"Gear: {upgrade.Name}", Value = $"level {satchel.Level(upgrade.Id)}", Detail = upgrade.Description, Choose = () => string.Empty }),
-            new MenuRow { Label = "Close", Action = "Close" },
         ];
 
     private MenuRow Relic(Charm charm)

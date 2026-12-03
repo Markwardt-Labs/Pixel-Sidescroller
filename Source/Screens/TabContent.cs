@@ -1,0 +1,29 @@
+namespace Markwardt.PixelSidescroller;
+
+/// <summary>What the tabbed screen shows. A tab with nothing given for it cannot be opened.</summary>
+internal sealed record TabContent
+{
+    /// <summary>Gets what tells of the character, asked again as long as the tab is up.</summary>
+    public Func<CharacterSummary>? Character { get; init; }
+
+    /// <summary>Gets the character's animation sheet, for their picture.</summary>
+    public Texture2D? Portrait { get; init; }
+
+    /// <summary>Gets whether the wardrobe can be opened from here and now.</summary>
+    public bool CanDress { get; init; }
+
+    /// <summary>Gets the list of what is carried.</summary>
+    public IMenu? Inventory { get; init; }
+
+    /// <summary>Gets the list of talents.</summary>
+    public IMenu? Talents { get; init; }
+
+    /// <summary>Gets the list of quests.</summary>
+    public IMenu? Journal { get; init; }
+
+    /// <summary>Gets the list of recipes.</summary>
+    public IMenu? Recipes { get; init; }
+
+    /// <summary>Gets what is drawn on the map.</summary>
+    public MapState? Map { get; init; }
+}

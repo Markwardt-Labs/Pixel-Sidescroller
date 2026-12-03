@@ -67,15 +67,16 @@ version of the game.
 | Move | A / D or Left / Right | Left stick or D-pad |
 | Jump (hold for higher) | Space, W or Up | A |
 | Talk, or go through a door, cave mouth or road | E | Y |
-| Change playstyle | 1 to 4, or Tab for the next | Back |
+| Change playstyle | 1 to 4, or middle click for the next | Left stick click |
 | Call your mount and get on, or get off | R | Right stick click |
 | Dodge on foot, or the mount's own attack | F | Left trigger |
 | Put the weapon away, or take it out | G | Right stick left |
 | Gather, tend a garden bed, fish, open a chest, touch a waystone, fill the queen's bowl, or use an anvil, cauldron, stall or bounty board | E | Y |
 | Use the item at hand / put the next one at hand | X / Z | Right stick up / right |
-| Open the satchel | B | Right stick down |
-| Open the talents | T | Through the pause menu |
-| Customize your character (while standing) | C | Through the pause menu |
+| Open or close the character screens | Tab | Back |
+| Open the inventory | B | Right stick down |
+| Open the talents, journal or map | T / J / M | Through the character screens |
+| Customize your character (while standing) | C | Through the character screens |
 | Pause | Esc | Start |
 | Switch between fullscreen and a window | F11 | - |
 
@@ -88,8 +89,23 @@ listed beneath. The bottom edge holds the
 item at hand, the moves of your style with their keys and cooldowns, and the keys that work anywhere. What
 you can do where you stand is offered just above.
 
-Esc pauses and offers the wardrobe, the satchel, the journal, the talents, a list of every control, fullscreen or window,
-the sound and music volumes (full, 70%, 40% or off, remembered), multiplayer, the main menu and quitting. Every screen works
+Tab opens the character screens, one tab each:
+
+| Tab | Shows |
+|-----|-------|
+| Character | Level, experience, health, stamina and mana, what you carry and wear, your fighting numbers and forged gear, and the way to the wardrobe |
+| Inventory | Items, materials, charms and gear; choose one to keep at hand, or a charm to wear |
+| Talents | Your talents, and where points are spent |
+| Journal | Every quest |
+| Recipes | The potions you know, clues to the rest, and what the next forging costs |
+| Map | How the places join, where you are and which waystones are attuned |
+
+A / D or Left / Right (or a click) change tab, W / S or Up / Down choose a line, E or Enter select, and Tab or Esc
+close. B, T, J and M go straight to the inventory, talents, journal and map. The screens open while you stand or
+run on the ground, and the game remembers the tab you left.
+
+Esc pauses, and offers only what concerns the game: a list of every control, fullscreen or window, the sound and
+music volumes (full, 70%, 40% or off, remembered), multiplayer, the main menu and quitting. Every screen works
 with the keys or the mouse. The key caps shown are the keyboard's.
 
 ## Playstyles
@@ -105,7 +121,7 @@ Change style whenever you are not in the middle of a move. These controls act ac
 | Secondary | Right click | LB |
 | Special | Q | RB |
 | Extra | V | B |
-| Sprint (drains stamina); jump from it to leap higher and farther | Shift | Left stick click or right trigger |
+| Sprint (drains stamina); jump from it to leap higher and farther | Shift | Right trigger |
 | Crouch / aim down | S, Down or Ctrl | Down |
 | Aim up | W or Up | Up |
 
@@ -204,7 +220,7 @@ sneak attack. It carries a crystal shard, iron and a good many coins.
 
 ## Charms
 
-A charm is a relic that does one thing while you wear it. Put one on or take it off in the satchel (B). You can
+A charm is a relic that does one thing while you wear it. Put one on or take it off in the inventory (B). You can
 wear one at first and two from level 5.
 
 | Charm | While worn | Got from |
@@ -266,7 +282,7 @@ brew it with a moonflower into a Nightfall draught.
 ## Levels and talents
 
 Felled enemies and finished quests give experience, and each level (up to 12) takes more than the last and
-brings a talent point. Press T, or choose Talents on the pause menu, to spend it. Each talent has three ranks:
+brings a talent point. Press T, or open the Talents tab, to spend it. Each talent has three ranks:
 
 | Talent | Each rank |
 |--------|-----------|
@@ -296,7 +312,7 @@ A gold `!` over someone's head means they have an errand for you: talk to them a
 Errands ask you to gather materials, defeat enemies or carry word. A gold `?` marks who to report to once it
 is done, and a grey one an errand of theirs still under way. Rewards are coins, potions, materials, free
 upgrades and a recipe. Your bounty and the first quests are tracked at the top right, three lines in all, and the
-journal on the pause menu lists every quest. Quests are saved with your game.
+Journal tab (J) lists every quest. Quests are saved with your game.
 
 | Quest giver | Where |
 |-------------|-------|

@@ -1,0 +1,335 @@
+namespace Markwardt.PixelSidescroller;
+
+/// <summary>
+/// The screens about the player, one tab each: character, inventory, talents, journal, recipes and map. Apart from
+/// the pause menu, which is about the game.
+/// </summary>
+internal sealed partial class TabScreen : Control
+{
+    private readonly List<Button> tabs = [];
+    private TabContent content = new();
+    private MenuPane pane = null!;
+    private CharacterPage character = null!;
+    private MapPage map = null!;
+    private KeyHint choose = null!;
+    private KeyHint select = null!;
+    private KeyHint dress = null!;
+    private bool opening;
+
+    /// <summary>Raised when the screen closes, however it closes.</summary>
+    public event Action? Closed;
+
+    /// <summary>Raised after closing, when the player asked for the wardrobe.</summary>
+    public event Action? WardrobeChosen;
+
+    /// <summary>Gets or sets where sound effects are asked for.</summary>
+    [Inject]
+    public ISounds? Sounds { get; set; }
+
+    /// <summary>Gets or sets the item icons.</summary>
+    [Inject(ItemKeys.Icons)]
+    public IAsset<Texture2D>? IconArt { get; set; }
+
+    /// <summary>Gets or sets the picture's frame picker.</summary>
+    [Inject]
+    public IPlayerAnimator? Animator { get; set; }
+
+    /// <summary>Gets or sets the input that highlights the line above.</summary>
+    [Inject(ActionKeys.MenuUp)]
+    public IInput? Up { get; set; }
+
+    /// <summary>Gets or sets the input that highlights the line below.</summary>
+    [Inject(ActionKeys.MenuDown)]
+    public IInput? Down { get; set; }
+
+    /// <summary>Gets or sets the input that goes to the tab before.</summary>
+    [Inject(ActionKeys.MenuLeft)]
+    public IInput? Left { get; set; }
+
+    /// <summary>Gets or sets the input that goes to the tab after.</summary>
+    [Inject(ActionKeys.MenuRight)]
+    public IInput? Right { get; set; }
+
+    /// <summary>Gets or sets the input that chooses the highlighted line.</summary>
+    [Inject(ActionKeys.MenuAccept)]
+    public IInput? Accept { get; set; }
+
+    /// <summary>Gets or sets the using input, which also chooses.</summary>
+    [Inject(ActionKeys.Interact)]
+    public IInput? Interact { get; set; }
+
+    /// <summary>Gets or sets the input that closes the screen.</summary>
+    [Inject(ActionKeys.MenuClose)]
+    public IInput? Back { get; set; }
+
+    /// <summary>Gets or sets the input that opened the screen, which also closes it.</summary>
+    [Inject(ActionKeys.Screens)]
+    public IInput? Toggle { get; set; }
+
+    /// <summary>Gets or sets the inventory's own key.</summary>
+    [Inject(ActionKeys.Satchel)]
+    public IInput? InventoryKey { get; set; }
+
+    /// <summary>Gets or sets the talents' own key.</summary>
+    [Inject(ActionKeys.Talents)]
+    public IInput? TalentsKey { get; set; }
+
+    /// <summary>Gets or sets the journal's own key.</summary>
+    [Inject(ActionKeys.Journal)]
+    public IInput? JournalKey { get; set; }
+
+    /// <summary>Gets or sets the map's own key.</summary>
+    [Inject(ActionKeys.Map)]
+    public IInput? MapKey { get; set; }
+
+    /// <summary>Gets the tab shown, or last shown.</summary>
+    public ScreenTab Current { get; private set; }
+
+    /// <inheritdoc />
+    public override async void _Ready()
+    {
+        BuildWindow();
+        Visible = false;
+        if (IconArt is not null)
+        {
+            Texture2D icons = await IconArt.Load();
+            pane.Icons = icons;
+            character.Icons = icons;
+        }
+    }
+
+    /// <inheritdoc />
+    public override void _PhysicsProcess(double delta)
+    {
+        if (!Visible)
+        {
+            return;
+        }
+
+        if (Current == ScreenTab.Character)
+        {
+            ShowCharacter(delta);
+        }
+
+        // The press that opened the screen is still "just pressed" during the step it opened in.
+        if (opening)
+        {
+            opening = false;
+            return;
+        }
+
+        ScreenTab? own = InventoryKey?.IsJustPressed() == true ? ScreenTab.Inventory
+            : TalentsKey?.IsJustPressed() == true ? ScreenTab.Talents
+            : JournalKey?.IsJustPressed() == true ? ScreenTab.Journal
+            : MapKey?.IsJustPressed() == true ? ScreenTab.Map
+            : null;
+        if (Back?.IsJustPressed() == true || Toggle?.IsJustPressed() == true || own == Current)
+        {
+            Close();
+        }
+        else if (own is ScreenTab tab)
+        {
+            Turn(tab);
+        }
+        else if (Left?.IsJustPressed() == true)
+        {
+            Step(-1);
+        }
+        else if (Right?.IsJustPressed() == true)
+        {
+            Step(1);
+        }
+        else if (Up?.IsJustPressed() == true)
+        {
+            Move(-1);
+        }
+        else if (Down?.IsJustPressed() == true)
+        {
+            Move(1);
+        }
+        else if (Accept?.IsJustPressed() == true || Interact?.IsJustPressed() == true)
+        {
+            Choose();
+        }
+    }
+
+    /// <summary>Shows the screen.</summary>
+    /// <param name="shown">What there is to show.</param>
+    /// <param name="tab">The tab asked for, or null for the one last shown.</param>
+    public void Open(TabContent shown, ScreenTab? tab = null)
+    {
+        content = shown;
+        character.Picture.Texture = shown.Portrait;
+        for (int i = 0; i < tabs.Count; i++)
+        {
+            tabs[i].Disabled = !Has((ScreenTab)i);
+        }
+
+        ScreenTab wanted = tab ?? Current;
+        Visible = true;
+        opening = true;
+        Show(Has(wanted) ? wanted : Enum.GetValues<ScreenTab>().FirstOrDefault(Has));
+    }
+
+    private bool Has(ScreenTab tab)
+        => tab switch
+        {
+            ScreenTab.Character => content.Character is not null,
+            ScreenTab.Map => content.Map is not null,
+            _ => Menu(tab) is not null,
+        };
+
+    private IMenu? Menu(ScreenTab tab)
+        => tab switch
+        {
+            ScreenTab.Inventory => content.Inventory,
+            ScreenTab.Talents => content.Talents,
+            ScreenTab.Journal => content.Journal,
+            ScreenTab.Recipes => content.Recipes,
+            _ => null,
+        };
+
+    private void Show(ScreenTab tab)
+    {
+        Current = tab;
+        for (int i = 0; i < tabs.Count; i++)
+        {
+            tabs[i].ThemeTypeVariation = i == (int)tab ? "RowSelected" : "Button";
+        }
+
+        IMenu? menu = Menu(tab);
+        pane.Visible = menu is not null;
+        character.Visible = tab == ScreenTab.Character && content.Character is not null;
+        map.Visible = tab == ScreenTab.Map && content.Map is not null;
+        choose.Visible = pane.Visible;
+        select.Visible = pane.Visible;
+        dress.Visible = character.Visible;
+        if (menu is not null)
+        {
+            pane.Present(menu);
+        }
+        else if (character.Visible)
+        {
+            ShowCharacter(0);
+        }
+        else if (map.Visible)
+        {
+            map.Present(content.Map!);
+        }
+    }
+
+    private void ShowCharacter(double delta)
+    {
+        if (content.Character is null)
+        {
+            return;
+        }
+
+        character.Present(content.Character(), content.CanDress);
+        if (Animator is not null)
+        {
+            character.Picture.Frame = Animator.Update(Vector2.Zero, true, default, delta);
+        }
+    }
+
+    // A tab turned to by hand is heard, which opening on one is not.
+    private void Turn(ScreenTab tab)
+    {
+        if (tab != Current && Has(tab))
+        {
+            Sounds?.Play(Sound.MenuMove);
+            Show(tab);
+        }
+    }
+
+    private void Step(int step)
+    {
+        int count = tabs.Count;
+        for (int i = 1; i < count; i++)
+        {
+            ScreenTab next = (ScreenTab)Mathf.PosMod((int)Current + (step * i), count);
+            if (Has(next))
+            {
+                Turn(next);
+                return;
+            }
+        }
+    }
+
+    private void Move(int step)
+    {
+        if (pane.Visible && pane.Move(step))
+        {
+            Sounds?.Play(Sound.MenuMove);
+        }
+    }
+
+    private void Choose()
+    {
+        if (pane.Visible)
+        {
+            pane.Choose();
+        }
+        else if (character.Visible)
+        {
+            Dress();
+        }
+    }
+
+    private void Dress()
+    {
+        if (!content.CanDress)
+        {
+            Sounds?.Play(Sound.MenuMove);
+            return;
+        }
+
+        Sounds?.Play(Sound.MenuSelect);
+        Close();
+        WardrobeChosen?.Invoke();
+    }
+
+    private void Close()
+    {
+        Visible = false;
+        Closed?.Invoke();
+    }
+
+    private void OnChose(Sound sound, bool open)
+    {
+        Sounds?.Play(sound);
+        if (!open)
+        {
+            Close();
+        }
+    }
+
+    private void BuildWindow()
+    {
+        this.Add(new ColorRect { Color = new Color(0.03f, 0.02f, 0.05f, 0.66f), Size = new Vector2(640, 360) });
+        this.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(40, 20), Size = new Vector2(560, 320) });
+        foreach (ScreenTab tab in Enum.GetValues<ScreenTab>())
+        {
+            Button button = this.Add(new Button { Name = $"{tab}Tab", Text = tab.ToString(), Position = new Vector2(52 + ((int)tab * 85), 27), FocusMode = FocusModeEnum.None });
+            button.Size = new Vector2(83, 18);
+            button.Pressed += () => Turn(tab);
+            tabs.Add(button);
+        }
+
+        pane = this.Add(new MenuPane { Name = "Pane" });
+        pane.Chose += OnChose;
+        character = this.Add(new CharacterPage { Name = "CharacterPage" });
+        character.WardrobeAsked += Dress;
+        map = this.Add(new MapPage { Name = "MapPage" });
+        IconButton close = this.Add(new IconButton { Name = "Dismiss", Mark = ButtonIcon.Close, Position = new Vector2(573, 28) });
+        close.Size = new Vector2(16, 16);
+        close.Pressed += Close;
+        HBoxContainer keys = this.Add(new HBoxContainer { Name = "Keys", Position = new Vector2(52, 321), Size = new Vector2(536, 12), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore });
+        keys.AddThemeConstantOverride("separation", 12);
+        keys.AddChild(new KeyHint { Cap = "A/D", Text = "Tab" });
+        choose = keys.Add(new KeyHint { Cap = "W/S", Text = "Choose" });
+        select = keys.Add(new KeyHint { Cap = "E", Text = "Select" });
+        dress = keys.Add(new KeyHint { Cap = "E", Text = "Wardrobe" });
+        keys.AddChild(new KeyHint { Cap = "Tab", Text = "Close" });
+    }
+}

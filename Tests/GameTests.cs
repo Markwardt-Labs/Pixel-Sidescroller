@@ -21,6 +21,10 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private bool drinking;
     private bool pausing;
     private bool training;
+    private bool screening;
+    private bool reading;
+    private bool turning;
+    private bool accepting;
     private Progression progression = null!;
     private readonly List<Campaign> kept = [];
     private CraftingBook book = null!;
@@ -43,6 +47,10 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         drinking = false;
         pausing = false;
         training = false;
+        screening = false;
+        reading = false;
+        turning = false;
+        accepting = false;
         kept.Clear();
         closes = menus = 0;
         start = new Campaign { Id = "test", Appearance = new Appearance { Hat = Hat.Straw } };
@@ -143,6 +151,17 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Mock<IInput> learn = new Mock<IInput>();
         learn.Setup(i => i.IsJustPressed()).Returns(() => training);
         game.OpenTalents = learn.Object;
+        game.OpenScreens = Held(() => screening);
+        game.OpenJournal = Held(() => reading);
+        game.RecipesMenu = new RecipesMenu(workshop, satchel);
+        TabScreen tabbed = game.GetNode<TabScreen>("Hud/Tabs");
+        tabbed.Toggle = Held(() => screening);
+        tabbed.TalentsKey = Held(() => training);
+        tabbed.InventoryKey = Held(() => bag);
+        tabbed.JournalKey = Held(() => reading);
+        tabbed.Back = Held(() => leave);
+        tabbed.Right = Held(() => turning);
+        tabbed.Accept = Held(() => accepting);
         Charms charms = new(satchel, progression);
         game.Charms = charms;
         BountyBoard bounties = new(satchel, charms);
@@ -151,6 +170,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.ForgeMenu = new ForgeMenu(workshop, satchel);
         game.AlchemyMenu = new AlchemyMenu(workshop, satchel);
         game.ShopMenu = new ShopMenu(workshop, satchel, charms);
+        game.CharacterSheet = new CharacterSheet(vitals, progression, satchel, workshop, charms, buffs, mount);
         game.SatchelMenu = new SatchelMenu(workshop, satchel, charms);
         Mock<IInput> open2 = new Mock<IInput>();
         open2.Setup(i => i.IsJustPressed()).Returns(() => bag);
@@ -789,26 +809,11 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(1);
         training = false;
         await Frames(3);
-        HudMenuTitle().ShouldBe("Talents");
+        ShownTab().ShouldBe(ScreenTab.Talents);
         progression.Learn(Talent.Vigor).ShouldBeTrue();
         await Frames(3);
 
         (vitals.Max, vitals.Health).ShouldBe((110, 110));
-    }
-
-    /// <summary>The talents open from the pause menu too.</summary>
-    [Test]
-    public async Task OpensTheTalentsFromThePauseMenu()
-    {
-        pausing = true;
-        await Frames(1);
-        pausing = false;
-        await Frames(2);
-
-        game.GetNode<PauseScreen>("Hud/Pause").FindChild("Talents", true, false).EmitSignal(BaseButton.SignalName.Pressed);
-        await Frames(3);
-
-        HudMenuTitle().ShouldBe("Talents");
     }
 
     /// <summary>A campaign resumes with what its talents add, so that health above the usual most is kept.</summary>
@@ -862,20 +867,19 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         vitals.Health.ShouldBe(16, 0.001);
     }
 
-    /// <summary>The journal opens from the pause menu.</summary>
+    /// <summary>The journal key opens the screens at the journal, and closes them again.</summary>
     [Test]
     public async Task OpensTheJournal()
     {
         UseQuests();
-        pausing = true;
-        await Frames(1);
-        pausing = false;
-        await Frames(2);
+        await Frames(5);
 
-        game.GetNode<PauseScreen>("Hud/Pause").FindChild("Journal", true, false).EmitSignal(BaseButton.SignalName.Pressed);
-        await Frames(3);
+        await PressKey(held => reading = held);
+        ShownTab().ShouldBe(ScreenTab.Journal);
 
-        HudMenuTitle().ShouldBe("Journal");
+        await PressKey(held => reading = held);
+        ShownTab().ShouldBeNull();
+        game.GetNode<PauseScreen>("Hud/Pause").Visible.ShouldBeFalse();
     }
 
     /// <summary>A doorway is offered ahead of a character standing by it.</summary>
@@ -1134,7 +1138,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
 
         await Use();
         HudMenuTitle().ShouldBe("Garden bed");
-        game.GetNode<Button>("Hud/Menu/Line0").EmitSignal(BaseButton.SignalName.Pressed);
+        game.GetNode<Button>("Hud/Menu/Pane/Line0").EmitSignal(BaseButton.SignalName.Pressed);
         await Frames(10);
         satchel.Count("redleaf").ShouldBe(0);
         bed.Frame.ShouldBe(1);
@@ -1167,7 +1171,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
 
         await Use();
         HudMenuTitle().ShouldBe("Waystone");
-        game.GetNode<Button>("Hud/Menu/Line0").EmitSignal(BaseButton.SignalName.Pressed);
+        game.GetNode<Button>("Hud/Menu/Pane/Line0").EmitSignal(BaseButton.SignalName.Pressed);
         await Frames(60);
 
         game.Level.Name.ToString().ShouldBe("Cave");
@@ -1607,30 +1611,79 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.Position.X.ShouldBeGreaterThan(held);
     }
 
-    /// <summary>The wardrobe and the satchel can be opened from the pause menu.</summary>
+    /// <summary>The screens key opens the tabs and holds the player, apart from the pause menu, and returns to the tab last shown.</summary>
     [Test]
-    public async Task OpensScreensFromThePauseMenu()
+    public async Task OpensTheTabbedScreens()
     {
-        PauseScreen screen = game.GetNode<PauseScreen>("Hud/Pause");
-        CustomizeScreen wardrobe = game.GetNode<CustomizeScreen>("Hud/Customize");
-        foreach (string line in new[] { "Wardrobe", "Satchel" })
-        {
-            await Frames(5);
-            pausing = true;
-            await Frames(1);
-            pausing = false;
-            await Frames(2);
-            screen.FindChild(line, true, false).EmitSignal(BaseButton.SignalName.Pressed);
-            await Frames(3);
-            screen.Visible.ShouldBeFalse();
-            if (line == "Wardrobe")
-            {
-                wardrobe.Visible.ShouldBeTrue();
-                wardrobe.FindChild("DoneForward", true, false).EmitSignal(BaseButton.SignalName.Pressed);
-            }
-        }
+        TabScreen tabbed = game.GetNode<TabScreen>("Hud/Tabs");
+        move = 1;
+        await Frames(10);
 
-        HudMenuTitle().ShouldBe("Satchel");
+        await PressKey(held => screening = held);
+        ShownTab().ShouldBe(ScreenTab.Character);
+        game.GetNode<PauseScreen>("Hud/Pause").Visible.ShouldBeFalse();
+        game.GetNode<CanvasItem>("Hud/Combat").Visible.ShouldBeFalse();
+        float held = player.Position.X;
+        await Frames(10);
+        player.Position.X.ShouldBe(held, 0.5);
+        ((Label)tabbed.FindChild("CharacterHeader", true, false)).Text.ShouldBe("Level 1 warrior");
+
+        await PressKey(down => turning = down);
+        ShownTab().ShouldBe(ScreenTab.Inventory);
+        await PressKey(down => screening = down);
+        ShownTab().ShouldBeNull();
+        await Frames(10);
+        player.Position.X.ShouldBeGreaterThan(held);
+        move = 0;
+        await Frames(10);
+
+        await PressKey(down => screening = down);
+        ShownTab().ShouldBe(ScreenTab.Inventory);
+        await PressKey(down => leave = down);
+        ShownTab().ShouldBeNull();
+        game.GetNode<PauseScreen>("Hud/Pause").Visible.ShouldBeFalse();
+    }
+
+    /// <summary>The wardrobe opens from the character tab.</summary>
+    [Test]
+    public async Task OpensTheWardrobeFromTheCharacterTab()
+    {
+        CustomizeScreen wardrobe = game.GetNode<CustomizeScreen>("Hud/Customize");
+        await Frames(5);
+        await PressKey(down => screening = down);
+
+        await PressKey(down => accepting = down);
+
+        ShownTab().ShouldBeNull();
+        wardrobe.Visible.ShouldBeTrue();
+        wardrobe.FindChild("DoneForward", true, false).EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(5);
+        wardrobe.Visible.ShouldBeFalse();
+        game.GetNode<CanvasItem>("Hud/Combat").Visible.ShouldBeTrue();
+    }
+
+    /// <summary>The map knows where the player is, how the places join and which waystones are attuned.</summary>
+    [Test]
+    public async Task ShowsTheMap()
+    {
+        TabScreen tabbed = game.GetNode<TabScreen>("Hud/Tabs");
+        player.Position = level.Door("Cottage").Position;
+        await Frames(10);
+        await Use();
+        await Frames(10);
+
+        await PressKey(down => screening = down);
+        tabbed.FindChild("MapTab", true, false).EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(2);
+
+        MapPage chart = (MapPage)tabbed.FindChild("MapPage", true, false);
+        ((Label)chart.FindChild("MapHeader", true, false)).Text.ShouldBe("You are in the cottage. 0 of 4 waystones attuned.");
+        chart.Roads.ShouldBe(
+            [
+                (Location.Village, Location.Cottage), (Location.Village, Location.Tavern), (Location.Village, Location.Cave),
+                (Location.Village, Location.Wilds), (Location.Wilds, Location.Barrow),
+            ],
+            true);
     }
 
     /// <summary>The cottage cauldron opens the alchemy menu.</summary>
@@ -1670,7 +1723,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         bag = false;
         await Frames(3);
 
-        game.GetNode<Label>("Hud/Menu/Title").Text.ShouldBe("Satchel");
+        ShownTab().ShouldBe(ScreenTab.Inventory);
     }
 
     /// <summary>Pressing the use key drinks or throws what is at hand, and each potion does what it says.</summary>
@@ -1835,6 +1888,28 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     }
 
     private string HudMenuTitle() => game.GetNode<Label>("Hud/Menu/Title").Text;
+
+    private ScreenTab? ShownTab()
+    {
+        TabScreen tabbed = game.GetNode<TabScreen>("Hud/Tabs");
+        return tabbed.Visible ? tabbed.Current : null;
+    }
+
+    // Exactly one physics step sees the press, or what it opens would be closed again at once.
+    private async Task PressKey(Action<bool> key)
+    {
+        key(true);
+        await Frames(1);
+        key(false);
+        await Frames(3);
+    }
+
+    private IInput Held(Func<bool> down)
+    {
+        Mock<IInput> input = new Mock<IInput>();
+        input.Setup(i => i.IsJustPressed()).Returns(down);
+        return input.Object;
+    }
 
     private string Offered()
     {

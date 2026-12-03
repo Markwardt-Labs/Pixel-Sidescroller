@@ -1,6 +1,6 @@
 # Charms
 
-`Charms`, `Charm`, `CharmInfo` and the charm rows of the satchel and stall menus.
+`Charms`, `Charm`, `CharmInfo` and the charm rows of the inventory and stall menus.
 
 ## Nothing new to simulate
 

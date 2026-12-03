@@ -1,0 +1,32 @@
+# Screens
+
+`TabScreen`, `ScreenTab`, `TabContent`, `CharacterPage`, `CharacterSheet`, `MapPage`, `MapState`,
+`RecipesMenu`, `MenuPane` and the screen parts of `Game`.
+
+## Two kinds of menu
+
+The tabbed screens are about the character: Character, Inventory, Talents, Journal, Recipes and Map. The pause
+menu is about the game (controls, display, volumes, multiplayer, leaving), so neither lists the other's choices.
+A station keeps its own window, as what it offers depends on where the player stands.
+
+## Opening and leaving
+
+Tab opens the tab last shown. The inventory, talents, journal and map also have keys of their own, which open
+their tab, switch to it, or close the screen when it is already showing. Tab, Esc and the cross close it. It
+opens only for a player on the floor who is not mid-move, talking, at a station or passing a door, and holds
+the player without stopping them dead.
+
+Left and right turn tabs, up and down choose a line. A tab with no content is greyed and skipped.
+
+## What a tab shows
+
+`Game` hands the screen a `TabContent` on opening, so the screen holds no game rules and a test can give it
+only what it needs.
+
+- Inventory, Talents, Journal and Recipes are lists of rows (`IMenu`) drawn by `MenuPane`, which the station
+  window uses too. Recipes is read only: brewing and forging stay at their stations.
+- Character is a summary that `CharacterSheet` works out from vitals, gear, charms and effects, in the same
+  terms the fight uses. It is asked again every step, since the world runs on in a shared game. The wardrobe
+  opens from here, on foot only.
+- Map is a chart, not to scale, of every place, visited or not. Its ways come from the doors of the levels and
+  its waystones from their markers, so only where a place sits on the chart is written down, in `MapPage`.

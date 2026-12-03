@@ -115,8 +115,8 @@ internal sealed class ProgressionTests(Node testScene) : TestClass(testScene)
     {
         TalentMenu menu = new(progression);
         menu.Open();
-        menu.Rows.Count.ShouldBe(Enum.GetValues<Talent>().Length + 1);
-        menu.Rows.Take(menu.Rows.Count - 1).ShouldAllBe(row => !row.Enabled && row.Detail.Contains("earn a point"));
+        menu.Rows.Count.ShouldBe(Enum.GetValues<Talent>().Length);
+        menu.Rows.ShouldAllBe(row => !row.Enabled && row.Detail.Contains("earn a point"));
         menu.Header.ShouldBe("Level 1, 0 / 60 XP to the next. 0 points to spend.");
 
         satchel.Train(60);

@@ -72,6 +72,9 @@ internal sealed partial class GameServices : ServiceManager
         services.AddInput(ActionKeys.NextItem, "next_item");
         services.AddInput(ActionKeys.Satchel, "satchel");
         services.AddInput(ActionKeys.Talents, "talents");
+        services.AddInput(ActionKeys.Screens, "screens");
+        services.AddInput(ActionKeys.Journal, "journal");
+        services.AddInput(ActionKeys.Map, "map");
         services.AddInput(ActionKeys.Fullscreen, "toggle_fullscreen");
         services.AddInput(ActionKeys.Pause, "pause");
         services.AddAsset<Texture2D>(ItemKeys.Icons, "res://Assets/Items/Icons.png");

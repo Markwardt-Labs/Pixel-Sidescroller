@@ -29,8 +29,12 @@ level's `Mounts` node is one waiting to be chosen.
 
 `IRecipeLibrary` reads items, recipes, upgrades, loot and prices as a `CraftingBook`. `IWorkshop` holds the
 rules of forging, brewing, using, looting and trading over what `ISatchel` holds, and sums gear and `IBuffs` into the
-`Boons` the battlefield applies. `MenuScreen` shows an `IMenu`: the anvil's, the cauldron's, the stall's or
-the satchel's among others.
+`Boons` the battlefield applies. An `IMenu` is a list of rows that `MenuPane` draws, either in `MenuScreen` for a
+station (the anvil's, the cauldron's, the stall's among others) or on a tab of `TabScreen` (the satchel's, the
+recipe book's).
+
+`TabScreen` holds the screens about the character; `Game` fills it with the menus, an `ICharacterSheet` summary
+and a `MapState` of the loaded levels.
 
 `IAngler` holds the rules of fishing from a `FishingSpot`, and the game scene's `FishingLine` draws it.
 `IWeather` says how hard it is raining and `IDaylight` how far night has come on; `Game` tints the world by it
@@ -80,7 +84,7 @@ Sound effects are asked of `ISounds` and the music wanted is set on `ISoundtrack
 7. Otherwise a player standing by a character is offered a talk. Both stop and face each other, the
    character's quests are worked into what they say, and play resumes when the conversation ends.
 8. A player standing on their own feet can open the customization screen. The player holds still while it is open, each
-   change is worn at once, and closing it saves.
+   change is worn at once, and closing it saves. A player on the floor can likewise open the tabbed screens.
 9. Pausing holds everything where it is until the menu closes, unless others are in the game. From it the player can leave for the main menu
    or quit, either of which saves first, as closing the window does.
 
