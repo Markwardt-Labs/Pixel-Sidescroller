@@ -162,8 +162,9 @@ Every style can dodge: F springs the way you are steering, or back if you are no
 for a moment. It costs stamina and needs a moment before the next. Slip through a blow or a shot for a **perfect
 dodge**: the stamina comes straight back, and an attack made within two seconds hits half as hard again.
 
-**G** puts the weapon away and takes it out again. Large weapons (axe, spear, hammer, staff, bow) ride on your
-back, the sword and dagger in a scabbard on one hip, which is the far one when you face left. You can do it
+Your weapon is in your right hand whichever way you face. **G** puts it away and takes it out again. Large weapons
+(axe, spear, hammer, staff, bow) ride on your back, slanting with it as you walk and sprint, the sword and dagger in a
+scabbard on one hip, which is the far one when you face left. You can do it
 standing, running, creeping, jumping or in the saddle, though not while sprinting. Attacking with the weapon
 away takes it out first and then strikes, and changing style puts one weapon away before drawing the next. It
 is put away by itself while you talk or fish.

@@ -54,10 +54,11 @@ using System.IO.Compression;
 // Skeleton: being hurt and sinking are posed from the standing frame, so that the sword stays in the same hand.
 //
 // Weapons put away: the sword's and dagger's scabbards are drawn from scratch, and the large weapons slung on the
-// back are cut from their own sheets.
+// back are cut from their own sheets, upright and then slanted as the back bends walking and sprinting.
 //
 // The arms of each hero body are marked as near or far, so that the game can layer gear, hair and weapons between them
-// and the rest of the body.
+// and the rest of the body. Then every pose is made again under the drawn ones with the weapon in the near hand, the
+// right one of a figure facing right.
 //
 // Hero: the same head is put on every pose of every body, and the head anchors are rewritten to match it, so that
 // the face does not change from frame to frame and hair and hats sit on it exactly. A row for walking with a weapon
@@ -418,15 +419,31 @@ Png.Write("Assets/Hero/WeaponStaff.png", staff);
 // Weapons put away. This comes after the weapon sheets are tidied, since the large ones are cut from them.
 Stowage.Scabbard("Assets/Hero/StowSword.png", 19, 4, 3);
 Stowage.Scabbard("Assets/Hero/StowDagger.png", 9, 3, 2);
-foreach ((string name, int rise) in new[] { ("Axe", 2), ("Hammer", 2), ("Spear", 0), ("Staff", 0) })
+// A guard's slanting picture turned to face the other way: head over the far shoulder, butt past the near hip. Under
+// it are the same tipped forward with the back, as walking and then as sprinting.
+foreach (string name in new[] { "Axe", "Hammer" })
 {
-    // A guard's slanting picture turned to face the other way: head over the far shoulder, butt past the near hip.
-    Stowage.Slung($"Assets/Hero/Stow{name}.png", $"Assets/Hero/Weapon{name}.png", 5, 3, true, 0, rise);
+    Stowage.Slung($"Assets/Hero/Stow{name}.png", $"Assets/Hero/Weapon{name}.png", 5, 3, true, 0, 2, (upright, degrees) => Stowage.Turned(upright, degrees, true));
+}
+
+foreach (string name in new[] { "Spear", "Staff" })
+{
+    // A thin shaft breaks up when turned, and the sheet has it drawn at both slants, the further one pointing down.
+    Image held = Png.Read($"Assets/Hero/Weapon{name}.png");
+    Stowage.Slung(
+        $"Assets/Hero/Stow{name}.png",
+        $"Assets/Hero/Weapon{name}.png",
+        5,
+        3,
+        true,
+        0,
+        0,
+        (_, degrees) => degrees < 30 ? Stowage.Hung(held, (1, 0), true, 0, 0) : Stowage.HalfTurned(Stowage.Hung(held, (5, 5), true, 0, 0)));
 }
 
 // The bow slants the same way, with its back to the world and its string against the shoulders, and rides a little
 // further out so that its thin limbs show past the body.
-Stowage.Slung("Assets/Hero/StowBow.png", "Assets/Hero/WeaponBow.png", 4, 0, true, -2, 1);
+Stowage.Slung("Assets/Hero/StowBow.png", "Assets/Hero/WeaponBow.png", 4, 0, true, -2, 1, (upright, degrees) => Stowage.Turned(upright, degrees, false));
 
 // This comes after the bodies are final, since the marks go on their pixels.
 Frost.Make();
@@ -435,6 +452,7 @@ Fen.Make();
 Spire.Make();
 Valor.Make();
 Arms.Mark(columns);
+RightHand.Make(columns);
 
 // The firebolt's leading face was flat where two pixels should round it off.
 Image bolt = Png.Read("Assets/Effects/Firebolt.png");
@@ -6155,10 +6173,28 @@ internal static class Stowage
 {
     private static readonly uint Edge = 0xFF0E080A;
 
-    // A large weapon is one of its own held pictures, hung across the back by its middle. Nothing is left behind.
-    public static void Slung(string path, string weapon, int row, int column, bool mirrored, int shift, int rise)
+    // How far forward the back is bent walking and sprinting, in degrees.
+    private static readonly int[] Leans = [18, 50];
+
+    // A large weapon is one of its own held pictures, hung across the back by its middle. Nothing is left behind. The
+    // rows under the first hold it slanted further for each lean of the back.
+    public static void Slung(string path, string weapon, int row, int column, bool mirrored, int shift, int rise, Func<Image, int, Image> leaning)
     {
-        Image held = Png.Read(weapon).Crop(column * 96, row * 96, 96, 96);
+        Image upright = Hung(Png.Read(weapon), (row, column), mirrored, shift, rise);
+        Image stow = new(192, 96 * (Leans.Length + 1));
+        stow.Paste(upright, 0, 0);
+        for (int lean = 0; lean < Leans.Length; lean++)
+        {
+            stow.Paste(leaning(upright, Leans[lean]), 0, 96 * (lean + 1));
+        }
+
+        Png.Write(path, stow);
+    }
+
+    // One frame of a weapon sheet, centred in a cell.
+    public static Image Hung(Image sheet, (int Row, int Column) frame, bool mirrored, int shift, int rise)
+    {
+        Image held = sheet.Crop(frame.Column * 96, frame.Row * 96, 96, 96);
         (int left, int top, int right, int bottom) = (96, 96, 0, 0);
         for (int y = 0; y < 96; y++)
         {
@@ -6171,7 +6207,7 @@ internal static class Stowage
             }
         }
 
-        Image stow = new(192, 96);
+        Image hung = new(96, 96);
         int across = 48 - ((right - left + 1) / 2) + shift;
         int down = 48 - ((bottom - top + 1) / 2) - rise;
         for (int y = top; y <= bottom; y++)
@@ -6179,11 +6215,109 @@ internal static class Stowage
             for (int x = left; x <= right; x++)
             {
                 int from = mirrored ? left + right - x : x;
-                stow.Set(across + x - left, down + y - top, held.Get(from, y));
+                hung.Set(across + x - left, down + y - top, held.Get(from, y));
             }
         }
 
-        Png.Write(path, stow);
+        return hung;
+    }
+
+    public static Image HalfTurned(Image picture)
+    {
+        Image turned = new(96, 96);
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 96; x++)
+            {
+                turned.Set(x, y, picture.Get(95 - x, 95 - y));
+            }
+        }
+
+        return turned;
+    }
+
+    // A picture turned clockwise about its middle without new colors: enlarged eightfold with its corners smoothed,
+    // turned, and sampled back down. With its outline taken off first and drawn afresh, a solid shape keeps a clean
+    // edge; a bow's string is nothing but line, and keeps its outline through the turn.
+    public static Image Turned(Image picture, int degrees, bool relined)
+    {
+        bool Dark(uint pixel) => pixel >> 24 != 0 && ((pixel >> 16) & 0xFF) < 40 && ((pixel >> 8) & 0xFF) < 30 && (pixel & 0xFF) < 30;
+        uint[] all = Enumerable.Range(0, 96 * 96).Select(at => picture.Get(at % 96, at / 96)).ToArray();
+        uint edge = all.Where(Dark).GroupBy(pixel => pixel).OrderByDescending(group => group.Count()).First().Key;
+        Image large = new(96, 96);
+        for (int at = 0; at < all.Length; at++)
+        {
+            large.Set(at % 96, at / 96, all[at] >> 24 == 0 || (relined && Dark(all[at])) ? 0 : all[at]);
+        }
+
+        for (int pass = 0; pass < 3; pass++)
+        {
+            large = Doubled(large);
+        }
+
+        (double sine, double cosine) = Math.SinCos(degrees * Math.PI / 180);
+        int[] offsets = relined ? [0, 1, 2, 3, 4, 5, 6, 7] : [3, 4];
+        Image turned = new(96, 96);
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 96; x++)
+            {
+                uint[] samples = offsets.SelectMany(down => offsets.Select(across =>
+                {
+                    (double fromX, double fromY) = ((x * 8) + across + 0.5 - 384, (y * 8) + down + 0.5 - 384);
+                    int sourceX = (int)Math.Floor((cosine * fromX) + (sine * fromY) + 384);
+                    int sourceY = (int)Math.Floor((cosine * fromY) - (sine * fromX) + 384);
+                    return sourceX is >= 0 and < 768 && sourceY is >= 0 and < 768 ? large.Get(sourceX, sourceY) : 0;
+                })).ToArray();
+                uint[] counted = relined ? samples.Where(pixel => pixel != 0).ToArray() : samples;
+                if (counted.Length >= (relined ? 24 : 1))
+                {
+                    turned.Set(x, y, counted.GroupBy(pixel => pixel).OrderByDescending(group => group.Count()).First().Key);
+                }
+            }
+        }
+
+        if (!relined)
+        {
+            return turned;
+        }
+
+        Image lined = turned.Crop(0, 0, 96, 96);
+        for (int y = 1; y < 95; y++)
+        {
+            for (int x = 1; x < 95; x++)
+            {
+                if (turned.Alpha(x, y) == 0 && (turned.Alpha(x - 1, y) > 0 || turned.Alpha(x + 1, y) > 0 || turned.Alpha(x, y - 1) > 0 || turned.Alpha(x, y + 1) > 0))
+                {
+                    lined.Set(x, y, edge);
+                }
+            }
+        }
+
+        return lined;
+    }
+
+    // Twice the size, with a corner filled wherever two sides that meet there agree and the other two do not.
+    private static Image Doubled(Image small)
+    {
+        Image large = new(small.Width * 2, small.Height * 2);
+        for (int y = 0; y < small.Height; y++)
+        {
+            for (int x = 0; x < small.Width; x++)
+            {
+                uint here = small.Get(x, y);
+                uint above = y > 0 ? small.Get(x, y - 1) : here;
+                uint after = x < small.Width - 1 ? small.Get(x + 1, y) : here;
+                uint before = x > 0 ? small.Get(x - 1, y) : here;
+                uint below = y < small.Height - 1 ? small.Get(x, y + 1) : here;
+                large.Set(2 * x, 2 * y, before == above && before != below && above != after ? above : here);
+                large.Set((2 * x) + 1, 2 * y, above == after && above != before && after != below ? after : here);
+                large.Set(2 * x, (2 * y) + 1, below == before && below != after && before != above ? before : here);
+                large.Set((2 * x) + 1, (2 * y) + 1, after == below && after != above && below != before ? below : here);
+            }
+        }
+
+        return large;
     }
 
     // A blade hangs at the hip in a scabbard that runs down and back from the belt. The scabbard stays when the blade
@@ -6465,6 +6599,9 @@ internal static class Arms
         ],
     };
 
+    // The rows of poses that are drawn.
+    private static readonly int Drawn = 13;
+
     // The poses that strike with the near arm, whose hand therefore holds the weapon in front of everything.
     private static readonly int[] Swinging = [21, 22, 46, 54, 58];
 
@@ -6496,12 +6633,21 @@ internal static class Arms
 
     private sealed record Outline(int[] Poses, string Corners);
 
+    public static IEnumerable<int> Led(int columns) => Swinging.Concat(Leaping.Built(Swinging, columns));
+
     public static void Clear()
     {
         foreach (string outfit in Outlines.Keys)
         {
             string path = $"Assets/Hero/Body{outfit}.png";
             Image sheet = Png.Read(path);
+
+            // Under the drawn poses an earlier run left them again with the weapon in the near hand.
+            if (sheet.Height > Drawn * 96)
+            {
+                sheet = sheet.Crop(0, 0, sheet.Width, Drawn * 96);
+            }
+
             for (int y = 0; y < sheet.Height; y++)
             {
                 for (int x = 0; x < sheet.Width; x++)
@@ -6712,6 +6858,467 @@ internal static class Arms
         }
 
         return odd;
+    }
+}
+
+// The body art is drawn with the weapon in the far hand, which is the right hand of a figure facing left. Facing right
+// the right hand is the near one, so every pose is made again under the others with the weapon in the near hand: the arm
+// that hung or swung there goes behind the body, which is filled in where it was, and an arm is drawn from the near
+// shoulder to where the weapon already is, so that no anchor or weapon picture changes. Poses that strike with the near
+// arm are as they should be already, and those that show one arm only just call that one near.
+internal static class RightHand
+{
+    private static readonly int Poses = 78;
+
+    private static readonly uint Line = 0xFF07050A;
+
+    // Whether a pose leans into a sprint, with the shoulders high up beside the head.
+    private static bool Leaning(int pose) => pose is >= 48 and < 54 or >= 75;
+
+    // The run carries on with the arm of the near side swinging forward across the chest in these frames, so its upper
+    // body is taken from half a stride away, where that arm is out of the way.
+    private static bool Crossing(int pose) => pose is >= 63 and < 66;
+
+    public static void Make(int columns)
+    {
+        string anchors = File.ReadAllText(Path.Combine("Source", "Customization", "BodyAnchors.cs"));
+        int[] led = Arms.Led(columns).ToArray();
+        foreach (string outfit in new[] { "Tunic", "Armor", "Robe", "Dress" })
+        {
+            int start = anchors.IndexOf($"> {outfit} {{ get; }}", StringComparison.Ordinal);
+            string block = anchors[start..anchors.IndexOf("];", start, StringComparison.Ordinal)];
+            int[][] places = System.Text.RegularExpressions.Regex.Matches(block, @"new\((\d+), (\d+), (\d+), (\d+)\)")
+                .Select(match => match.Groups.Values.Skip(1).Select(group => int.Parse(group.Value)).ToArray())
+                .ToArray();
+            foreach (string build in new[] { "", "Feminine" })
+            {
+                string path = $"Assets/Hero/Body{outfit}{build}.png";
+                Image read = Png.Read(path);
+                int height = Poses / columns * 96;
+                Image sheet = new(read.Width, height * 2);
+                sheet.Paste(read.Crop(0, 0, read.Width, height), 0, 0);
+                for (int pose = 0; pose < Poses; pose++)
+                {
+                    Image cell = Cell(read, columns, pose);
+                    if (!led.Contains(pose))
+                    {
+                        if (Crossing(pose))
+                        {
+                            cell = Joined(cell, Cell(read, columns, pose - 3), places[pose], places[pose - 3]);
+                        }
+
+                        cell = Swap(cell, places[pose], Leaning(pose), outfit, build.Length > 0);
+                    }
+
+                    sheet.Paste(cell, pose % columns * 128, height + (pose / columns * 96));
+                }
+
+                Png.Write(path, sheet);
+            }
+        }
+    }
+
+    private static Image Cell(Image sheet, int columns, int pose) => sheet.Crop(pose % columns * 128, pose / columns * 96, 128, 96);
+
+    // One pose's body above the waist, moved to sit under the other's head, over the other's legs.
+    private static Image Joined(Image legs, Image upper, int[] under, int[] over)
+    {
+        Image built = new(128, 96);
+        (int across, int down) = (under[0] - over[0], under[1] - over[1]);
+        int waist = under[1] + 26;
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                if (y >= waist)
+                {
+                    built.Set(x, y, Near(legs.Get(x, y)) ? 0 : legs.Get(x, y));
+                }
+                else if (x - across is >= 0 and < 128 && y - down is >= 0 and < 96)
+                {
+                    uint pixel = upper.Get(x - across, y - down);
+                    built.Set(x, y, Far(pixel) || Zone(pixel) == 4 ? 0 : pixel);
+                }
+            }
+        }
+
+        return built;
+    }
+
+    private static Image Swap(Image cell, int[] place, bool leaning, string outfit, bool feminine)
+    {
+        (int headX, int headY, int handX, int handY) = (place[0], place[1], place[2], place[3]);
+        Dictionary<(int X, int Y), uint> near = [];
+        Dictionary<(int X, int Y), uint> far = [];
+        Dictionary<(int X, int Y), uint> body = [];
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                uint pixel = cell.Get(x, y);
+                if (pixel >> 24 != 0)
+                {
+                    (Near(pixel) ? near : Far(pixel) || Zone(pixel) == 4 ? far : body)[(x, y)] = pixel;
+                }
+            }
+        }
+
+        // Only one arm shows: it is already where it should be, and only changes sides.
+        if (near.Count == 0)
+        {
+            Image same = cell.Crop(0, 0, 128, 96);
+            foreach (((int x, int y), uint pixel) in far.Where(pair => Zone(pair.Value) == 4))
+            {
+                same.Set(x, y, Marked(pixel, true));
+            }
+
+            return same;
+        }
+
+        (double X, double Y) shoulder = Shoulder(body, headX, headY, leaning);
+        (double X, double Y) hand = (handX, handY);
+        Dictionary<(int X, int Y), uint> result = new(body);
+        Dictionary<(int X, int Y), uint> filled = leaning ? [] : Fill(body, near, headY, (int)Math.Floor(shoulder.X) - 4);
+        foreach (((int X, int Y) at, uint pixel) in filled)
+        {
+            result[at] = pixel;
+        }
+
+        // The arm that was near is now the far one, and shows only past the body.
+        foreach (((int X, int Y) at, uint pixel) in near)
+        {
+            if (!filled.ContainsKey(at))
+            {
+                result[at] = Marked(Shaded(pixel), false);
+            }
+        }
+
+        // A hand raised behind the head has its arm drawn already.
+        bool raised = hand.Y < shoulder.Y - 2 && hand.X < shoulder.X + 3;
+        if (raised)
+        {
+            foreach (((int X, int Y) at, uint pixel) in body.Where(pair => pair.Key.X <= headX - 7 && pair.Key.Y <= headY + 15))
+            {
+                result[at] = Marked(pixel, true);
+            }
+        }
+        else
+        {
+            foreach (((int X, int Y) at, uint pixel) in Limb(shoulder, hand, near, outfit, feminine))
+            {
+                result[at] = Marked(pixel, true);
+            }
+
+            // The shoulder keeps its own shape, which in armor is its plate.
+            double reach = outfit == "Armor" ? 4.5 : 3;
+            foreach (((int X, int Y) at, uint pixel) in near)
+            {
+                if (Distance(at, (shoulder.X, shoulder.Y - 1)) <= reach && at.Y <= shoulder.Y + 1 && Zone(pixel) is not (1 or 4))
+                {
+                    result[at] = pixel;
+                }
+            }
+        }
+
+        foreach (((int X, int Y) at, uint pixel) in far)
+        {
+            if (Zone(pixel) == 4 || Distance(at, hand) <= 4.5)
+            {
+                result[at] = Marked(pixel, true);
+            }
+        }
+
+        // A hand that was partly behind the body is made whole.
+        if (far.Values.Count(pixel => Zone(pixel) == 4) < 18)
+        {
+            string[] fist = [".###.", "#332#", "#322#", "#221#", ".###."];
+            for (int row = 0; row < fist.Length; row++)
+            {
+                for (int column = 0; column < fist[row].Length; column++)
+                {
+                    (int X, int Y) at = (handX + column - 2, handY + row - 2);
+                    if (fist[row][column] == '#' && !(result.TryGetValue(at, out uint there) && Zone(there) == 4))
+                    {
+                        result[at] = Marked(Line, true);
+                    }
+                    else if (fist[row][column] is >= '0' and <= '4')
+                    {
+                        result[at] = 0xFEA000FE | ((uint)(fist[row][column] - '0') << 8);
+                    }
+                }
+            }
+        }
+
+        // Outlines left with nothing inside them go, but not a point of the art that stood alone to begin with, such as
+        // the tip of a toe.
+        Dictionary<(int X, int Y), uint> before = near.Concat(far).Concat(body).ToDictionary();
+        bool Alone(Dictionary<(int X, int Y), uint> picture, (int X, int Y) at)
+            => !Around(at).Any(next => picture.TryGetValue(next, out uint beside) && !IsDark(beside));
+        bool ByArm((int X, int Y) at) => near.Keys.Any(arm => Math.Abs(arm.X - at.X) <= 2 && Math.Abs(arm.Y - at.Y) <= 2);
+        for (int pass = 0; pass < 2; pass++)
+        {
+            (int X, int Y)[] lone = result.Where(pair => IsDark(pair.Value) && Alone(result, pair.Key) && (ByArm(pair.Key) || !Alone(before, pair.Key)))
+                .Select(pair => pair.Key)
+                .ToArray();
+            foreach ((int X, int Y) at in lone)
+            {
+                result.Remove(at);
+            }
+        }
+
+        Image drawn = new(128, 96);
+        foreach (((int x, int y), uint pixel) in result)
+        {
+            if (x is >= 0 and < 128 && y is >= 0 and < 96)
+            {
+                drawn.Set(x, y, pixel);
+            }
+        }
+
+        return drawn;
+    }
+
+    private static (double X, double Y) Shoulder(Dictionary<(int X, int Y), uint> body, int headX, int headY, bool leaning)
+    {
+        int drop = leaning ? 10 : 15;
+        int[] row = body.Keys.Where(at => at.Y >= headY + drop && at.Y <= headY + drop + 1 && at.X >= headX - 22 && at.X <= headX + 6)
+            .Select(at => at.X)
+            .ToArray();
+        double middle = row.Length > 0 ? (row.Min() + row.Max()) / 2.0 : headX - 5;
+        return (Math.Min(middle - 1.5, headX - 5), headY + drop);
+    }
+
+    // What of the body was under the near arm: each pixel of the arm inside the body's silhouette takes the color of the
+    // body beside it in its row. Above the waist the body goes no farther back than behind its shoulders, whatever a
+    // skirt flying out below might suggest.
+    private static Dictionary<(int X, int Y), uint> Fill(Dictionary<(int X, int Y), uint> body, Dictionary<(int X, int Y), uint> arm, int headY, int behind)
+    {
+        Dictionary<int, int> back = Edges(body, arm, -1).ToDictionary(edge => edge.Key, edge => edge.Key < headY + 25 ? Math.Max(edge.Value, behind) : edge.Value);
+        Dictionary<int, int> front = Edges(body, arm, 1);
+        bool Within(int x, int y) => back.TryGetValue(y, out int from) && front.TryGetValue(y, out int to) && x >= from && x <= to;
+        HashSet<(int X, int Y)> inside = [.. arm.Keys.Where(at => at.Y >= headY + 11 && Within(at.X, at.Y))];
+
+        // The shadow the arm cast on the body goes with it.
+        HashSet<(int X, int Y)> cast = [];
+        foreach ((int x, int y) in inside)
+        {
+            foreach (int across in new[] { x + 1, x - 1, x + 2 })
+            {
+                if (body.TryGetValue((across, y), out uint pixel) && (IsDark(pixel) || (Zone(pixel) != 0 && Level(pixel) <= 1))
+                    && back.TryGetValue(y, out int from) && front.TryGetValue(y, out int to) && across > from && across < to)
+                {
+                    cast.Add((across, y));
+                }
+            }
+        }
+
+        bool Good((int X, int Y) at)
+            => body.TryGetValue(at, out uint pixel) && !cast.Contains(at) && Zone(pixel) is not (1 or 4 or 6) && !IsDark(pixel)
+                && !(Zone(pixel) is 2 or 3 && Level(pixel) == 0);
+
+        Dictionary<(int X, int Y), uint> filled = [];
+        foreach ((int x, int y) in inside.Union(cast).OrderBy(at => at.Y).ThenByDescending(at => at.X))
+        {
+            (int X, int Y)? beside = Enumerable.Range(1, 11).Select(along => (x + along, y))
+                .Concat(Enumerable.Range(1, 11).Select(along => (x - along, y)))
+                .Where(Good)
+                .Select(at => ((int X, int Y)?)at)
+                .FirstOrDefault();
+            if (beside is (int X, int Y) found)
+            {
+                filled[(x, y)] = Unmarked(body[found]);
+            }
+            else if (filled.TryGetValue((x, y - 1), out uint above))
+            {
+                filled[(x, y)] = above;
+            }
+        }
+
+        foreach ((int x, int y) in filled.Keys.ToArray())
+        {
+            bool open = !body.ContainsKey((x - 1, y)) && !filled.ContainsKey((x - 1, y));
+            if (open || (back.TryGetValue(y, out int edge) && edge == x))
+            {
+                filled[(x, y)] = Line;
+            }
+        }
+
+        return filled;
+    }
+
+    // The silhouette's edge on one side in every row, run straight across the rows where the arm covers that edge.
+    private static Dictionary<int, int> Edges(Dictionary<(int X, int Y), uint> body, Dictionary<(int X, int Y), uint> arm, int side)
+    {
+        Dictionary<int, int> known = [];
+        foreach (IGrouping<int, (int X, int Y)> row in body.Keys.GroupBy(at => at.Y))
+        {
+            int edge = side < 0 ? row.Min(at => at.X) : row.Max(at => at.X);
+            if (!arm.ContainsKey((edge + side, row.Key)) && !arm.ContainsKey((edge + (2 * side), row.Key)))
+            {
+                known[row.Key] = edge;
+            }
+        }
+
+        Dictionary<int, int> edges = new(known);
+        int[] rows = known.Keys.Order().ToArray();
+        for (int index = 1; index < rows.Length; index++)
+        {
+            (int above, int below) = (rows[index - 1], rows[index]);
+            for (int y = above + 1; y < below; y++)
+            {
+                edges[y] = (int)Math.Round(known[above] + ((known[below] - known[above]) * (y - above) / (double)(below - above)));
+            }
+        }
+
+        return edges;
+    }
+
+    // An arm from the shoulder to the hand, in the sleeve of the outfit.
+    private static Dictionary<(int X, int Y), uint> Limb((double X, double Y) shoulder, (double X, double Y) hand, Dictionary<(int X, int Y), uint> old, string outfit, bool feminine)
+    {
+        double distance = Distance(shoulder, hand);
+        (double X, double Y) toward = ((hand.X - shoulder.X) / distance, (hand.Y - shoulder.Y) / distance);
+        (double X, double Y) elbow;
+        if (hand.Y > shoulder.Y + 4)
+        {
+            // A low hand: the upper arm hangs and the forearm reaches forward.
+            elbow = (shoulder.X + 1.5 + (Math.Max(0, distance - 18) * toward.X), shoulder.Y + 7.5);
+        }
+        else
+        {
+            (double upperLength, double lowerLength) = (7.5, 8);
+            if (distance >= upperLength + lowerLength)
+            {
+                elbow = (shoulder.X + (toward.X * distance * 0.47), shoulder.Y + (toward.Y * distance * 0.47) + 1);
+            }
+            else
+            {
+                double along = ((upperLength * upperLength) - (lowerLength * lowerLength) + (distance * distance)) / (2 * distance);
+                double aside = Math.Sqrt(Math.Max((upperLength * upperLength) - (along * along), 0));
+                (double X, double Y) one = (shoulder.X + (toward.X * along) - (toward.Y * aside), shoulder.Y + (toward.Y * along) + (toward.X * aside));
+                (double X, double Y) other = (shoulder.X + (toward.X * along) + (toward.Y * aside), shoulder.Y + (toward.Y * along) - (toward.X * aside));
+
+                // The elbow goes down and back.
+                elbow = one.Y - (one.X * 0.8) >= other.Y - (other.X * 0.8) ? one : other;
+            }
+        }
+
+        (double X, double Y) wrist = (hand.X - ((hand.X - elbow.X) * 0.22), hand.Y - ((hand.Y - elbow.Y) * 0.22));
+
+        // Lit, plain and shaded.
+        uint[] sleeve = Cloth(outfit == "Armor" ? 3 : 2);
+        uint[] forearm = sleeve;
+        if (outfit == "Armor")
+        {
+            uint[] grey = old.Values.Where(pixel => pixel >> 24 == 253 && !IsDark(pixel) && IsGrey(pixel))
+                .OrderBy(pixel => ((pixel >> 16) & 0xFF) + ((pixel >> 8) & 0xFF) + (pixel & 0xFF))
+                .ThenBy(pixel => pixel)
+                .ToArray();
+            forearm = grey.Length > 0
+                ? new[] { 0.85, 0.55, 0.2 }.Select(part => grey[(int)(grey.Length * part)] | 0xFF000000).ToArray()
+                : [0xFFC8C8D2, 0xFFA0A0AC, 0xFF6E6E7A];
+        }
+
+        (double upper, double lower) = outfit switch
+        {
+            "Tunic" => (2.2, 1.7),
+            "Armor" => (2.2, 1.9),
+            "Robe" => (2.3, 2.4),
+            _ => (1.9, 1.6),
+        };
+        if (feminine)
+        {
+            (upper, lower) = (upper - 0.3, lower - 0.2);
+        }
+
+        Dictionary<(int X, int Y), uint> limb = [];
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                (double first, double firstSide) = From((x, y), shoulder, elbow);
+                (double second, double secondSide) = From((x, y), elbow, wrist);
+                bool top = first - upper <= second - lower;
+                (double away, double side, double radius, uint[] tones) = top ? (first, firstSide, upper, sleeve) : (second, secondSide, lower, forearm);
+
+                // A robe's wide sleeve ends in a band of its trim.
+                if (!top && outfit == "Robe" && Distance((x, y), wrist) <= lower + 0.4 && Distance(elbow, wrist) > 3)
+                {
+                    tones = Cloth(3);
+                }
+
+                if (away <= radius)
+                {
+                    limb[(x, y)] = side > radius * 0.35 ? tones[2] : side > -radius * 0.4 ? tones[1] : tones[0];
+                }
+                else if (away <= radius + 1 && y > shoulder.Y - 1)
+                {
+                    limb[(x, y)] = Line;
+                }
+            }
+        }
+
+        return limb;
+    }
+
+    private static uint[] Cloth(int zone)
+        => new[] { 3, 2, 1 }.Select(level => 0xFE0000FF | ((uint)(zone * 40) << 16) | ((uint)level << 8)).ToArray();
+
+    // How far a point is from a stretch of line, and how far below its nearest point.
+    private static (double Away, double Below) From((double X, double Y) at, (double X, double Y) from, (double X, double Y) to)
+    {
+        (double across, double down) = (to.X - from.X, to.Y - from.Y);
+        double squared = (across * across) + (down * down);
+        double part = squared == 0 ? 0 : Math.Clamp((((at.X - from.X) * across) + ((at.Y - from.Y) * down)) / squared, 0, 1);
+        (double X, double Y) nearest = (from.X + (across * part), from.Y + (down * part));
+        return (Distance(at, nearest), at.Y - nearest.Y);
+    }
+
+    private static double Distance((double X, double Y) from, (double X, double Y) to)
+        => Math.Sqrt(((from.X - to.X) * (from.X - to.X)) + ((from.Y - to.Y) * (from.Y - to.Y)));
+
+    private static IEnumerable<(int X, int Y)> Around((int X, int Y) at)
+        => Enumerable.Range(0, 9).Select(index => (at.X + (index % 3) - 1, at.Y + (index / 3) - 1));
+
+    private static bool Near(uint pixel) => pixel >> 24 == 253 || (pixel >> 24 == 254 && (pixel & 0xFF) == 254);
+
+    private static bool Far(uint pixel) => pixel >> 24 == 252 || (pixel >> 24 == 254 && (pixel & 0xFF) == 253);
+
+    private static int Zone(uint pixel) => pixel >> 24 == 254 ? (int)((pixel >> 16) & 0xFF) / 40 : 0;
+
+    private static int Level(uint pixel) => (int)((pixel >> 8) & 0xFF);
+
+    private static bool IsDark(uint pixel)
+        => pixel >> 24 is not (0 or 254) && ((pixel >> 16) & 0xFF) < 46 && ((pixel >> 8) & 0xFF) < 46 && (pixel & 0xFF) < 46;
+
+    private static bool IsGrey(uint pixel)
+    {
+        (int red, int green, int blue) = ((int)((pixel >> 16) & 0xFF), (int)((pixel >> 8) & 0xFF), (int)(pixel & 0xFF));
+        return Math.Abs(red - green) < 20 && blue >= red - 5 && red > 60;
+    }
+
+    private static uint Marked(uint pixel, bool near)
+        => pixel >> 24 == 254
+            ? (pixel & 0xFFFFFF00) | (near ? 254u : 253u)
+            : (pixel & 0x00FFFFFF) | ((near ? 253u : 252u) << 24);
+
+    private static uint Unmarked(uint pixel) => pixel >> 24 == 254 ? pixel | 0xFF : pixel | 0xFF000000;
+
+    // A step darker, as what is on the far side is.
+    private static uint Shaded(uint pixel)
+    {
+        if (pixel >> 24 == 254)
+        {
+            return Level(pixel) > 0 ? pixel - 0x100 : pixel;
+        }
+
+        if (IsDark(pixel))
+        {
+            return pixel;
+        }
+
+        uint Dim(int shift) => (uint)(((pixel >> shift) & 0xFF) * 0.75) << shift;
+        return (pixel & 0xFF000000) | Dim(16) | Dim(8) | Dim(0);
     }
 }
 

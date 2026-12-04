@@ -7,16 +7,22 @@ internal static class PlayerSheet
     public static int Columns { get; } = 6;
 
     /// <summary>
-    /// Gets the number of rows of poses in the body art; the weapon art stops short of the last three, which hold the
-    /// weapon as other poses do.
+    /// Gets the number of rows of drawn poses in the body art; the weapon art stops short of the last three, which hold
+    /// the weapon as other poses do. The body art has as many rows again under them, the same poses with the weapon in
+    /// the near hand.
     /// </summary>
     public static int PoseRows { get; } = 13;
 
     /// <summary>
+    /// Gets how far on in the body art from a pose the same pose with the weapon in the near hand is.
+    /// </summary>
+    public static int NearHandArt { get; } = 78;
+
+    /// <summary>
     /// Gets the number of rows of the composed sheet. Its first half is made for facing right: every pose with the
     /// weapon in hand, every pose again with it put away, the frames of putting it away and taking it out, those of
-    /// walking behind a guard, then those of striking in mid-air. The second half holds the same frames for facing left, since what hangs at one hip is
-    /// behind the figure from there.
+    /// walking behind a guard, then those of striking in mid-air. The second half holds the same frames for facing left,
+    /// since the right hand and what hangs at one hip are behind the figure from there.
     /// </summary>
     public static int Rows { get; } = 58;
 
@@ -158,11 +164,37 @@ internal static class PlayerSheet
 
     private static int LevelHeld { get; } = 45;
 
+    // The strikes drawn with the near arm, and what is shown in their place facing left, where the right hand is the far
+    // one: other cuts of the same shape, and for those in mid-air the leaps built from those.
+    private static IReadOnlyDictionary<int, int> LeftHandedStandIns { get; } = new Dictionary<int, int>
+    {
+        [21] = 56,
+        [22] = 57,
+        [46] = 20,
+        [54] = 55,
+        [58] = 57,
+        [166] = 169,
+        [167] = 170,
+        [168] = 165,
+    };
+
     /// <summary>Gets the frame of the sheet to draw, which is still mirrored when facing left.</summary>
     /// <param name="frame">The frame.</param>
     /// <param name="facingRight">The way the figure faces.</param>
     /// <returns>The frame of the sheet.</returns>
     public static int Facing(int frame, bool facingRight) => facingRight ? frame : frame + FarSide;
+
+    /// <summary>
+    /// Tells how far forward a pose bends the back, which a weapon slung there slants with: 0 not at all, 1 as walking
+    /// or creeping, 2 as sprinting.
+    /// </summary>
+    /// <param name="pose">The pose of the body art.</param>
+    /// <returns>The lean.</returns>
+    public static int Lean(int pose)
+    {
+        int row = pose / Columns;
+        return row == SprintRow ? 2 : row == RunRow || row == CrouchRow || row == CarryRow ? 1 : 0;
+    }
 
     /// <summary>Gets the frame of changing the weapon over.</summary>
     /// <param name="legs">Which legs it is done over.</param>
@@ -173,9 +205,19 @@ internal static class PlayerSheet
     /// <summary>Tells what a frame of the composed sheet is made of.</summary>
     /// <param name="frame">The frame.</param>
     /// <param name="weapon">The weapon in hand or put away, which decides how the figure runs and where it is stowed.</param>
+    /// <param name="facingRight">
+    /// The way the figure faces. The weapon stays in the right hand, which is the near one facing right and the far one
+    /// facing left.
+    /// </param>
     /// <returns>The plan.</returns>
-    public static FramePlan Plan(int frame, Weapon weapon)
+    public static FramePlan Plan(int frame, Weapon weapon, bool facingRight = true)
     {
+        if (!facingRight && weapon != Weapon.None && LeftHandedStandIns.TryGetValue(frame, out int standIn))
+        {
+            frame = standIn;
+        }
+
+        bool nearHanded = facingRight && weapon != Weapon.None;
         if (frame < Stowed)
         {
             int row = frame / Columns;
@@ -186,7 +228,7 @@ internal static class PlayerSheet
             int shown = carrying ? (CarryRow * Columns) + column : frame;
             bool level = Low.Contains(frame) && weapon is Weapon.Axe or Weapon.Hammer or Weapon.Staff or Weapon.Spear;
             int hold = carrying ? IdleRow * Columns : level ? LevelHeld : frame;
-            return new FramePlan { Pose = shown, Legs = shown, Held = hold, Behind = PassesBehind(row, column) };
+            return new FramePlan { Pose = shown, Legs = shown, Held = hold, Behind = !facingRight && PassesBehind(row, column), NearHanded = nearHanded };
         }
 
         if (frame < SwitchStart)
@@ -198,7 +240,7 @@ internal static class PlayerSheet
         if (frame >= AerialStart)
         {
             int leaping = Of(AerialRow, frame - AerialStart);
-            return new FramePlan { Pose = leaping, Legs = leaping, Held = AerialHeld[frame - AerialStart] };
+            return new FramePlan { Pose = leaping, Legs = leaping, Held = AerialHeld[frame - AerialStart], NearHanded = nearHanded };
         }
 
         if (frame >= GuardWalkStart)
@@ -206,7 +248,7 @@ internal static class PlayerSheet
             int walking = Of(GuardWalkRow, frame - GuardWalkStart);
 
             // The weapon stays exactly as the standing guard holds it.
-            return new FramePlan { Pose = walking, Legs = walking, Held = Of(GuardRow, 1) };
+            return new FramePlan { Pose = walking, Legs = walking, Held = Of(GuardRow, 1), NearHanded = nearHanded };
         }
 
         bool onBack = weapon.StowsOnBack;
@@ -226,7 +268,15 @@ internal static class PlayerSheet
         {
             // A weapon off the back comes over already facing the way it is held at rest.
             int drawn = onBack ? IdleRow * Columns : trailing;
-            return new FramePlan { Pose = under, Legs = under, Held = step == 0 ? null : step == 1 ? drawn : under, Gripping = step == 0, Pulling = step == 1 && !onBack };
+            return new FramePlan
+            {
+                Pose = under,
+                Legs = under,
+                Held = step == 0 ? null : step == 1 ? drawn : under,
+                Gripping = step == 0,
+                Pulling = step == 1 && !onBack,
+                NearHanded = nearHanded,
+            };
         }
 
         // Over the shoulder, overhead and forward for the back; to the belt, up across the body and forward for the hip.
@@ -236,10 +286,20 @@ internal static class PlayerSheet
         // A dagger is short enough to be wholly hidden as it trails, so it comes straight out point up.
         bool trails = !onBack && step == 1 && weapon != Weapon.Dagger;
         int? held = step == 0 ? null : trails ? trailing : pose;
-        return new FramePlan { Pose = pose, Legs = under, Held = held, Behind = onBack && step == 1, Gripping = !onBack && step == 0, Pulling = trails };
+        return new FramePlan
+        {
+            Pose = pose,
+            Legs = under,
+            Held = held,
+            Behind = !facingRight && onBack && step == 1,
+            Gripping = !onBack && step == 0,
+            Pulling = trails,
+            NearHanded = nearHanded,
+        };
     }
 
-    // The weapon hand is the far one: its weapon passes behind the body when carried on the move or wound up behind the head.
+    // Facing left the weapon hand is the far one: its weapon passes behind the body when carried on the move or wound up
+    // behind the head.
     private static bool PassesBehind(int row, int column)
         => (row == AttackRow && column == 2)
             || (row == ComboRow && column == 5)

@@ -236,6 +236,51 @@ internal sealed class SheatheTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>
+    /// The weapon is in the right hand in every frame that holds or reaches for it: the near one facing right, and facing
+    /// left the far one, with another pose standing in for each strike drawn with the near arm.
+    /// </summary>
+    [Test]
+    public void KeepsTheWeaponInTheRightHand()
+    {
+        int[] near = [21, 22, 46, 54, 58, 73, 74, 75];
+        foreach (Weapon weapon in Enum.GetValues<Weapon>().Where(weapon => weapon != Weapon.None))
+        {
+            for (int frame = 0; frame < PlayerSheet.Frames; frame++)
+            {
+                FramePlan right = PlayerSheet.Plan(frame, weapon, true);
+                FramePlan left = PlayerSheet.Plan(frame, weapon, false);
+
+                // Only with the weapon put away is neither hand on it or reaching for it.
+                right.NearHanded.ShouldBe(frame < PlayerSheet.Stowed || frame >= PlayerSheet.SwitchStart, $"{weapon} {frame}");
+                right.Behind.ShouldBeFalse($"{weapon} {frame}");
+                left.NearHanded.ShouldBeFalse($"{weapon} {frame}");
+                if (left.Held is not null)
+                {
+                    near.ShouldNotContain(left.Pose, $"{weapon} {frame}");
+                }
+            }
+        }
+
+        foreach (int pose in near)
+        {
+            int frame = pose < PlayerSheet.Stowed ? pose : PlayerSheet.AerialStart + (pose % PlayerSheet.Columns);
+            PlayerSheet.Plan(frame, Weapon.Sword, true).Pose.ShouldBe(pose);
+            PlayerSheet.Plan(frame, Weapon.None, false).Pose.ShouldBe(pose);
+        }
+    }
+
+    /// <summary>The back bends a little walking and creeping, further sprinting, and not otherwise.</summary>
+    [Test]
+    public void BendsTheBackOnTheMove()
+    {
+        int Lean(int row) => PlayerSheet.Lean(row * PlayerSheet.Columns);
+
+        new[] { Lean(PlayerSheet.IdleRow), Lean(PlayerSheet.AttackRow), Lean(PlayerSheet.GuardRow) }.ShouldBe([0, 0, 0]);
+        new[] { Lean(PlayerSheet.RunRow), Lean(PlayerSheet.CarryRow), Lean(PlayerSheet.CrouchRow) }.ShouldBe([1, 1, 1]);
+        Lean(PlayerSheet.SprintRow).ShouldBe(2);
+    }
+
     /// <summary>Only the sword and dagger hang at the hip.</summary>
     [Test]
     public void SlingsLargeWeaponsOnTheBack()

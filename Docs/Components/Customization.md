@@ -43,18 +43,33 @@ torso (sleeve and shirt are often one color, and the lines between them have gap
 - The far arm only shows where nothing is in front of it. It is whatever joins its hand within a band beside the torso
   without crossing a line, with outlines by hand where that cannot find it (a sleeve swung back, a gauntlet).
 
+## The right hand
+
+The weapon stays in the right hand, which is the near one facing right and the far one facing left. Poses are drawn,
+all but a few strikes, with it in the far hand, so:
+
+- Facing right, every pose has to be made again. `RightHand` in `Scripts/MakeSprites.cs` does it, into the rows under
+  the drawn ones: the arm that was near goes behind the body, shaded, the body is filled in where it was, and an arm in
+  the outfit's sleeve is drawn from the near shoulder to where the weapon already is. Anchors and weapon art therefore
+  serve both hands. A pose showing one arm only just has it marked near.
+- Facing left, the drawn poses are used, except that `PlayerSheet.Plan` puts another cut of much the same shape in
+  place of each strike drawn with the near arm.
+
+With empty hands, or the weapon put away, the drawn poses serve both ways.
+
 ## Layer order
 
 Every part is drawn at a `HeroDepth`, and covers only what is farther than it, so the order parts are put on the canvas
 in makes no difference. The rule is where the part would be in space, seen from the viewer's side: a new part of a
 figure is given its place in that enum, never layered by drawing it at the right moment. From the farthest: a weapon
 passing behind the figure; the far arm; what is worn between that arm and the body; the body; what is worn on the near
-hip; hair and hat; the weapon held out by the far hand, and that hand wrapped round the grip; the near arm.
+hip; hair and hat; the weapon held out by the far hand, and that hand wrapped round the grip; the near arm; the weapon
+in the near hand, and that hand wrapped round the grip.
 
-A weapon passes behind in the wound-up frames of a swing, throughout the run and throughout the sprint, as the far hand
-holds it and the legs and the near arm pass in front. A weapon held out by the far hand is drawn over the body it
-reaches past, but still under the near arm. In the swings made with the near arm, the weapon and its hand are in front
-of that arm: a weapon is never behind the arm that holds it. The bow is a weapon sheet like any other, but belongs to
+Facing left, a weapon passes behind in the wound-up frames of a swing, throughout the run and throughout the sprint, as
+the far hand holds it and the legs and the near arm pass in front; otherwise it is drawn over the body it reaches past,
+but still under the near arm. Facing right, it and its hand are in front of the near arm: a weapon is never behind the
+arm that holds it. The bow is a weapon sheet like any other, but belongs to
 the ranger and is not offered in the wardrobe. `Game` composes the sheet with whatever the style carries; the
 wardrobe's preview shows the chosen melee weapon. A hat hides the rows of hair above its brim. Where that would leave
 the rest hanging in the air, as with a ponytail cut off from its tie, the hair image holds a second picture beside the
@@ -63,8 +78,12 @@ first, drawn for wearing under such a hat. The crown hides nothing and sits on t
 ## Weapons put away
 
 Axe, spear, hammer, staff and bow are slung on the back; sword and dagger hang in a scabbard at the hip, and the empty
-scabbard stays there while they are out. Each has its own art (`Stow*`) of two pictures, put away and left behind. A
-weapon on the back is pinned to the spine from the pose's head position. A belt does not stay put under the head: a
+scabbard stays there while they are out. Each has its own art (`Stow*`) of two pictures side by side, put away and left
+behind. A weapon on the back is pinned to the spine from the pose's head position, and slants as the back bends
+(`PlayerSheet.Lean`): its art has a row upright, one tipped for walking and creeping, and one tipped much further for
+sprinting, which also sits higher and farther back to stay on the back and out of the legs. The script turns the upright
+picture for these, except for the spear and staff, whose thin shafts break up when turned: they take angles drawn in
+their weapon sheets. A belt does not stay put under the head: a
 body that leans, folds or squats carries it well back and up from where it is standing. So `HipAnchors` records, for
 every pose of every outfit, where the mouth of the scabbard sits, and whether it trails: the art of a hip weapon has a
 second row, nearly level, for crouched, bent and sprinting poses, where a scabbard hanging as it does standing would
@@ -90,7 +109,8 @@ sheath it is wholly hidden. Where the hand ends up almost on the floor (slumping
 axes, hammers, staffs and spears are held out level, or their heads would fall outside the frame.
 
 All of that is in the sheet twice, for facing right and then for facing left, because mirroring a picture would
-carry the scabbard to the other hip; with nothing at the hip the second half is a copy. Facing left is still drawn
+carry the weapon to the other hand and the scabbard to the other hip; with empty hands and nothing at a hip the second
+half is a copy. Facing left is still drawn
 mirrored, from the second half (`PlayerSheet.Facing`). Everything else, co-op reports included, counts frames
 without regard to the way faced.
 
@@ -115,7 +135,7 @@ attach at one point of their image, and weapon sheets hold one frame per body fr
 frame's angle, so nothing is rotated at run time. The bow's frames are drawn bent and strung to match the
 archery poses.
 
-The weapon stays in one hand, the far one, on the move, and that hand stays in front of the body. The marker for the
+The weapon stays in one hand on the move, and that hand stays in front of the body. The marker for the
 weapon hand and the anchor follow it in every frame, not whichever hand is in front.
 
 A person walking with something in hand does not swing it behind them, so running armed has a row of poses of its own:

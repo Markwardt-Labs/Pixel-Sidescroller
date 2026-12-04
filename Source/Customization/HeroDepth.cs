@@ -35,7 +35,7 @@ internal enum HeroDepth : byte
     /// <summary>The hat.</summary>
     Hat,
 
-    /// <summary>The weapon in the far hand, which reaches out in front of the body.</summary>
+    /// <summary>The weapon in the far hand, as it is held facing left, which reaches out in front of the body.</summary>
     Weapon,
 
     /// <summary>The far hand where it wraps round the grip of that weapon.</summary>
@@ -44,7 +44,7 @@ internal enum HeroDepth : byte
     /// <summary>The arm on the near side.</summary>
     NearArm,
 
-    /// <summary>The weapon in the near hand, in the strikes made with that arm.</summary>
+    /// <summary>The weapon in the near hand, as it is held facing right.</summary>
     NearWeapon,
 
     /// <summary>The near hand where it wraps round the grip of that weapon.</summary>

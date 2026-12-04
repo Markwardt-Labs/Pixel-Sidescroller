@@ -44,7 +44,10 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>The weapon is held in front of the body with the fist over it, except while wound up.</summary>
+    /// <summary>
+    /// The weapon is held in front of the body with the fist over it. Facing left, where the far hand holds it, it passes
+    /// behind the body while wound up; facing right the near hand holds it, in front.
+    /// </summary>
     [Test]
     public void LayersTheWeaponAroundTheBody()
     {
@@ -67,12 +70,17 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
 
         PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Weapon = weapon });
 
-        Get(result, 0, idle.HandX, idle.HandY).ShouldBe(Rounded(palette.Of(SkinTone.Fair)));
-        Get(result, 0, idle.HandX + 1, idle.HandY).ShouldBe(steel);
-        Get(result, windUp, swing.HandX + 1, swing.HandY).ShouldBe(Color.Color8(9, 9, 9));
+        foreach (bool right in new[] { true, false })
+        {
+            Get(result, PlayerSheet.Facing(0, right), idle.HandX, idle.HandY).ShouldBe(Rounded(palette.Of(SkinTone.Fair)));
+            Get(result, PlayerSheet.Facing(0, right), idle.HandX + 1, idle.HandY).ShouldBe(steel);
+        }
+
+        Get(result, PlayerSheet.Facing(windUp, false), swing.HandX + 1, swing.HandY).ShouldBe(Color.Color8(9, 9, 9));
+        Get(result, windUp, swing.HandX + 1, swing.HandY).ShouldBe(steel);
     }
 
-    /// <summary>On the move the weapon, held by the far hand, passes behind the body.</summary>
+    /// <summary>On the move facing left, the weapon, held by the far hand, passes behind the body.</summary>
     [Test]
     public void CarriesTheWeaponBehindTheBodyOnTheMove()
     {
@@ -87,10 +95,10 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
             PixelImage weapon = Image(PlayerSheet.WeaponCell * PlayerSheet.Columns, PlayerSheet.WeaponCell * PlayerSheet.Rows);
             foreach (int frame in frames)
             {
-                int pose = PlayerSheet.Plan(frame, kind).Pose;
+                int pose = PlayerSheet.Plan(frame, kind, false).Pose;
                 FrameAnchor anchor = BodyAnchors.Tunic[pose];
                 Put(body, pose, anchor.HandX, anchor.HandY, cloth);
-                int held = PlayerSheet.Plan(frame, kind).Held.ShouldNotBeNull();
+                int held = PlayerSheet.Plan(frame, kind, false).Held.ShouldNotBeNull();
                 int x = ((held % PlayerSheet.Columns) * PlayerSheet.WeaponCell) + PlayerSheet.WeaponGrip.X;
                 int y = ((held / PlayerSheet.Columns) * PlayerSheet.WeaponCell) + PlayerSheet.WeaponGrip.Y;
                 Set(weapon, x, y, steel);
@@ -101,9 +109,10 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
 
             foreach (int frame in frames)
             {
-                FrameAnchor anchor = BodyAnchors.Tunic[PlayerSheet.Plan(frame, kind).Pose];
-                Get(result, frame, anchor.HandX, anchor.HandY).ShouldBe(cloth, $"{kind} frame {frame}");
-                Get(result, frame, anchor.HandX + 1, anchor.HandY).ShouldBe(steel, $"{kind} frame {frame}");
+                FrameAnchor anchor = BodyAnchors.Tunic[PlayerSheet.Plan(frame, kind, false).Pose];
+                int left = PlayerSheet.Facing(frame, false);
+                Get(result, left, anchor.HandX, anchor.HandY).ShouldBe(cloth, $"{kind} frame {frame}");
+                Get(result, left, anchor.HandX + 1, anchor.HandY).ShouldBe(steel, $"{kind} frame {frame}");
             }
         }
     }
@@ -198,7 +207,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Put(body, 0, x - 1, y, Color.Color8(120, 120, 130, 252));
         Put(body, 0, x, y, cloth);
         Put(body, 0, x + 1, y, Color.Color8(120, 120, 130, 253));
-        PixelImage stow = Image(PlayerSheet.StowCell * 2, PlayerSheet.StowCell);
+        PixelImage stow = Image(PlayerSheet.StowCell * 2, PlayerSheet.StowCell * 3);
         foreach (int across in new[] { -1, 0, 1 })
         {
             Set(stow, (PlayerSheet.StowCell / 2) + across, PlayerSheet.StowCell / 2, wood);
@@ -208,6 +217,35 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
 
         new[] { Get(result, PlayerSheet.Stowed, x - 1, y), Get(result, PlayerSheet.Stowed, x, y), Get(result, PlayerSheet.Stowed, x + 1, y) }
             .ShouldBe([wood, cloth, plate]);
+    }
+
+    /// <summary>
+    /// A weapon on the back takes the art slanted for how far the pose bends the back: upright standing, tipped walking
+    /// and creeping, and further, higher on the back, sprinting.
+    /// </summary>
+    [Test]
+    public void SlantsAWeaponOnTheBackWithThePose()
+    {
+        Color[] leans = [Color.Color8(130, 80, 50), Color.Color8(60, 40, 30), Color.Color8(90, 60, 40)];
+        PixelImage stow = Image(PlayerSheet.StowCell * 2, PlayerSheet.StowCell * leans.Length);
+        for (int lean = 0; lean < leans.Length; lean++)
+        {
+            Set(stow, PlayerSheet.StowCell / 2, (lean * PlayerSheet.StowCell) + (PlayerSheet.StowCell / 2), leans[lean]);
+        }
+
+        PixelImage result = new HeroComposer(palette).Compose(appearance with { Weapon = Weapon.Spear }, new HeroLayers { Body = Sheet(), Stow = stow });
+
+        int run = PlayerSheet.RunRow * PlayerSheet.Columns;
+        int creep = (PlayerSheet.CrouchRow * PlayerSheet.Columns) + 2;
+        int sprint = PlayerSheet.SprintRow * PlayerSheet.Columns;
+        foreach ((int pose, int lean, int x, int y) in new[] { (0, 0, -5, 17), (run, 1, -5, 17), (creep, 1, -5, 17), (sprint, 2, -11, 13) })
+        {
+            FrameAnchor anchor = BodyAnchors.Tunic[pose];
+            foreach (bool right in new[] { true, false })
+            {
+                Get(result, PlayerSheet.Facing(PlayerSheet.Stowed + pose, right), anchor.HeadX + x, anchor.HeadY + y).ShouldBe(leans[lean], $"pose {pose}");
+            }
+        }
     }
 
     /// <summary>The near arm is in front of the hair and of the weapon held out by the far one.</summary>
@@ -232,15 +270,16 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
 
         PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Weapon = weapon, Hair = hair });
 
-        new[] { Get(result, 0, anchor.HandX, anchor.HandY), Get(result, 0, anchor.HandX + 1, anchor.HandY) }.ShouldBe([plate, steel]);
-        new[] { Get(result, 0, anchor.HeadX, anchor.HeadY), Get(result, 0, anchor.HeadX + 1, anchor.HeadY) }.ShouldBe([plate, steel]);
+        int left = PlayerSheet.Facing(0, false);
+        new[] { Get(result, left, anchor.HandX, anchor.HandY), Get(result, left, anchor.HandX + 1, anchor.HandY) }.ShouldBe([plate, steel]);
+        new[] { Get(result, left, anchor.HeadX, anchor.HeadY), Get(result, left, anchor.HeadX + 1, anchor.HeadY) }.ShouldBe([plate, steel]);
     }
 
     /// <summary>
-    /// Where the near hand is the one striking, the weapon is in front of that arm, with the hand wrapped round it.
+    /// Facing right the near hand holds the weapon, which is in front of that arm, with the hand wrapped round it.
     /// </summary>
     [Test]
-    public void HoldsAWeaponInFrontOfTheNearArmThatSwingsIt()
+    public void HoldsAWeaponInFrontOfTheNearArmFacingRight()
     {
         int strike = (PlayerSheet.AttackRow * PlayerSheet.Columns) + 3;
         FrameAnchor anchor = BodyAnchors.Tunic[strike];
@@ -323,16 +362,14 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>With a weapon on the back, or none, the figure is the same facing either way.</summary>
+    /// <summary>With empty hands and nothing at a hip, the figure is the same facing either way.</summary>
     [Test]
-    public void RepeatsTheFramesWithNothingAtTheHip()
+    public void RepeatsTheFramesWithEmptyHands()
     {
         PixelImage body = Sheet();
         Put(body, 0, 10, 20, Color.Color8(9, 9, 9));
-        PixelImage stow = Image(PlayerSheet.StowCell * 2, PlayerSheet.StowCell);
-        Set(stow, PlayerSheet.StowCell / 2, PlayerSheet.StowCell / 2, Color.Color8(130, 80, 50));
 
-        PixelImage result = new HeroComposer(palette).Compose(appearance with { Weapon = Weapon.Axe }, new HeroLayers { Body = body, Stow = stow });
+        PixelImage result = new HeroComposer(palette).Compose(appearance with { Weapon = Weapon.None }, new HeroLayers { Body = body });
 
         int half = result.Pixels.Length / 2;
         result.Pixels.Span[half..].SequenceEqual(result.Pixels.Span[..half]).ShouldBeTrue();
@@ -399,8 +436,14 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         bytes.Array[at + 3] = (byte)color.A8;
     }
 
-    private void Put(PixelImage sheet, int frame, int x, int y, Color color)
-        => Set(sheet, ((frame % PlayerSheet.Columns) * PlayerSheet.CellWidth) + x, ((frame / PlayerSheet.Columns) * PlayerSheet.CellHeight) + y, color);
+    // A pose of stand-in body art, which is the same whichever hand holds the weapon.
+    private void Put(PixelImage sheet, int pose, int x, int y, Color color)
+    {
+        foreach (int art in new[] { pose, pose + PlayerSheet.NearHandArt })
+        {
+            Set(sheet, ((art % PlayerSheet.Columns) * PlayerSheet.CellWidth) + x, ((art / PlayerSheet.Columns) * PlayerSheet.CellHeight) + y, color);
+        }
+    }
 
     private Color Get(PixelImage sheet, int frame, int x, int y)
     {

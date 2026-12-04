@@ -2181,7 +2181,7 @@ internal sealed partial class Game : Node2D
             Outfit.Robe => BodyAnchors.Robe,
             _ => BodyAnchors.Dress,
         };
-        FrameAnchor anchor = anchors[PlayerSheet.Plan(player.Picture.Frame, appearance.Holding(style).Weapon).Pose];
+        FrameAnchor anchor = anchors[PlayerSheet.Plan(player.Picture.Frame, appearance.Holding(style).Weapon, player.FacingRight).Pose];
         float across = player.FacingRight ? anchor.HandX - PlayerSheet.Feet.X : PlayerSheet.Feet.X - 1 - anchor.HandX;
         return new Vector2(across, anchor.HandY - PlayerSheet.Feet.Y);
     }

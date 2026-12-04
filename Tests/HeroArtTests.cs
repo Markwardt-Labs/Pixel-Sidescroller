@@ -304,6 +304,66 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>
+    /// Under the drawn poses, each body sheet has every pose again with the weapon hand on the near side, one whole
+    /// figure that stands where the drawn one does. Drawn, only the near arm's strikes have it there.
+    /// </summary>
+    [Test]
+    [Timeout(60000)]
+    public void HasEveryPoseWithTheWeaponInTheNearHand()
+    {
+        int[] near = [21, 22, 46, 54, 58, 73, 74, 75];
+        foreach ((string name, IReadOnlyList<FrameAnchor> anchors) in Bodies)
+        {
+            using Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{name}.png").GetImage();
+            image.GetSize().ShouldBe(new Vector2I(768, 2 * PlayerSheet.PoseRows * 96), name);
+            for (int pose = 0; pose < Poses; pose++)
+            {
+                using Image drawn = image.GetRegion(new Rect2I(Corner(pose), new Vector2I(128, 96)));
+                using Image other = image.GetRegion(new Rect2I(Corner(pose + PlayerSheet.NearHandArt), new Vector2I(128, 96)));
+                Vector2I hand = new(anchors[pose].HandX, anchors[pose].HandY);
+                Vector2I[] grip = [.. Enumerable.Range(-2, 5).SelectMany(x => Enumerable.Range(-2, 5).Select(y => hand + new Vector2I(x, y)))];
+
+                grip.Any(at => IsHand(other.GetPixelv(at)) && IsNear(other.GetPixelv(at))).ShouldBeTrue($"{name} near hand, {pose}");
+                Pixels().Any(at => IsHand(drawn.GetPixelv(at)) && IsNear(drawn.GetPixelv(at))).ShouldBe(near.Contains(pose), $"{name} drawn hand, {pose}");
+                other.GetUsedRect().End.Y.ShouldBe(drawn.GetUsedRect().End.Y, $"{name} feet, {pose}");
+                int[] rows = [.. Enumerable.Range(0, 96).Where(y => Enumerable.Range(0, 128).Any(x => other.GetPixel(x, y).A8 > 0))];
+                rows.Length.ShouldBe(rows[^1] - rows[0] + 1, $"{name} frame {pose} has a detached piece");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Each weapon slung on the back is drawn upright and then tipped further forward walking and again sprinting: its
+    /// upper end comes round the further each time.
+    /// </summary>
+    [Test]
+    public void TipsEverySlungWeaponForwardWithTheBack()
+    {
+        foreach (Weapon weapon in Enum.GetValues<Weapon>().Where(weapon => weapon != Weapon.None && weapon.StowsOnBack))
+        {
+            using Image sheet = GD.Load<Texture2D>($"res://Assets/Hero/Stow{weapon}.png").GetImage();
+            sheet.GetSize().ShouldBe(new Vector2I(2 * PlayerSheet.StowCell, 3 * PlayerSheet.StowCell), weapon.ToString());
+            double[] forward = [.. Enumerable.Range(0, 3).Select(lean =>
+            {
+                using Image picture = sheet.GetRegion(new Rect2I(0, lean * PlayerSheet.StowCell, PlayerSheet.StowCell, PlayerSheet.StowCell));
+                Vector2I[] solid = [.. Enumerable.Range(0, 96).SelectMany(x => Enumerable.Range(0, 96).Select(y => new Vector2I(x, y))).Where(at => picture.GetPixelv(at).A8 > 0)];
+                double middleX = solid.Average(at => at.X);
+                double middleY = solid.Average(at => at.Y);
+
+                // The direction the picture is longest in, taken upwards.
+                double angle = 0.5 * Math.Atan2(
+                    2 * solid.Sum(at => (at.X - middleX) * (at.Y - middleY)),
+                    solid.Sum(at => (at.X - middleX) * (at.X - middleX)) - solid.Sum(at => (at.Y - middleY) * (at.Y - middleY)));
+                return Math.Sin(angle) > 0 ? -Math.Cos(angle) : Math.Cos(angle);
+            })];
+
+            forward[0].ShouldBeLessThan(0, weapon.ToString());
+            forward[1].ShouldBeGreaterThan(forward[0] + 0.1, weapon.ToString());
+            forward[2].ShouldBeGreaterThan(forward[1] + 0.1, weapon.ToString());
+        }
+    }
+
     /// <summary>A rider keeps the standing figure above the waist and sits below it.</summary>
     [Test]
     [Timeout(60000)]

@@ -23,4 +23,10 @@ internal readonly record struct FramePlan
     /// scabbard hangs.
     /// </summary>
     public bool Pulling { get; init; }
+
+    /// <summary>
+    /// Gets whether the weapon hand is the near one, as the right hand is facing right, which takes the body art made
+    /// for that.
+    /// </summary>
+    public bool NearHanded { get; init; }
 }
