@@ -52,7 +52,6 @@ internal sealed class WardrobePageTests(Node testScene) : TestClass(testScene)
         page.Move(1);
         page.Move(1);
         page.Move(-1);
-        page.Move(1);
         page.Change(1);
 
         changes.ShouldBe([new Appearance { Body = BodyType.Feminine }, new Appearance { Body = BodyType.Feminine, OutfitColor = ClothColor.Red }]);
@@ -81,9 +80,9 @@ internal sealed class WardrobePageTests(Node testScene) : TestClass(testScene)
     [Test]
     public void RespondsToItsButtons()
     {
-        page.FindChild("HatForward", true, false).EmitSignal(Button.SignalName.Pressed);
+        page.FindChild("HairForward", true, false).EmitSignal(Button.SignalName.Pressed);
 
-        changes.ShouldBe([new Appearance { Hat = Hat.Wizard }]);
+        changes.ShouldBe([new Appearance { Hair = HairStyle.Long }]);
         page.Inside.ShouldBeTrue();
 
         page.FindChild("RandomizeForward", true, false).EmitSignal(Button.SignalName.Pressed);
@@ -100,7 +99,7 @@ internal sealed class WardrobePageTests(Node testScene) : TestClass(testScene)
 
         changes.ShouldBe([new Appearance { Skin = SkinTone.Brown }]);
         ((Label)page.FindChild("SkinPlace", true, false)).Text.ShouldBe("Brown");
-        ((Label)page.FindChild("HatPlace", true, false)).Text.ShouldBe("1 of 7");
+        ((Label)page.FindChild("HairPlace", true, false)).Text.ShouldBe("2 of 9");
     }
 
     /// <summary>Each arrow fits on its own line.</summary>

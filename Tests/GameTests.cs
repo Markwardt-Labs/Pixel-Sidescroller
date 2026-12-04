@@ -10,7 +10,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private bool interact;
     private bool customize;
     private bool leave;
-    private bool mage;
+    private Equipment equipment = null!;
     private bool ride;
     private Mount mount = null!;
     private Satchel satchel = null!;
@@ -62,7 +62,6 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         interact = false;
         customize = false;
         leave = false;
-        mage = false;
         ride = false;
         worn.Clear();
         coop = null;
@@ -178,8 +177,11 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.BountyMenu = new BountyMenu(bounties, charms);
         game.ForgeMenu = new ForgeMenu(workshop, satchel);
         game.AlchemyMenu = new AlchemyMenu(workshop, satchel);
-        game.ShopMenu = new ShopMenu(workshop, satchel, charms);
-        game.CharacterSheet = new CharacterSheet(vitals, progression, traits, satchel, workshop, charms, buffs, mount);
+        equipment = new Equipment(satchel);
+        game.Equipment = equipment;
+        game.GearMenu = new GearMenu(equipment);
+        game.ShopMenu = new ShopMenu(workshop, satchel, charms, equipment);
+        game.CharacterSheet = new CharacterSheet(vitals, progression, traits, satchel, workshop, charms, buffs, mount, equipment);
         game.SatchelMenu = new SatchelMenu(workshop, satchel, charms);
         Mock<IInput> open2 = new Mock<IInput>();
         open2.Setup(i => i.IsJustPressed()).Returns(() => bag);
@@ -216,9 +218,6 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.PitScene = Scene("Pit");
         exposure = new Exposure();
         game.Exposure = exposure;
-        Mock<IInput> choose = new Mock<IInput>();
-        choose.Setup(i => i.IsJustPressed()).Returns(() => mage);
-        game.StyleMage = choose.Object;
         Mock<IDialogueLibrary> library = new Mock<IDialogueLibrary>();
         library.Setup(l => l.Load(The<CancellationToken>.IsAnyValue)).Returns(Task.FromResult(Script("smith", "village_cat", "farmer", "miner")));
         game.Dialogue = library.Object;
@@ -438,6 +437,10 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.Level.Name.ToString().ShouldBe("Cottage");
         player.Position.X.ShouldBe(300, 2);
         player.Style.ShouldBe(PlayStyle.Mage);
+        (player.Weapon, satchel.Equipped?.Weapon).ShouldBe((Weapon.Staff, Weapon.Staff));
+        equipment.Owned(GearPiece.Of(Weapon.Sword)).ShouldBeTrue();
+        await Save();
+        (kept[^1].Style, kept[^1].Appearance.Weapon).ShouldBe(((PlayStyle?)null, Weapon.Staff));
         vitals.Health.ShouldBe(40);
         vitals.Mana.ShouldBeInRange(25, 40);
         (mount.Kind, mount.Out, mount.Mounted).ShouldBe((MountKind.Wolf, true, false));
@@ -680,12 +683,12 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.Position.ShouldBe(before);
         int saves = kept.Count;
 
-        tabbed.FindChild("WeaponForward", true, false).EmitSignal(Button.SignalName.Pressed);
+        tabbed.FindChild("HairForward", true, false).EmitSignal(Button.SignalName.Pressed);
         await Frames(2);
         tabbed.FindChild("Dismiss", true, false).EmitSignal(Button.SignalName.Pressed);
         await Frames(10);
 
-        Appearance chosen = new() { Hat = Hat.Straw, Weapon = Weapon.Axe };
+        Appearance chosen = new() { Hat = Hat.Straw, Hair = HairStyle.Long };
         worn[^1].ShouldBe(chosen);
         kept.Count.ShouldBeGreaterThan(saves);
         kept[^1].Appearance.ShouldBe(chosen);
@@ -1097,34 +1100,92 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         battlefield.Boons.PoisonProof.ShouldBeTrue();
     }
 
-    /// <summary>Choosing a style changes what is carried, while the warrior's weapon is remembered.</summary>
+    /// <summary>Equipping a weapon puts it in hand, and the way of fighting goes with it.</summary>
     [Test]
-    public async Task ChangesStyleAndWeapon()
+    public async Task FightsAsTheEquippedWeaponAsks()
     {
-        mage = true;
-        await Frames(2);
-        mage = false;
+        foreach ((Weapon weapon, PlayStyle style) in new[] { (Weapon.Staff, PlayStyle.Mage), (Weapon.Bow, PlayStyle.Ranger), (Weapon.Dagger, PlayStyle.Rogue), (Weapon.Sword, PlayStyle.Warrior) })
+        {
+            Equip(GearPiece.Of(weapon));
+            await Frames(5);
+
+            (player.Style, player.Weapon, worn[^1].Weapon).ShouldBe((style, weapon, weapon));
+        }
+
+        Equip(GearPiece.Of(Weapon.Sword));
         await Frames(5);
 
-        player.Style.ShouldBe(PlayStyle.Mage);
-        worn[^1].Weapon.ShouldBe(Weapon.Staff);
-        player.Weapon.ShouldBe(Weapon.Sword);
+        (player.Style, player.Weapon).ShouldBe((PlayStyle.Warrior, Weapon.None));
     }
 
-    /// <summary>Changing style does not shorten the wait for a spell already used.</summary>
+    /// <summary>What the equipped outfit and hat do is in force in a fight and for what comes back.</summary>
     [Test]
-    public async Task KeepsCooldownsThroughAStyleChange()
+    public async Task PutsEquippedGearInForce()
+    {
+        Battlefield field = game.GetNode<Battlefield>("Battlefield");
+        foreach (GearPiece piece in new[] { GearPiece.Of(Outfit.Armor), GearPiece.Of(Outfit.Robe), GearPiece.Of(Hat.Wizard) })
+        {
+            equipment.Grant(piece).ShouldBeTrue();
+        }
+
+        Equip(GearPiece.Of(Outfit.Armor));
+        await Frames(3);
+
+        (field.Boons.Taken, field.Boons.Spells, worn[^1].Outfit).ShouldBe((0.8f, 1f, Outfit.Armor));
+
+        Equip(GearPiece.Of(Outfit.Robe));
+        Equip(GearPiece.Of(Hat.Wizard));
+        await Frames(3);
+
+        field.Boons.Taken.ShouldBe(1);
+        field.Boons.Spells.ShouldBeGreaterThan(1.2f);
+        player.SpellCost.ShouldBe(0.8f);
+        vitals.ManaHaste.ShouldBe(1.35f);
+        (worn[^1].Outfit, worn[^1].Hat).ShouldBe((Outfit.Robe, Hat.Wizard));
+        kept[^1].Appearance.Outfit.ShouldBe(Outfit.Robe);
+        kept[^1].Satchel.Equipped.ShouldBe(new Loadout { Outfit = Outfit.Robe, Hat = Hat.Wizard });
+    }
+
+    /// <summary>The gear tab equips what is chosen from it.</summary>
+    [Test]
+    public async Task EquipsFromTheGearTab()
+    {
+        await Frames(5);
+        await PressKey(down => screening = down);
+        game.GetNode<TabScreen>("Hud/Tabs").FindChild("GearTab", true, false).EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(2);
+        ShownTab().ShouldBe(ScreenTab.Gear);
+
+        await PressKey(down => lowering = down);
+        await PressKey(down => accepting = down);
+        await Frames(5);
+
+        (player.Style, satchel.Equipped!.Weapon).ShouldBe((PlayStyle.Mage, Weapon.Staff));
+        ((Sprite2D)game.GetNode<TabScreen>("Hud/Tabs").FindChild("Picture", true, false)).Texture.ResourceName.ShouldBe("Staff");
+    }
+
+    /// <summary>A new character starts with a weapon for each way of fighting, plain clothes and no hat but their own.</summary>
+    [Test]
+    public void StartsWithAWeaponForEachStyle()
+        => equipment.Pieces.Where(equipment.Owned).ShouldBe(
+            [
+                GearPiece.Of(Weapon.Sword), GearPiece.Of(Weapon.Staff), GearPiece.Of(Weapon.Dagger), GearPiece.Of(Weapon.Bow),
+                GearPiece.Of(Outfit.Tunic), GearPiece.Of(Hat.Straw),
+            ]);
+
+    /// <summary>Changing weapon does not shorten the wait for a spell already used.</summary>
+    [Test]
+    public async Task KeepsCooldownsThroughAWeaponChange()
     {
         PlayerCombat combat = new(new Vitals());
         player.Combat = combat;
-        combat.Step(new PlayerCommand { SpecialPressed = true }, new CombatSituation(PlayStyle.Mage, Weapon.Sword, true), 0.016);
+        combat.Step(new PlayerCommand { SpecialPressed = true }, new CombatSituation(PlayStyle.Mage, Weapon.Staff, true), 0.016);
         await Frames(60);
         double waiting = combat.Remaining(Cooldown.Lightning);
         waiting.ShouldBeGreaterThan(0);
 
-        mage = true;
+        Equip(GearPiece.Of(Weapon.Staff));
         await Frames(2);
-        mage = false;
 
         player.Style.ShouldBe(PlayStyle.Mage);
         combat.Remaining(Cooldown.Lightning).ShouldBeGreaterThan(waiting - 0.2);
@@ -1388,6 +1449,26 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         exposure.Chill.ShouldBe(0);
     }
 
+    /// <summary>The Barrow King's fall gives up the crown, to be equipped when wanted.</summary>
+    [Test]
+    public async Task WinsTheCrownFromTheBarrowKing()
+    {
+        await GoToBarrow();
+        Enemy king = game.Level.Enemies.Single(enemy => enemy.Kind == EnemyKind.BarrowKing);
+        Battlefield battlefield = game.GetNode<Battlefield>("Battlefield");
+        Move blow = new() { Kind = (int)CombatEventKind.Strike, Damage = 10000, Reach = 60, Hit = (int)HitKind.Heavy };
+
+        battlefield.Perform(new Fighter { Id = battlefield.Self, Position = king.Position + new Vector2(30, 0), FacingRight = false }, new Deed { Move = blow });
+        await Frames(3);
+
+        king.Brain!.Alive.ShouldBeFalse();
+        (equipment.Owned(GearPiece.Of(Hat.Crown)), equipment.Hat).ShouldBe((true, Hat.Straw));
+        equipment.Toggle(GearPiece.Of(Hat.Crown)).ShouldBeTrue();
+        await Frames(3);
+
+        vitals.Fervor.ShouldBe(1.25f);
+    }
+
     /// <summary>Old Gulper's fall gives up the feather it swallowed, which keeps the bog from holding the legs.</summary>
     [Test]
     public async Task WinsTheHeronPlumeFromOldGulper()
@@ -1416,6 +1497,26 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.Charms!.Worn(Charm.Heron).ShouldBeTrue();
         battlefield.Boons.Wading.ShouldBeTrue();
         battlefield.Boons.Anchored.ShouldBeTrue();
+    }
+
+    private async Task GoToBarrow()
+    {
+        ArmPlayer();
+        player.Position = level.Door("Wilds").Position;
+        await Frames(10);
+        await Use();
+        player.Position = game.Level.Door("Barrow").Position;
+        await Frames(10);
+        await Use();
+        game.Level.Name.ToString().ShouldBe("Barrow");
+
+        // Injection would give each its wits in the real game.
+        foreach (Enemy enemy in game.Level.Enemies)
+        {
+            enemy.Brain = new EnemyBrain();
+        }
+
+        await Frames(5);
     }
 
     private async Task GoToFrostfell()
@@ -1472,7 +1573,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
 
         bar.Visible.ShouldBeFalse();
         music.Track.ShouldBe(MusicTrack.Barrow);
-        Offered().ShouldBe("The Barrow King has fallen");
+        Offered().ShouldBe("The Barrow King has fallen. You take the crown: equip it under Gear");
         satchel.Count("crystal").ShouldBe(2);
     }
 
@@ -1715,18 +1816,17 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         kept[^1].Sheathed.ShouldBeFalse();
     }
 
-    /// <summary>Changing style puts the weapon in hand away before the new one is worn and taken out.</summary>
+    /// <summary>Changing weapon puts the one in hand away before the new one is worn and taken out.</summary>
     [Test]
-    public async Task ChangesWeaponByHandWithTheStyle()
+    public async Task ChangesWeaponByHand()
     {
         PlayerCombat combat = new(vitals);
         player.Combat = combat;
         await Frames(10);
         Sprite2D sprite = player.GetNode<Sprite2D>("Sprite");
 
-        mage = true;
+        Equip(GearPiece.Of(Weapon.Staff));
         await Frames(3);
-        mage = false;
 
         combat.Switching.ShouldBeTrue();
         sprite.Texture.ResourceName.ShouldBe("Sword");
@@ -1734,7 +1834,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(60);
 
         sprite.Texture.ResourceName.ShouldBe("Staff");
-        player.Shown.ShouldBe(PlayStyle.Mage);
+        player.Shown.ShouldBe(Weapon.Staff);
         (combat.Switching, combat.Sheathed).ShouldBe((false, false));
     }
 
@@ -1896,17 +1996,17 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.GetNode<CanvasItem>("Hud/Combat").Visible.ShouldBeTrue();
     }
 
-    /// <summary>The wardrobe shows the melee weapon even when another style's weapon is carried.</summary>
+    /// <summary>The wardrobe and the character tab both show the weapon equipped.</summary>
     [Test]
-    public async Task PreviewsTheMeleeWeapon()
+    public async Task PreviewsTheEquippedWeapon()
     {
         TabScreen tabbed = game.GetNode<TabScreen>("Hud/Tabs");
-        await PressKey(down => mage = down);
+        Equip(GearPiece.Of(Weapon.Staff));
         await Frames(5);
 
         await PressKey(down => customize = down);
 
-        ((Sprite2D)tabbed.FindChild("Preview", true, false)).Texture.ResourceName.ShouldBe("Sword");
+        ((Sprite2D)tabbed.FindChild("Preview", true, false)).Texture.ResourceName.ShouldBe("Staff");
         ((Sprite2D)tabbed.FindChild("Picture", true, false)).Texture.ResourceName.ShouldBe("Staff");
     }
 
@@ -2278,6 +2378,9 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     }
 
     private string HudMenuTitle() => game.GetNode<Label>("Hud/Menu/Title").Text;
+
+    // Equips or takes off, as choosing it from the gear tab does.
+    private void Equip(GearPiece piece) => equipment.Toggle(piece);
 
     private ScreenTab? ShownTab()
     {

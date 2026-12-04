@@ -31,7 +31,7 @@ Traits never change the things they affect in place, so training and untraining 
 - Anything that changes how a move works is checked where the move is resolved, against a `TraitSet` of the traits
   that count just now: a fighting path's only in its style, the rider's and wayfarer's always. It travels in
   `Boons` to `Player` (and so to `PlayerCombat` and `Mount`), and in `Fighter` to `Battlefield`. A projectile
-  keeps its shooter's, so changing style while it flies changes nothing.
+  keeps its shooter's, so changing weapon while it flies changes nothing.
 
 In a shared game the set is one number in each player's report, so whoever simulates a level resolves another's
 moves with that player's traits.

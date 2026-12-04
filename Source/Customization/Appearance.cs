@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>Everything the player has chosen about how their character looks.</summary>
+/// <summary>How a character looks: what the player has chosen of themselves, and the gear equipped.</summary>
 internal sealed record Appearance
 {
     /// <summary>Gets the figure.</summary>
@@ -27,7 +27,7 @@ internal sealed record Appearance
     /// <summary>Gets the hat.</summary>
     public Hat Hat { get; init; } = Hat.None;
 
-    /// <summary>Gets the weapon.</summary>
+    /// <summary>Gets the weapon in hand.</summary>
     public Weapon Weapon { get; init; } = Weapon.Sword;
 }
 
@@ -36,18 +36,6 @@ internal static class AppearanceExtensions
 {
     extension(Appearance appearance)
     {
-        /// <summary>Gets the appearance with what a way of fighting puts in the hand.</summary>
-        /// <param name="style">The way of fighting; a warrior carries the chosen weapon.</param>
-        /// <returns>The appearance as drawn.</returns>
-        public Appearance Holding(PlayStyle style)
-            => style switch
-            {
-                PlayStyle.Mage => appearance with { Weapon = Weapon.Staff },
-                PlayStyle.Ranger => appearance with { Weapon = Weapon.Bow },
-                PlayStyle.Rogue => appearance with { Weapon = Weapon.Dagger },
-                _ => appearance,
-            };
-
         /// <summary>Gets the appearance with an outfit its figure can wear: the one chosen, or else the tunic.</summary>
         /// <returns>The appearance.</returns>
         public Appearance Fitted()

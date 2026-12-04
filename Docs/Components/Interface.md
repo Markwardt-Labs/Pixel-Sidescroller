@@ -25,7 +25,7 @@ button.
 ## What shows when
 
 The heads-up display is hidden while any screen is open. It never takes the mouse, so clicking on it still
-attacks. Only what changes with the moment is on the display (the item at hand, a tip after switching style, the
+attacks. Only what changes with the moment is on the display (the item at hand, a tip after the style changes, the
 quests under way, a fighting boss's health, what is on offer where the player stands). No bar of moves or keys
 runs along the bottom, which is left to the world; the full list of keys is on the pause menu. The purse appears
 with the first coin. Below a quarter health the edges of the view pulse red, behind the rest of the display, so

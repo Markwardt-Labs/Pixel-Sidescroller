@@ -1,7 +1,8 @@
 # Customization
 
 `WardrobePage`, `Customizer`, `Appearance`, `Outfitter`, `HeroComposer`, `HeroDepth`, `Palette`, `BodyAnchors` and
-`HipAnchors`: choosing and drawing the player's look.
+`HipAnchors`: choosing and drawing the player's look. The wardrobe chooses body, colors, skin and hair only; the
+weapon, outfit and hat of an `Appearance` are whatever is equipped.
 
 ## Two figures
 
@@ -17,10 +18,8 @@ pixel along the brow as a heavy eyebrow. Hair stays off the front of the face be
 profile and turn the mouth into a snout.
 
 Outfits are not all for both figures: `Outfit.Fits` says who can wear one, and the dress is feminine only, its
-masculine sheet being nothing but the script's source. The wardrobe offers what fits the chosen body. Switching to a
-body that cannot wear the outfit puts on the tunic and sets the outfit aside, to return on switching back unless
-another was chosen meanwhile. A saved or received appearance that does not fit becomes the tunic too, keeping its
-body.
+masculine sheet being nothing but the script's source. An appearance whose outfit does not fit, whether equipped,
+saved or received, is drawn in the tunic, keeping its body.
 
 ## Color markers
 
@@ -69,9 +68,7 @@ in the near hand, and that hand wrapped round the grip.
 Facing left, a weapon passes behind in the wound-up frames of a swing, throughout the run and throughout the sprint, as
 the far hand holds it and the legs and the near arm pass in front; otherwise it is drawn over the body it reaches past,
 but still under the near arm. Facing right, it and its hand are in front of the near arm: a weapon is never behind the
-arm that holds it. The bow is a weapon sheet like any other, but belongs to
-the ranger and is not offered in the wardrobe. `Game` composes the sheet with whatever the style carries; the
-wardrobe's preview shows the chosen melee weapon. A hat hides the rows of hair above its brim. Where that would leave
+arm that holds it. A hat hides the rows of hair above its brim. Where that would leave
 the rest hanging in the air, as with a ponytail cut off from its tie, the hair image holds a second picture beside the
 first, drawn for wearing under such a hat. The crown hides nothing and sits on the first one.
 

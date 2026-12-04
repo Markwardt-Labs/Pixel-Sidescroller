@@ -54,21 +54,6 @@ internal static class ActionKeys
     /// <summary>Aiming up.</summary>
     internal const string AimUp = nameof(AimUp);
 
-    /// <summary>Fighting as a warrior.</summary>
-    internal const string StyleWarrior = nameof(StyleWarrior);
-
-    /// <summary>Fighting as a mage.</summary>
-    internal const string StyleMage = nameof(StyleMage);
-
-    /// <summary>Fighting as a ranger.</summary>
-    internal const string StyleRanger = nameof(StyleRanger);
-
-    /// <summary>Fighting as a rogue.</summary>
-    internal const string StyleRogue = nameof(StyleRogue);
-
-    /// <summary>Changing to the next style.</summary>
-    internal const string StyleNext = nameof(StyleNext);
-
     /// <summary>Calling and getting on the mount, or getting off.</summary>
     internal const string Ride = nameof(Ride);
 

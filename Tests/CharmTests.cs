@@ -114,7 +114,7 @@ internal sealed class CharmTests(Node testScene) : TestClass(testScene)
         Workshop workshop = new(satchel, new Buffs()) { Book = await Books.Load() };
         charms.Grant(Charm.Fang);
         SatchelMenu bag = new(workshop, satchel, charms);
-        ShopMenu stall = new(workshop, satchel, charms);
+        ShopMenu stall = new(workshop, satchel, charms, new Equipment(satchel));
 
         MenuRow fang = bag.Rows.Single(row => row.Label == "Leech Fang");
         (fang.Value, fang.Action).ShouldBe(("worn", "Take off"));

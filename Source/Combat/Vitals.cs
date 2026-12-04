@@ -18,6 +18,12 @@ internal interface IVitals
     /// <summary>Gets or sets what the recovery of stamina and mana is multiplied by.</summary>
     float Haste { get; set; }
 
+    /// <summary>Gets or sets what the recovery of stamina alone is multiplied by, on top of <see cref="Haste"/>.</summary>
+    float StaminaHaste { get; set; }
+
+    /// <summary>Gets or sets what the recovery of mana alone is multiplied by, on top of <see cref="Haste"/>.</summary>
+    float ManaHaste { get; set; }
+
     /// <summary>Gets the resolve gathered by fighting, from 0 to <see cref="Mettle"/>.</summary>
     float Resolve { get; }
 
@@ -105,6 +111,12 @@ internal sealed class Vitals : IVitals
     public float Haste { get; set; } = 1;
 
     /// <inheritdoc />
+    public float StaminaHaste { get; set; } = 1;
+
+    /// <inheritdoc />
+    public float ManaHaste { get; set; } = 1;
+
+    /// <inheritdoc />
     public float Resolve { get; private set; }
 
     /// <inheritdoc />
@@ -179,10 +191,10 @@ internal sealed class Vitals : IVitals
         sinceSpent += delta;
         if (sinceSpent >= staminaDelay)
         {
-            Stamina = Math.Min(Stamina + (staminaPerSecond * Haste * (float)delta), Max);
+            Stamina = Math.Min(Stamina + (staminaPerSecond * Haste * StaminaHaste * (float)delta), Max);
         }
 
-        Mana = Math.Min(Mana + (manaPerSecond * Haste * (float)delta), Max);
+        Mana = Math.Min(Mana + (manaPerSecond * Haste * ManaHaste * (float)delta), Max);
     }
 
     /// <inheritdoc />

@@ -1,7 +1,8 @@
 namespace Markwardt.PixelSidescroller;
 
 /// <summary>
-/// The screens about the player, one tab each: character, wardrobe, inventory, traits, journal, recipes and map.
+/// The screens about the player, one tab each: character, wardrobe, inventory, gear, traits, journal, recipes, map and
+/// bestiary.
 /// Apart from the pause menu, which is about the game.
 /// </summary>
 internal sealed partial class TabScreen : Control
@@ -216,12 +217,11 @@ internal sealed partial class TabScreen : Control
         => map.Prepare(chart);
 
     /// <summary>Shows how the player now looks.</summary>
-    /// <param name="portrait">The sheet for the character's picture, with the weapon in use.</param>
-    /// <param name="preview">The sheet for the wardrobe, with the melee weapon chosen.</param>
-    public void Wear(Texture2D? portrait, Texture2D? preview)
+    /// <param name="sheet">The sheet for the character's picture and the wardrobe's preview.</param>
+    public void Wear(Texture2D? sheet)
     {
-        character.Picture.Texture = portrait;
-        wardrobe.Preview(preview);
+        character.Picture.Texture = sheet;
+        wardrobe.Preview(sheet);
     }
 
     private bool Has(ScreenTab tab)
@@ -238,6 +238,7 @@ internal sealed partial class TabScreen : Control
         => tab switch
         {
             ScreenTab.Inventory => content.Inventory,
+            ScreenTab.Gear => content.Gear,
             ScreenTab.Journal => content.Journal,
             ScreenTab.Recipes => content.Recipes,
             ScreenTab.Bestiary => content.Bestiary,
@@ -289,7 +290,8 @@ internal sealed partial class TabScreen : Control
         }
         else if (traits.Visible)
         {
-            traits.Present(content.Style);
+            // The path shown first is the one for the weapon in hand, which may have been changed since opening.
+            traits.Present(content.Look?.Invoke().Weapon.Style ?? PlayStyle.Warrior);
         }
     }
 
@@ -453,8 +455,8 @@ internal sealed partial class TabScreen : Control
         strips.Add(this.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(40, 318), Size = new Vector2(560, 22), Visible = false }));
         foreach (ScreenTab tab in Enum.GetValues<ScreenTab>())
         {
-            Button button = this.Add(new Button { Name = $"{tab}Tab", Text = tab.ToString(), Position = new Vector2(52 + ((int)tab * 64), 27), FocusMode = FocusModeEnum.None });
-            button.Size = new Vector2(62, 18);
+            Button button = this.Add(new Button { Name = $"{tab}Tab", Text = tab.ToString(), Position = new Vector2(49 + ((int)tab * 58), 27), FocusMode = FocusModeEnum.None });
+            button.Size = new Vector2(56, 18);
             button.Pressed += () => Turn(tab);
             tabs.Add(button);
         }

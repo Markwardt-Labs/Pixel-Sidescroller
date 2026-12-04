@@ -27,8 +27,12 @@ internal sealed record Campaign
     /// <summary>Gets where the player returns to after a fall, or null for the level's starting spot.</summary>
     public SavedPoint? Checkpoint { get; init; }
 
-    /// <summary>Gets the way of fighting in use.</summary>
-    public PlayStyle Style { get; init; }
+    /// <summary>
+    /// Gets the way of fighting a game saved before weapons were equipped was in, which says what to equip on taking it
+    /// up; null otherwise.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PlayStyle? Style { get; init; }
 
     /// <summary>Gets the player's health.</summary>
     public float Health { get; init; } = 100;

@@ -51,7 +51,7 @@ message Departure {
   int32 player = 1;
 }
 
-// How a player looks, apart from what their style puts in their hand.
+// How a player looks, with the gear they have equipped.
 message Look {
   int32 outfit = 1;
   int32 outfit_color = 2;
@@ -108,7 +108,7 @@ message PlayerUpdate {
   float spells = 26;
   float trample_damage = 27;
   int32 trample_hit = 28;
-  // The style whose weapon is shown, which lags behind the style while one weapon is changed for another.
+  // The weapon shown, which lags behind the one equipped while one is changed for another.
   int32 worn = 29;
   // One bit for each trait that counts, for what the simulating player resolves.
   uint64 traits = 30;

@@ -1,12 +1,11 @@
 namespace Markwardt.PixelSidescroller;
 
 /// <summary>
-/// The heads-up display: health, stamina, mana and the mount at the top left, the styles at the top right and the
-/// item at hand at the bottom left. A boss's health takes the top middle while it fights.
+/// The heads-up display: health, stamina, mana and the mount at the top left, the way of fighting at the top right and
+/// the item at hand at the bottom left. A boss's health takes the top middle while it fights.
 /// </summary>
 internal sealed partial class CombatHud : Control
 {
-    private readonly List<PanelContainer> styles = [];
     private readonly double tipSeconds = 7;
     private readonly float dangerBelow = 0.25f;
     private readonly int trackedCount = 3;
@@ -41,6 +40,7 @@ internal sealed partial class CombatHud : Control
     private Label beltCount = null!;
     private Label effects = null!;
     private Label tip = null!;
+    private Label styleName = null!;
     private TextureRect beltIcon = null!;
     private Texture2D? icons;
     private (PlayStyle Style, bool Mounted)? tipFor;
@@ -170,7 +170,7 @@ internal sealed partial class CombatHud : Control
         }
     }
 
-    /// <summary>Lists the quests under way beneath the styles.</summary>
+    /// <summary>Lists the quests under way beneath the way of fighting.</summary>
     /// <param name="quests">The quests, in the order to show; only the first few fit.</param>
     public void ShowQuests(IReadOnlyList<QuestLine> quests)
     {
@@ -234,11 +234,7 @@ internal sealed partial class CombatHud : Control
         warning.Visible = Vitals is { Health: > 0 } && Vitals.Health < Vitals.Max * dangerBelow;
 
         ShowMount(mount);
-        for (int i = 0; i < styles.Count; i++)
-        {
-            styles[i].ThemeTypeVariation = i == (int)style ? "SlotSelected" : "Slot";
-            styles[i].Modulate = new Color(1, 1, 1, i == (int)style ? 1 : 0.75f);
-        }
+        styleName.Text = style.ToString();
 
         bool mounted = mount?.Mounted == true;
         if (tipFor != (style, mounted))
@@ -354,14 +350,8 @@ internal sealed partial class CombatHud : Control
     {
         VBoxContainer column = this.Add(new VBoxContainer { AnchorLeft = 1, AnchorRight = 1, OffsetLeft = -8, OffsetRight = -8, OffsetTop = 8, GrowHorizontal = GrowDirection.Begin, MouseFilter = MouseFilterEnum.Ignore });
         column.AddThemeConstantOverride("separation", 3);
-        HBoxContainer row = column.Add(new HBoxContainer { Name = "Styles", SizeFlagsHorizontal = SizeFlags.ShrinkEnd, MouseFilter = MouseFilterEnum.Ignore });
-        row.AddThemeConstantOverride("separation", 2);
-        foreach (PlayStyle style in Enum.GetValues<PlayStyle>())
-        {
-            PanelContainer tab = row.Add(new PanelContainer { ThemeTypeVariation = "Slot", CustomMinimumSize = new Vector2(52, 16), MouseFilter = MouseFilterEnum.Ignore });
-            tab.AddChild(new KeyHint { Cap = $"{(int)style + 1}", Text = style.ToString(), TextStyle = "Strong", Alignment = BoxContainer.AlignmentMode.Center });
-            styles.Add(tab);
-        }
+        PanelContainer slot = column.Add(new PanelContainer { Name = "Style", ThemeTypeVariation = "SlotSelected", CustomMinimumSize = new Vector2(60, 16), SizeFlagsHorizontal = SizeFlags.ShrinkEnd, MouseFilter = MouseFilterEnum.Ignore });
+        styleName = slot.Add(new Label { Name = "StyleName", ThemeTypeVariation = "Strong", HorizontalAlignment = HorizontalAlignment.Center });
 
         tipPanel = column.Add(new PanelContainer { ThemeTypeVariation = "Pill", SizeFlagsHorizontal = SizeFlags.ShrinkEnd, MouseFilter = MouseFilterEnum.Ignore, Visible = false });
         tip = tipPanel.Add(new Label { Name = "Tip", ThemeTypeVariation = "Muted" });

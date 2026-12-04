@@ -29,13 +29,15 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
         Progression progression = new(satchel);
         Charms charms = new(satchel, progression);
         trained = new Traits(satchel, progression);
-        CharacterSheet sheet = new(vitals, progression, trained, satchel, workshop, charms, buffs, new Mount());
+        Equipment equipment = new(satchel);
+        CharacterSheet sheet = new(vitals, progression, trained, satchel, workshop, charms, buffs, new Mount(), equipment);
         content = new TabContent
         {
-            Character = () => sheet.Describe(PlayStyle.Warrior, new Appearance()),
+            Character = () => sheet.Describe(new Appearance()),
             Look = () => new Appearance(),
             CanDress = true,
             Inventory = new SatchelMenu(workshop, satchel, charms),
+            Gear = new GearMenu(equipment),
             Traits = trained,
             Journal = new JournalMenu(new QuestLog(satchel, workshop) { List = SampleQuests.All }, workshop),
             Recipes = new RecipesMenu(workshop, satchel),
@@ -88,6 +90,9 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
         Press("right");
         screen.Current.ShouldBe(ScreenTab.Inventory);
         Press("right");
+        screen.Current.ShouldBe(ScreenTab.Gear);
+        Page("Pane").Visible.ShouldBeTrue();
+        Press("right");
         screen.Current.ShouldBe(ScreenTab.Traits);
         Page("TraitsPage").Visible.ShouldBeTrue();
         Page("Pane").Visible.ShouldBeFalse();
@@ -108,7 +113,7 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
         Press("left");
         screen.Current.ShouldBe(ScreenTab.Map);
         heard.ShouldAllBe(sound => sound == Sound.MenuMove);
-        heard.Count.ShouldBe(8);
+        heard.Count.ShouldBe(9);
     }
 
     /// <summary>Either key that opens it closes it, so does the corner, and it comes back to the tab last shown.</summary>
@@ -196,7 +201,7 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
 
         Find<Meter>("Health").Reading.ShouldBe("70 / 100");
         string[] said = [.. Find<VBoxContainer>("Self").FindChildren("*", nameof(Label), true, false).Cast<Label>().Select(label => label.Text)];
-        said.ShouldContain("Sword");
+        said.ShouldContain("Longsword");
         said.ShouldContain("12");
         said.ShouldContain("None worn");
 
@@ -296,6 +301,8 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
         screen.Current.ShouldBe(ScreenTab.Inventory);
         Find<Button>("TraitsTab").Disabled.ShouldBeTrue();
 
+        Press("right");
+        screen.Current.ShouldBe(ScreenTab.Gear);
         Press("right");
         screen.Current.ShouldBe(ScreenTab.Journal);
         Press("traits");

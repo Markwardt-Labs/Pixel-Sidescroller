@@ -30,7 +30,7 @@ The move set owns whether the weapon is in hand. Putting it away and taking it o
 movement free (except sprinting), and it changes places part way through, where the pictures show it do so. A
 move that needs the weapon takes it out first and then happens; potions, thrown flasks and dodges leave it where
 it is. Pressing the key again, or attacking while it is going away, turns the hand back from where it has got to.
-A warrior with no weapon has nothing to change over. Talking and fishing put it away through the same action and
+Bare hands have nothing to change over. Talking and fishing put it away through the same action and
 take it out afterwards only if it was in hand before.
 
 ## Dodging
@@ -49,7 +49,7 @@ afterwards, so a combo is not dropped. Deaths leave a puff, and jumping, landing
 
 ## Boons
 
-Forged gear, potions, traits and charms reach the fight as `Boons`: factors on damage dealt by melee, arrows and
+Forged upgrades, potions, traits, charms and equipped gear reach the fight as `Boons`: factors on damage dealt by melee, arrows and
 spells, on damage taken by player and mount, whether the player is veiled, the oil on their weapons, and the traits
 that change how moves work.
 
@@ -137,4 +137,4 @@ Any still out when the level is left are credited.
 
 Entering a level, or reviving after defeat, clears everything in the air and puts every enemy back at its
 post. Vitals are refilled on defeat and on entering a level that is not hostile. Cooldowns survive
-changing style, so they cannot be skipped by switching.
+changing weapon, so they cannot be skipped by switching.

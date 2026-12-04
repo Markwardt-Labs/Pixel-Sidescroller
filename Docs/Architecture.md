@@ -45,7 +45,7 @@ Outfit, hair, hat and weapon are separate art, stacked and colored into a single
 changes. The player stays one sprite with one frame index, so layers cannot fall out of step, facing the other
 way is a mirrored sprite and a second set of frames, physics interpolation needs no care, and drawing costs
 the same whatever is worn. Composing takes a moment per change, which only happens in the wardrobe, on a change of
-style and at startup.
+gear and at startup.
 
 ## Colors are markers, not tints
 

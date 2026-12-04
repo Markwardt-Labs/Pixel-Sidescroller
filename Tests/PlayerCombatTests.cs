@@ -228,6 +228,15 @@ internal sealed class PlayerCombatTests(Node testScene) : TestClass(testScene)
         Press(PlayStyle.Mage, attack: true).Pose.Kind.ShouldBe(PoseKind.None);
     }
 
+    /// <summary>What lowers the cost of spells lowers the mana each takes.</summary>
+    [Test]
+    public void CastsMoreCheaply()
+    {
+        combat.Step(new PlayerCommand(0, false, false, true), new CombatSituation(PlayStyle.Mage, Weapon.Staff, true, SpellCost: 0.8f), step);
+
+        vitals.Mana.ShouldBe(92, 0.2f);
+    }
+
     /// <summary>A bow drawn longer shoots harder and faster, aim turns it, and a tap shoots nothing.</summary>
     [Test]
     public void DrawsAndAimsTheBow()

@@ -5,7 +5,8 @@
 
 ## Two kinds of menu
 
-The tabbed screens are about the character: Character, Wardrobe, Inventory, Traits, Journal, Recipes, Map and Bestiary. The pause
+The tabbed screens are about the character: Character, Wardrobe, Inventory, Gear, Traits, Journal, Recipes, Map and
+Bestiary. The pause
 menu is about the game (controls, display, volumes, multiplayer, leaving), so neither lists the other's choices.
 A station keeps its own window, as what it offers depends on where the player stands.
 
@@ -35,11 +36,11 @@ turning tabs.
 `Game` hands the screen a `TabContent` on opening, so the screen holds no game rules and a test can give it
 only what it needs.
 
-- Inventory, Journal and Recipes are lists of rows (`IMenu`) drawn by `MenuPane`, which the station
+- Inventory, Gear, Journal and Recipes are lists of rows (`IMenu`) drawn by `MenuPane`, which the station
   window uses too. Recipes is read only: brewing and forging stay at their stations.
 - Character is a summary that `CharacterSheet` works out from vitals, gear, charms and effects, in the same
   terms the fight uses. It is asked again every step, since the world runs on in a shared game.
-- Wardrobe changes the look, on foot only; in the saddle it only says so. Each change is raised to `Game`, which
+- Wardrobe changes the looks, never the gear, on foot only; in the saddle it only says so. Each change is raised to `Game`, which
   wears it and hands back the sheets for the character's picture and the preview, and saves when the screen closes.
 - Traits is a page of its own over `ITraits`, which it trains and untrains directly.
 - Map is the world map, which takes the whole view in place of the window, leaving strips for the tabs and the

@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>What the player wears.</summary>
+/// <summary>What the player wears on their body.</summary>
 internal enum Outfit
 {
     /// <summary>Tunic, belt, trousers and boots.</summary>

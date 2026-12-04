@@ -7,9 +7,10 @@
 
 A pixel art side-scrolling game: guide an adventurer through a village, a forest and a river crossing,
 past villagers and animals (one of which will join you), into the cottage and the tavern, and through a slime-ridden cave that runs under the river, where something larger waits to be called.
-Choose the adventurer's body (masculine or feminine), outfit, colors, skin, hair, hat and weapon at any time, talk with the people and
-animals you meet, ride a horse, dire wolf or war boar, and take the road east to the Wilds to fight as a
-warrior, mage, ranger or rogue, on foot or from the saddle. Beyond the ruins lies a barrow, with great bats
+Choose the adventurer's body (masculine or feminine), colors, skin and hair at any time, collect and equip weapons,
+outfits and hats, talk with the people and animals you meet, ride a horse, dire wolf or war boar, and take the road
+east to the Wilds to fight as a warrior, mage, ranger or rogue (whichever your weapon makes you), on foot or from the
+saddle. Beyond the ruins lies a barrow, with great bats
 and a dead king to unseat, and west of the village a snowbound pass, Frostfell, where the cold is as much an enemy
 as the troll at its head. Southwest lies the Mirefen, a marsh of black water and burning gas ruled by a toad as
 big as a hut. On the eastern heights stands the Windspire, a bell tower of levers, bells and rising winds, with a
@@ -37,8 +38,8 @@ The game opens on a menu:
 
 The game saves by itself as you play (when you gain or spend anything, reach a checkpoint, go through a door
 or pause, and every few seconds besides) and again when you leave for the menu, quit or close the window.
-It keeps where you are, your health, stamina and mana, style, whether your weapon is away, mount, look, satchel, coins, opened chests,
-upgrades, recipes, quests, bounties, charms, experience, traits, attuned waystones, garden beds, dug caches and who you
+It keeps where you are, your health, stamina and mana, whether your weapon is away, mount, look, satchel, gear
+owned and equipped, coins, opened chests, upgrades, recipes, quests, bounties, charms, experience, traits, attuned waystones, garden beds, dug caches and who you
 have met. Where there are enemies you resume at your last checkpoint,
 with the enemies restored. Plants and ore regrow and potion effects end when a game is taken up.
 
@@ -60,7 +61,7 @@ is not encrypted: anyone who can reach an open port can join, so open it for peo
 You can go your separate ways or fight side by side. Everyone in a place where an enemy falls gets their own
 coins, loot, experience, quest credit and bounty credit. A plant or ore picked by one is picked for all, and a pot broken by one is broken for all (its contents going to
 whoever broke it); chests, satchels,
-upgrades, traits, charms, bounties, quests, attuned waystones, garden beds, hounds and buried caches are each player's own. While others are in the game, menus and conversations do not stop the world,
+gear, upgrades, traits, charms, bounties, quests, attuned waystones, garden beds, hounds and buried caches are each player's own. While others are in the game, menus and conversations do not stop the world,
 though you cannot be hurt while in one. As a joiner you arrive beside the host, and your character for that
 host's game is saved on your own machine, to be taken up when you join it again. Everyone needs the same
 version of the game.
@@ -72,7 +73,6 @@ version of the game.
 | Move | A / D or Left / Right | Left stick or D-pad |
 | Jump (hold for higher, or to glide with the Skylark Feather) | Space, W or Up | A |
 | Talk, or go through a door, cave mouth or road | E | Y |
-| Change playstyle | 1 to 4, or middle click for the next | Left stick click |
 | Call your mount and get on, or get off | R | Right stick click |
 | Dodge on foot, or the mount's own attack | F | Left trigger |
 | Put the weapon away, or take it out | G | Right stick left |
@@ -90,7 +90,7 @@ version of the game.
 
 Health, stamina, mana and the resolve for your style's art are at the top left, with your level and the way to the
 next under them, then the mount's health and wind while you ride, and then your coins. The edges of the view pulse red when your health is low.
-The playstyles are at the top right, each followed by a short tip when you switch, with your bounty and quests
+The way you fight is named at the top right, followed by a short tip when it changes, with your bounty and quests
 listed beneath. The item at hand is
 at the bottom left, and what you can do where you stand is offered at the bottom of the view. The keys are not
 kept on screen: the pause menu lists them all.
@@ -100,8 +100,9 @@ Tab opens the character screens, one tab each:
 | Tab | Shows |
 |-----|-------|
 | Character | Level, experience, health, stamina and mana, what you carry and wear, your fighting numbers and forged gear |
-| Wardrobe | Your look: body, outfit and colors, skin, hair, hat and melee weapon, on foot only |
-| Inventory | Items, materials, charms and gear; choose one to keep at hand, or a charm to wear |
+| Wardrobe | Your looks: body, clothing colors, skin and hair, on foot only |
+| Inventory | Items, materials, charms and forged upgrades; choose one to keep at hand, or a charm to wear |
+| Gear | The weapons, outfits and hats you own; choose one to equip it or take it off |
 | Traits | The trait trees, where points are spent and taken back |
 | Journal | Every quest |
 | Recipes | The potions you know, clues to the rest, and what the next forging costs |
@@ -118,10 +119,19 @@ with the keys or the mouse. The key caps shown are the keyboard's.
 
 ## Playstyles
 
+The weapon you equip (under Gear) decides how you fight:
+
+| Weapon | Style |
+|--------|-------|
+| Longsword, battle axe, spear, war hammer, or bare hands | Warrior |
+| Crystal staff | Mage |
+| Hunting bow | Ranger |
+| Dagger | Rogue |
+
 Fighting is played with the right hand on the mouse and the left around W, A, S and D. Attacks go the way you
 face, not toward the pointer.
 
-Change style whenever you are not in the middle of a move. These controls act according to the style:
+These controls act according to the style:
 
 | Input | Keyboard / mouse | Gamepad |
 |-------|------------------|---------|
@@ -166,11 +176,10 @@ Your weapon is in your right hand whichever way you face. **G** puts it away and
 (axe, spear, hammer, staff, bow) ride on your back, slanting with it as you walk and sprint, the sword and dagger in a
 scabbard on one hip, which is the far one when you face left. You can do it
 standing, running, creeping, jumping or in the saddle, though not while sprinting. Attacking with the weapon
-away takes it out first and then strikes, and changing style puts one weapon away before drawing the next. It
+away takes it out first and then strikes, and changing weapon puts one away before drawing the next. It
 is put away by itself while you talk or fish.
 
-The warrior uses the melee weapon chosen in the wardrobe (axes and hammers hit harder and
-slower, spears reach further). The other styles carry their own staff, bow or dagger.
+A warrior's axes and hammers hit harder and slower than the sword, and spears reach further.
 
 Practise on the dummy by the smithy; it never hits back. Slimes, ember slimes, shellbacks and cave spiders haunt the cave, and the Wilds hold
 skeletons, bandit archers, spitting briars, a brute and a stone golem (another stands in the Barrow), and wisps at night. Frost
@@ -185,9 +194,32 @@ replies. Who you have already met is remembered in your saved game.
 In the wardrobe, S or Down (or E) steps into the choices, W / S or Up / Down pick a line, A / D or Left / Right
 change it, and E or Enter select. W or Up past the first line steps back out, where A / D turn tabs again. C opens
 the wardrobe with the choices already stepped into (gamepad: D-pad or left stick, A, and B to close). The arrows
-and color swatches can also be clicked. Every hairstyle, hat and weapon goes with either body, as does every outfit
-but the dress, which is for the feminine one. Your choices are saved when you close the screens. Body and clothes
-change looks only.
+and color swatches can also be clicked. Your choices change looks only, and are saved when you close the screens.
+
+## Gear
+
+Weapons, outfits and hats are things you own and equip. Press Tab (or B and then change tab) and take the Gear tab:
+choose a piece to equip it, or choose an equipped one to take it off (the tunic stays on until another outfit
+replaces it). You can change wherever the screens open, in the saddle too. Every character starts with the longsword,
+crystal staff, hunting bow, dagger and tunic. A game saved before gear was owned keeps whatever it wore and held.
+
+| Gear | Effect | Where from |
+|------|--------|------------|
+| Battle axe, spear | Slower and harder, or a longer reach (and a lance from a galloping mount) | The stall, 35 coins |
+| War hammer | The hardest, slowest blows | The stall, 70 coins |
+| Plate armor | You are hurt 20% less | The stall, 110 coins |
+| Mage's robe | Spells hurt 15% more, mana returns 35% faster | The stall, 110 coins |
+| Dress (feminine figure) | None | The stall, 30 coins |
+| Helmet | You are hurt 10% less | The stall, 60 coins |
+| Wizard hat | Spells hurt 10% more and cost 20% less mana | The stall, 65 coins |
+| Feather cap | Arrows hurt 15% more | The stall, 50 coins |
+| Bandana | Melee blows hurt 10% more | The stall, 50 coins |
+| Straw hat | Stamina returns 25% faster | The stall, 25 coins |
+| Crown | The Art meter fills 25% faster | Take it from the Barrow King |
+
+What gear does adds to forged upgrades, potions, charms and traits, and the Character tab shows the sum. Every
+hairstyle, hat and weapon goes with either body, as does every outfit but the dress: with the masculine one the
+tunic is worn instead, and the dress goes back on with the feminine one.
 
 ## Fire and ice
 
@@ -513,7 +545,7 @@ Barrow King.
 - Only lightning or a parry staggers the king, and only briefly; frost holds just as short a time.
 - The king cannot be harmed from outside the hall.
 
-Like other enemies, the king is back each time you return.
+Like other enemies, the king is back each time you return. The first fall leaves you the crown.
 
 ## Quests
 
@@ -662,13 +694,13 @@ each. A mixture that makes nothing is lost.
 | Wader's draught (mirebloom and toad hide) | Bog water cannot slow you for 90 seconds |
 
 Using a potion takes a moment and then a second before the next. You start with two healing draughts. The
-satchel, coins, opened chests, upgrades, discovered recipes, quests, bounties, charms, experience, traits, the
+satchel, gear, coins, opened chests, upgrades, discovered recipes, quests, bounties, charms, experience, traits, the
 bestiary and trial records are kept through defeat.
 
 ## Coins, trade and treasure
 
 Fallen enemies scatter coins, which fly to you when you are close, and quests pay them. At the market stall
-in the village you can buy potions, antidotes, hearth cider, wader's draught, fire and water flasks, cinder oil, timber, iron, leather and two charms, and sell the
+in the village you can buy potions, antidotes, hearth cider, wader's draught, fire and water flasks, cinder oil, timber, iron, leather, two charms and most gear, and sell the
 materials and fish you carry.
 
 Nine treasure chests, each with coins and something more, are hidden about: up in the village's heights, on a

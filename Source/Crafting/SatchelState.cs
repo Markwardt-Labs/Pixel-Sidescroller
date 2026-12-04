@@ -30,6 +30,9 @@ internal sealed record SatchelState
     /// <summary>Gets the charms worn, the longest worn first.</summary>
     public List<string> Worn { get; init; } = [];
 
+    /// <summary>Gets the gear equipped, or null when nothing has ever been.</summary>
+    public Loadout? Equipped { get; init; }
+
     /// <summary>Gets the traits trained, in the order they were.</summary>
     public List<string> Traits { get; init; } = [];
 

@@ -56,11 +56,6 @@ internal sealed partial class GameServices : ServiceManager
         services.AddInput(ActionKeys.Sprint, "sprint");
         services.AddInput(ActionKeys.Crouch, "crouch");
         services.AddInput(ActionKeys.AimUp, "aim_up");
-        services.AddInput(ActionKeys.StyleWarrior, "style_warrior");
-        services.AddInput(ActionKeys.StyleMage, "style_mage");
-        services.AddInput(ActionKeys.StyleRanger, "style_ranger");
-        services.AddInput(ActionKeys.StyleRogue, "style_rogue");
-        services.AddInput(ActionKeys.StyleNext, "style_next");
         services.AddAsset<Texture2D>(TextureKeys.SeatTunic, "res://Assets/Hero/SeatTunic.png");
         services.AddAsset<Texture2D>(TextureKeys.SeatArmor, "res://Assets/Hero/SeatArmor.png");
         services.AddAsset<Texture2D>(TextureKeys.SeatRobe, "res://Assets/Hero/SeatRobe.png");

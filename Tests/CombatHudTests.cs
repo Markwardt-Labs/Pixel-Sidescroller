@@ -132,6 +132,19 @@ internal sealed class CombatHudTests(Node testScene) : TestClass(testScene)
         panel.Visible.ShouldBeFalse();
     }
 
+    /// <summary>Only the way of fighting in use is named, with nothing to press to change it.</summary>
+    [Test]
+    public void NamesTheStyleInUse()
+    {
+        hud.Refresh(PlayStyle.Mage);
+        Label named = hud.Find<Label>("StyleName");
+        named.Text.ShouldBe("Mage");
+        named.GetParent().GetChildCount().ShouldBe(1);
+
+        hud.Refresh(PlayStyle.Rogue);
+        named.Text.ShouldBe("Rogue");
+    }
+
     /// <summary>A change of style brings a tip that fades away.</summary>
     [Test]
     public void TipsFadeAway()

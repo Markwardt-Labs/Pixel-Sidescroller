@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>A way of fighting, with its own moves and weapon.</summary>
+/// <summary>A way of fighting, with its own moves, which the weapon in hand decides.</summary>
 internal enum PlayStyle
 {
     /// <summary>Melee combos, heavy strikes, blocking and parrying.</summary>

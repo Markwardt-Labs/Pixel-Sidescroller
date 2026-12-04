@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>What gear, potions, traits and charms do to a fight.</summary>
+/// <summary>What forged upgrades, potions, traits, charms and equipped gear do to a fight.</summary>
 internal sealed record Boons
 {
     /// <summary>Gets a fight with no help at all.</summary>
@@ -53,6 +53,15 @@ internal sealed record Boons
 
     /// <summary>Gets what resolve gathered is multiplied by.</summary>
     public float Valor { get; init; } = 1;
+
+    /// <summary>Gets what the mana a spell costs is multiplied by.</summary>
+    public float SpellCost { get; init; } = 1;
+
+    /// <summary>Gets what the recovery of mana alone is multiplied by.</summary>
+    public float ManaHaste { get; init; } = 1;
+
+    /// <summary>Gets what the recovery of stamina alone is multiplied by.</summary>
+    public float StaminaHaste { get; init; } = 1;
 
     /// <summary>Gets the traits that count just now, for what changes how a move works rather than how much it does.</summary>
     public TraitSet Traits { get; init; }

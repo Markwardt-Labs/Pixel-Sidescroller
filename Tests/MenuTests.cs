@@ -103,7 +103,7 @@ internal sealed class MenuTests(Node testScene) : TestClass(testScene)
         satchel.Add("firepot");
         satchel.Raise("blade");
         menu.Open();
-        menu.Rows.Select(row => row.Label).ShouldBe(["Healing draught", "Fire flask", "Iron ore", "Gear: Weapon edge"]);
+        menu.Rows.Select(row => row.Label).ShouldBe(["Healing draught", "Fire flask", "Iron ore", "Forged: Weapon edge"]);
 
         Choose(menu, "Fire flask");
         satchel.Selected.ShouldBe("firepot");

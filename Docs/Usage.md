@@ -117,7 +117,7 @@ body pose again with the weapon in the near hand, the
 head of the walking farmer and dog (and the dog's coat), the sitting cat (all but its tail from one frame), the
 slime and the ember slime (from the slime), the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the stone golem, the flames and ice laid over enemies, the cobweb, the urns, the powder keg (from the barrel), the floor spikes, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
 board, the waystone, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`), the
-item icons from slime gel on, everything of Frostfell (the snowbound landscape, ground and growth, the frost wolf
+item icons from slime gel on (gear included), everything of Frostfell (the snowbound landscape, ground and growth, the frost wolf
 from the dire wolf, the Rime Troll from the brute, Torvald from the miner, and the snow imp, ice and rotten ledge),
 everything of the Mirefen (its landscape, ground and growth, bog water, gas and vents, the mire toad, Old Gulper, the
 drowned, and Sedge from Gran), everything of the Windspire (its brickwork, wall and contraptions, the tower seen from
@@ -254,6 +254,14 @@ enemies and quests are worth and the levels in `Progression`; trait costs and pl
 
 Add a value to `SkinTone`, `HairColor` or `ClothColor` and its color to `Palette`. Saved files hold the
 names, so renaming a value resets saved appearances.
+
+## Adding gear
+
+A hat, weapon or outfit also needs its `GearInfo` in `Equipment`: a name, what it does, a price if the stall sells
+it, and an icon, drawn into `Assets/Items/Icons.png` by `Armory` in `Scripts/MakeSprites.cs`. An effect is a factor
+added in `Equipment.Enhance`; one that no `Boons` property covers needs a new one, applied where `Game` hands the
+boons on. A weapon's style is `Weapon.Style`, and its damage, pace and reach a profile in `PlayerCombat`. Gear given
+for something done is granted by `Game`, as the crown is.
 
 ## Adding a hairstyle, hat or weapon
 

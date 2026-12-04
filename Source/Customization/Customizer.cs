@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>The wardrobe's choices: which line is selected and what each is set to.</summary>
+/// <summary>The wardrobe's choices of looks, which gear is no part of: which line is selected and what each is set to.</summary>
 internal interface ICustomizer
 {
     /// <summary>Gets the appearance as currently chosen.</summary>
@@ -42,8 +42,6 @@ internal interface ICustomizer
 internal sealed class Customizer(IPalette palette) : ICustomizer
 {
     private readonly Random random = new();
-    private readonly Weapon[] melee = [.. Enum.GetValues<Weapon>().Where(weapon => weapon != Weapon.Bow)];
-    private Outfit? setAside;
 
     /// <inheritdoc />
     public Appearance Appearance { get; private set; } = new();
@@ -55,23 +53,19 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
     public IReadOnlyList<CustomizerRow> Rows =>
     [
         Row(CustomizerField.Body, "Body", Appearance.Body),
-        Row(CustomizerField.Outfit, "Outfit", Appearance.Outfit, Wardrobe(Appearance.Body)),
         Row(CustomizerField.OutfitColor, "Outfit color", Appearance.OutfitColor, palette.Of),
         Row(CustomizerField.TrimColor, "Trim color", Appearance.TrimColor, palette.Of),
         Row(CustomizerField.Skin, "Skin", Appearance.Skin, palette.Of),
         Row(CustomizerField.Hair, "Hairstyle", Appearance.Hair),
         Row(CustomizerField.HairColor, "Hair color", Appearance.HairColor, palette.Of),
-        Row(CustomizerField.Hat, "Hat", Appearance.Hat),
-        Row(CustomizerField.Weapon, "Melee weapon", Appearance.Weapon, melee),
         new CustomizerRow { Field = CustomizerField.Randomize, Label = "Randomize" },
     ];
 
     /// <inheritdoc />
     public void Open(Appearance appearance)
     {
-        Appearance = appearance.Fitted();
+        Appearance = appearance;
         Selected = CustomizerField.Body;
-        setAside = null;
     }
 
     /// <inheritdoc />
@@ -86,23 +80,14 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
         Appearance before = Appearance;
         Appearance = Selected switch
         {
-            CustomizerField.Body => Reshaped(before, Cycle(before.Body, step)),
-            CustomizerField.Outfit => before with { Outfit = Next(Wardrobe(before.Body), before.Outfit, step) },
+            CustomizerField.Body => before with { Body = Cycle(before.Body, step) },
             CustomizerField.OutfitColor => before with { OutfitColor = Cycle(before.OutfitColor, step) },
             CustomizerField.TrimColor => before with { TrimColor = Cycle(before.TrimColor, step) },
             CustomizerField.Skin => before with { Skin = Cycle(before.Skin, step) },
             CustomizerField.Hair => before with { Hair = Cycle(before.Hair, step) },
             CustomizerField.HairColor => before with { HairColor = Cycle(before.HairColor, step) },
-            CustomizerField.Hat => before with { Hat = Cycle(before.Hat, step) },
-            CustomizerField.Weapon => before with { Weapon = Next(melee, before.Weapon, step) },
             _ => before,
         };
-
-        // An outfit chosen since takes the place of whatever was set aside.
-        if (Selected == CustomizerField.Outfit)
-        {
-            setAside = null;
-        }
 
         return Appearance != before;
     }
@@ -119,20 +104,14 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
     {
         if (Selected == CustomizerField.Randomize)
         {
-            BodyType body = AnyOf<BodyType>();
-            Outfit[] wardrobe = Wardrobe(body);
-            setAside = null;
-            Appearance = new Appearance
+            Appearance = Appearance with
             {
-                Body = body,
-                Outfit = wardrobe[random.Next(wardrobe.Length)],
+                Body = AnyOf<BodyType>(),
                 OutfitColor = AnyOf<ClothColor>(),
                 TrimColor = AnyOf<ClothColor>(),
                 Skin = AnyOf<SkinTone>(),
                 Hair = AnyOf<HairStyle>(),
                 HairColor = AnyOf<HairColor>(),
-                Hat = AnyOf<Hat>(),
-                Weapon = melee[random.Next(melee.Length)],
             };
         }
         else
@@ -141,10 +120,10 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
         }
     }
 
-    private CustomizerRow Row<T>(CustomizerField field, string label, T value, T[]? choices = null)
+    private CustomizerRow Row<T>(CustomizerField field, string label, T value)
         where T : struct, Enum
     {
-        T[] values = choices ?? Enum.GetValues<T>();
+        T[] values = Enum.GetValues<T>();
         return new() { Field = field, Label = label, Value = value.ToString(), Index = Array.IndexOf(values, value), Count = values.Length };
     }
 
@@ -152,34 +131,12 @@ internal sealed class Customizer(IPalette palette) : ICustomizer
         where T : struct, Enum
         => Row(field, label, value) with { Swatch = color(value), Swatches = [.. Enum.GetValues<T>().Select(color)] };
 
-    private Outfit[] Wardrobe(BodyType body)
-        => [.. Enum.GetValues<Outfit>().Where(outfit => outfit.Fits(body))];
-
-    // An outfit the other figure cannot wear is set aside, and put back on if the player switches back.
-    private Appearance Reshaped(Appearance before, BodyType body)
-    {
-        Appearance after = before with { Body = body };
-        if (setAside is Outfit own && own.Fits(body))
-        {
-            setAside = null;
-            return after with { Outfit = own };
-        }
-
-        if (!after.Outfit.Fits(body))
-        {
-            setAside = after.Outfit;
-        }
-
-        return after.Fitted();
-    }
-
     private T Cycle<T>(T value, int step)
         where T : struct, Enum
-        => Next(Enum.GetValues<T>(), value, step);
-
-    private T Next<T>(T[] values, T value, int step)
-        where T : struct, Enum
-        => values[Mathf.PosMod(Array.IndexOf(values, value) + step, values.Length)];
+    {
+        T[] values = Enum.GetValues<T>();
+        return values[Mathf.PosMod(Array.IndexOf(values, value) + step, values.Length)];
+    }
 
     private T AnyOf<T>()
         where T : struct, Enum

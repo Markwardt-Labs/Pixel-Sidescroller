@@ -37,7 +37,7 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         new Companion { Player = 1 }.Title.ShouldBe("Host");
     }
 
-    /// <summary>A report places, poses and dresses them, with their style's weapon in hand.</summary>
+    /// <summary>A report places, poses and dresses them, with the weapon they show in hand.</summary>
     [Test]
     public void FollowsReports()
     {
@@ -65,12 +65,13 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         companion.Modulate.A.ShouldBeLessThan(1);
     }
 
-    /// <summary>The weapon shown is the one they say they show, which lags behind the style while they change over.</summary>
+    /// <summary>The weapon shown is the one they say they show, which lags behind the one equipped while they change over.</summary>
     [Test]
     public void ShowsTheWeaponTheyShow()
     {
         PlayerUpdate changing = Report(100);
         changing.Style = (int)PlayStyle.Mage;
+        changing.Weapon = (int)Weapon.Staff;
 
         companion.Apply(changing);
 
@@ -129,9 +130,12 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         PlayerUpdate lost = Report(float.PositiveInfinity);
         PlayerUpdate nowhere = Report(1);
         nowhere.Location = 99;
+        PlayerUpdate unarmed = Report(1);
+        unarmed.Worn = 99;
 
         companion.Apply(lost);
         companion.Apply(nowhere);
+        companion.Apply(unarmed);
 
         companion.State.ShouldBeNull();
     }
@@ -147,9 +151,6 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         new Look { Body = 7 }.ToAppearance().Body.ShouldBe(BodyType.Masculine);
         new Look { Outfit = (int)Outfit.Dress }.ToAppearance().Outfit.ShouldBe(Outfit.Tunic);
         new Look { Body = (int)BodyType.Feminine, Outfit = (int)Outfit.Dress }.ToAppearance().Outfit.ShouldBe(Outfit.Dress);
-        chosen.Holding(PlayStyle.Warrior).Weapon.ShouldBe(Weapon.Axe);
-        chosen.Holding(PlayStyle.Mage).Weapon.ShouldBe(Weapon.Staff);
-        chosen.Holding(PlayStyle.Rogue).Weapon.ShouldBe(Weapon.Dagger);
     }
 
     private PlayerUpdate Report(float x)
@@ -159,7 +160,7 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
             X = x,
             Y = 358,
             Style = (int)PlayStyle.Ranger,
-            Worn = (int)PlayStyle.Ranger,
+            Worn = (int)Weapon.Bow,
             Weapon = (int)Weapon.Bow,
             Frame = 3,
             BodyWidth = 14,

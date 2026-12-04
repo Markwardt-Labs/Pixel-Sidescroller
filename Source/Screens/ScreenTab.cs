@@ -12,6 +12,9 @@ internal enum ScreenTab
     /// <summary>What is carried.</summary>
     Inventory,
 
+    /// <summary>The weapons, outfits and hats owned, to be equipped.</summary>
+    Gear,
+
     /// <summary>The trait trees and the points to spend on them.</summary>
     Traits,
 

@@ -10,7 +10,7 @@ internal sealed partial class Companion : Node2D
     private Vector2 target;
     private double age;
     private int dressings;
-    private (Appearance Look, PlayStyle Style)? wearing;
+    private (Appearance Look, Weapon Held)? wearing;
     private Texture2D? onFoot;
     private Texture2D? riding;
     private Hound? hound;
@@ -52,7 +52,7 @@ internal sealed partial class Companion : Node2D
     /// <param name="update">The report.</param>
     public void Apply(PlayerUpdate update)
     {
-        if (!Enum.IsDefined((Location)update.Location) || !Enum.IsDefined((PlayStyle)update.Style) || !Enum.IsDefined((PlayStyle)update.Worn)
+        if (!Enum.IsDefined((Location)update.Location) || !Enum.IsDefined((PlayStyle)update.Style) || !Enum.IsDefined((Weapon)update.Worn)
             || !float.IsFinite(update.X + update.Y + update.VelocityX + update.VelocityY + update.OffsetX + update.OffsetY))
         {
             return;
@@ -77,10 +77,10 @@ internal sealed partial class Companion : Node2D
     /// <summary>Draws them anew after their appearance changed.</summary>
     public void Redress()
     {
-        if (State is not null && Outfitter is not null && wearing != (Appearance, (PlayStyle)State.Worn))
+        if (State is not null && Outfitter is not null && wearing != (Appearance, (Weapon)State.Worn))
         {
-            wearing = (Appearance, (PlayStyle)State.Worn);
-            Dress(Appearance.Holding((PlayStyle)State.Worn));
+            wearing = (Appearance, (Weapon)State.Worn);
+            Dress(Appearance with { Weapon = (Weapon)State.Worn });
         }
     }
 

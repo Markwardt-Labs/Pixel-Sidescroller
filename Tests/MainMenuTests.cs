@@ -77,13 +77,18 @@ internal sealed class MainMenuTests(Node testScene) : TestClass(testScene)
     [Test]
     public void LoadsAChosenCampaign()
     {
-        Open(Save("newer"), Save("older") with { Location = Location.Cave, Satchel = new SatchelState { Coins = 4, Completed = ["herbs"] } });
+        Open(
+            Save("newer") with { Satchel = new SatchelState { Equipped = new Loadout { Weapon = Weapon.Staff } } },
+            Save("older") with { Location = Location.Cave, Satchel = new SatchelState { Coins = 4, Completed = ["herbs"] } },
+            Save("oldest") with { Style = PlayStyle.Ranger });
         Press("down");
         Press("down");
         Press("accept");
 
         menu.Page.ShouldBe(MainMenuPage.Load);
+        menu.Find<Button>("Save0").Text.ShouldStartWith("Village, Mage\n");
         menu.Find<Button>("Save1").Text.ShouldStartWith("Cave, Warrior\n");
+        menu.Find<Button>("Save2").Text.ShouldStartWith("Village, Ranger\n");
         menu.Find<Button>("Save1").Text.ShouldContain("4 coins  |  1 quest done");
         Press("down");
         Press("accept");

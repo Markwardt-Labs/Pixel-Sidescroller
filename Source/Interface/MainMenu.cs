@@ -322,7 +322,10 @@ internal sealed partial class MainMenu : Control
     {
         string saved = campaign.Saved.ToLocalTime().ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         int done = campaign.Satchel.Completed.Count;
-        return $"{campaign.Location}, {campaign.Style}\n{saved}  |  {campaign.Satchel.Coins} coins  |  {done} {(done == 1 ? "quest" : "quests")} done";
+
+        // A game saved before weapons were equipped says its style outright.
+        PlayStyle style = campaign.Satchel.Equipped?.Weapon.Style ?? campaign.Style ?? PlayStyle.Warrior;
+        return $"{campaign.Location}, {style}\n{saved}  |  {campaign.Satchel.Coins} coins  |  {done} {(done == 1 ? "quest" : "quests")} done";
     }
 
     private string Volume(string name, float level) => level > 0 ? $"{name}: {Mathf.RoundToInt(level * 100)}%" : $"{name}: off";

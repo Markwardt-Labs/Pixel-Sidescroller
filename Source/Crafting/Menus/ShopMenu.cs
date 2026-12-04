@@ -4,7 +4,7 @@ namespace Markwardt.PixelSidescroller;
 internal interface IShopMenu : IMenu;
 
 /// <inheritdoc cref="IShopMenu" />
-internal sealed class ShopMenu(IWorkshop workshop, ISatchel satchel, ICharms charms) : MenuBase, IShopMenu
+internal sealed class ShopMenu(IWorkshop workshop, ISatchel satchel, ICharms charms, IEquipment equipment) : MenuBase, IShopMenu
 {
     /// <inheritdoc />
     public override string Title => "Market stall";
@@ -18,6 +18,7 @@ internal sealed class ShopMenu(IWorkshop workshop, ISatchel satchel, ICharms cha
         [
             .. workshop.Book.Market.Stock.Select(pair => Purchase(pair.Key, pair.Value)),
             .. Enum.GetValues<Charm>().Where(charm => charms.Info(charm).Price > 0 && !charms.Owned(charm)).Select(Relic),
+            .. equipment.Pieces.Where(piece => equipment.Info(piece).Price > 0 && !equipment.Owned(piece)).Select(Ware),
             .. workshop.Book.Market.Wanted.Where(pair => satchel.Count(pair.Key) > 0).Select(pair => Sale(pair.Key, pair.Value)),
             new MenuRow { Label = "Close", Action = "Close" },
         ];
@@ -49,6 +50,21 @@ internal sealed class ShopMenu(IWorkshop workshop, ISatchel satchel, ICharms cha
             Action = "Buy",
             Sound = satchel.Coins >= info.Price ? Sound.Coin : Sound.MenuMove,
             Choose = () => charms.Buy(charm) ? $"Bought the {info.Name}." : "You haven't the coins.",
+        };
+    }
+
+    private MenuRow Ware(GearPiece piece)
+    {
+        GearInfo info = equipment.Info(piece);
+        return new MenuRow
+        {
+            Label = $"Buy {info.Name}",
+            Value = $"{info.Price} c",
+            Icon = info.Icon,
+            Detail = $"{info.Description}\n\nCosts {Coins(info.Price)}. Equipped under Gear.",
+            Action = "Buy",
+            Sound = satchel.Coins >= info.Price ? Sound.Coin : Sound.MenuMove,
+            Choose = () => equipment.Buy(piece) ? $"Bought the {info.Name.ToLowerInvariant()}." : "You haven't the coins.",
         };
     }
 

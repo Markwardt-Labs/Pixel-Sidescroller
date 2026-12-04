@@ -40,8 +40,8 @@ While the weapon is coming out or going away, the legs pick the frame (standing,
 and the move's progress picks which of the three pictures, played backwards to put it away. At any other time a
 put away weapon only shifts the usual frame on to its twin in the sheet.
 
-A change of style that changes the weapon keeps the old sheet until the move set has the weapon away, then wears
-the new one and the weapon is taken out of its own place.
+Equipping another weapon keeps the old sheet until the move set has the weapon away, then wears the new one and the
+weapon is taken out of its own place.
 
 ## Sprinting
 

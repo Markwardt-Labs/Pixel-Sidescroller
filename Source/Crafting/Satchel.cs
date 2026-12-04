@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>What the player carries, has forged, has trained and has been asked to do.</summary>
+/// <summary>What the player carries, has equipped, has forged, has trained and has been asked to do.</summary>
 internal interface ISatchel
 {
     /// <summary>Gets a number that changes whenever the contents do, so that they can be saved.</summary>
@@ -17,6 +17,9 @@ internal interface ISatchel
 
     /// <summary>Gets or sets the traits trained, in the order they were.</summary>
     IReadOnlyList<string> Traits { get; set; }
+
+    /// <summary>Gets or sets the gear equipped, or null when nothing has ever been.</summary>
+    Loadout? Equipped { get; set; }
 
     /// <summary>Gets all the experience ever earned.</summary>
     int Experience { get; }
@@ -187,6 +190,20 @@ internal sealed class Satchel : ISatchel
             if (!state.Traits.SequenceEqual(value))
             {
                 state = state with { Traits = [.. value] };
+                Revision++;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public Loadout? Equipped
+    {
+        get => state.Equipped;
+        set
+        {
+            if (state.Equipped != value)
+            {
+                state = state with { Equipped = value };
                 Revision++;
             }
         }
@@ -368,6 +385,7 @@ internal sealed class Satchel : ISatchel
             Looted = [.. state.Looted ?? []],
             Worn = [.. state.Worn ?? []],
             Traits = [.. state.Traits ?? []],
+            Equipped = state.Equipped,
             Garden = (state.Garden ?? new()).Where(pair => pair.Value?.Crop is not null && double.IsFinite(pair.Value.Grown)).ToDictionary(),
         };
         Revision++;

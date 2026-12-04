@@ -10,6 +10,7 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
     private Traits traits = null!;
     private Charms charms = null!;
     private Mount mount = null!;
+    private Equipment equipment = null!;
     private CharacterSheet sheet = null!;
 
     /// <summary>Builds the sheet over an empty satchel.</summary>
@@ -23,18 +24,19 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
         traits = new Traits(satchel, progression);
         charms = new Charms(satchel, progression);
         mount = new Mount();
-        sheet = new CharacterSheet(new Vitals(), progression, traits, satchel, workshop, charms, buffs, mount);
+        equipment = new Equipment(satchel);
+        sheet = new CharacterSheet(new Vitals(), progression, traits, satchel, workshop, charms, buffs, mount, equipment);
     }
 
     /// <summary>A new character has nothing to show for themselves.</summary>
     [Test]
     public void DescribesABeginner()
     {
-        CharacterSummary summary = sheet.Describe(PlayStyle.Mage, new Appearance());
+        CharacterSummary summary = sheet.Describe(new Appearance { Weapon = Weapon.Staff });
 
         summary.Title.ShouldBe("Level 1 mage");
         (summary.Points, summary.Health, summary.Max).ShouldBe((0, 100f, 100f));
-        Said(summary, "Carried").ShouldBe(["Weapon=Staff", "Coins=0", "Mount=Horse"]);
+        Said(summary, "Carried").ShouldBe(["Weapon=Crystal staff", "Outfit=Tunic", "Hat=None", "Coins=0", "Mount=Horse"]);
         Said(summary, "Charms (0 of 1)").ShouldBe(["None worn="]);
         Said(summary, "Effects").ShouldBe(["None="]);
         Said(summary, "In a fight").ShouldBe(["Melee damage=normal", "Arrow damage=normal", "Spell damage=normal", "Damage taken=normal"]);
@@ -53,15 +55,33 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
         charms.Grant(Charm.Toadstone);
         buffs.Apply(Buff.Strength, 12);
 
-        CharacterSummary summary = sheet.Describe(PlayStyle.Warrior, new Appearance { Weapon = Weapon.Axe });
+        CharacterSummary summary = sheet.Describe(new Appearance { Weapon = Weapon.Axe });
 
         Boons boons = charms.Enhance(traits.Enhance(workshop.Boons, PlayStyle.Warrior), 1);
-        Said(summary, "Carried")[0].ShouldBe("Weapon=Axe");
+        Said(summary, "Carried")[0].ShouldBe("Weapon=Battle axe");
         Said(summary, "Charms (1 of 2)").ShouldBe(["Toadstone="]);
         Said(summary, "Effects").ShouldBe(["Strength=12s"]);
         Said(summary, "In a fight")[0].ShouldBe($"Melee damage=+{Mathf.RoundToInt((boons.Melee - 1) * 100)}%");
         Said(summary, "In a fight")[3].ShouldBe("Damage taken=-10%");
         Said(summary, "Forged gear")[0].ShouldStartWith("Weapon edge=1 / ");
+    }
+
+    /// <summary>What the equipped gear does shows with everything else, and only what it changes is listed besides.</summary>
+    [Test]
+    public void AddsWhatTheGearDoes()
+    {
+        equipment.Grant(GearPiece.Of(Outfit.Robe));
+        equipment.Grant(GearPiece.Of(Hat.Wizard));
+        equipment.Toggle(GearPiece.Of(Weapon.Staff));
+        equipment.Toggle(GearPiece.Of(Outfit.Robe));
+        equipment.Toggle(GearPiece.Of(Hat.Wizard));
+
+        CharacterSummary summary = sheet.Describe(equipment.Dress(new Appearance()));
+
+        summary.Title.ShouldBe("Level 1 mage");
+        Said(summary, "Carried").Take(3).ShouldBe(["Weapon=Crystal staff", "Outfit=Mage's robe", "Hat=Wizard hat"]);
+        Said(summary, "In a fight")[2].ShouldBe($"Spell damage=+{Mathf.RoundToInt((equipment.Enhance(Boons.None).Spells - 1) * 100)}%");
+        Said(summary, "In a fight").Skip(4).ShouldBe(["Spell cost=-20%", "Mana return=+35%"]);
     }
 
     /// <summary>A bolted mount says when it is due back.</summary>
@@ -72,7 +92,7 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
         mount.Ride();
         mount.Take(10000);
 
-        Said(sheet.Describe(PlayStyle.Warrior, new Appearance()), "Carried")[2].ShouldBe("Mount=Dire wolf, back in 20s");
+        Said(sheet.Describe(new Appearance()), "Carried")[4].ShouldBe("Mount=Dire wolf, back in 20s");
     }
 
     /// <summary>The recipes list what each known potion and each upgrade takes, and only a clue for the rest.</summary>

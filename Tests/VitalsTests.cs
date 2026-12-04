@@ -19,6 +19,23 @@ internal sealed class VitalsTests(Node testScene) : TestClass(testScene)
         vitals.Mana.ShouldBe(0);
     }
 
+    /// <summary>Gear can hasten stamina or mana alone, on top of what hastens both.</summary>
+    [Test]
+    public void RecoversEachAtItsOwnPace()
+    {
+        Vitals plain = new();
+        Vitals geared = new() { Haste = 2, StaminaHaste = 1.5f, ManaHaste = 2 };
+        foreach (Vitals vitals in new[] { plain, geared })
+        {
+            vitals.DrainStamina(100);
+            vitals.SpendMana(100);
+            vitals.Recover(1);
+        }
+
+        geared.Stamina.ShouldBe(plain.Stamina * 3, 0.001f);
+        geared.Mana.ShouldBe(plain.Mana * 4, 0.001f);
+    }
+
     /// <summary>A change of the most leaves each as full as it was, so it cannot be used to heal.</summary>
     [Test]
     public void GrowsWithVigor()

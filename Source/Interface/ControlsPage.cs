@@ -20,8 +20,7 @@ internal sealed partial class ControlsPage : Control
             ("World", [("E", "Talk, enter, gather, use"), ("R", "Ride or dismount"), ("X/Z", "Use item, next item"), ("C", "Wardrobe")]));
         Column(
             238,
-            ("Fighting", [("LMB", "Attack"), ("RMB", "Second move"), ("Q", "Special move"), ("V", "Heal or smoke"), ("F", "Dodge; mount attacks"), ("W/S", "Aim the bow"), ("G", "Sheathe or draw"), ("5", "Style art, when full")]),
-            ("Styles", [("1-4/MMB", "Choose a style")]));
+            ("Fighting", [("LMB", "Attack"), ("RMB", "Second move"), ("Q", "Special move"), ("V", "Heal or smoke"), ("F", "Dodge; mount attacks"), ("W/S", "Aim the bow"), ("G", "Sheathe or draw"), ("5", "Style art, when full")]));
         Column(
             420,
             ("Screens", [("Tab", "Character screens"), ("B/T", "Inventory, traits"), ("J/M", "Journal, map"), ("W/S", "Choose"), ("A/D", "Change tab or choice"), ("Enter", "Select"), ("Esc", "Back")]),

@@ -28,8 +28,8 @@ The body decides how a message travels:
 Players send their state 30 times a second, and a level's simulator sends its world 20 times a second, only
 while someone is there to see it.
 
-A player's state carries the frame they are showing and, apart from their style, the style whose weapon they
-show: the two differ while one weapon is being put away for another, and others dress them by the second. It also
+A player's state carries the frame they are showing and, apart from the weapon they have equipped, the weapon they
+show: the two differ while one is being put away for another, and others dress them by the second. It also
 carries the oil on their weapons, since the simulator resolves their blows, and whether a hound is at their
 heels, and how well they know each enemy, which the simulator needs for the same reason. A thrown water flask is carried out by the simulator like any other move.
 So are throwing a lever and pushing a block. Which enemies are champions is the simulator's choice and travels

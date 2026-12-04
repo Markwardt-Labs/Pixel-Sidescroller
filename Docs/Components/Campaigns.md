@@ -12,6 +12,9 @@ of the list and not touched.
 Where there is no `saves` folder yet, the `satchel.json` and `appearance.json` of earlier versions become the
 first campaign. They are left where they are, and are not read again once the folder exists.
 
+A campaign saved with a style has not had its gear set up yet: the style says which weapon to equip on taking it
+up, and is not written again.
+
 ## Visits
 
 A character played in another player's game is a campaign with `World` set to that game's id. It is saved under

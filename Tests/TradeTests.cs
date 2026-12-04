@@ -82,11 +82,12 @@ internal sealed class TradeTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ListsWaresAtTheStall()
     {
-        ShopMenu menu = new(workshop, satchel, new Charms(satchel, new Progression(satchel)));
+        Equipment equipment = new(satchel);
+        ShopMenu menu = new(workshop, satchel, new Charms(satchel, new Progression(satchel)), equipment);
         satchel.Add("bone", 2);
         menu.Open();
         menu.Header.ShouldBe("You have 0 coins.");
-        menu.Rows.Count(row => row.Label.StartsWith("Buy ", StringComparison.Ordinal)).ShouldBe(workshop.Book.Market.Stock.Count + 2);
+        menu.Rows.Count(row => row.Label.StartsWith("Buy ", StringComparison.Ordinal)).ShouldBe(workshop.Book.Market.Stock.Count + 2 + equipment.Pieces.Count(piece => equipment.Info(piece).Price > 0));
         string bone = $"Sell {workshop.Book.Items["bone"].Name}";
         menu.Rows.ShouldContain(row => row.Label == bone);
         menu.Rows.ShouldNotContain(row => row.Label == $"Sell {workshop.Book.Items["tusk"].Name}");

@@ -18,11 +18,11 @@ internal sealed record TabContent
     /// <summary>Gets the list of what is carried.</summary>
     public IMenu? Inventory { get; init; }
 
+    /// <summary>Gets the list of gear owned.</summary>
+    public IMenu? Gear { get; init; }
+
     /// <summary>Gets the trait trees.</summary>
     public ITraits? Traits { get; init; }
-
-    /// <summary>Gets the way of fighting in use, whose path the traits tab shows first.</summary>
-    public PlayStyle Style { get; init; }
 
     /// <summary>Gets the list of quests.</summary>
     public IMenu? Journal { get; init; }

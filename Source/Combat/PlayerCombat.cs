@@ -478,7 +478,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
                 StartWarrior(command, situation);
                 break;
             case PlayStyle.Mage:
-                StartMage(command);
+                StartMage(command, situation);
                 break;
             case PlayStyle.Ranger:
                 StartRanger(command, situation);
@@ -543,7 +543,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         return true;
     }
 
-    // A warrior who has chosen no weapon has nothing to put away or take out; every other style brings its own.
+    // Bare hands have nothing to put away or take out.
     private bool Armed(CombatSituation situation) => situation.Style != PlayStyle.Warrior || situation.Weapon != Weapon.None;
 
     private void Obey(bool away)
@@ -668,9 +668,9 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         variant = form;
     }
 
-    private void StartMage(PlayerCommand command)
+    private void StartMage(PlayerCommand command, CombatSituation situation)
     {
-        float thrift = traits.Has(Trait.ClearMind) ? 0.75f : 1;
+        float thrift = (traits.Has(Trait.ClearMind) ? 0.75f : 1) * situation.SpellCost;
         bool winter = traits.Has(Trait.DeepWinter);
         if (command.AttackPressed && vitals.SpendMana(10 * thrift))
         {

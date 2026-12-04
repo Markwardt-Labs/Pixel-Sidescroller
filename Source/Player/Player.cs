@@ -32,7 +32,7 @@ internal sealed partial class Player : CharacterBody2D
     private Webbing webbing = null!;
     private Plume feathers = null!;
     private PlayerCommand remembered;
-    private (Texture2D Sheet, Texture2D? Saddled, PlayStyle Held)? changing;
+    private (Texture2D Sheet, Texture2D? Saddled, Weapon Held)? changing;
 
     /// <summary>Gets or sets the horizontal movement input.</summary>
     [Inject(ActionKeys.Move)]
@@ -140,11 +140,14 @@ internal sealed partial class Player : CharacterBody2D
     /// <summary>Gets or sets the way of fighting in use.</summary>
     public PlayStyle Style { get; set; }
 
-    /// <summary>Gets or sets the melee weapon a warrior carries.</summary>
+    /// <summary>Gets or sets the weapon equipped.</summary>
     public Weapon Weapon { get; set; } = Weapon.Sword;
 
-    /// <summary>Gets the way of fighting whose weapon is being shown, which lags behind while one is changed for another.</summary>
-    public PlayStyle Shown { get; private set; }
+    /// <summary>Gets the weapon being shown, which lags behind the one equipped while one is changed for another.</summary>
+    public Weapon Shown { get; private set; } = Weapon.Sword;
+
+    /// <summary>Gets or sets what the mana a spell costs is multiplied by.</summary>
+    public float SpellCost { get; set; } = 1;
 
     /// <summary>Gets or sets whether an enemy is open to execution.</summary>
     public bool CanExecute { get; set; }
@@ -251,7 +254,7 @@ internal sealed partial class Player : CharacterBody2D
         }
 
         bool mounted = Mounted;
-        CombatStep? step = Combat?.Step(command, new CombatSituation(Style, Weapon, IsOnFloor(), Math.Abs(Velocity.X) > 20, CanExecute, mounted, Quick, Traits), delta);
+        CombatStep? step = Combat?.Step(command, new CombatSituation(Style, Weapon, IsOnFloor(), Math.Abs(Velocity.X) > 20, CanExecute, mounted, Quick, Traits, SpellCost), delta);
         events.AddRange(step?.Events ?? []);
         Pose = (step?.Pose ?? default) with { Mounted = mounted, Stowed = Combat?.Sheathed == true, FacingLeft = !Motor.FacingRight };
         Movement? movement = step?.Movement;
@@ -380,8 +383,8 @@ internal sealed partial class Player : CharacterBody2D
     /// <summary>Changes how the character looks.</summary>
     /// <param name="sheet">An animation sheet laid out as <see cref="PlayerSheet"/> describes.</param>
     /// <param name="saddled">The same character seated, or null to keep the seated look as it is.</param>
-    /// <param name="held">The way of fighting whose weapon the sheet shows.</param>
-    public void Wear(Texture2D sheet, Texture2D? saddled = null, PlayStyle held = PlayStyle.Warrior)
+    /// <param name="held">The weapon the sheet shows.</param>
+    public void Wear(Texture2D sheet, Texture2D? saddled = null, Weapon held = Weapon.Sword)
     {
         changing = null;
         onFoot = sheet;
@@ -396,8 +399,8 @@ internal sealed partial class Player : CharacterBody2D
     /// </summary>
     /// <param name="sheet">An animation sheet laid out as <see cref="PlayerSheet"/> describes.</param>
     /// <param name="saddled">The same character seated.</param>
-    /// <param name="held">The way of fighting whose weapon the sheet shows.</param>
-    public void Exchange(Texture2D sheet, Texture2D saddled, PlayStyle held)
+    /// <param name="held">The weapon the sheet shows.</param>
+    public void Exchange(Texture2D sheet, Texture2D saddled, Weapon held)
     {
         changing = (sheet, saddled, held);
         Combat?.Exchange();
@@ -479,7 +482,7 @@ internal sealed partial class Player : CharacterBody2D
     // The new weapon is worn once the old one is out of sight, or once whatever was putting it away was cut short.
     private void Rearm()
     {
-        if (changing is (Texture2D next, Texture2D saddled, PlayStyle held) && (Combat is not { Sheathed: false, Switching: true }))
+        if (changing is (Texture2D next, Texture2D saddled, Weapon held) && (Combat is not { Sheathed: false, Switching: true }))
         {
             Wear(next, saddled, held);
         }

@@ -13,13 +13,14 @@ a body using `IPlayerMotor` and picks its frame with `IPlayerAnimator`, `Npc` wa
 `Game` joins the current `Level` and the `Player`. A `Level` is any location, outdoors or in, and its
 `Door` markers lead to doors of other locations.
 
-The player's look is an `Appearance`. `WardrobePage` shows the choices held by `ICustomizer`,
-`IOutfitter` turns an appearance into an animation sheet using `IHeroComposer`.
+The player's look is an `Appearance`. `WardrobePage` shows the choices held by `ICustomizer`; the weapon, outfit
+and hat come from `IEquipment`, which `IGearMenu` equips. `IOutfitter` turns an appearance into an animation sheet
+using `IHeroComposer`.
 
 A `Campaign` is everything saved of one playthrough. `ICampaignStore` keeps them, `MainMenu` puts the chosen
 one in `ICampaignSession`, and `Game` takes it up and saves it as play goes on.
 
-How the player fights is `IPlayerCombat`: given a command and the `PlayStyle`, it returns a pose, limits on
+How the player fights is `IPlayerCombat`: given a command and the `PlayStyle` (which the equipped weapon decides), it returns a pose, limits on
 movement and the `CombatEvent`s that happen; `IVitals` holds the resolve its arts spend. `Battlefield` turns those events into hits, projectiles and
 effects, lets each `Enemy` sense (`IPerception`), act (`IEnemyBrain`) and meet blows, and `CombatHud` shows `IVitals`.
 

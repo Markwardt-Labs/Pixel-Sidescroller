@@ -39,7 +39,6 @@ internal sealed partial class Game : Node2D
     private CombatHud hud = null!;
     private CanvasItem fallenNotice = null!;
     private PauseScreen pauseMenu = null!;
-    private PlayStyle style;
     private Sprite2D waitingMount = null!;
     private MenuScreen menus = null!;
     private TabScreen tabs = null!;
@@ -191,26 +190,6 @@ internal sealed partial class Game : Node2D
     [Inject]
     public IVitals? Vitals { get; set; }
 
-    /// <summary>Gets or sets the input that chooses the warrior.</summary>
-    [Inject(ActionKeys.StyleWarrior)]
-    public IInput? StyleWarrior { get; set; }
-
-    /// <summary>Gets or sets the input that chooses the mage.</summary>
-    [Inject(ActionKeys.StyleMage)]
-    public IInput? StyleMage { get; set; }
-
-    /// <summary>Gets or sets the input that chooses the ranger.</summary>
-    [Inject(ActionKeys.StyleRanger)]
-    public IInput? StyleRanger { get; set; }
-
-    /// <summary>Gets or sets the input that chooses the rogue.</summary>
-    [Inject(ActionKeys.StyleRogue)]
-    public IInput? StyleRogue { get; set; }
-
-    /// <summary>Gets or sets the input that changes to the next style.</summary>
-    [Inject(ActionKeys.StyleNext)]
-    public IInput? StyleNext { get; set; }
-
     /// <summary>Gets or sets the input that calls the mount, or gets off it.</summary>
     [Inject(ActionKeys.Ride)]
     public IInput? Ride { get; set; }
@@ -302,6 +281,14 @@ internal sealed partial class Game : Node2D
     /// <summary>Gets or sets the waystones' menu.</summary>
     [Inject]
     public IWaystoneMenu? WaystoneMenu { get; set; }
+
+    /// <summary>Gets or sets the gear owned and equipped.</summary>
+    [Inject]
+    public IEquipment? Equipment { get; set; }
+
+    /// <summary>Gets or sets the list of gear owned, where it is equipped.</summary>
+    [Inject]
+    public IGearMenu? GearMenu { get; set; }
 
     /// <summary>Gets or sets the input that opens the inventory.</summary>
     [Inject(ActionKeys.Satchel)]
@@ -462,14 +449,6 @@ internal sealed partial class Game : Node2D
             script = await Dialogue.Load();
         }
 
-        if (campaign is not null)
-        {
-            // A game saved before outfits were fitted to figures may have one its figure no longer wears.
-            appearance = campaign.Appearance.Fitted();
-            style = campaign.Style;
-            player.Style = style;
-        }
-
         if (Recipes is not null && Workshop is not null)
         {
             Workshop.Book = await Recipes.Load();
@@ -478,6 +457,7 @@ internal sealed partial class Game : Node2D
         if (campaign is not null)
         {
             Satchel?.Restore(campaign.Satchel);
+            Clothe(campaign);
             seenLevel = null;
             levelWord = null;
         }
@@ -561,11 +541,12 @@ internal sealed partial class Game : Node2D
         snow.Strength = level.Cold ? flurry + ((1 - flurry) * shower) : 0;
         snow.Blocked = RainStops;
         ShowNight();
-        hud.Refresh(style, Mount);
+        hud.Refresh(player.Style, Mount);
         ShowBoss();
         ShowTrial();
         ShowMounts(delta);
         ShowProgress(screened);
+        ShowGear();
         ShowBelt();
         ShowChests();
         ShowHound(delta);
@@ -632,7 +613,6 @@ internal sealed partial class Game : Node2D
             return;
         }
 
-        ChooseStyle();
         ToggleRide();
         Offer();
         bool idle = Fade is not { Running: true } && !dialogue.Visible && !menus.Visible;
@@ -1207,10 +1187,14 @@ internal sealed partial class Game : Node2D
         player.Quick = Workshop.HandKind;
         Boons boons = Traits?.Enhance(Workshop.Boons, player.Style) ?? Workshop.Boons;
         boons = Charms?.Enhance(boons, Vitals is null ? 1 : Vitals.Health / Vitals.Max) ?? boons;
+        boons = Equipment?.Enhance(boons) ?? boons;
         battlefield.Boons = boons with { Mastery = Bestiary?.Mastery ?? default };
         player.Traits = battlefield.Boons.Traits;
+        player.SpellCost = battlefield.Boons.SpellCost;
         if (Vitals is not null)
         {
+            Vitals.ManaHaste = battlefield.Boons.ManaHaste;
+            Vitals.StaminaHaste = battlefield.Boons.StaminaHaste;
             Vitals.Haste = (Charms?.Recovery ?? 1) * (Traits?.Haste ?? 1) * (Exposure?.Frostbitten == true ? frostbiteHaste : 1);
             Vitals.Fervor = battlefield.Boons.Valor;
         }
@@ -1363,7 +1347,7 @@ internal sealed partial class Game : Node2D
             Location = location,
             Position = SavedPoint.At(at),
             Checkpoint = SavedPoint.At(respawnPoint),
-            Style = style,
+            Style = null,
             Health = fallen ? Vitals?.Max ?? previous.Health : Vitals?.Health ?? previous.Health,
             Stamina = fallen ? Vitals?.Max ?? previous.Stamina : Vitals?.Stamina ?? previous.Stamina,
             Mana = fallen ? Vitals?.Max ?? previous.Mana : Vitals?.Mana ?? previous.Mana,
@@ -1378,6 +1362,19 @@ internal sealed partial class Game : Node2D
             // Coins still lying about are the player's, and would otherwise be lost with the level.
             Satchel = satchel with { Coins = satchel.Coins + battlefield.Dropped },
         };
+    }
+
+    // The look as saved, wearing what is equipped. A character who has never equipped anything starts with what they wore.
+    private void Clothe(Campaign saved)
+    {
+        // A game saved before outfits were fitted to figures may have one its figure no longer wears.
+        appearance = saved.Appearance.Fitted();
+        if (Equipment is not null)
+        {
+            Equipment.Body = appearance.Body;
+            Equipment.Adopt(appearance, saved.Style ?? PlayStyle.Warrior);
+            appearance = Equipment.Dress(appearance);
+        }
     }
 
     // Puts everything that outlives the scene as the campaign has it, whatever was played before.
@@ -1487,25 +1484,13 @@ internal sealed partial class Game : Node2D
     private void OnMenuClosed() => resuming = true;
 
     // As with pausing, the player is only held where they are.
-    private async void OpenTabs(ScreenTab tab, bool inside = false)
+    private void OpenTabs(ScreenTab tab, bool inside = false)
     {
         player.SetPhysicsProcess(false);
         prompt.Visible = false;
         noticeLeft = 0;
         tabs.Open(TabContents(), tab, inside);
         Sounds?.Play(Sound.MenuSelect);
-        if (Outfitter is null)
-        {
-            return;
-        }
-
-        // The wardrobe shows the melee weapon, whatever the style in use carries. A change made meanwhile wins.
-        int asked = dressings;
-        Texture2D preview = await Outfitter.Dress(appearance);
-        if (asked == dressings && IsInstanceValid(this) && IsInsideTree())
-        {
-            tabs.Wear(portrait, preview);
-        }
     }
 
     private void OnTabsClosed()
@@ -1523,13 +1508,13 @@ internal sealed partial class Game : Node2D
         ICharacterSheet? sheet = CharacterSheet;
         return new TabContent
         {
-            Character = sheet is null ? null : () => sheet.Describe(style, appearance),
+            Character = sheet is null ? null : () => sheet.Describe(appearance),
             Portrait = portrait,
             Look = () => appearance,
             CanDress = !player.Mounted,
             Inventory = SatchelMenu,
+            Gear = GearMenu,
             Traits = Traits,
-            Style = style,
             Journal = JournalMenu,
             Recipes = RecipesMenu,
             Map = Chart(),
@@ -1659,6 +1644,13 @@ internal sealed partial class Game : Node2D
         {
             Sounds?.Play(Sound.QuestReady);
             Notice($"The Slime Queen has fallen. You found a charm: {Charms.Info(Charm.Jelly).Name}");
+        }
+
+        // The Barrow King's crown is there for the taking, once.
+        if (enemy.Kind == EnemyKind.BarrowKing && Equipment?.Grant(GearPiece.Of(Hat.Crown)) == true)
+        {
+            Sounds?.Play(Sound.QuestReady);
+            Notice("The Barrow King has fallen. You take the crown: equip it under Gear");
         }
 
         // So does the troll leave the cold of its own heart behind.
@@ -1832,27 +1824,6 @@ internal sealed partial class Game : Node2D
 
     private void OnPauseClosed() => resuming = true;
 
-    private void ChooseStyle()
-    {
-        PlayStyle? chosen = StyleWarrior?.IsJustPressed() == true ? PlayStyle.Warrior
-            : StyleMage?.IsJustPressed() == true ? PlayStyle.Mage
-            : StyleRanger?.IsJustPressed() == true ? PlayStyle.Ranger
-            : StyleRogue?.IsJustPressed() == true ? PlayStyle.Rogue
-            : StyleNext?.IsJustPressed() == true ? (PlayStyle)(((int)style + 1) % Enum.GetValues<PlayStyle>().Length)
-            : null;
-        if (chosen is PlayStyle next && next != style)
-        {
-            SetStyle(next);
-        }
-    }
-
-    private async void SetStyle(PlayStyle next)
-    {
-        style = next;
-        player.Style = next;
-        await Dress(true);
-    }
-
     private void OnPlayerFell()
     {
         if (Fade is { Running: false })
@@ -1867,14 +1838,34 @@ internal sealed partial class Game : Node2D
 
     private async void OnAppearanceChanged(Appearance chosen)
     {
-        appearance = chosen;
+        if (Equipment is not null)
+        {
+            Equipment.Body = chosen.Body;
+        }
+
+        // The wardrobe chooses looks only, so what is equipped stays as it is.
+        appearance = Equipment?.Dress(chosen) ?? chosen.Fitted();
         restyled = true;
         await Dress();
     }
 
-    // Only a change of style swaps one weapon for another by hand; the wardrobe simply shows what was picked.
+    // What is equipped is put on as soon as it changes, wherever it was changed.
+    private async void ShowGear()
+    {
+        if (Equipment?.Dress(appearance) is Appearance equipped && equipped != appearance)
+        {
+            appearance = equipped;
+            await Dress(true);
+        }
+    }
+
+    // Only a change of gear swaps one weapon for another by hand; a game taken up simply shows what is carried.
     private async Task Dress(bool byHand = false)
     {
+        // The weapon in hand says how the player fights, whether or not there is art yet to show it.
+        Appearance worn = appearance;
+        player.Weapon = worn.Weapon;
+        player.Style = worn.Weapon.Style;
         if (Outfitter is null)
         {
             return;
@@ -1882,32 +1873,26 @@ internal sealed partial class Game : Node2D
 
         // Choices can change faster than art loads; only the latest one is worn.
         int dressing = ++dressings;
-        player.Weapon = appearance.Weapon;
-        PlayStyle held = style;
-        Appearance holding = appearance.Holding(held);
 
         // Both are composed at once: a change of weapon is only animated once they are ready.
-        Task<Texture2D> standing = Outfitter.Dress(holding);
-        Task<Texture2D> sitting = Outfitter.DressRider(holding);
+        Task<Texture2D> standing = Outfitter.Dress(worn);
+        Task<Texture2D> sitting = Outfitter.DressRider(worn);
         Texture2D dressed = await standing;
         Texture2D seated = await sitting;
-
-        // The wardrobe shows the melee weapon being chosen, whatever the style in use carries.
-        Texture2D shown = tabs.Visible && appearance.Holding(style) != appearance ? await Outfitter.Dress(appearance) : dressed;
         if (dressing == dressings && IsInstanceValid(this) && IsInsideTree())
         {
-            if (byHand && holding.Weapon != shownWeapon && holding.Weapon != Weapon.None && shownWeapon != Weapon.None)
+            if (byHand && worn.Weapon != shownWeapon && worn.Weapon != Weapon.None && shownWeapon != Weapon.None)
             {
-                player.Exchange(dressed, seated, held);
+                player.Exchange(dressed, seated, worn.Weapon);
             }
             else
             {
-                player.Wear(dressed, seated, held);
+                player.Wear(dressed, seated, worn.Weapon);
             }
 
-            shownWeapon = holding.Weapon;
+            shownWeapon = worn.Weapon;
             portrait = dressed;
-            tabs.Wear(dressed, shown);
+            tabs.Wear(dressed);
         }
     }
 
@@ -2181,7 +2166,7 @@ internal sealed partial class Game : Node2D
             Outfit.Robe => BodyAnchors.Robe,
             _ => BodyAnchors.Dress,
         };
-        FrameAnchor anchor = anchors[PlayerSheet.Plan(player.Picture.Frame, appearance.Holding(style).Weapon, player.FacingRight).Pose];
+        FrameAnchor anchor = anchors[PlayerSheet.Plan(player.Picture.Frame, appearance.Weapon, player.FacingRight).Pose];
         float across = player.FacingRight ? anchor.HandX - PlayerSheet.Feet.X : PlayerSheet.Feet.X - 1 - anchor.HandX;
         return new Vector2(across, anchor.HandY - PlayerSheet.Feet.Y);
     }
