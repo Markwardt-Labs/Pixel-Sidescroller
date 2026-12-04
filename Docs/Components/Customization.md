@@ -1,7 +1,7 @@
 # Customization
 
 `WardrobePage`, `Customizer`, `Appearance`, `Outfitter`, `HeroComposer`, `HeroDepth`, `Palette`, `BodyAnchors`,
-`HipAnchors` and `ShieldAnchors`: choosing and drawing the player's look. The wardrobe chooses body, colors, skin and
+`HipAnchors`, `ShieldAnchors`, `Archer` and `BowSketch`: choosing and drawing the player's look. The wardrobe chooses body, colors, skin and
 hair only; the weapon, shield, outfit and hat of an `Appearance` are whatever is equipped.
 
 ## Two figures
@@ -155,6 +155,15 @@ Each body frame records where its head and weapon hand are, because they move wi
 attach at one point of their image, and weapon sheets hold one frame per body frame, already turned to that
 frame's angle, so nothing is rotated at run time. The bow's frames are drawn bent and strung to match the
 archery poses.
+
+## Aiming a bow
+
+No set of frames covers every angle, so a bow aimed freely is put together as it is asked for: the archer's stance
+without arms (`Body*Aim`, made by `RightHand.Unarm` in the script), then hair and hat, then arms, bow and arrow drawn
+unit by unit by `BowSketch` along the aim, in the outfit's sleeves and at the usual depths. A near arm raised past the
+face passes behind it. A rider turned to shoot behind has everything above the saddle mirrored over unmirrored legs.
+`ArcherSprite` shows the result in place of the sheet's sprite, for the player and for other players alike. The sheet's
+own bow frames still serve the Hawk Shot, a volley, and any figure whose pictures are not yet loaded.
 
 The weapon stays in one hand on the move, and that hand stays in front of the body. The marker for the
 weapon hand and the anchor follow it in every frame, not whichever hand is in front.

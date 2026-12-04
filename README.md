@@ -140,15 +140,20 @@ These controls act according to the style:
 | Special | Q | RB |
 | Extra | V | B |
 | Sprint (drains stamina); jump from it to leap higher and farther | Shift | Right trigger |
-| Crouch / aim down | S, Down or Ctrl | Down |
-| Aim up | W or Up | Up |
+| Crouch | S, Down or Ctrl | Down |
+| Aim a drawn bow | Mouse | Up / Down |
 
 | Style | Attack | Secondary | Special | Extra |
 |-------|--------|-----------|---------|-------|
 | Warrior | Three-hit combo; lunge while sprinting; air strike, a flying one out of a sprinting leap | Hold to block, walking slowly behind it; raise it just in time to parry | Heavy, guard-breaking blow | - |
 | Mage | Firebolt | Frost nova (freezes) | Lightning | Heal |
-| Ranger | Hold to draw, aim up or down, release | Three-arrow fan | Arrow volley | - |
+| Ranger | Hold to draw, aim, release | Three-arrow fan | Arrow volley | - |
 | Rogue | Quick stab | Throw a stone to lure enemies | Execute | Smoke bomb |
+
+**Aiming the bow.** With the mouse, a drawn bow points at the cursor, at any angle: you turn to face whichever side
+it is on, and from the saddle you twist round to shoot behind while your mount carries on. The three-arrow fan spreads
+about the cursor too. Arrows still drop in flight, so aim a little high at distant targets. On a gamepad, up and down
+swing the bow within a narrower arc.
 
 **Arts.** Fighting fills the **Art** meter: landing blows, shots and spells, felling enemies, parrying, perfect
 dodges and, a little, being hurt. Once it is full, your style's art spends all of it. It needs both feet on the

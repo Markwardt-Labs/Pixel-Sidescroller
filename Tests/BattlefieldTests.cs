@@ -496,6 +496,31 @@ internal sealed class BattlefieldTests(Node testScene) : TestClass(testScene)
         target.Brain.Health.ShouldBeLessThan(target.Brain.Stats.Health);
     }
 
+    /// <summary>An arrow leaves the bow along the line it points, straight up or back from the saddle alike.</summary>
+    [Test]
+    public void LoosesAlongTheAim()
+    {
+        Vector2 feet = player.Position + new Vector2(0, -60);
+
+        (Vector2 From, Vector2 Way) Loose(float angle, bool mounted = false)
+        {
+            Fighter archer = new() { Id = 2, Position = feet, FacingRight = true, Mounted = mounted, Seat = mounted ? new Vector2(-3, -16) : Vector2.Zero };
+            List<Projectile> before = [.. field.GetChildren().OfType<Projectile>()];
+            field.Perform(archer, new Deed { Move = new Move { Kind = (int)CombatEventKind.Arrow, Angle = angle, Speed = 300, Hit = (int)HitKind.Arrow } });
+            Projectile arrow = field.GetChildren().OfType<Projectile>().Except(before).Single();
+            return (arrow.Position - feet, arrow.Velocity.Normalized());
+        }
+
+        (Vector2 level, Vector2 ahead) = Loose(0);
+        (level, ahead).ShouldBe((new Vector2(15, -32), Vector2.Right));
+        (Vector2 above, Vector2 up) = Loose(90);
+        above.DistanceTo(new Vector2(-3, -50)).ShouldBeLessThan(0.01f);
+        up.DistanceTo(Vector2.Up).ShouldBeLessThan(0.01f);
+        (Vector2 behind, Vector2 back) = Loose(180, mounted: true);
+        behind.DistanceTo(new Vector2(-24, -52)).ShouldBeLessThan(0.01f);
+        back.DistanceTo(Vector2.Left).ShouldBeLessThan(0.01f);
+    }
+
     /// <summary>The mount takes half of each blow, and a heavy one throws the rider from all but a boar.</summary>
     [Test]
     public async Task SharesBlowsAndCanBeUnseated()

@@ -36,7 +36,7 @@ internal interface IPlayerCombat
     /// <summary>Gets whether a perfect dodge has left the next attack stronger.</summary>
     bool Riposting { get; }
 
-    /// <summary>Gets the degrees above level the bow is aimed at.</summary>
+    /// <summary>Gets the degrees above level, toward the way faced, that the bow is aimed at; past 90 is behind.</summary>
     float Aim { get; }
 
     /// <summary>Gets how far the bow is drawn, from 0 to 1.</summary>
@@ -111,6 +111,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private readonly double chainWindow = 0.35;
     private readonly float sprintCost = 18;
     private readonly float saddleReach = 16;
+    private readonly float saddleDip = -3;
     private readonly double roguePace = 0.7;
     private readonly float dodgeCost = 20;
     private readonly double dodgeSeconds = 0.34;
@@ -140,6 +141,9 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private double shieldLeft;
     private double chainLeft;
     private double guarding;
+
+    // Whether what is being loosed was aimed, as a volley into the sky is not.
+    private bool loosed;
     private double drawing;
     private int variant;
     private int combo;
@@ -705,14 +709,16 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         }
         else if (command.SecondaryPressed && vitals.SpendStamina(20 * thrift))
         {
+            Aim = Toward(command.AimAt) ?? Aim;
             Begin(PoseKind.Loose, 0.4, 0.2, new CombatEvent(CombatEventKind.Arrow, 10, Angle: Aim, Speed: 420, Hit: HitKind.Arrow));
             variant = 2;
+            loosed = true;
         }
         else if (command.AttackPressed)
         {
             action = PoseKind.Draw;
             drawing = 0;
-            Aim = 0;
+            Aim = Toward(command.AimAt) ?? (situation.Mounted ? saddleDip : 0);
         }
     }
 
@@ -746,6 +752,12 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         }
     }
 
+    // Degrees above level, toward the way faced, of what the pointer is over.
+    private float? Toward(Vector2? at) => at is Vector2 point && !point.IsZeroApprox() ? Mathf.RadToDeg(MathF.Atan2(point.Y, point.X)) : null;
+
+    // The pictures of a bow raised high, for figures with no picture of the very angle.
+    private bool Raised() => Aim > 25 && Aim < 155;
+
     private bool Ready(Cooldown skill, double wait, Func<bool> pay)
     {
         if (Remaining(skill) > 0 || !pay())
@@ -767,6 +779,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     {
         waiting = null;
         redraw = false;
+        loosed = false;
         action = kind;
         duration = seconds;
         impact = at;
@@ -899,7 +912,10 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     {
         drawing += delta;
         float turn = (command.AimUp ? 75 : 0) - (command.Crouch ? 75 : 0);
-        Aim = Math.Clamp(Aim + (turn * (float)delta), -30, 70);
+
+        // The pointer is followed exactly; without one the keys or stick swing the bow. With neither the aim stays put, as
+        // when a screen opening lets go of the string.
+        Aim = Toward(command.AimAt) ?? (turn == 0 ? Aim : Math.Clamp(Aim + (turn * (float)delta), -30, 70));
         if (command.AttackHeld)
         {
             return;
@@ -915,7 +931,8 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         Begin(PoseKind.Loose, 0.22, 0, new CombatEvent(CombatEventKind.Arrow, 8 + (24 * charge), Angle: Aim, Speed: 240 + (300 * charge), Hit: HitKind.Arrow));
         Emit(pending!.Value);
         pending = null;
-        variant = Aim > 25 ? 1 : 0;
+        variant = Raised() ? 1 : 0;
+        loosed = true;
     }
 
     private void Emit(CombatEvent effect)
@@ -954,7 +971,8 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         {
             PoseKind.None => new PlayerPose(Crouching ? PoseKind.Crouch : PoseKind.None),
             PoseKind.Guard => new PlayerPose(PoseKind.Guard, (float)Math.Min(guarding / 0.1, 1)),
-            PoseKind.Draw => new PlayerPose(PoseKind.Draw, Charge, Aim > 25 ? 1 : 0),
+            PoseKind.Draw => new PlayerPose(PoseKind.Draw, Charge, Raised() ? 1 : 0) { Aim = Aim },
+            PoseKind.Loose when loosed => new PlayerPose(PoseKind.Loose, progress, variant) { Aim = Aim },
             PoseKind.Dodge => new PlayerPose(PoseKind.Dodge, progress, backward ? 1 : 0),
             PoseKind.Sheathe or PoseKind.Unsheathe => new PlayerPose(action, progress, Crouching ? 1 : 0),
             _ => new PlayerPose(action, progress, variant),

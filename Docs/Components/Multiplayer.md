@@ -31,7 +31,8 @@ while someone is there to see it.
 A player's state carries the frame they are showing and, apart from the weapon they have equipped, the weapon they
 show: the two differ while one is being put away for another, and others dress them by the second. It also
 carries the oil on their weapons, since the simulator resolves their blows, and whether a hound is at their
-heels, and how well they know each enemy, which the simulator needs for the same reason. A thrown water flask is carried out by the simulator like any other move.
+heels, and how well they know each enemy, which the simulator needs for the same reason. While they aim a bow it
+carries the angle and how far it is drawn, as no frame shows every angle. A thrown water flask is carried out by the simulator like any other move.
 So are throwing a lever and pushing a block. Which enemies are champions is the simulator's choice and travels
 with their state, and resolve a joiner earns comes back to them with a blow's weight.
 

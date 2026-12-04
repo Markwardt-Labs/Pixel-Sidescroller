@@ -459,6 +459,7 @@ RightHand.Make(columns);
 
 // This comes after both hands' poses are made, since it poses the other arm of each.
 RightHand.Brace(columns);
+RightHand.Unarm(columns);
 
 // The firebolt's leading face was flat where two pixels should round it off.
 Image bolt = Png.Read("Assets/Effects/Firebolt.png");
@@ -6994,6 +6995,112 @@ internal static class RightHand
                 }
             }
         }
+    }
+
+    // The archer's stance with both arms taken off and the body filled in behind them: the game draws the arms and bow
+    // itself, at whatever angle is aimed.
+    public static void Unarm(int columns)
+    {
+        string anchors = File.ReadAllText(Path.Combine("Source", "Customization", "BodyAnchors.cs"));
+        int stance = (6 * columns) + 2;
+        foreach (string outfit in new[] { "Tunic", "Armor", "Robe", "Dress" })
+        {
+            int start = anchors.IndexOf($"> {outfit} {{ get; }}", StringComparison.Ordinal);
+            string block = anchors[start..anchors.IndexOf("];", start, StringComparison.Ordinal)];
+            int[] place = System.Text.RegularExpressions.Regex.Matches(block, @"new\((\d+), (\d+), (\d+), (\d+)\)")[stance]
+                .Groups.Values.Skip(1).Select(group => int.Parse(group.Value)).ToArray();
+            foreach (string build in new[] { "", "Feminine" })
+            {
+                if (outfit == "Dress" && build.Length == 0)
+                {
+                    continue;
+                }
+
+                Image cell = Cell(Png.Read($"Assets/Hero/Body{outfit}{build}.png"), columns, stance);
+                Png.Write($"Assets/Hero/Body{outfit}{build}Aim.png", Bare(cell, place[0], place[1], build.Length > 0));
+            }
+        }
+    }
+
+    private static Image Bare(Image cell, int headX, int headY, bool feminine)
+    {
+        Dictionary<(int X, int Y), uint> arms = [];
+        Dictionary<(int X, int Y), uint> body = [];
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                uint pixel = cell.Get(x, y);
+                if (pixel >> 24 != 0)
+                {
+                    (Near(pixel) || Far(pixel) || Zone(pixel) == 4 ? arms : body)[(x, y)] = pixel;
+                }
+            }
+        }
+
+        Dictionary<(int X, int Y), uint> result = new(body);
+        (double X, double Y) shoulder = Shoulder(body, headX, headY, false);
+        foreach (((int X, int Y) at, uint pixel) in Fill(body, arms, headY, (int)Math.Floor(shoulder.X) - 4))
+        {
+            result[at] = pixel;
+        }
+
+        // Sleeves drawn without a mark stick out at the shoulders: from the neck to above the belt only the torso stays,
+        // outlined where that cuts through the figure. A bust reaches a pixel further.
+        (int back, int front) = (headX - 4, headX + (feminine ? 6 : 5));
+        foreach ((int X, int Y) at in result.Keys.Where(at => at.Y >= headY + 9 && at.Y <= headY + 18 && (at.X < back || at.X > front)).ToArray())
+        {
+            result.Remove(at);
+        }
+
+        for (int y = headY + 10; y <= headY + 18; y++)
+        {
+            foreach (int edge in new[] { back, front })
+            {
+                if (result.ContainsKey((edge, y)))
+                {
+                    result[(edge, y)] = Line;
+                }
+            }
+        }
+
+        // Outlines left with nothing inside them go, and so do scraps cut off from the figure.
+        (int X, int Y)[] lone = result.Where(pair => IsDark(pair.Value) && !Around(pair.Key).Any(next => result.TryGetValue(next, out uint beside) && !IsDark(beside)))
+            .Select(pair => pair.Key)
+            .Where(at => arms.Keys.Any(was => Math.Abs(was.X - at.X) <= 2 && Math.Abs(was.Y - at.Y) <= 2))
+            .ToArray();
+        foreach ((int X, int Y) at in lone)
+        {
+            result.Remove(at);
+        }
+
+        foreach (List<(int X, int Y)> scrap in Pieces(result).Where(piece => piece.Count < 14).ToArray())
+        {
+            foreach ((int X, int Y) at in scrap)
+            {
+                result.Remove(at);
+            }
+        }
+
+        Image bare = new(128, 96);
+        foreach (((int x, int y), uint pixel) in result)
+        {
+            bare.Set(x, y, pixel);
+        }
+
+        // The face is left as it was, since hair and hats are fitted to it.
+        for (int y = headY - 2; y <= headY + 6; y++)
+        {
+            for (int x = headX - 4; x <= headX + 5; x++)
+            {
+                if (!arms.ContainsKey((x, y)))
+                {
+                    bare.Set(x, y, cell.Get(x, y));
+                }
+            }
+        }
+
+        return bare;
     }
 
     // The pose whose weapon picture a pose is shown with, as PlayerSheet plans it for a two-handed weapon.

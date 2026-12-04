@@ -347,6 +347,60 @@ internal sealed class PlayerCombatTests(Node testScene) : TestClass(testScene)
         Shot(2).Damage.ShouldBe(0);
     }
 
+    /// <summary>A drawn bow follows the pointer to any angle, behind too, and the arrow goes where it pointed as it was let go.</summary>
+    [Test]
+    public void FollowsThePointer()
+    {
+        CombatSituation riding = new(PlayStyle.Ranger, Weapon.Bow, true, Mounted: true);
+        CombatStep Aim(Vector2 at, bool press = false, bool held = true)
+            => combat.Step(new PlayerCommand(0, false, false, press) { AttackHeld = held, AimUp = true, AimAt = at }, riding, step);
+
+        Aim(new Vector2(10, 10), press: true).Pose.Aim!.Value.ShouldBe(45, 0.01f);
+        Aim(new Vector2(0, -10)).Pose.Aim!.Value.ShouldBe(-90, 0.01f);
+        for (int i = 0; i < 20; i++)
+        {
+            Aim(new Vector2(-10, 0)).Pose.Aim!.Value.ShouldBe(180, 0.01f);
+        }
+
+        // With nothing pointing and no key held, the aim stays where it was.
+        combat.Step(new PlayerCommand { AttackHeld = true }, riding, step).Pose.Aim!.Value.ShouldBe(180, 0.01f);
+
+        CombatStep loosed = Aim(new Vector2(100, 3), held: false);
+        float expected = Mathf.RadToDeg(MathF.Atan2(3, 100));
+        loosed.Events.ShouldHaveSingleItem().Angle.ShouldBe(expected, 0.01f);
+        CombatStep after = Aim(new Vector2(0, 10), held: false);
+        (after.Pose.Kind, after.Pose.Aim).ShouldBe((PoseKind.Loose, (float?)loosed.Pose.Aim!.Value));
+        for (int i = 0; i < 20; i++)
+        {
+            after = Aim(new Vector2(0, 10), held: false);
+        }
+
+        after.Pose.Aim.ShouldBeNull();
+    }
+
+    /// <summary>With nothing pointing, a draw starts level on foot and a touch low from the saddle.</summary>
+    [Test]
+    public void StartsLowFromTheSaddle()
+    {
+        PlayerCommand draw = new(0, false, false, true) { AttackHeld = true };
+        combat.Step(draw, new CombatSituation(PlayStyle.Ranger, Weapon.Bow, true), step).Pose.Aim.ShouldBe(0);
+
+        combat.Reset();
+        combat.Step(draw, new CombatSituation(PlayStyle.Ranger, Weapon.Bow, true, Mounted: true), step).Pose.Aim.ShouldBe(-3);
+    }
+
+    /// <summary>A fan of arrows goes about the pointer, and a volley into the sky aims nothing.</summary>
+    [Test]
+    public void FansAboutThePointer()
+    {
+        CombatSituation standing = new(PlayStyle.Ranger, Weapon.Bow, true);
+        List<CombatEvent> fan = [.. combat.Step(new PlayerCommand { SecondaryPressed = true, AimAt = new Vector2(0, 10) }, standing, step).Events];
+        fan.AddRange(Wait(PlayStyle.Ranger, 0.6));
+        fan.Select(arrow => arrow.Angle).Order().ShouldBe([82f, 90f, 98f]);
+
+        combat.Step(new PlayerCommand { SpecialPressed = true, AimAt = new Vector2(0, 10) }, standing, step).Pose.Aim.ShouldBeNull();
+    }
+
     /// <summary>The ranger fans three arrows and calls down a volley.</summary>
     [Test]
     public void FansAndVolleys()

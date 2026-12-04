@@ -106,6 +106,8 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
                 worn.Add(appearance);
                 return Task.FromResult<Texture2D>(new PlaceholderTexture2D { ResourceName = appearance.Weapon.ToString() });
             });
+        outfitter.Setup(o => o.Arm(The<Appearance>.IsAnyValue, The<CancellationToken>.IsAnyValue))
+            .Returns(Task.FromResult<IArcher?>(null));
         outfitter.Setup(o => o.DressRider(The<Appearance>.IsAnyValue, The<CancellationToken>.IsAnyValue))
             .Returns(Task.FromResult<Texture2D>(new PlaceholderTexture2D { ResourceName = "Seated" }));
         game.Outfitter = outfitter.Object;

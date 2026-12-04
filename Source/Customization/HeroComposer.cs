@@ -8,6 +8,14 @@ internal interface IHeroComposer
     /// <param name="layers">The art for those choices.</param>
     /// <returns>A sheet laid out as <see cref="PlayerSheet"/> describes.</returns>
     PixelImage Compose(Appearance appearance, HeroLayers layers);
+
+    /// <summary>Builds one picture of the character taking aim with a bow.</summary>
+    /// <param name="appearance">The choices.</param>
+    /// <param name="layers">The art for those choices, with <see cref="HeroLayers.Aim"/>.</param>
+    /// <param name="shot">The aim.</param>
+    /// <returns>One cell of the size of the sheet's frames.</returns>
+    /// <exception cref="ArgumentException">The layers have no stance to aim from.</exception>
+    PixelImage Aim(Appearance appearance, HeroLayers layers, BowShot shot);
 }
 
 /// <inheritdoc cref="IHeroComposer" />
@@ -22,9 +30,10 @@ internal interface IHeroComposer
 /// is slanted as far as the pose bends the back. Where the other hand is engaged the body is drawn from the art posed
 /// for that, while every measurement is still taken from the plain art. A shield is held at the point
 /// <see cref="ShieldAnchors"/> gives, behind the figure facing right and in front of it facing left, and otherwise
-/// rides on the back.
+/// rides on the back. A bow aimed freely has no frames: its picture is the armless stance with arms and bow drawn onto
+/// it by <see cref="IBowSketch"/>, at the same depths.
 /// </remarks>
-internal sealed class HeroComposer(IPalette palette) : IHeroComposer
+internal sealed class HeroComposer(IPalette palette, IBowSketch sketch) : IHeroComposer
 {
     private readonly byte markerAlpha = 254;
     private readonly byte nearAlpha = 253;
@@ -64,6 +73,80 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         }
 
         return new PixelImage(width, height, canvas);
+    }
+
+    /// <inheritdoc />
+    public PixelImage Aim(Appearance appearance, HeroLayers layers, BowShot shot)
+    {
+        PixelImage body = layers.Aim ?? throw new ArgumentException("There is no stance to aim from.", nameof(layers));
+        int width = PlayerSheet.CellWidth;
+        int height = PlayerSheet.CellHeight;
+        byte[] canvas = new byte[width * height * 4];
+        HeroDepth[] depths = new HeroDepth[width * height];
+        Color[] zones = Zones(appearance);
+        Rect2I cell = new(0, 0, width, height);
+        FrameAnchor anchor = Anchors(appearance.Outfit)[(PlayerSheet.BowRow * PlayerSheet.Columns) + 2];
+        Vector2I crown = new(anchor.HeadX, anchor.HeadY);
+        Vector2I origin = new(0, layers.Seat is null ? 0 : -PlayerSheet.RiderRise);
+        Vector2I head = origin + crown - PlayerSheet.PartAnchor;
+        int waist = Math.Min(anchor.HeadY + PlayerSheet.TorsoHeight, height);
+        int middle = Middle(body, cell, waist, anchor.HeadX);
+
+        void Put(PixelImage image, Rect2I source, Vector2I at, HeroDepth depth)
+            => Draw(canvas, depths, width, cell, image, source, at, zones, depth, false, null, false);
+
+        // A rider keeps the body above the waist.
+        Put(body, new Rect2I(0, 0, width, layers.Seat is null ? height : waist), origin, HeroDepth.Body);
+        if (layers.Hair is PixelImage hair)
+        {
+            int cut = HairCut(appearance.Hat);
+            int worn = cut > 0 && hair.Width >= PlayerSheet.PartCell * 2 ? PlayerSheet.PartCell : 0;
+            Put(hair, new Rect2I(worn, cut, Math.Min(hair.Width, PlayerSheet.PartCell), hair.Height - cut), head + new Vector2I(0, cut), HeroDepth.Hair);
+        }
+
+        if (layers.Hat is PixelImage hat)
+        {
+            Put(hat, new Rect2I(0, 0, hat.Width, hat.Height), head, HeroDepth.Hat);
+        }
+
+        // The weapon stays in the right hand, which is the near one facing right.
+        BowLayers drawn = sketch.Draw(appearance, shot, crown);
+        (HeroDepth holding, HeroDepth bow, HeroDepth fist, HeroDepth pulling) = shot.Near
+            ? (HeroDepth.NearArm, HeroDepth.NearWeapon, HeroDepth.NearFist, HeroDepth.FarArm)
+            : (HeroDepth.FarArm, HeroDepth.Weapon, HeroDepth.Fist, HeroDepth.NearArm);
+        Put(drawn.BowArm, cell, origin, holding);
+        Put(drawn.DrawArm, cell, origin, pulling);
+        Put(drawn.DrawFist, cell, origin, pulling);
+        Put(drawn.Bow, cell, origin, bow);
+        Put(drawn.BowFist, cell, origin, fist);
+
+        if (layers.Seat is PixelImage seat)
+        {
+            // Turned to shoot behind, everything above the saddle is mirrored about the waist.
+            if (shot.Twisted)
+            {
+                Mirror(canvas, depths, width, middle);
+            }
+
+            Put(seat, new Rect2I(0, 0, seat.Width, seat.Height), origin + new Vector2I(middle, waist) - PlayerSheet.SeatHip, HeroDepth.Body);
+        }
+
+        return new PixelImage(width, height, canvas);
+    }
+
+    private void Mirror(byte[] canvas, HeroDepth[] depths, int width, int about)
+    {
+        Span<uint> pixels = MemoryMarshal.Cast<byte, uint>(canvas.AsSpan());
+        uint[] before = pixels.ToArray();
+        HeroDepth[] nearness = [.. depths];
+        for (int at = 0; at < before.Length; at++)
+        {
+            int x = at % width;
+            int from = (2 * about) - x;
+            bool inside = from >= 0 && from < width;
+            pixels[at] = inside ? before[at - x + from] : 0;
+            depths[at] = inside ? nearness[at - x + from] : default;
+        }
     }
 
     // Near: whether this is the side the right hand and a scabbard at the hip are seen on, which is the case facing right.

@@ -12,6 +12,12 @@ internal sealed record HeroLayers
     /// </summary>
     public PixelImage? Braced { get; init; }
 
+    /// <summary>
+    /// Gets the outfit's archer's stance with neither arm, one cell, onto which a bow aimed freely is drawn. Null without
+    /// a bow.
+    /// </summary>
+    public PixelImage? Aim { get; init; }
+
     /// <summary>Gets the shield's art, or null without one.</summary>
     public PixelImage? Shield { get; init; }
 

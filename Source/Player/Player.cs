@@ -33,6 +33,8 @@ internal sealed partial class Player : CharacterBody2D
     private Plume feathers = null!;
     private PlayerCommand remembered;
     private (Texture2D Sheet, Texture2D? Saddled, Weapon Held)? changing;
+    private ArcherSprite aiming = null!;
+    private IArcher? archer;
 
     /// <summary>Gets or sets the horizontal movement input.</summary>
     [Inject(ActionKeys.Move)]
@@ -69,6 +71,10 @@ internal sealed partial class Player : CharacterBody2D
     /// <summary>Gets or sets the aim up input.</summary>
     [Inject(ActionKeys.AimUp)]
     public IInput? AimUp { get; set; }
+
+    /// <summary>Gets or sets the mouse as something to aim with.</summary>
+    [Inject]
+    public IPointer? Pointer { get; set; }
 
     /// <summary>Gets or sets the dodge input.</summary>
     [Inject(ActionKeys.Dodge)]
@@ -188,6 +194,9 @@ internal sealed partial class Player : CharacterBody2D
     /// <summary>Gets the pose of the latest physics step.</summary>
     public PlayerPose Pose { get; private set; }
 
+    /// <summary>Gets how far the saddle moves the rider from where someone standing is drawn, and zero on foot.</summary>
+    public Vector2 Seat => Mounted ? sprite.Offset + PlayerSheet.Feet : Vector2.Zero;
+
     /// <summary>Gets what is drawn of the player now: the frame, where it sits and the mount's frame.</summary>
     public (int Frame, Vector2 Offset, int MountFrame) Picture => (sprite.Frame % PlayerSheet.FarSide, sprite.Offset, steed.Frame);
 
@@ -220,6 +229,9 @@ internal sealed partial class Player : CharacterBody2D
         steed = GetNode<Sprite2D>("Mount");
         webbing = new Webbing { Name = "Webbing", Visible = false };
         AddChild(webbing);
+        aiming = new ArcherSprite { Name = "Aiming", Visible = false };
+        AddChild(aiming);
+        MoveChild(aiming, sprite.GetIndex() + 1);
         feathers = new Plume { Name = "Plume", Visible = false };
         AddChild(feathers);
         camera = GetNode<Camera2D>("Camera");
@@ -227,6 +239,9 @@ internal sealed partial class Player : CharacterBody2D
         await Load(MountKind.Wolf, WolfArt);
         await Load(MountKind.Boar, BoarArt);
     }
+
+    /// <inheritdoc />
+    public override void _Input(InputEvent @event) => Pointer?.Notice(@event);
 
     /// <inheritdoc />
     public override void _PhysicsProcess(double delta)
@@ -259,8 +274,18 @@ internal sealed partial class Player : CharacterBody2D
         bool mounted = Mounted;
         CombatStep? step = Combat?.Step(command, new CombatSituation(Style, Weapon, IsOnFloor(), Math.Abs(Velocity.X) > 20, CanExecute, mounted, Quick, Traits, SpellCost, Shield), delta);
         events.AddRange(step?.Events ?? []);
-        Pose = (step?.Pose ?? default) with { Mounted = mounted, Stowed = Combat?.Sheathed == true, FacingLeft = !Motor.FacingRight };
         Movement? movement = step?.Movement;
+
+        // Someone on foot turns to the side the pointer is on, as long as the bow follows it and as it is loosed. A
+        // rider's mount keeps its own way, and the rider turns in the saddle.
+        bool following = step?.Pose is { Aim: not null } now && (now.Kind == PoseKind.Draw || Pose.Kind != PoseKind.Loose);
+        if (following && !mounted && Pointer?.Locate(this) is Vector2 point)
+        {
+            Motor.Face(Beside(point));
+            movement = movement! with { CanTurn = false };
+        }
+
+        Pose = (step?.Pose ?? default) with { Mounted = mounted, Stowed = Combat?.Sheathed == true, FacingLeft = !Motor.FacingRight };
         if (mounted)
         {
             MountStep ride = Mount!.Step(command, delta, Traits);
@@ -326,14 +351,17 @@ internal sealed partial class Player : CharacterBody2D
         // A rider sits still while the mount does the running and jumping beneath them.
         sprite.Frame = PlayerSheet.Facing(Animator.Update(mounted ? Vector2.Zero : Velocity, mounted || IsOnFloor(), Pose, delta), shown);
         ShowMount(delta);
+        aiming.Show(archer, Pose, shown, sprite);
 
         // Drawing the bow looks ahead, so that distant targets come into view, and a volley is watched until it lands.
         watching = Pose.Kind == PoseKind.Loose && Pose.Variant == 1 ? 1.2 : Math.Max(watching - delta, 0);
-        float ahead = Pose.Kind == PoseKind.Draw || watching > 0 ? (Motor.FacingRight ? 150 : -150) : 0;
+        bool forward = Motor.FacingRight != Math.Abs(Pose.Aim ?? 0) > 90;
+        float ahead = Pose.Kind == PoseKind.Draw || watching > 0 ? (forward ? 150 : -150) : 0;
         lookAhead = Mathf.MoveToward(lookAhead, ahead, 420 * (float)delta);
         shakeLeft = Math.Max(shakeLeft - delta, 0);
         Frame();
         Tint(delta);
+        aiming.SelfModulate = sprite.SelfModulate;
     }
 
     /// <summary>Holds the player still for an instant, as a blow lands.</summary>
@@ -409,6 +437,10 @@ internal sealed partial class Player : CharacterBody2D
         Combat?.Exchange();
         Rearm();
     }
+
+    /// <summary>Changes what draws the character taking aim.</summary>
+    /// <param name="pictures">The pictures, or null without a bow.</param>
+    public void Arm(IArcher? pictures) => archer = pictures;
 
     /// <summary>Makes a still copy of the figure as it looks now.</summary>
     /// <returns>The copy, placed where the player is.</returns>
@@ -518,6 +550,22 @@ internal sealed partial class Player : CharacterBody2D
         }
     }
 
+    // Straight above or below, the way already faced is kept.
+    private bool Beside(Vector2 point) => Math.Abs(point.X - Position.X) < 2 ? FacingRight : point.X > Position.X;
+
+    // Where the pointer is from where the bow would turn, as seen by someone facing the way it will be aimed.
+    private Vector2? AimAt()
+    {
+        if (Pointer?.Locate(this) is not Vector2 point)
+        {
+            return null;
+        }
+
+        bool right = Mounted ? FacingRight : Beside(point);
+        Vector2 from = point - Position - Seat - BowAim.Pivot(right, Mounted);
+        return new Vector2(right ? from.X : -from.X, -from.Y);
+    }
+
     private PlayerCommand Read(IInputAxis move, IInput jump)
         => new(move.Value, jump.IsJustPressed(), jump.IsPressed(), Attack?.IsJustPressed() == true)
         {
@@ -529,6 +577,7 @@ internal sealed partial class Player : CharacterBody2D
             Sprint = Sprint?.IsPressed() == true,
             Crouch = Crouch?.IsPressed() == true,
             AimUp = AimUp?.IsPressed() == true,
+            AimAt = AimAt(),
             MountAttackPressed = MountAttack?.IsJustPressed() == true,
             UsePressed = UseItem?.IsJustPressed() == true,
             DodgePressed = Dodge?.IsJustPressed() == true,

@@ -150,6 +150,27 @@ internal static class TextureKeys
     /// <summary>The dress body sheet with its other hand on a two-handed weapon.</summary>
     internal const string BodyDressFeminineGrip = nameof(BodyDressFeminineGrip);
 
+    /// <summary>The tunic archer's stance without its arms.</summary>
+    internal const string BodyTunicAim = nameof(BodyTunicAim);
+
+    /// <summary>The armor archer's stance without its arms.</summary>
+    internal const string BodyArmorAim = nameof(BodyArmorAim);
+
+    /// <summary>The robe archer's stance without its arms.</summary>
+    internal const string BodyRobeAim = nameof(BodyRobeAim);
+
+    /// <summary>The feminine tunic archer's stance without its arms.</summary>
+    internal const string BodyTunicFeminineAim = nameof(BodyTunicFeminineAim);
+
+    /// <summary>The feminine armor archer's stance without its arms.</summary>
+    internal const string BodyArmorFeminineAim = nameof(BodyArmorFeminineAim);
+
+    /// <summary>The feminine robe archer's stance without its arms.</summary>
+    internal const string BodyRobeFeminineAim = nameof(BodyRobeFeminineAim);
+
+    /// <summary>The dress archer's stance without its arms.</summary>
+    internal const string BodyDressFeminineAim = nameof(BodyDressFeminineAim);
+
     /// <summary>The greatsword sheet.</summary>
     internal const string WeaponGreatsword = nameof(WeaponGreatsword);
 

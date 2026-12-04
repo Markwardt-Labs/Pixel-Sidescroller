@@ -15,7 +15,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Put(body, 0, 11, 20, Marker(1, 2));
         Put(body, 0, 12, 20, Color.Color8(1, 2, 3));
 
-        PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body });
+        PixelImage result = new HeroComposer(palette, new BowSketch()).Compose(appearance, new HeroLayers { Body = body });
 
         Get(result, 0, 10, 20).ShouldBe(Rounded(palette.Shade(palette.Of(ClothColor.Blue), 0)));
         Get(result, 0, 11, 20).ShouldBe(Rounded(palette.Of(SkinTone.Fair)));
@@ -35,7 +35,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         {
             Color skin = palette.Of(tone);
 
-            PixelImage result = new HeroComposer(palette).Compose(appearance with { Skin = tone }, new HeroLayers { Body = body });
+            PixelImage result = new HeroComposer(palette, new BowSketch()).Compose(appearance with { Skin = tone }, new HeroLayers { Body = body });
 
             Get(result, 0, 10, 20).ShouldBe(Rounded(palette.Flush(skin, 0)), tone.ToString());
             Get(result, 0, 11, 20).ShouldBe(Rounded(palette.Flush(skin, 1)), tone.ToString());
@@ -68,7 +68,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
             Set(weapon, x + 1, y, steel);
         }
 
-        PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Weapon = weapon });
+        PixelImage result = new HeroComposer(palette, new BowSketch()).Compose(appearance, new HeroLayers { Body = body, Weapon = weapon });
 
         foreach (bool right in new[] { true, false })
         {
@@ -105,7 +105,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
                 Set(weapon, x + 1, y, steel);
             }
 
-            PixelImage result = new HeroComposer(palette).Compose(appearance with { Weapon = kind }, new HeroLayers { Body = body, Weapon = weapon });
+            PixelImage result = new HeroComposer(palette, new BowSketch()).Compose(appearance with { Weapon = kind }, new HeroLayers { Body = body, Weapon = weapon });
 
             foreach (int frame in frames)
             {
@@ -129,8 +129,8 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         int top = anchor.HeadY - PlayerSheet.PartAnchor.Y;
         HeroLayers layers = new() { Body = Sheet(), Hair = hair };
 
-        PixelImage bare = new HeroComposer(palette).Compose(appearance, layers);
-        PixelImage hatted = new HeroComposer(palette).Compose(appearance with { Hat = Hat.Helmet }, layers);
+        PixelImage bare = new HeroComposer(palette, new BowSketch()).Compose(appearance, layers);
+        PixelImage hatted = new HeroComposer(palette, new BowSketch()).Compose(appearance with { Hat = Hat.Helmet }, layers);
 
         Get(bare, 0, x, top + 14).A.ShouldBe(1);
         Get(hatted, 0, x, top + 14).A.ShouldBe(0);
@@ -151,9 +151,9 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         int row = anchor.HeadY - PlayerSheet.PartAnchor.Y + 40;
         HeroLayers layers = new() { Body = Sheet(), Hair = hair };
 
-        PixelImage bare = new HeroComposer(palette).Compose(appearance, layers);
-        PixelImage crowned = new HeroComposer(palette).Compose(appearance with { Hat = Hat.Crown }, layers);
-        PixelImage hatted = new HeroComposer(palette).Compose(appearance with { Hat = Hat.Straw }, layers);
+        PixelImage bare = new HeroComposer(palette, new BowSketch()).Compose(appearance, layers);
+        PixelImage crowned = new HeroComposer(palette, new BowSketch()).Compose(appearance with { Hat = Hat.Crown }, layers);
+        PixelImage hatted = new HeroComposer(palette, new BowSketch()).Compose(appearance with { Hat = Hat.Straw }, layers);
 
         foreach (PixelImage worn in new[] { bare, crowned })
         {
@@ -186,7 +186,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
             Set(stow, (PlayerSheet.StowCell / 2) + across, PlayerSheet.StowCell / 2, leather);
         }
 
-        PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Stow = stow });
+        PixelImage result = new HeroComposer(palette, new BowSketch()).Compose(appearance, new HeroLayers { Body = body, Stow = stow });
 
         Color skin = Rounded(palette.Of(SkinTone.Fair));
         Color[] Row(bool right) => [.. Enumerable.Range(x - 2, 5).Select(at => Get(result, PlayerSheet.Facing(PlayerSheet.Stowed, right), at, y))];
@@ -213,7 +213,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
             Set(stow, (PlayerSheet.StowCell / 2) + across, PlayerSheet.StowCell / 2, wood);
         }
 
-        PixelImage result = new HeroComposer(palette).Compose(appearance with { Weapon = Weapon.Axe }, new HeroLayers { Body = body, Stow = stow });
+        PixelImage result = new HeroComposer(palette, new BowSketch()).Compose(appearance with { Weapon = Weapon.Axe }, new HeroLayers { Body = body, Stow = stow });
 
         new[] { Get(result, PlayerSheet.Stowed, x - 1, y), Get(result, PlayerSheet.Stowed, x, y), Get(result, PlayerSheet.Stowed, x + 1, y) }
             .ShouldBe([wood, cloth, plate]);
@@ -233,7 +233,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
             Set(stow, PlayerSheet.StowCell / 2, (lean * PlayerSheet.StowCell) + (PlayerSheet.StowCell / 2), leans[lean]);
         }
 
-        PixelImage result = new HeroComposer(palette).Compose(appearance with { Weapon = Weapon.Spear }, new HeroLayers { Body = Sheet(), Stow = stow });
+        PixelImage result = new HeroComposer(palette, new BowSketch()).Compose(appearance with { Weapon = Weapon.Spear }, new HeroLayers { Body = Sheet(), Stow = stow });
 
         int run = PlayerSheet.RunRow * PlayerSheet.Columns;
         int creep = (PlayerSheet.CrouchRow * PlayerSheet.Columns) + 2;
@@ -268,7 +268,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Set(hair, PlayerSheet.PartAnchor.X, PlayerSheet.PartAnchor.Y, steel);
         Set(hair, PlayerSheet.PartAnchor.X + 1, PlayerSheet.PartAnchor.Y, steel);
 
-        PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Weapon = weapon, Hair = hair });
+        PixelImage result = new HeroComposer(palette, new BowSketch()).Compose(appearance, new HeroLayers { Body = body, Weapon = weapon, Hair = hair });
 
         int left = PlayerSheet.Facing(0, false);
         new[] { Get(result, left, anchor.HandX, anchor.HandY), Get(result, left, anchor.HandX + 1, anchor.HandY) }.ShouldBe([plate, steel]);
@@ -293,7 +293,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Set(weapon, left - 1, top, steel);
         Set(weapon, left, top, steel);
 
-        PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Weapon = weapon });
+        PixelImage result = new HeroComposer(palette, new BowSketch()).Compose(appearance, new HeroLayers { Body = body, Weapon = weapon });
 
         new[] { Get(result, strike, anchor.HandX - 1, anchor.HandY), Get(result, strike, anchor.HandX, anchor.HandY) }
             .ShouldBe([steel, Rounded(palette.Of(SkinTone.Fair))]);
@@ -328,7 +328,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
 
         PixelImage stow = Image(PlayerSheet.StowCell * 2, PlayerSheet.StowCell * 2);
 
-        PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Weapon = weapon, Stow = stow });
+        PixelImage result = new HeroComposer(palette, new BowSketch()).Compose(appearance, new HeroLayers { Body = body, Weapon = weapon, Stow = stow });
 
         int far = PlayerSheet.Facing(frame, false);
         new[] { Get(result, far, x, y), Get(result, far, x + 1, y), Get(result, far, x + 2, y) }
@@ -348,7 +348,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Set(stow, PlayerSheet.StowCell / 2, PlayerSheet.StowCell / 2, hanging);
         Set(stow, PlayerSheet.StowCell / 2, PlayerSheet.StowCell + (PlayerSheet.StowCell / 2), trailing);
 
-        PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = Sheet(), Stow = stow });
+        PixelImage result = new HeroComposer(palette, new BowSketch()).Compose(appearance, new HeroLayers { Body = Sheet(), Stow = stow });
 
         int sprint = PlayerSheet.SprintRow * PlayerSheet.Columns;
         int creep = (PlayerSheet.CrouchRow * PlayerSheet.Columns) + 2;
@@ -390,7 +390,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
             Set(shield, cell + middle + across, middle, back);
         }
 
-        PixelImage result = new HeroComposer(palette).Compose(appearance with { Shield = Shield.Kite }, new HeroLayers { Body = figure, Shield = shield });
+        PixelImage result = new HeroComposer(palette, new BowSketch()).Compose(appearance with { Shield = Shield.Kite }, new HeroLayers { Body = figure, Shield = shield });
 
         int right = PlayerSheet.Facing(0, true);
         (Get(result, right, held.X + 1, held.Y), Get(result, right, held.X + 2, held.Y)).ShouldBe((body, back));
@@ -415,7 +415,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Set(shield, (2 * PlayerSheet.ShieldCell) + (PlayerSheet.ShieldCell / 2), PlayerSheet.ShieldCell / 2, slung);
         HeroLayers layers = new() { Body = figure, Braced = posed, Shield = shield };
 
-        PixelImage result = new HeroComposer(palette).Compose(appearance with { Shield = Shield.Buckler }, layers);
+        PixelImage result = new HeroComposer(palette, new BowSketch()).Compose(appearance with { Shield = Shield.Buckler }, layers);
 
         Get(result, 0, 10, 20).ShouldBe(engaged);
         Get(result, PlayerSheet.Stowed, 10, 20).ShouldBe(plain);
@@ -433,7 +433,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         PixelImage body = Sheet();
         Put(body, 0, 10, 20, Color.Color8(9, 9, 9));
 
-        PixelImage result = new HeroComposer(palette).Compose(appearance with { Weapon = Weapon.None }, new HeroLayers { Body = body });
+        PixelImage result = new HeroComposer(palette, new BowSketch()).Compose(appearance with { Weapon = Weapon.None }, new HeroLayers { Body = body });
 
         int half = result.Pixels.Length / 2;
         result.Pixels.Span[half..].SequenceEqual(result.Pixels.Span[..half]).ShouldBeTrue();
@@ -454,8 +454,8 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Put(body, 0, 40, waist + 1, hanging);
         Put(body, 0, 40, waist + 8, hanging);
 
-        PixelImage tunic = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body });
-        PixelImage armor = new HeroComposer(palette).Compose(appearance with { Outfit = Outfit.Armor }, new HeroLayers { Body = body });
+        PixelImage tunic = new HeroComposer(palette, new BowSketch()).Compose(appearance, new HeroLayers { Body = body });
+        PixelImage armor = new HeroComposer(palette, new BowSketch()).Compose(appearance with { Outfit = Outfit.Armor }, new HeroLayers { Body = body });
 
         Get(tunic, changing, 40, waist + 1).A.ShouldBe(0);
         Get(tunic, changing, 40, waist + 8).ShouldBe(hanging);
@@ -473,7 +473,7 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Put(body, 0, 40, below, arm);
         Put(body, 0, 41, below, trunk);
 
-        PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Seat = Image(24, 24) });
+        PixelImage result = new HeroComposer(palette, new BowSketch()).Compose(appearance, new HeroLayers { Body = body, Seat = Image(24, 24) });
 
         Get(result, 0, 40, below - PlayerSheet.RiderRise).ShouldBe(Color.Color8(9, 9, 9));
         Get(result, 0, 41, below - PlayerSheet.RiderRise).A.ShouldBe(0);

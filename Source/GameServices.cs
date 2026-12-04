@@ -141,6 +141,13 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<Texture2D>(TextureKeys.BodyRobeFeminineGrip, "res://Assets/Hero/BodyRobeFeminineGrip.png");
         services.AddAsset<Texture2D>(TextureKeys.BodyDressFeminineShield, "res://Assets/Hero/BodyDressFeminineShield.png");
         services.AddAsset<Texture2D>(TextureKeys.BodyDressFeminineGrip, "res://Assets/Hero/BodyDressFeminineGrip.png");
+        services.AddAsset<Texture2D>(TextureKeys.BodyTunicAim, "res://Assets/Hero/BodyTunicAim.png");
+        services.AddAsset<Texture2D>(TextureKeys.BodyArmorAim, "res://Assets/Hero/BodyArmorAim.png");
+        services.AddAsset<Texture2D>(TextureKeys.BodyRobeAim, "res://Assets/Hero/BodyRobeAim.png");
+        services.AddAsset<Texture2D>(TextureKeys.BodyTunicFeminineAim, "res://Assets/Hero/BodyTunicFeminineAim.png");
+        services.AddAsset<Texture2D>(TextureKeys.BodyArmorFeminineAim, "res://Assets/Hero/BodyArmorFeminineAim.png");
+        services.AddAsset<Texture2D>(TextureKeys.BodyRobeFeminineAim, "res://Assets/Hero/BodyRobeFeminineAim.png");
+        services.AddAsset<Texture2D>(TextureKeys.BodyDressFeminineAim, "res://Assets/Hero/BodyDressFeminineAim.png");
         services.AddAsset<Texture2D>(TextureKeys.WeaponGreatsword, "res://Assets/Hero/WeaponGreatsword.png");
         services.AddAsset<Texture2D>(TextureKeys.StowGreatsword, "res://Assets/Hero/StowGreatsword.png");
         services.AddAsset<Texture2D>(TextureKeys.WeaponGreataxe, "res://Assets/Hero/WeaponGreataxe.png");

@@ -65,7 +65,7 @@ internal interface ICoopSession
 /// <inheritdoc cref="ICoopSession" />
 internal sealed class CoopSession(ITransport transport) : ICoopSession
 {
-    private readonly int version = 19;
+    private readonly int version = 20;
     private readonly int largest = 65536;
     private readonly double patience = 8;
 

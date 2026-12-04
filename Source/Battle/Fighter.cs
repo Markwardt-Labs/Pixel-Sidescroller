@@ -18,6 +18,9 @@ internal sealed record Fighter
     /// <summary>Gets whether they are in the saddle.</summary>
     public bool Mounted { get; init; }
 
+    /// <summary>Gets how far the saddle moves them from where someone standing is drawn, and zero on foot.</summary>
+    public Vector2 Seat { get; init; }
+
     /// <summary>Gets whether their mount is galloping.</summary>
     public bool Galloping { get; init; }
 

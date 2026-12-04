@@ -267,6 +267,9 @@ internal sealed partial class CoopSync : Node2D
             // A spin shows them turned about; which way they truly face matters to nobody while it lasts.
             FacingRight = local.FacingRight != player.Pose.Turned,
             Frame = frame,
+            Aiming = player.Pose.Aim is not null,
+            Aim = player.Pose.Aim ?? 0,
+            Draw = player.Pose.Aim is null ? 0 : BowAim.Stage(player.Pose),
             OffsetX = offset.X,
             OffsetY = offset.Y,
             Mounted = local.Mounted,

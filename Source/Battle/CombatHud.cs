@@ -285,7 +285,7 @@ internal sealed partial class CombatHud : Control
             (_, true) => "F uses your mount's own attack",
             (PlayStyle.Warrior, _) => "Block late to parry. Attack while sprinting to lunge",
             (PlayStyle.Mage, _) => "Spells spend mana, which returns slowly",
-            (PlayStyle.Ranger, _) => "Hold left click to draw, aim with W / S, then release",
+            (PlayStyle.Ranger, _) => "Hold left click to draw, aim with the mouse, release",
             _ => "Sneak and hide in bushes, then execute from behind",
         };
 

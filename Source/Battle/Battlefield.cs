@@ -625,6 +625,7 @@ internal sealed partial class Battlefield : Node2D
             Velocity = local.Velocity,
             FacingRight = local.FacingRight,
             Mounted = local.Mounted,
+            Seat = local.Seat,
             Galloping = mount?.Galloping == true,
             Stance = stance,
             Style = local.Style,
@@ -1396,7 +1397,7 @@ internal sealed partial class Battlefield : Node2D
         Vector2 feet = actor.Position;
         float direction = Direction(actor);
 
-        // From the saddle everything starts higher; arrows rise further, so that they still drop onto a target.
+        // From the saddle everything starts higher.
         float lift = actor.Mounted ? saddleHeight : 0;
         switch (move.Kind)
         {
@@ -1406,7 +1407,11 @@ internal sealed partial class Battlefield : Node2D
             case CombatEventKind.Arrow:
                 Noise(Sound.Bow);
                 float angle = Mathf.DegToRad(move.Angle);
-                Projectile shot = Launch(ProjectileKind.Arrow, feet + new Vector2(14 * direction, -31 - (lift * 0.8f)), new Vector2(Mathf.Cos(angle) * direction, -Mathf.Sin(angle)) * move.Speed, 230, move.Damage * actor.Arrows, actor);
+                Vector2 way = new(Mathf.Cos(angle) * direction, -Mathf.Sin(angle));
+
+                // It leaves the bow as drawn, along the line the bow points.
+                Vector2 bow = feet + actor.Seat + BowAim.Pivot(actor.FacingRight, actor.Mounted);
+                Projectile shot = Launch(ProjectileKind.Arrow, bow + (way * BowAim.Reach), way * move.Speed, 230, move.Damage * actor.Arrows, actor);
 
                 // Only a full draw leaves this fast.
                 shot.Pierce = actor.Traits.Has(Trait.PiercingArrows) && move.Speed >= fullDrawSpeed ? 2 : 0;

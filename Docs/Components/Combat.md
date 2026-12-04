@@ -14,6 +14,15 @@ blow is brought up, held wound, lands, holds its follow-through and recovers, in
 during a swing queues the next one, which takes over from the recovery so that blows flow into each other;
 the finisher is recovered from in full. The combo is kept for a short while after a swing.
 
+## Aiming
+
+A pointer sets the bow's angle outright and without one (`IPointer` gives none once a gamepad is touched) keys or a
+stick swing it, starting level, or a touch low from the saddle so that an unaimed shot still meets a standing foe. The move set only sees where the pointer is from the point the bow turns about (`PlayerCommand.AimAt`)
+and answers with an angle in the pose; `Player` does the geometry and turning. On foot the player turns to the
+pointer's side while drawing and as the arrow is loosed. A mount keeps its own way instead, so that steering and aiming
+stay independent: an angle past upright means the rider is shooting behind. `BowAim` holds the pivot that aiming,
+drawing the figure and launching the arrow all share, so the arrow leaves along the line the bow is seen to point.
+
 ## Resolve and arts
 
 Resolve is a fourth vital that only fighting fills: `Battlefield` stirs it for what lands and falls, and the move

@@ -119,6 +119,10 @@ message PlayerUpdate {
   bool hound = 32;
   // Two bits for each enemy kind, holding how well it is known.
   uint64 mastery = 33;
+  // Whether a bow is being aimed, and then where, in degrees above level toward the way faced, and how far drawn.
+  bool aiming = 34;
+  float aim = 35;
+  int32 draw = 36;
 }
 
 // A level as its simulating player has it.

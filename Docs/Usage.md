@@ -115,7 +115,8 @@ gong, cellar door and keeper (from the blacksmith), the head on every hero body 
 of each hero body for running armed, walking behind a guard and striking in mid-air, the feminine hero bodies, the near and far arm marks on every hero body, every hero
 body pose again with the weapon in the near hand, every
 pose again with the other arm holding a shield and gripping a two-handed weapon (the `Body*Shield` and `Body*Grip`
-sheets), the greatsword, great axe and halberd (along the longsword's angles, with its smears) and the shields, the
+sheets), the armless stance a bow is aimed from (`Body*Aim`), the greatsword, great axe and halberd (along the
+longsword's angles, with its smears) and the shields, the
 head of the walking farmer and dog (and the dog's coat), the sitting cat (all but its tail from one frame), the
 slime and the ember slime (from the slime), the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the stone golem, the flames and ice laid over enemies, the cobweb, the urns, the powder keg (from the barrel), the floor spikes, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
 board, the waystone, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`), the
@@ -287,9 +288,10 @@ script writes the last six). `ShieldAnchors` serves every outfit, so a new one's
 feminine sheet is made, and describe its run to `Carrying` (where the body ends in each frame without the weapon arm,
 and which forearm to carry), and to `Arms` an outline of its near arm for each pose where something could cross it,
 with outlines of the far arm wherever filling from its hand misses it, and to `RightHand` its name and sleeve (for
-both `Make` and `Brace`), then
-run it and check the figure facing both ways, with a shield and with a two-handed weapon. Then add the `Outfit` value, a texture key for each sheet (plain, shield and grip, of each figure), and their cases in `Outfitter` and
-`HeroComposer`. An outfit for one figure only
+`Make`, `Brace` and `Unarm`), then
+run it and check the figure facing both ways, with a shield, with a two-handed weapon and aiming a bow. Then add the
+`Outfit` value, a texture key for each sheet (plain, shield, grip and aim, of each figure), and their cases in
+`Outfitter`, `HeroComposer` and `BowSketch` (its sleeve). An outfit for one figure only
 says so in `Outfit.Fits`, and needs a texture key for that figure's sheet alone; the script still draws a feminine
 sheet from the masculine drawing.
 

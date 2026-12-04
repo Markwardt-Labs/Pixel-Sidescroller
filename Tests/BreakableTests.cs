@@ -167,7 +167,8 @@ internal sealed class BreakableTests(Node testScene) : TestClass(testScene)
     public async Task IsShotLoose()
     {
         Dripstone drip = Clear();
-        player.Respawn(new Vector2(drip.Position.X - 14, 354));
+        // Standing still under it does not shake it, and straight up the bow is a little behind the middle.
+        player.Respawn(new Vector2(drip.Position.X - BowAim.Pivot(true, false).X, 354));
         player.Motor!.Face(true);
         await Frames(10);
 

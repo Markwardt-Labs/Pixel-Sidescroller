@@ -43,6 +43,12 @@ internal readonly record struct PlayerCommand(float Move, bool JumpPressed, bool
     /// <summary>Gets whether aim up is being held.</summary>
     public bool AimUp { get; init; }
 
+    /// <summary>
+    /// Gets where the pointer is from the point a bow turns about, x toward the way faced and y upward. Null when aiming
+    /// is done with keys or a stick.
+    /// </summary>
+    public Vector2? AimAt { get; init; }
+
     /// <summary>Gets whether the style's art was called for during this step.</summary>
     public bool ArtPressed { get; init; }
 

@@ -14,6 +14,12 @@ internal interface IOutfitter
     /// <param name="cancellation">Cancels the work.</param>
     /// <returns>The sheet as a texture.</returns>
     Task<Texture2D> DressRider(Appearance appearance, CancellationToken cancellation = default);
+
+    /// <summary>Gets what draws the same character taking aim, on foot and in the saddle.</summary>
+    /// <param name="appearance">The choices.</param>
+    /// <param name="cancellation">Cancels the work.</param>
+    /// <returns>The pictures of aiming, or null without a bow.</returns>
+    Task<IArcher?> Arm(Appearance appearance, CancellationToken cancellation = default);
 }
 
 /// <inheritdoc cref="IOutfitter" />
@@ -24,6 +30,24 @@ internal sealed class Outfitter(IHeroComposer composer, IServiceProvider service
 
     /// <inheritdoc />
     public Task<Texture2D> DressRider(Appearance appearance, CancellationToken cancellation = default) => Build(appearance, Seat(appearance.Outfit), cancellation);
+
+    /// <inheritdoc />
+    public async Task<IArcher?> Arm(Appearance appearance, CancellationToken cancellation = default)
+    {
+        if (appearance.Weapon != Weapon.Bow)
+        {
+            return null;
+        }
+
+        HeroLayers standing = new()
+        {
+            Body = await Read(Figure(appearance.Body, appearance.Outfit), cancellation),
+            Aim = await Read(Stance(appearance.Body, appearance.Outfit), cancellation),
+            Hair = Hair(appearance.Hair) is string hair ? await Read(hair, cancellation) : null,
+            Hat = Headwear(appearance.Hat) is string hat ? await Read(hat, cancellation) : null,
+        };
+        return new Archer(composer, appearance, standing, standing with { Seat = await Read(Seat(appearance.Outfit), cancellation) });
+    }
 
     private async Task<Texture2D> Build(Appearance appearance, string? seat, CancellationToken cancellation = default)
     {
@@ -68,6 +92,18 @@ internal sealed class Outfitter(IHeroComposer composer, IServiceProvider service
             (_, Outfit.Tunic) => TextureKeys.BodyTunicFeminine,
             (_, Outfit.Armor) => TextureKeys.BodyArmorFeminine,
             _ => TextureKeys.BodyRobeFeminine,
+        };
+
+    private string Stance(BodyType body, Outfit outfit)
+        => (body, outfit) switch
+        {
+            (_, Outfit.Dress) => TextureKeys.BodyDressFeminineAim,
+            (BodyType.Masculine, Outfit.Tunic) => TextureKeys.BodyTunicAim,
+            (BodyType.Masculine, Outfit.Armor) => TextureKeys.BodyArmorAim,
+            (BodyType.Masculine, _) => TextureKeys.BodyRobeAim,
+            (_, Outfit.Tunic) => TextureKeys.BodyTunicFeminineAim,
+            (_, Outfit.Armor) => TextureKeys.BodyArmorFeminineAim,
+            _ => TextureKeys.BodyRobeFeminineAim,
         };
 
     // The figure with its other arm on a two-handed weapon, or on a shield.

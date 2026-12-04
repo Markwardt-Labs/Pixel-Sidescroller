@@ -1878,8 +1878,10 @@ internal sealed partial class Game : Node2D
         // Both are composed at once: a change of weapon is only animated once they are ready.
         Task<Texture2D> standing = Outfitter.Dress(worn);
         Task<Texture2D> sitting = Outfitter.DressRider(worn);
+        Task<IArcher?> arming = Outfitter.Arm(worn);
         Texture2D dressed = await standing;
         Texture2D seated = await sitting;
+        IArcher? archer = await arming;
         if (dressing == dressings && IsInstanceValid(this) && IsInsideTree())
         {
             if (byHand && worn.Weapon != shownWeapon && worn.Weapon != Weapon.None && shownWeapon != Weapon.None)
@@ -1891,6 +1893,7 @@ internal sealed partial class Game : Node2D
                 player.Wear(dressed, seated, worn.Weapon);
             }
 
+            player.Arm(archer);
             shownWeapon = worn.Weapon;
             portrait = dressed;
             tabs.Wear(dressed);

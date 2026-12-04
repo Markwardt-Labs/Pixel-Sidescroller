@@ -9,6 +9,12 @@ internal readonly record struct PlayerPose(PoseKind Kind, float Progress = 0, in
     /// <summary>Gets whether a spin has the figure turned away from the way it faces.</summary>
     public bool Turned => Kind == PoseKind.Whirl && (int)(Progress * 12) % 4 >= 2;
 
+    /// <summary>
+    /// Gets where an aimed bow points, in degrees above level toward the way faced, past 90 being behind. Null when no
+    /// bow is aimed.
+    /// </summary>
+    public float? Aim { get; init; }
+
     /// <summary>Gets whether the pose is held from the saddle.</summary>
     public bool Mounted { get; init; }
 

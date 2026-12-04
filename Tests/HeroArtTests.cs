@@ -8,7 +8,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     [Timeout(60000)]
     public async Task ComposesEveryChoice()
     {
-        Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
+        Outfitter outfitter = new(new HeroComposer(new Palette(), new BowSketch()), Services());
         List<Appearance> looks = [];
         foreach (BodyType body in Enum.GetValues<BodyType>())
         {
@@ -32,6 +32,44 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
                 Rect2I cell = new((frame % 6) * 128, (frame / 6) * 96, 128, 96);
                 using Image figure = image.GetRegion(cell);
                 figure.GetUsedRect().Size.Y.ShouldBeGreaterThan(24, look.ToString());
+            }
+        }
+    }
+
+    /// <summary>
+    /// Every body can aim a bow, on foot and in the saddle: the arrow's point lies the way aimed from the grip, no marker
+    /// is left over, and only a bow gets pictures of aiming.
+    /// </summary>
+    [Test]
+    [Timeout(60000)]
+    public async Task AimsEveryBody()
+    {
+        HeroComposer composer = new(new Palette(), new BowSketch());
+        Outfitter outfitter = new(composer, Services());
+        (await outfitter.Arm(new Appearance { Weapon = Weapon.Sword })).ShouldBeNull();
+        foreach (BodyType body in Enum.GetValues<BodyType>())
+        {
+            foreach (Outfit outfit in Enum.GetValues<Outfit>().Where(outfit => outfit.Fits(body)))
+            {
+                Appearance look = new() { Body = body, Outfit = outfit, Weapon = Weapon.Bow, Hair = HairStyle.Bald };
+                IArcher archer = (await outfitter.Arm(look)).ShouldNotBeNull();
+                using Image first = archer.Picture(new BowShot(0, 2, true)).GetImage();
+                first.GetSize().ShouldBe(new Vector2I(128, 96));
+                archer.Picture(new BowShot(30, 2, false, true, true)).ShouldNotBeNull();
+
+                string build = body == BodyType.Feminine ? "Feminine" : string.Empty;
+                PixelImage stance = Art($"Body{outfit}{build}Aim");
+                FrameAnchor anchor = (outfit switch { Outfit.Tunic => BodyAnchors.Tunic, Outfit.Armor => BodyAnchors.Armor, Outfit.Robe => BodyAnchors.Robe, _ => BodyAnchors.Dress })[38];
+                foreach (float elevation in new[] { -55f, -30, 0, 45, 90 })
+                {
+                    PixelImage picture = composer.Aim(look, new HeroLayers { Body = stance, Aim = stance }, new BowShot(elevation, 2, true));
+                    byte[] pixels = picture.Pixels.ToArray();
+                    Enumerable.Range(0, pixels.Length / 4).Any(i => pixels[(i * 4) + 3] is not (0 or 255)).ShouldBeFalse(look.ToString());
+                    Vector2 way = Vector2.Right.Rotated(Mathf.DegToRad(-elevation));
+                    Vector2I tip = (Vector2I)(new Vector2(anchor.HeadX + 1, anchor.HeadY + 10) + (way * 33)).Round();
+                    bool Steel(int x, int y) => pixels.AsSpan((((y * 128) + x) * 4), 3).SequenceEqual<byte>([214, 220, 232]);
+                    Enumerable.Range(0, 9).Any(near => Steel(tip.X + (near % 3) - 1, tip.Y + (near / 3) - 1)).ShouldBeTrue($"{look} at {elevation}");
+                }
             }
         }
     }
@@ -77,7 +115,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     [Timeout(60000)]
     public async Task ShowsShieldsAndTwoHandedGrips()
     {
-        Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
+        Outfitter outfitter = new(new HeroComposer(new Palette(), new BowSketch()), Services());
         using Image bare = (await outfitter.Dress(new Appearance())).GetImage();
         foreach (Shield shield in Enum.GetValues<Shield>().Where(shield => shield != Shield.None))
         {
@@ -97,7 +135,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task ShowsEachChoiceDifferently()
     {
-        Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
+        Outfitter outfitter = new(new HeroComposer(new Palette(), new BowSketch()), Services());
         Appearance plain = new();
         byte[] before = await Dressed(outfitter, plain);
         Appearance[] changes =
@@ -120,7 +158,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task DrawsTheWeaponPutAway()
     {
-        Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
+        Outfitter outfitter = new(new HeroComposer(new Palette(), new BowSketch()), Services());
         using Texture2D unarmed = await outfitter.Dress(new Appearance { Weapon = Weapon.None });
         using Image bare = unarmed.GetImage();
         Rect2I standing = new(0, 0, PlayerSheet.CellWidth, PlayerSheet.CellHeight);
@@ -315,7 +353,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public void CarriesTheWeaponFacingOneWayOnTheMove()
     {
-        HeroComposer composer = new(new Palette());
+        HeroComposer composer = new(new Palette(), new BowSketch());
         PixelImage body = Art("BodyTunic");
         foreach (Weapon weapon in Enum.GetValues<Weapon>().Where(weapon => weapon != Weapon.None))
         {
@@ -427,7 +465,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     [Timeout(60000)]
     public async Task SeatsARiderInEveryOutfit()
     {
-        Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
+        Outfitter outfitter = new(new HeroComposer(new Palette(), new BowSketch()), Services());
         foreach ((BodyType body, Outfit outfit) in Enum.GetValues<BodyType>().SelectMany(body => Enum.GetValues<Outfit>().Where(outfit => outfit.Fits(body)).Select(outfit => (body, outfit))))
         {
             Appearance look = new() { Body = body, Outfit = outfit, Weapon = Weapon.None };
@@ -490,7 +528,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     [Timeout(60000)]
     public async Task LayersGearPutAwayByDepthInEveryPose()
     {
-        Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
+        Outfitter outfitter = new(new HeroComposer(new Palette(), new BowSketch()), Services());
         foreach ((BodyType body, Outfit outfit) in Enum.GetValues<BodyType>().SelectMany(body => Enum.GetValues<Outfit>().Where(outfit => outfit.Fits(body)).Select(outfit => (body, outfit))))
         {
             Appearance look = new() { Body = body, Outfit = outfit, Hair = HairStyle.Bald, Weapon = Weapon.None };

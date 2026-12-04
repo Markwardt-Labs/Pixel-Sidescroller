@@ -171,7 +171,7 @@ internal sealed class PlayerAnimator : IPlayerAnimator
             PoseKind.Hurt => (guard, 3),
             PoseKind.Down => (guard, pose.Progress < 0.5f ? 4 : 5),
             PoseKind.Draw when pose.Variant == 1 => (bow, 4),
-            PoseKind.Draw => (bow, pose.Progress < 0.25f ? 0 : pose.Progress < 0.9f ? 1 : 2),
+            PoseKind.Draw => (bow, BowAim.Stage(pose)),
             PoseKind.Loose when pose.Variant == 1 => (bow, pose.Progress < 0.4f ? 4 : 5),
             PoseKind.Loose => (bow, 3),
             PoseKind.Hawk => (bow, pose.Progress < 0.15f ? 1 : pose.Progress < 0.55f ? 2 : 3),

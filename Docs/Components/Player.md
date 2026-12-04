@@ -51,7 +51,8 @@ frames are picked as if standing still, so a gallop never shows it.
 
 ## Camera
 
-Drawing the bow or calling a volley slides the view forward, because both reach past half a screen.
+Drawing the bow or calling a volley slides the view toward where it is shot, because both reach past half a screen.
+The cursor stays put on screen, so the bow follows it through the slide.
 
 ## Sheet anchor
 

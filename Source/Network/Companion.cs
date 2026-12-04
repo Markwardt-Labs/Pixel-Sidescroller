@@ -14,6 +14,8 @@ internal sealed partial class Companion : Node2D
     private Texture2D? onFoot;
     private Texture2D? riding;
     private Hound? hound;
+    private ArcherSprite aiming = null!;
+    private IArcher? archer;
 
     /// <summary>Gets or sets which player this is.</summary>
     public int Player { get; set; }
@@ -44,6 +46,7 @@ internal sealed partial class Companion : Node2D
     {
         steed = this.Add(new Sprite2D { Name = "Mount", Centered = false, Offset = -MountSheet.Feet, Hframes = MountSheet.Columns, Vframes = MountSheet.Rows, Visible = false });
         figure = this.Add(new Sprite2D { Name = "Sprite", Centered = false, Offset = -PlayerSheet.Feet, Hframes = PlayerSheet.Columns, Vframes = PlayerSheet.Rows });
+        aiming = this.Add(new ArcherSprite { Name = "Aiming", Visible = false });
         name = this.Add(new Label { Name = "Title", Text = Title, ThemeTypeVariation = "Overlay", HorizontalAlignment = HorizontalAlignment.Center, Size = new Vector2(64, 10), MouseFilter = Control.MouseFilterEnum.Ignore });
         Visible = false;
     }
@@ -102,6 +105,9 @@ internal sealed partial class Companion : Node2D
             Velocity = new Vector2(state.VelocityX, state.VelocityY),
             FacingRight = state.FacingRight,
             Mounted = state.Mounted,
+
+            // Where the rider is drawn tells where the saddle has them.
+            Seat = state.Mounted ? new Vector2(Math.Clamp(Finite(state.OffsetX) + PlayerSheet.Feet.X, -32, 32), Math.Clamp(Finite(state.OffsetY) + PlayerSheet.Feet.Y, -64, 0)) : Vector2.Zero,
             Galloping = state.Galloping,
             Stance = Enum.IsDefined((Stance)state.Stance) ? (Stance)state.Stance : Stance.Still,
             Style = (PlayStyle)state.Style,
@@ -162,6 +168,8 @@ internal sealed partial class Companion : Node2D
         }
     }
 
+    private float Finite(float value) => float.IsFinite(value) ? value : 0;
+
     private float Sane(float value, float most) => float.IsFinite(value) ? Math.Clamp(value, 0, most) : 0;
 
     private async void Dress(Appearance held)
@@ -170,10 +178,12 @@ internal sealed partial class Companion : Node2D
         int dressing = ++dressings;
         Texture2D dressed = await Outfitter!.Dress(held);
         Texture2D seated = await Outfitter.DressRider(held);
+        IArcher? armed = await Outfitter.Arm(held);
         if (dressing == dressings && IsInstanceValid(this))
         {
             onFoot = dressed;
             riding = seated;
+            archer = armed;
             Picture();
         }
     }
@@ -193,6 +203,12 @@ internal sealed partial class Companion : Node2D
             steed.Frame = Math.Clamp(state.MountFrame, 0, (MountSheet.Columns * MountSheet.Rows) - 1);
             steed.FlipH = !state.FacingRight;
         }
+
+        // Their bow is drawn where they say it points. The stage is told apart as <see cref="BowAim.Stage"/> counts it.
+        PlayerPose pose = state.Aiming && float.IsFinite(state.Aim)
+            ? new PlayerPose(state.Draw >= 3 ? PoseKind.Loose : PoseKind.Draw, state.Draw <= 0 ? 0 : state.Draw == 1 ? 0.5f : 1) { Aim = Math.Clamp(state.Aim, -180, 180), Mounted = mounted }
+            : default;
+        aiming.Show(archer, pose, state.FacingRight, figure);
 
         name.Position = new Vector2(-32, mounted ? -84 : -62);
         Modulate = new Color(1, 1, 1, state.Away ? 0.55f : 1);

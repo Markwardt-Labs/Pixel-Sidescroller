@@ -3,6 +3,7 @@ namespace Markwardt.PixelSidescroller.Tests;
 /// <summary>Another player as drawn from their reports.</summary>
 internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
 {
+    private readonly List<BowShot> shots = [];
     private readonly List<Appearance> worn = [];
     private Companion companion = null!;
 
@@ -18,6 +19,15 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
                 worn.Add(appearance);
                 return Task.FromResult<Texture2D>(new PlaceholderTexture2D { ResourceName = "Standing", Size = new Vector2(768, 768) });
             });
+        shots.Clear();
+        Mock<IArcher> archer = new Mock<IArcher>();
+        archer.Setup(a => a.Picture(The<BowShot>.IsAnyValue)).Returns<BowShot>(shot =>
+        {
+            shots.Add(shot);
+            return new PlaceholderTexture2D();
+        });
+        outfitter.Setup(o => o.Arm(The<Appearance>.IsAnyValue, The<CancellationToken>.IsAnyValue))
+            .Returns(Task.FromResult<IArcher?>(archer.Object));
         outfitter.Setup(o => o.DressRider(The<Appearance>.IsAnyValue, The<CancellationToken>.IsAnyValue))
             .Returns(Task.FromResult<Texture2D>(new PlaceholderTexture2D { ResourceName = "Seated", Size = new Vector2(768, 768) }));
         companion = new Companion { Player = 2, Outfitter = outfitter.Object, MountArt = kind => new PlaceholderTexture2D { ResourceName = kind.ToString(), Size = new Vector2(768, 512) } };
@@ -63,6 +73,25 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         Sprite2D steed = companion.GetNode<Sprite2D>("Mount");
         (steed.Visible, steed.Texture!.ResourceName).ShouldBe((true, "Wolf"));
         companion.Modulate.A.ShouldBeLessThan(1);
+    }
+
+    /// <summary>Their bow is drawn pointing where they say it does, and their figure returns once it is loosed.</summary>
+    [Test]
+    public void AimsAsTheySay()
+    {
+        PlayerUpdate aiming = Report(100);
+        aiming.Aiming = true;
+        aiming.Aim = 35;
+        aiming.Draw = 2;
+
+        companion.Apply(aiming);
+        companion.Apply(aiming);
+
+        (companion.GetNode<Sprite2D>("Sprite").Visible, companion.GetNode<ArcherSprite>("Aiming").Visible).ShouldBe((false, true));
+        shots[^1].ShouldBe(new BowShot(35, 2, false));
+
+        companion.Apply(Report(100));
+        (companion.GetNode<Sprite2D>("Sprite").Visible, companion.GetNode<ArcherSprite>("Aiming").Visible).ShouldBe((true, false));
     }
 
     /// <summary>The weapon shown is the one they say they show, which lags behind the one equipped while they change over.</summary>
