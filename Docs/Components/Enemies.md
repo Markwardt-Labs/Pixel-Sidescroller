@@ -42,6 +42,16 @@ A shieldbearer's guard is a rule of how it meets a hit, not a state of its own: 
 from the side it faces and it is neither helpless nor recovering from its own attack. Its sheet shows the same:
 the shield is drawn in front while it guards and behind it as it follows through.
 
+## Champions
+
+A champion is an ordinary enemy with its stats raised and one extra rule, so that any kind can be one. Once a
+level's enemies have started, `Battlefield` asks `IChampions` who is crowned this visit, only for a seasoned player
+(`Game` judges by level) in a hostile place, and never a boss, a dummy, anything hidden or asleep, or a trial's
+challenger. Frenzy speeds up the brain's whole clock, not just its walk, so that feet and ground still agree.
+Leech and burst are applied by the battlefield, where blows and deaths already are; the burst waits a moment after
+the fall, which is the chance to step back. A rogue's execution takes a share of a champion's health instead of
+felling it.
+
 ## Nocturnal enemies
 
 A `Nocturnal` enemy sleeps by day. The level's simulator brings it out when night is half come on and sends it

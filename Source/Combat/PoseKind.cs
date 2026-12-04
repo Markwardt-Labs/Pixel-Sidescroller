@@ -56,4 +56,10 @@ internal enum PoseKind
 
     /// <summary>Taking the weapon out.</summary>
     Unsheathe,
+
+    /// <summary>Spinning about, in a warrior's or a rogue's art.</summary>
+    Whirl,
+
+    /// <summary>Holding a full draw for a ranger's art, then letting fly.</summary>
+    Hawk,
 }

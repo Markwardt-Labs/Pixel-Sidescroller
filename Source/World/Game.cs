@@ -84,6 +84,8 @@ internal sealed partial class Game : Node2D
     private bool frostbitten;
     private readonly float frostbitePerSecond = 2;
     private readonly float frostbiteHaste = 0.4f;
+    private readonly int championsFrom = 3;
+    private readonly int championPurse = 3;
     private readonly float snowballChill = 0.22f;
     private readonly float flurry = 0.45f;
     private FishingLine line = null!;
@@ -435,6 +437,7 @@ internal sealed partial class Game : Node2D
             TrialMenu.Chosen += OnTrialChosen;
         }
 
+        Muster();
         battlefield.Enter(level, player);
         tabs.Prepare(Chart());
         sync = GetNode<CoopSync>("Coop");
@@ -1209,6 +1212,7 @@ internal sealed partial class Game : Node2D
         if (Vitals is not null)
         {
             Vitals.Haste = (Charms?.Recovery ?? 1) * (Traits?.Haste ?? 1) * (Exposure?.Frostbitten == true ? frostbiteHaste : 1);
+            Vitals.Fervor = battlefield.Boons.Valor;
         }
 
         hud.ShowBelt(hand is null ? null : Workshop.Book.Items[hand], hand is null ? 0 : Satchel.Count(hand), Buffs);
@@ -1388,6 +1392,7 @@ internal sealed partial class Game : Node2D
         lastStood = at;
         player.LimitCamera(level.Size);
         player.Respawn(at);
+        Muster();
         battlefield.Enter(level, player);
         Buffs?.Clear();
         Exposure?.Reset();
@@ -1678,7 +1683,11 @@ internal sealed partial class Game : Node2D
         }
 
         int line = 0;
-        if (Progression?.Defeated(enemy.Kind) is int earned and > 0)
+        bool champion = enemy.Brain?.Champion is not null and not Champion.None;
+
+        // A champion is worth two of its kind, and carries a crest.
+        int earned = (Progression?.Defeated(enemy.Kind) ?? 0) + (champion ? Progression?.Defeated(enemy.Kind) ?? 0 : 0);
+        if (earned > 0)
         {
             battlefield.Announce(enemy.Position + new Vector2(0, -26 - (12 * line++)), $"+{earned} XP", new Color(0.65f, 1, 0.55f));
         }
@@ -1688,13 +1697,22 @@ internal sealed partial class Game : Node2D
             return;
         }
 
-        int bounty = Workshop.Bounty(enemy.Kind);
+        int bounty = Workshop.Bounty(enemy.Kind) * (champion ? championPurse : 1);
+        if (champion && Satchel is not null && Workshop.Book.Items.TryGetValue(Champions.Trophy, out ItemInfo? crest))
+        {
+            Satchel.Add(Champions.Trophy, 1);
+            battlefield.Announce(enemy.Position + new Vector2(0, -26 - (12 * line++)), $"+1 {crest.Name}", new Color(1, 0.82f, 0.32f));
+        }
+
         battlefield.Scatter(enemy.Position + new Vector2(0, -20), Traits?.Fortunate(bounty) ?? bounty);
         foreach ((string item, int amount) in Workshop.Loot(enemy.Kind))
         {
             battlefield.Announce(enemy.Position + new Vector2(0, -26 - (12 * line++)), $"+{amount} {Workshop.Book.Items[item].Name}", new Color(0.75f, 0.9f, 1));
         }
     }
+
+    // Champions are left for those who have found their feet.
+    private void Muster() => battlefield.Seasoned = Progression?.Level >= championsFrom;
 
     private void Notice(string text)
     {
@@ -2344,6 +2362,7 @@ internal sealed partial class Game : Node2D
             Notice("The old works still turn: pull, push and ring them");
         }
 
+        Muster();
         battlefield.Enter(level, player);
         player.ShowMount();
         sync.Moved(Situation(true));
@@ -2394,6 +2413,7 @@ internal sealed partial class Game : Node2D
         lastStood = respawnPoint;
         previousX = respawnPoint.X;
         // Enemies others are still fighting carry on; alone, they are all put back.
+        Muster();
         battlefield.Enter(level, player, sync.Occupied(location));
         SaveNow();
     }

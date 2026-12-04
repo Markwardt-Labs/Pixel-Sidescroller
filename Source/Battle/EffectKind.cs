@@ -41,4 +41,10 @@ internal enum EffectKind
 
     /// <summary>The fireball and smoke of exploding powder.</summary>
     Blast,
+
+    /// <summary>The ring a blade leaves as its wielder spins.</summary>
+    Whirl,
+
+    /// <summary>The warning of something about to burst, closing in on where it will.</summary>
+    Swell,
 }

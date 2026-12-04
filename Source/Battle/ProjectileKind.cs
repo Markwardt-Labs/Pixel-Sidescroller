@@ -56,4 +56,13 @@ internal enum ProjectileKind
 
     /// <summary>A goblin sapper's lit bomb, which rests where it lands until its fuse is out, and can be batted back.</summary>
     Bomb,
+
+    /// <summary>The great arrow of a ranger's art, which passes through whatever lives.</summary>
+    GreatArrow,
+
+    /// <summary>A burning stone called down by a mage's art.</summary>
+    Meteor,
+
+    /// <summary>A small knife thrown in a rogue's art.</summary>
+    Knife,
 }

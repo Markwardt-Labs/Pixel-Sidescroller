@@ -214,11 +214,25 @@ internal sealed class SheatheTests(Node testScene) : TestClass(testScene)
                 plan.Legs.ShouldBeInRange(0, poses - 1);
                 (plan.Held ?? 0).ShouldBeInRange(0, poses - 1);
                 bool switching = frame >= PlayerSheet.SwitchStart && frame < PlayerSheet.GuardWalkStart;
-                plan.Pulling.ShouldBe(!weapon.StowsOnBack && switching && (frame - PlayerSheet.SwitchStart) % PlayerSheet.SwitchSteps == 1);
+                // A dagger is too short to be seen trailing out of its sheath, except where the figure stays low.
+                int legs = switching ? (frame - PlayerSheet.SwitchStart) / PlayerSheet.SwitchSteps : 0;
+                bool low = legs >= PlayerSheet.SwitchCrouching && legs < PlayerSheet.SwitchAirborne;
+                plan.Pulling.ShouldBe(!weapon.StowsOnBack && (weapon != Weapon.Dagger || low) && switching && (frame - PlayerSheet.SwitchStart) % PlayerSheet.SwitchSteps == 1);
                 (plan.Held is null).ShouldBe(
                     (frame >= PlayerSheet.Stowed && frame < PlayerSheet.SwitchStart)
                     || (switching && (frame - PlayerSheet.SwitchStart) % PlayerSheet.SwitchSteps == 0));
             }
+        }
+    }
+
+    /// <summary>A long weapon is held out level where its head would otherwise sink out of the frame.</summary>
+    [Test]
+    public void KeepsLongWeaponsInTheFrame()
+    {
+        foreach (int frame in new[] { 35, 47, 57 })
+        {
+            PlayerSheet.Plan(frame, Weapon.Hammer).Held.ShouldBe(45);
+            PlayerSheet.Plan(frame, Weapon.Sword).Held.ShouldBe(frame);
         }
     }
 

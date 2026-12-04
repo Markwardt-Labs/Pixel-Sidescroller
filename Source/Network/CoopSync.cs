@@ -263,7 +263,9 @@ internal sealed partial class CoopSync : Node2D
             Y = local.Position.Y,
             VelocityX = here.Away ? 0 : local.Velocity.X,
             VelocityY = here.Away ? 0 : local.Velocity.Y,
-            FacingRight = local.FacingRight,
+
+            // A spin shows them turned about; which way they truly face matters to nobody while it lasts.
+            FacingRight = local.FacingRight != player.Pose.Turned,
             Frame = frame,
             OffsetX = offset.X,
             OffsetY = offset.Y,

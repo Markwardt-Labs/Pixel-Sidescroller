@@ -14,6 +14,7 @@ internal sealed partial class CombatHud : Control
     private readonly Meter health = new() { Name = "Health", Caption = "HP", Tone = "health" };
     private readonly Meter stamina = new() { Name = "Stamina", Caption = "SP", Tone = "stamina" };
     private readonly Meter mana = new() { Name = "Mana", Caption = "MP", Tone = "mana" };
+    private readonly Meter resolve = new() { Name = "Resolve", Caption = "Art", Tone = "gold", Trailing = false };
     private readonly Meter mountHealth = new() { Name = "MountHealth", Caption = "HP", Tone = "mount" };
     private readonly Meter mountWind = new() { Name = "MountWind", Caption = "Run", Tone = "wind" };
     private readonly Meter cold = new() { Name = "Cold", Caption = "Cold", Tone = "frost", Trailing = false, Visible = false };
@@ -87,6 +88,7 @@ internal sealed partial class CombatHud : Control
         tipPanel.Visible = tipLeft > 0;
         tipPanel.Modulate = new Color(1, 1, 1, (float)Math.Min(tipLeft, 1));
         pulse += delta;
+        resolve.SelfModulate = Vitals is not null && Vitals.Resolve >= Vitals.Mettle && (int)(pulse * 4) % 2 == 0 ? new Color(1.3f, 1.3f, 1.15f) : Colors.White;
         warning.Modulate = new Color(1, 1, 1, 0.7f + (0.3f * (float)Math.Sin(pulse * 5)));
     }
 
@@ -223,6 +225,10 @@ internal sealed partial class CombatHud : Control
             health.Measure(Vitals.Health, Vitals.Max);
             stamina.Measure(Vitals.Stamina, Vitals.Max);
             mana.Measure(Vitals.Mana, Vitals.Max);
+
+            // Full, it says what can be done with it.
+            bool ready = Vitals.Resolve >= Vitals.Mettle;
+            resolve.Measure(Mathf.Floor(Vitals.Resolve), Vitals.Mettle, ready ? $"{style.ArtName}: press 5" : null);
         }
 
         warning.Visible = Vitals is { Health: > 0 } && Vitals.Health < Vitals.Max * dangerBelow;
@@ -312,6 +318,7 @@ internal sealed partial class CombatHud : Control
         bars.AddChild(health);
         bars.AddChild(stamina);
         bars.AddChild(mana);
+        bars.AddChild(resolve);
         bars.AddChild(cold);
 
         progress = bars.Add(new VBoxContainer { Name = "Progress", MouseFilter = MouseFilterEnum.Ignore, Visible = false });

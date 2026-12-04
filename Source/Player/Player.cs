@@ -90,6 +90,10 @@ internal sealed partial class Player : CharacterBody2D
     [Inject(ActionKeys.Sheathe)]
     public IInput? Sheathe { get; set; }
 
+    /// <summary>Gets or sets the input that uses the style's art.</summary>
+    [Inject(ActionKeys.Art)]
+    public IInput? Art { get; set; }
+
     /// <summary>Gets or sets the mount's attack input.</summary>
     [Inject(ActionKeys.MountAttack)]
     public IInput? MountAttack { get; set; }
@@ -310,10 +314,11 @@ internal sealed partial class Player : CharacterBody2D
         }
 
         MoveAndSlide();
-        sprite.FlipH = !Motor.FacingRight;
+        bool shown = Motor.FacingRight != Pose.Turned;
+        sprite.FlipH = !shown;
 
         // A rider sits still while the mount does the running and jumping beneath them.
-        sprite.Frame = PlayerSheet.Facing(Animator.Update(mounted ? Vector2.Zero : Velocity, mounted || IsOnFloor(), Pose, delta), Motor.FacingRight);
+        sprite.Frame = PlayerSheet.Facing(Animator.Update(mounted ? Vector2.Zero : Velocity, mounted || IsOnFloor(), Pose, delta), shown);
         ShowMount(delta);
 
         // Drawing the bow looks ahead, so that distant targets come into view, and a volley is watched until it lands.
@@ -522,6 +527,9 @@ internal sealed partial class Player : CharacterBody2D
             UsePressed = UseItem?.IsJustPressed() == true,
             DodgePressed = Dodge?.IsJustPressed() == true,
             SheathePressed = Sheathe?.IsJustPressed() == true,
+
+            // With no key or button to spare on a gamepad, the second move held and the special pressed ask for it too.
+            ArtPressed = Art?.IsJustPressed() == true || (Secondary?.IsPressed() == true && Special?.IsJustPressed() == true),
         };
 
     private void Tint(double delta)

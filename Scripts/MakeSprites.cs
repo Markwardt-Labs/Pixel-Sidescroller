@@ -25,7 +25,8 @@ using System.IO.Compression;
 // slivers off the bookshelf and the cottage bat's wing tip rounded;
 // the Brute and the Barrow King are set down on the ground; the posts at the corners of grass ledges are cut level
 // with the grass, the wall left round the interior door is cleared away, and the patched bay of the tavern wall is
-// laid afresh.
+// laid afresh. The flat blue strips and dark slot at the foot of the cave exit are closed, and the purple fringe is
+// taken off the birch.
 //
 // Cleanup: tints left over from keying out a magenta background are turned back to the color around them, and dark
 // single pixels jutting out of an outline are taken off. The guard's spear and the wizard's staff are held still
@@ -34,7 +35,10 @@ using System.IO.Compression;
 // bandit's drawn bowstring are closed.
 //
 // Hero: in the dress's lunge the weapon fist is taken off the face to the arm that is thrown back, the slumped pose
-// gets shut eyes, and the dress a pinhole by the neck closed.
+// gets shut eyes, and the dress a pinhole by the neck closed. The flinching pose's eye is lowered from under the hair,
+// and the ankles a sprint in a robe showed are covered.
+//
+// Champions: their crest's item icon.
 //
 // Frostfell: the mountains, forests, ground and growing things under snow, the frost wolf (the dire wolf unsaddled and
 // silvered), the Rime Troll (the brute recolored) and the guide (the miner in furs), and the snow imp, the strip of ice and
@@ -105,8 +109,8 @@ Creature[] creatures =
 [
     Biped("Skeleton", 96, 80, 66, 74, new(34, 45), new(50, 63), 45, 51, 8, 4),
     Biped("Bandit", 96, 80, 70, 76, new(37, 47), new(47, 60), 44, 50, 7, 3),
-    Biped("Brute", 128, 96, 86, 91, new(42, 60), new(71, 86), 56, 68, 7, 3),
-    Biped("BarrowKing", 144, 96, 86, 91, new(52, 69), new(75, 90), 64, 75, 8, 4) with { Cloth = (x, y) => x is 75 or 76 && y < 90 },
+    Biped("Brute", 128, 96, 80, 90, new(43, 59), new(71, 85), 52, 78, 5, 3) with { Cloth = (x, y) => x is >= 60 and <= 71 && y < 91 },
+    Biped("BarrowKing", 144, 96, 80, 90, new(54, 68), new(76, 90), 63, 81, 6, 4) with { Cloth = (x, y) => (x is >= 68 and <= 75 && y < 91) || (x < 57 && y < 87) },
     Mount("Horse", 78, 91, [new(38, 45), new(45, 53), new(68, 75), new(75, 83)], 5, 4, (61, 55)),
     Mount("Wolf", 84, 91, [new(40, 49), new(49, 62), new(68, 78), new(78, 88)], 4, 3, (62, 59)),
     Mount("Boar", 87, 92, [new(33, 43), new(43, 54), new(60, 70), new(70, 80)], 4, 3, (54, 59)),
@@ -140,6 +144,21 @@ foreach (Creature creature in creatures)
                 sheet.Set((3 * creature.Width) + at, (rein.Row * creature.Height) + rein.Line, 0);
             }
         }
+    }
+
+    // Hairs of the mane left floating above it as the horse rears.
+    if (name is "Horse")
+    {
+        foreach (int hair in new[] { 80, 82, 85 })
+        {
+            sheet.Set((5 * creature.Width) + hair, (3 * creature.Height) + 40, 0);
+        }
+    }
+
+    // A single cream bead on the king's cloak, which flickered as it was carried into the loops.
+    if (name is "BarrowKing")
+    {
+        sheet.Set(49, 76, 0xFF891F3D);
     }
 
     // Steel and ivory rather than cyan.
@@ -259,6 +278,8 @@ if (dress.Get(lungeLeft + 79, lungeTop + 68) == knuckle)
 }
 
 Heads.Make(columns);
+Repairs.Wince();
+Repairs.Ankles();
 
 // Slumped, the head is tipped too far for the upright face to be put on it, which left it without eyes: it has them shut.
 foreach ((string outfit, int x, int y) in new[] { ("Tunic", 72, 67), ("Armor", 70, 71), ("Robe", 73, 67), ("Dress", 71, 70) })
@@ -328,6 +349,7 @@ Repairs.TavernBay("Assets/Backgrounds/TavernRoom.png");
 Repairs.Bookshelf("Assets/Props/Bookshelf.png");
 Repairs.WingTip("Assets/Characters/Bat.png");
 Repairs.CaveExit("Assets/Props/CaveExit.png");
+Repairs.Fringe("Assets/Props/Birch.png");
 
 // Scraps of a few pixels floating clear of the thing they belong to. This comes after the clouds are cut from the sky.
 foreach (string path in new[] { "Assets/Backgrounds/ForestNear.png", "Assets/Backgrounds/Clouds.png", "Assets/Props/Crystals.png", "Assets/Props/DeadTree.png" })
@@ -411,6 +433,7 @@ Frost.Make();
 Pit.Make();
 Fen.Make();
 Spire.Make();
+Valor.Make();
 Arms.Mark(columns);
 
 // The firebolt's leading face was flat where two pixels should round it off.
@@ -2686,8 +2709,8 @@ internal static class Drawn
         void Leg(int hipX, (int X, int Y) step, uint[] tones, (int X, int Y) thighRest, (int X, int Y) footRest)
         {
             (int x, int lifted) = step;
-            Stone(Settle((hipX + (x / 2), 78 - (lifted / 2) + Math.Max(dip - 3, 0)), thighRest), thigh, tones);
-            Stone(Settle((hipX + x, 92 - lifted), footRest), foot, tones);
+            Stone(Settle((hipX + (x / 2), 79 - (lifted / 2) + Math.Max(dip - 3, 0)), thighRest), thigh, tones);
+            Stone(Settle((hipX + x, 93 - lifted), footRest), foot, tones);
         }
 
         // Two lesser stones hang between a shoulder and its fist, wherever the fist has got to.
@@ -2718,10 +2741,10 @@ internal static class Drawn
         // The far side, in its own shadow.
         (int X, int Y) farTop = (57 + lean, 53 + dip);
         Arm(farTop, (66 + lean + pose.FarFist.X, 77 + dip + pose.FarFist.Y), far, (66, 87), (75, 87), (62, 80));
-        Leg(53, pose.FarStep, far, (60, 86), (66, 92));
+        Leg(53, pose.FarStep, far, (60, 86), (66, 93));
 
         Stone(Settle((47 + (lean / 2), 71 + Math.Min(dip, 3)), (48, 86)), hips, near);
-        Leg(39, pose.NearStep, near, (32, 87), (24, 92));
+        Leg(39, pose.NearStep, near, (32, 87), (24, 93));
 
         uint glow = pose.Dim ? 0xFF2C5A56 : pose.Bright ? 0xFFB8FFEA : 0xFF5FE0C4;
         uint halo = pose.Dim ? 0xFF26403F : pose.Bright ? 0xFF48BCA6 : 0xFF2E8A7C;
@@ -3324,7 +3347,8 @@ internal static class Drawn
                 {
                     if (shape[y][x] != '.')
                     {
-                        Dot(22 + x, floor - 1 + y, colors[shape[y][x]]);
+                        // A mouth only part open has its eyes just above the base, which the tongue must not cover.
+                        Dot(22 + x, floor - (gape > 4 ? 1 : 0) + y, colors[shape[y][x]]);
                     }
                 }
             }
@@ -5230,7 +5254,7 @@ internal static class Drawn
     {
         Image sheet = new(32 * 3, 24);
         sheet.Paste(Mushroom(15, 9, 8, [(9, 3), (17, 1), (23, 4), (5, 6)]), 0, 0);
-        sheet.Paste(Mushroom(16, 6, 5, [(8, 2), (17, 1), (24, 3), (4, 4)]), 32, 0);
+        sheet.Paste(Mushroom(15, 6, 5, [(8, 2), (17, 1), (24, 3), (4, 4)]), 32, 0);
         sheet.Paste(Mushroom(12, 11, 11, [(10, 4), (17, 2), (21, 6), (8, 8)]), 64, 0);
         Png.Write(path, sheet);
     }
@@ -6737,7 +6761,101 @@ internal static class Repairs
             }
         }
 
+        // The foot of the way out was left as flat blue strips and, in the middle, nothing at all, which showed as a
+        // dark slot under the daylight: daylight is carried down to the floor, and rock is mirrored down so that it
+        // does not streak.
+        bool Day(uint pixel) => (pixel & 0xFF) > ((pixel >> 16) & 0xFF) + 30;
+        for (int y = 63; y < picture.Height; y++)
+        {
+            for (int x = 2; x < picture.Width - 2; x++)
+            {
+                if (picture.Alpha(x, y) == 0 || picture.Get(x, y) == 0xFF2E4A62)
+                {
+                    uint above = picture.Get(x, y - 1);
+                    uint mirrored = picture.Get(x, 125 - y);
+                    picture.Set(x, y, Day(above) || mirrored >> 24 == 0 || Day(mirrored) ? above : mirrored);
+                }
+            }
+        }
+
         Png.Write(path, picture);
+    }
+
+    // The birch's leaves kept a purple fringe from the keyed background, which takes the color of its outline.
+    public static void Fringe(string path)
+    {
+        Image picture = Png.Read(path);
+        for (int y = 0; y < picture.Height; y++)
+        {
+            for (int x = 0; x < picture.Width; x++)
+            {
+                if (picture.Get(x, y) == 0xFF4F0C49)
+                {
+                    picture.Set(x, y, 0xFF161014);
+                }
+            }
+        }
+
+        Png.Write(path, picture);
+    }
+
+    // Flinching, the head is thrown back and its shut eye rose under the fringe of every style of hair: the eye is
+    // moved down to where it sits on an upright head, or short of the open mouth of the figure in a dress.
+    public static void Wince()
+    {
+        foreach ((string outfit, int drop, (int X, int Y)[] eye) in new[]
+        {
+            ("Tunic", 2, new[] { (53, 56), (54, 56) }),
+            ("Armor", 2, new[] { (54, 61) }),
+            ("Robe", 2, new[] { (56, 57), (55, 56), (56, 56) }),
+            ("Dress", 1, new[] { (52, 60), (53, 60) }),
+        })
+        {
+            string path = $"Assets/Hero/Body{outfit}.png";
+            Image sheet = Png.Read(path);
+
+            // The flinch is the fourth frame of the sixth row.
+            (int left, int top) = (3 * 128, 5 * 96);
+            foreach ((int x, int y) in eye)
+            {
+                uint lid = sheet.Get(left + x, top + y);
+                uint under = sheet.Get(left + x, top + y + drop);
+                bool drawn = lid >> 24 == 255;
+                bool skin = under >> 24 == 254 && ((under >> 16) & 0xFF) / 40 == 1;
+                if (drawn && skin)
+                {
+                    sheet.Set(left + x, top + y + drop, lid);
+                    sheet.Set(left + x, top + y, under);
+                }
+            }
+
+            Png.Write(path, sheet);
+        }
+    }
+
+    // Three frames of the sprint in a robe showed bare ankles between hem and boot, which flickered as the others did
+    // not: the boot is carried up to the hem.
+    public static void Ankles()
+    {
+        string path = "Assets/Hero/BodyRobe.png";
+        Image sheet = Png.Read(path);
+        foreach ((int frame, int left, int top, int right, int bottom) in new[] { (48, 36, 86, 50, 95), (50, 70, 76, 84, 84), (53, 36, 78, 82, 84) })
+        {
+            for (int y = top; y < bottom; y++)
+            {
+                for (int x = left; x < right; x++)
+                {
+                    (int px, int py) = ((frame % 6 * 128) + x, (frame / 6 * 96) + y);
+                    uint pixel = sheet.Get(px, py);
+                    if (pixel >> 24 == 254 && ((pixel >> 16) & 0xFF) / 40 == 1)
+                    {
+                        sheet.Set(px, py, 0xFF5D2F1A);
+                    }
+                }
+            }
+        }
+
+        Png.Write(path, sheet);
     }
 
     // The bat's raised wing ran off the top of its first frame, which left bare colour along the edge.
@@ -7236,7 +7354,10 @@ internal static class Frost
                 // The column sampled drifts with depth, so that the fur lies aslant and does not streak.
                 int from = left - 1 - Bounce(x - left + ((y - back) * 3 / 4), 7);
                 int sample = Math.Min(Top(from) + 2 + Bounce(y - back, 11), 95);
-                uint fur = cell.Alpha(from, sample) != 0 && !Purple(from, sample) && Shade(cell.Get(from, sample)).Value > 0.12 ? cell.Get(from, sample) : 0xFF574754;
+                // Pale highlights are left out, which repeated across the back would stripe it.
+                uint fur = cell.Alpha(from, sample) != 0 && !Purple(from, sample) && Shade(cell.Get(from, sample)).Value is > 0.12 and < 0.6
+                    ? cell.Get(from, sample)
+                    : 0xFF574754;
                 result.Set(x, y, y == back ? 0xFF110316 : fur);
             }
         }
@@ -8963,7 +9084,7 @@ internal static class Spire
         }
 
         Slab(lift, 0, 6, 96, 4, Iron, 2);
-        foreach (int x in new[] { 6, 55, 87 })
+        foreach (int x in new[] { 7, 46, 85 })
         {
             Slab(lift, x, 0, 4, 10, Iron, 3);
         }
@@ -9031,9 +9152,9 @@ internal static class Spire
             }
         }
 
-        Wheel(7, 11, 5, 3);
-        Wheel(18, 12, 4, 4);
-        Wheel(13, 7, 4, 5);
+        Wheel(7, 10, 5, 3);
+        Wheel(18, 11, 4, 4);
+        Wheel(13, 6, 4, 5);
         Png.Write("Assets/Props/Gears.png", heap);
     }
 
@@ -9057,7 +9178,7 @@ internal static class Spire
 
         // The parapet, and a steep roof the color of slate at dusk.
         Slab(tower, 2, 46, 92, 9, Stone, 4);
-        for (int x = 4; x < 92; x += 14)
+        foreach (int x in new[] { 2, 16, 30, 43, 57, 71, 85 })
         {
             Slab(tower, x, 38, 9, 9, Stone, 4);
         }
@@ -9113,7 +9234,8 @@ internal static class Spire
     // A round-headed doorway thirty-two pixels wide and forty-eight tall, with planks in it.
     private static void Arch(Image picture, int left, int top)
     {
-        for (int y = 0; y < 48; y++)
+        // The crown of the arch's stonework rises two pixels above the doorway.
+        for (int y = -2; y < 48; y++)
         {
             for (int x = -2; x < 34; x++)
             {
@@ -9449,5 +9571,55 @@ internal static class Png
 
         BinaryPrimitives.WriteUInt32BigEndian(number, ~crc);
         stream.Write(number);
+    }
+}
+
+internal static class Valor
+{
+    // The champion's crest, after the Windspire's icons in the sheet.
+    public static void Make()
+    {
+        string path = "Assets/Items/Icons.png";
+        Image old = Png.Read(path);
+        Image sheet = new(60 * 18, 18);
+        sheet.Paste(old.Crop(0, 0, 59 * 18, 18), 0, 0);
+        Dictionary<char, uint> colors = new()
+        {
+            ['#'] = 0xFF0F0B12, ['d'] = 0xFF855A18, ['g'] = 0xFFD6A834, ['Y'] = 0xFFF6D66E,
+            ['r'] = 0xFF7C1C26, ['R'] = 0xFFB4303A, ['P'] = 0xFFE0585A, ['w'] = 0xFFFFF6D8,
+        };
+        string[] crest =
+        [
+            "..................",
+            "..##....##....##..",
+            "..#Y#..#YY#..#Y#..",
+            "..#gY##gYYg##Yg#..",
+            "..#ggggggggggggd..",
+            "..#dddddddddddd#..",
+            "..##############..",
+            "..#YPPRRYYRRRRg#..",
+            "..#gPRRYwYgRRrd#..",
+            "..#gRRRRYgRRrrd#..",
+            "...#gRRRRRRrrd#...",
+            "...#gRRRRRrrrd#...",
+            "....#gRRRrrrd#....",
+            ".....#gRrrrd#.....",
+            "......#grrd#......",
+            ".......#gd#.......",
+            "........##........",
+            "..................",
+        ];
+        for (int y = 0; y < 18; y++)
+        {
+            for (int x = 0; x < 18; x++)
+            {
+                if (colors.TryGetValue(crest[y][x], out uint color))
+                {
+                    sheet.Set((59 * 18) + x, y, color);
+                }
+            }
+        }
+
+        Png.Write(path, sheet);
     }
 }

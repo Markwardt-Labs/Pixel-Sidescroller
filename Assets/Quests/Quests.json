@@ -752,6 +752,58 @@
         "That feather off its crest suits you. And take this, from the bell fund."
       ],
       "reward": { "coins": 140, "items": { "healing": 2, "crystal": 2 } }
+    },
+    {
+      "id": "mettle",
+      "name": "Mettle",
+      "giver": "pit_master",
+      "after": "shields",
+      "objective": { "kind": "Collect", "target": "crest", "count": 1 },
+      "summary": "Champions walk the wild places now. Brannoch wants proof you can bring one down: its crest.",
+      "goal": "Champion's crest",
+      "report": "Show Brannoch",
+      "offer": [
+        "Heard the talk? Some of the beasts out there are bigger than their kin. Meaner. Wearing colors.",
+        "Champions, I call them. You'll know one by the glow. Bring me what it carries on its crest."
+      ],
+      "accept": "I'll hunt one.",
+      "accepted": [
+        "Fill your nerve before you meet it. A good fighter saves the best stroke for the right foe."
+      ],
+      "waiting": [
+        "One crest. Go looking, and come back if there's no champion about."
+      ],
+      "thanks": [
+        "Ha! That's a real one. Smell the sweat on it.",
+        "Keep your fire up with this. I had the smith make it to my own pattern."
+      ],
+      "reward": { "coins": 60, "upgrades": ["warbanner"] }
+    },
+    {
+      "id": "paragons",
+      "name": "Three colors",
+      "giver": "pit_master",
+      "after": "mettle",
+      "objective": { "kind": "Collect", "target": "crest", "count": 3 },
+      "summary": "Brannoch wants three champions' crests to hang over the pit.",
+      "goal": "Champion's crests",
+      "report": "Take them to Brannoch",
+      "offer": [
+        "One could be luck. Three is a habit.",
+        "Bring me three crests and I'll hang them over the pit where the new blood can see."
+      ],
+      "accept": "Three it is.",
+      "accepted": [
+        "Night brings more of them out, if you have the stomach."
+      ],
+      "waiting": [
+        "Three crests. The dark is generous with champions."
+      ],
+      "thanks": [
+        "Look at those. I'll be telling lies about how I got them for years.",
+        "The house pays well for a good lie."
+      ],
+      "reward": { "coins": 180, "items": { "healing": 2, "crystal": 2 } }
     }
   ]
 }

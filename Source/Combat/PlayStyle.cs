@@ -15,3 +15,20 @@ internal enum PlayStyle
     /// <summary>Sneaking, sneak attacks, executions, distractions and smoke.</summary>
     Rogue,
 }
+
+/// <summary>What goes with each <see cref="PlayStyle"/>.</summary>
+internal static class PlayStyleExtensions
+{
+    extension(PlayStyle style)
+    {
+        /// <summary>Gets what the style's art is called.</summary>
+        public string ArtName
+            => style switch
+            {
+                PlayStyle.Warrior => "Tempest",
+                PlayStyle.Mage => "Starfall",
+                PlayStyle.Ranger => "Hawk Shot",
+                _ => "Knife Dance",
+            };
+    }
+}

@@ -72,6 +72,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddInput(ActionKeys.MountAttack, "mount_attack");
         services.AddInput(ActionKeys.Dodge, "dodge");
         services.AddInput(ActionKeys.Sheathe, "sheathe");
+        services.AddInput(ActionKeys.Art, "art");
         services.AddInput(ActionKeys.UseItem, "use_item");
         services.AddInput(ActionKeys.NextItem, "next_item");
         services.AddInput(ActionKeys.Satchel, "satchel");
@@ -179,6 +180,9 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<AudioStream>(SoundKeys.Lever, "res://Assets/Sounds/Lever.wav");
         services.AddAsset<AudioStream>(SoundKeys.Chime, "res://Assets/Sounds/Chime.wav");
         services.AddAsset<AudioStream>(SoundKeys.Gate, "res://Assets/Sounds/Gate.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Roused, "res://Assets/Sounds/Roused.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Unleash, "res://Assets/Sounds/Unleash.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Champion, "res://Assets/Sounds/Champion.wav");
         services.AddAsset<AudioStream>(MusicKeys.VillageMusic, "res://Assets/Music/Village.wav");
         services.AddAsset<AudioStream>(MusicKeys.IndoorsMusic, "res://Assets/Music/Indoors.wav");
         services.AddAsset<AudioStream>(MusicKeys.CaveMusic, "res://Assets/Music/Cave.wav");

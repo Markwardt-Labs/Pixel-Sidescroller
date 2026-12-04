@@ -160,6 +160,7 @@ message EnemyUpdate {
   bool chilled = 14;
   bool wet = 15;
   bool bared = 16;
+  int32 champion = 17;
 }
 
 message ProjectileUpdate {
@@ -232,6 +233,8 @@ message Blow {
 message Feedback {
   float stop = 1;
   float shake = 2;
+  // Resolve earned by what they did.
+  float resolve = 3;
 }
 
 message Defeat {

@@ -17,6 +17,7 @@ internal sealed partial class Enemy : Node2D
     private Texture2D? flameArt;
     private Texture2D? iceArt;
     private float overhead;
+    private double crowned;
     private QuestBadge? badge;
     private bool sought;
 
@@ -114,6 +115,17 @@ internal sealed partial class Enemy : Node2D
             EnemyKind.Gulper => "Old Gulper",
             EnemyKind.Warden => "The Brass Warden",
             _ => string.Empty,
+        };
+
+    /// <summary>Gets the color a champion's mark is in.</summary>
+    public Color Livery
+        => Brain?.Champion switch
+        {
+            Champion.Hulking => new Color(1, 0.6f, 0.24f),
+            Champion.Frenzied => new Color(1, 0.36f, 0.32f),
+            Champion.Leeching => new Color(0.76f, 0.5f, 1),
+            Champion.Volatile => new Color(1, 0.9f, 0.3f),
+            _ => Colors.White,
         };
 
     /// <summary>Gets the space it can be hit in.</summary>
@@ -234,6 +246,7 @@ internal sealed partial class Enemy : Node2D
     public EnemyStep Advance(EnemyView view, double delta)
     {
         flash = Math.Max(flash - delta, 0);
+        crowned += delta;
         EnemyStep step = Brain!.Step(view, delta);
         Show(step);
         return step;
@@ -278,6 +291,7 @@ internal sealed partial class Enemy : Node2D
             Chilled = Brain.Chilled,
             Wet = Brain.Wet,
             Bared = Brain.Bared,
+            Champion = (int)Brain.Champion,
         };
 
     /// <summary>Shows itself as another machine reports it.</summary>
@@ -290,6 +304,12 @@ internal sealed partial class Enemy : Node2D
             return;
         }
 
+        if (Enum.IsDefined((Champion)update.Champion))
+        {
+            Brain!.Crown((Champion)update.Champion);
+        }
+
+        crowned += 0.05;
         Brain!.Adopt((EnemyState)update.State, update.Health, update.X, update.FacingRight, update.Height, update.Awareness, update.Alight, update.Chilled, update.Wet, update.Bared);
         Position = new Vector2(update.X, update.Y);
         sprite.Position = new Vector2(update.Sway, 0);
@@ -321,6 +341,11 @@ internal sealed partial class Enemy : Node2D
         }
 
         float top = Body.Position.Y - Position.Y - 8;
+        if (Brain.Champion != Champion.None)
+        {
+            Aura();
+            Herald(top - Taken);
+        }
 
         // A boss has its bar across the top of the screen instead.
         if (Hurt)
@@ -373,12 +398,54 @@ internal sealed partial class Enemy : Node2D
             return;
         }
 
-        int taken = Marked ? 28 : Hunting || Noticing ? 17 : Hurt ? 2 : 0;
+        float taken = Taken + (Brain?.Champion is null or Champion.None ? 0 : 11);
         badge.Objective = shows;
         badge.Position = new Vector2(0, Body.Position.Y - Position.Y - 8 - taken);
 
         // It has to be read, so the dark of night does not take it.
         badge.Modulate = SelfModulate;
+    }
+
+    // How much room what is over its head takes up already.
+    private int Taken => Marked ? 28 : Hunting || Noticing ? 17 : Hurt ? 2 : 0;
+
+    // Motes of its color rise about a champion, behind its picture, in whole art pixels.
+    private void Aura()
+    {
+        Rect2 body = Body;
+        float wide = body.Size.X + 14;
+        float tall = body.Size.Y + 6;
+        float foot = body.End.Y - Position.Y;
+        for (int i = 0; i < 9; i++)
+        {
+            float climbed = (float)(((crowned * (14 + (i % 3 * 5))) + (i * 17)) % tall);
+            float x = Mathf.Round(((i * 23 % 17) / 16f * wide) - (wide / 2));
+            float y = Mathf.Round(foot - climbed);
+            float fade = 1 - (climbed / tall);
+            DrawRect(new Rect2(x - 1, y - 1, 3, 3), new Color(Livery, 0.6f * fade));
+            DrawRect(new Rect2(x, y - 1, 1, i % 2 == 0 ? 3 : 2), new Color(Livery.Lightened(0.35f), 0.75f + (0.25f * fade)));
+        }
+    }
+
+    // A small crown and the word for what it is.
+    private void Herald(float above)
+    {
+        Font font = ThemeDB.GetProjectTheme().GetFont("font", "Strong");
+        string word = Brain!.Champion.ToString().ToUpperInvariant();
+        float width = Mathf.Ceil(font.GetStringSize(word, HorizontalAlignment.Left, -1, 7).X);
+        float left = -Mathf.Round((width + 11) / 2);
+        Color rim = new(0.07f, 0.04f, 0.08f);
+        float y = above - 9;
+        DrawRect(new Rect2(left - 1, y, 11, 8), rim);
+        DrawRect(new Rect2(left, y + 4, 9, 3), Livery);
+        foreach (int point in new[] { 0, 4, 8 })
+        {
+            DrawRect(new Rect2(left + point, y + (point == 4 ? 1 : 2), 1, 3), Livery);
+        }
+
+        DrawRect(new Rect2(left, y + 6, 9, 1), Livery.Darkened(0.35f));
+        DrawStringOutline(font, new Vector2(left + 12, y + 7), word, HorizontalAlignment.Left, -1, 7, 3, rim);
+        DrawString(font, new Vector2(left + 12, y + 7), word, HorizontalAlignment.Left, -1, 7, Livery);
     }
 
     // The light of one that carries its own goes out with it.
@@ -398,6 +465,8 @@ internal sealed partial class Enemy : Node2D
             : Kind == EnemyKind.EmberSlime && Brain?.Alive == true && !Brain.Alight ? new Color(0.6f, 0.55f, 0.6f)
             // Its ice melted off, a troll shows raw.
             : Kind == EnemyKind.Troll && Brain?.Bared == true ? new Color(1.25f, 0.82f, 0.78f)
+            // A champion wears a breath of its own color.
+            : Brain is { Alive: true, Champion: not Champion.None } ? Colors.White.Lerp(Livery, 0.3f)
             : Colors.White;
 
     // Web wound over one held fast, flames on one alight and ice about one frozen.

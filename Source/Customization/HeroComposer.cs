@@ -28,6 +28,8 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
     private readonly byte farBlue = 253;
     private readonly int handZone = 4;
     private readonly int flushZone = 6;
+    private readonly int easedRows = 6;
+    private readonly uint outline = 0xFF05070A;
 
     /// <inheritdoc />
     public PixelImage Compose(Appearance appearance, HeroLayers layers)
@@ -94,8 +96,27 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         {
             int cut = Math.Min(anchors[plan.Legs].HeadY + PlayerSheet.TorsoHeight + overlap, PlayerSheet.CellHeight);
             Rect2I legs = Cell(plan.Legs);
-            Put(layers.Body, new Rect2I(legs.Position + new Vector2I(0, cut), new Vector2I(legs.Size.X, legs.Size.Y - cut)), origin + new Vector2I(0, cut), HeroDepth.Body, arms: true);
-            Put(layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist + overlap)), origin + shift, HeroDepth.Body, arms: true);
+
+            // Below the waist neither pose may be much wider than the waist itself, widening a pixel a row each side, so
+            // that no stub or ledge of either sticks out at the join. The upper pose's rows there go down last.
+            (int First, int Last)? torso = Extent(layers.Body, pose, waist - 1);
+            int eased = torso is null ? 0 : Math.Min(easedRows, PlayerSheet.CellHeight - cut);
+            for (int row = 0; row < eased; row++)
+            {
+                (int from, int to) = Eased(torso.GetValueOrDefault(), overlap + row);
+                Trim(legs, from, to, cut + row, Vector2I.Zero);
+            }
+
+            Put(layers.Body, new Rect2I(legs.Position + new Vector2I(0, cut + eased), new Vector2I(legs.Size.X, legs.Size.Y - cut - eased)), origin + new Vector2I(0, cut + eased), HeroDepth.Body, arms: true);
+            Put(layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist + (torso is null ? overlap : 0))), origin + shift, HeroDepth.Body, arms: true);
+            for (int row = 0; torso is not null && row < overlap && waist + row < PlayerSheet.CellHeight; row++)
+            {
+                (int from, int to) = Eased(torso.GetValueOrDefault(), row);
+                Trim(pose, from - shift.X, to - shift.X, waist + row, shift);
+            }
+
+            // A hand that hangs below the join is left whole.
+            Put(layers.Body, pose, origin + shift, HeroDepth.NearArm, onlyNear: true);
         }
         else
         {
@@ -155,8 +176,64 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             }
         }
 
+        (int From, int To) Eased((int First, int Last) torso, int below)
+            => (torso.First + shift.X - below - 1, torso.Last + shift.X + below + 1);
+
+        // One row of a pose between two columns of it, with an outline wherever that cuts through the figure.
+        void Trim(Rect2I from, int first, int last, int row, Vector2I moved)
+        {
+            first = Math.Max(first, 0);
+            last = Math.Min(last, PlayerSheet.CellWidth - 1);
+            Put(layers.Body, new Rect2I(from.Position + new Vector2I(first, row), new Vector2I(last - first + 1, 1)), origin + moved + new Vector2I(first, row), HeroDepth.Body, arms: true);
+            foreach ((int beyond, int edge) in new[] { (first - 1, first), (last + 1, last) })
+            {
+                if (beyond >= 0 && beyond < PlayerSheet.CellWidth && Opaque(layers.Body, from.Position + new Vector2I(beyond, row)) && Opaque(layers.Body, from.Position + new Vector2I(edge, row)))
+                {
+                    Ink(canvas, depths, width, cell, origin + moved + new Vector2I(edge, row));
+                }
+            }
+        }
+
         void Put(PixelImage image, Rect2I source, Vector2I at, HeroDepth depth, bool arms = false, int? onlyZone = null, bool onlyNear = false)
             => this.Draw(canvas, depths, width, cell, image, source, at, zones, depth, arms, onlyZone, onlyNear);
+    }
+
+    private bool Opaque(PixelImage image, Vector2I at) => image.Pixels.Span[(((at.Y * image.Width) + at.X) * 4) + 3] != 0;
+
+    // How far across a row of a pose its body reaches, leaving the arms aside.
+    private (int First, int Last)? Extent(PixelImage body, Rect2I cell, int row)
+    {
+        if (row < 0 || row >= cell.Size.Y)
+        {
+            return null;
+        }
+
+        ReadOnlySpan<uint> pixels = MemoryMarshal.Cast<byte, uint>(body.Pixels.Span).Slice(((cell.Position.Y + row) * body.Width) + cell.Position.X, cell.Size.X);
+        int first = -1;
+        int last = -1;
+        for (int x = 0; x < pixels.Length; x++)
+        {
+            if (pixels[x] >> 24 != 0 && !IsNear(pixels[x]) && !IsFar(pixels[x]))
+            {
+                first = first < 0 ? x : first;
+                last = x;
+            }
+        }
+
+        return first < 0 ? null : (first, last);
+    }
+
+    // An outline pixel at the body's depth, over whatever of the body is already there.
+    private void Ink(Span<byte> canvas, Span<HeroDepth> depths, int canvasWidth, Rect2I clip, Vector2I at)
+    {
+        int index = (at.Y * canvasWidth) + at.X;
+        if (!clip.HasPoint(at) || depths[index] > HeroDepth.Body)
+        {
+            return;
+        }
+
+        depths[index] = HeroDepth.Body;
+        MemoryMarshal.Cast<byte, uint>(canvas)[index] = outline;
     }
 
     private Rect2I Cell(int frame)

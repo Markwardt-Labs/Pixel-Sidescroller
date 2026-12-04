@@ -6,6 +6,9 @@ namespace Markwardt.PixelSidescroller;
 /// <param name="Variant">Which form of it: the combo step of a strike, the spell of a cast, or 1 for an upward shot or a weapon switched while keeping low.</param>
 internal readonly record struct PlayerPose(PoseKind Kind, float Progress = 0, int Variant = 0)
 {
+    /// <summary>Gets whether a spin has the figure turned away from the way it faces.</summary>
+    public bool Turned => Kind == PoseKind.Whirl && (int)(Progress * 12) % 4 >= 2;
+
     /// <summary>Gets whether the pose is held from the saddle.</summary>
     public bool Mounted { get; init; }
 

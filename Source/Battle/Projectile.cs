@@ -42,6 +42,9 @@ internal sealed partial class Projectile : Node2D
     /// <summary>Gets or sets how many more it can pass through.</summary>
     public int Pierce { get; set; }
 
+    /// <summary>Gets or sets the resolve its thrower gathers when it hits an enemy.</summary>
+    public float Vigor { get; set; }
+
     /// <summary>Gets whom it has passed through, who are not struck by it again.</summary>
     public List<Enemy> Passed { get; } = [];
 
@@ -73,7 +76,7 @@ internal sealed partial class Projectile : Node2D
             sprite.Frame = (int)(Age * 14) % sprite.Hframes;
             sprite.FlipH = Velocity.X < 0;
         }
-        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob or ProjectileKind.Snowball or ProjectileKind.Rime or ProjectileKind.Wash or ProjectileKind.Bomb)
+        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob or ProjectileKind.Snowball or ProjectileKind.Rime or ProjectileKind.Wash or ProjectileKind.Bomb or ProjectileKind.GreatArrow or ProjectileKind.Meteor or ProjectileKind.Knife)
         {
             QueueRedraw();
         }
@@ -142,12 +145,101 @@ internal sealed partial class Projectile : Node2D
             return;
         }
 
+        if (Kind == ProjectileKind.GreatArrow)
+        {
+            GreatArrow();
+            return;
+        }
+
+        if (Kind == ProjectileKind.Meteor)
+        {
+            Meteor();
+            return;
+        }
+
+        if (Kind == ProjectileKind.Knife)
+        {
+            Knife();
+            return;
+        }
+
         if (Shaft is null)
         {
             return;
         }
 
         Arrow(Shaft);
+    }
+
+    // A shaft of light that only ever flies level: a broad head, a long shaft and streaks that stream off behind it.
+    private void GreatArrow()
+    {
+        int ahead = Velocity.X < 0 ? -1 : 1;
+        void Span(int from, int to, int top, int height, Color color) => DrawRect(new Rect2(ahead > 0 ? from : -to, top, to - from, height), color);
+        Color rim = new(0.2f, 0.11f, 0.04f);
+        Color gold = new(1, 0.78f, 0.26f);
+        Color light = new(1, 0.97f, 0.76f);
+        Span(-16, 8, -2, 4, rim);
+        Span(-15, 8, -1, 2, gold);
+        Span(-9, 8, -1, 1, light);
+
+        // The head narrows a unit at a time to its point.
+        for (int i = 0; i < 5; i++)
+        {
+            Span(6 + (i * 2), 8 + (i * 2), -6 + i, 12 - (i * 2), rim);
+        }
+
+        for (int i = 0; i < 4; i++)
+        {
+            Span(7 + (i * 2), 9 + (i * 2), -4 + i, 8 - (i * 2), i < 2 ? gold : light);
+        }
+
+        Span(-18, -12, -5, 2, gold);
+        Span(-18, -12, 3, 2, gold);
+        int run = (int)(Age * 24) % 3;
+        Span(-30 - (run * 3), -20 - (run * 3), -4, 1, light);
+        Span(-38 + (run * 2), -24 + (run * 2), 0, 1, gold);
+        Span(-28 - (run * 2), -21, 3, 1, light);
+    }
+
+    // A glowing rock trailing fire back along the way it came.
+    private void Meteor()
+    {
+        Vector2 back = Velocity.IsZeroApprox() ? Vector2.Up : -Velocity.Normalized();
+        int flicker = (int)(Age * 18) % 2;
+        for (int i = 4; i >= 1; i--)
+        {
+            Vector2 at = (back * i * 5).Round();
+            int size = 7 - i + ((i + flicker) % 2);
+            DrawRect(new Rect2(at - (Vector2.One * (size / 2)), Vector2.One * size), i > 2 ? new Color(0.86f, 0.22f, 0.07f) : new Color(1, 0.55f, 0.12f));
+        }
+
+        Color rim = new(0.16f, 0.07f, 0.06f);
+        Color rock = new(0.46f, 0.2f, 0.14f);
+        DrawRect(new Rect2(-4, -5, 8, 10), rim);
+        DrawRect(new Rect2(-5, -4, 10, 8), rim);
+        DrawRect(new Rect2(-4, -4, 8, 8), rock);
+        DrawRect(new Rect2(-3, 0, 6, 3), new Color(1, 0.68f, 0.18f));
+        DrawRect(new Rect2(-1 + flicker, 1, 3, 2), new Color(1, 0.95f, 0.7f));
+        DrawRect(new Rect2(-2, -3, 2, 2), new Color(0.66f, 0.34f, 0.2f));
+    }
+
+    // A short blade with a wrapped grip, turned to the nearest eighth of the way it flies so that it stays crisp.
+    private void Knife()
+    {
+        float angle = Mathf.Round(Velocity.Angle() / (Mathf.Pi / 4)) * (Mathf.Pi / 4);
+        Vector2 step = new(Mathf.Round(Mathf.Cos(angle)), Mathf.Round(Mathf.Sin(angle)));
+        Color rim = new(0.07f, 0.06f, 0.1f);
+        for (int i = -3; i <= 4; i++)
+        {
+            DrawRect(new Rect2((step * i) - Vector2.One, new Vector2(3, 3)), rim);
+        }
+
+        for (int i = -3; i <= 4; i++)
+        {
+            Color part = i < -1 ? new Color(0.55f, 0.33f, 0.2f) : i == 4 ? Colors.White : new Color(0.74f, 0.79f, 0.88f);
+            DrawRect(new Rect2(step * i, Vector2.One), part);
+        }
     }
 
     // An iron ball with a spitting fuse, which flashes red faster as the fuse runs down.

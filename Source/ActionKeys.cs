@@ -81,6 +81,9 @@ internal static class ActionKeys
     /// <summary>Putting the weapon away, or taking it out.</summary>
     internal const string Sheathe = nameof(Sheathe);
 
+    /// <summary>Using the style's art.</summary>
+    internal const string Art = nameof(Art);
+
     /// <summary>Using the item at hand.</summary>
     internal const string UseItem = nameof(UseItem);
 

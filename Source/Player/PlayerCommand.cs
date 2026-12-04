@@ -43,6 +43,9 @@ internal readonly record struct PlayerCommand(float Move, bool JumpPressed, bool
     /// <summary>Gets whether aim up is being held.</summary>
     public bool AimUp { get; init; }
 
+    /// <summary>Gets whether the style's art was called for during this step.</summary>
+    public bool ArtPressed { get; init; }
+
     /// <summary>Adds the presses of an earlier step that could not be acted on, keeping what is held now.</summary>
     /// <param name="earlier">The earlier command.</param>
     /// <returns>This command with those presses.</returns>
@@ -58,5 +61,6 @@ internal readonly record struct PlayerCommand(float Move, bool JumpPressed, bool
             UsePressed = UsePressed || earlier.UsePressed,
             DodgePressed = DodgePressed || earlier.DodgePressed,
             SheathePressed = SheathePressed || earlier.SheathePressed,
+            ArtPressed = ArtPressed || earlier.ArtPressed,
         };
 }

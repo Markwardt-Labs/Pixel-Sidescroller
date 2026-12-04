@@ -20,7 +20,7 @@ A `Campaign` is everything saved of one playthrough. `ICampaignStore` keeps them
 one in `ICampaignSession`, and `Game` takes it up and saves it as play goes on.
 
 How the player fights is `IPlayerCombat`: given a command and the `PlayStyle`, it returns a pose, limits on
-movement and the `CombatEvent`s that happen. `Battlefield` turns those events into hits, projectiles and
+movement and the `CombatEvent`s that happen; `IVitals` holds the resolve its arts spend. `Battlefield` turns those events into hits, projectiles and
 effects, lets each `Enemy` sense (`IPerception`), act (`IEnemyBrain`) and meet blows, and `CombatHud` shows `IVitals`.
 
 `IMount` holds the chosen animal, whether it is ridden, and its health, wind and attack. While ridden it
@@ -61,7 +61,8 @@ along with its `Block`s and `Lift`s.
 
 `IProgression` turns experience into levels and trait points. `ITraits` trains and untrains `Trait`s and says what
 those held do: to `Boons`, to vitals, to coins found and to items used. A `TraitSet` carries the ones that count to
-wherever a move is resolved.
+wherever a move is resolved. `IChampions` picks which of a level's enemies are champions, and
+`IEnemyBrain.Crown` makes one.
 
 A `Hound` follows by its `ITrail`, and a level's `Cache`s are what it can smell out.
 

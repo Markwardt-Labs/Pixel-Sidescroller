@@ -42,6 +42,13 @@ internal interface IPlayerCombat
     /// <summary>Gets how far the bow is drawn, from 0 to 1.</summary>
     float Charge { get; }
 
+    /// <summary>Gets whether enough resolve has been gathered for an art.</summary>
+    bool Roused { get; }
+
+    /// <summary>Gathers resolve from something done in a fight.</summary>
+    /// <param name="amount">How much.</param>
+    void Rouse(float amount);
+
     /// <summary>Gets the seconds left before a skill can be used again.</summary>
     /// <param name="skill">The skill.</param>
     /// <returns>The wait, or 0 when ready.</returns>
@@ -113,6 +120,14 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private readonly float riposteBonus = 1.5f;
     private readonly double unsheatheSeconds = 0.27;
     private readonly double sheatheSeconds = 0.33;
+    private readonly float tempestDamage = 20;
+    private readonly float tempestReach = 14;
+    private readonly float starDamage = 30;
+    private readonly float hawkDamage = 80;
+    private readonly float knifeDamage = 16;
+    private readonly float parryResolve = 15;
+    private readonly float slipResolve = 15;
+    private readonly float hurtResolve = 5;
 
     private PoseKind action;
     private PoseKind reaction;
@@ -136,6 +151,9 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private bool? wanted;
     private bool redraw;
     private TraitSet traits;
+    private CombatEvent? more;
+    private int repeats;
+    private double spacing;
 
     /// <inheritdoc />
     public bool Busy => action != PoseKind.None || reaction != PoseKind.None;
@@ -172,6 +190,15 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
 
     /// <inheritdoc />
     public float Charge => action == PoseKind.Draw ? (float)Math.Min(drawing / (traits.Has(Trait.QuickDraw) ? quickDrawSeconds : drawSeconds), 1) : 0;
+
+    /// <inheritdoc />
+    public bool Roused => vitals.Resolve >= vitals.Mettle;
+
+    // Nothing breaks off an art once it has begun.
+    private bool Unstoppable => action != PoseKind.None && more is not null;
+
+    /// <inheritdoc />
+    public void Rouse(float amount) => vitals.Rouse(amount);
 
     /// <inheritdoc />
     public double Remaining(Cooldown skill) => cooldowns.GetValueOrDefault(skill);
@@ -224,7 +251,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     /// <inheritdoc />
     public HitOutcome Receive(Hit hit, bool facing)
     {
-        if (Defeated || Shielded || Evading || action == PoseKind.Execute)
+        if (Defeated || Shielded || Evading || action == PoseKind.Execute || Unstoppable)
         {
             return HitOutcome.Ignored;
         }
@@ -235,6 +262,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             {
                 shieldLeft = 0.3;
                 riposte = traits.Has(Trait.KeenGuard) ? riposteFor : riposte;
+                vitals.Rouse(parryResolve);
                 return HitOutcome.Parried;
             }
 
@@ -266,6 +294,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             return Defeat();
         }
 
+        vitals.Rouse(hurtResolve);
         Cancel();
         React(PoseKind.Hurt, 0.28);
         shieldLeft = 0.8;
@@ -282,6 +311,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
 
         slipped = true;
         riposte = riposteFor;
+        vitals.Rouse(slipResolve);
         vitals.Refill(dodgeCost, 0);
         return true;
     }
@@ -348,6 +378,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private HitOutcome Fall()
     {
         Cancel();
+        vitals.Calm();
         reaction = PoseKind.Down;
         reactionLeft = 0;
         Crouching = false;
@@ -392,6 +423,8 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         drawing = 0;
         waiting = null;
         redraw = false;
+        more = null;
+        repeats = 0;
     }
 
     private void Tick(double delta)
@@ -434,6 +467,11 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             return;
         }
 
+        if (Art(command, situation))
+        {
+            return;
+        }
+
         switch (situation.Style)
         {
             case PlayStyle.Warrior:
@@ -453,13 +491,57 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
 
     // Whether what is asked for needs the weapon. Potions and anything thrown by hand do not.
     private bool Wields(PlayerCommand command, CombatSituation situation)
-        => Armed(situation) && situation.Style switch
+        => Armed(situation) && ((command.ArtPressed && Ripe(situation)) || situation.Style switch
         {
             PlayStyle.Warrior => command.AttackPressed || ((command.SpecialPressed || command.SecondaryHeld) && situation.OnFloor),
             PlayStyle.Mage => command.AttackPressed || command.SecondaryPressed || command.SpecialPressed || command.ExtraPressed,
             PlayStyle.Ranger => command.AttackPressed || command.SecondaryPressed || command.SpecialPressed,
             _ => command.AttackPressed || (command.SpecialPressed && situation.CanExecute),
-        };
+        });
+
+    private bool Ripe(CombatSituation situation) => situation.OnFloor && !situation.Mounted && vitals.Resolve >= vitals.Mettle;
+
+    // Each style's one great move, paid for with all the resolve gathered. Asked for too early, the buttons that asked
+    // do whatever else they do.
+    private bool Art(PlayerCommand command, CombatSituation situation)
+    {
+        if (!command.ArtPressed || !Ripe(situation) || !vitals.Unleash())
+        {
+            return false;
+        }
+
+        Sprinting = false;
+        Crouching = false;
+        combo = 0;
+        switch (situation.Style)
+        {
+            case PlayStyle.Warrior:
+                WeaponProfile weapon = Profile(situation.Weapon);
+                CombatEvent turn = new(CombatEventKind.Tempest, tempestDamage * weapon.Damage, weapon.Reach + tempestReach, Hit: HitKind.Light);
+                Begin(PoseKind.Whirl, 0.9, 0.2, turn);
+
+                // Two more turns follow, and the last throws back what it strikes.
+                more = turn with { Hit = HitKind.Finisher };
+                repeats = 2;
+                spacing = 0.26;
+                break;
+            case PlayStyle.Mage:
+                Begin(PoseKind.Cast, 0.9, 0.45, new CombatEvent(CombatEventKind.Starfall, starDamage, 120, Hit: HitKind.Fire));
+                variant = 1;
+                more = pending;
+                break;
+            case PlayStyle.Ranger:
+                Begin(PoseKind.Hawk, 0.8, 0.55, new CombatEvent(CombatEventKind.Hawkshot, hawkDamage, Speed: 620, Hit: HitKind.Heavy));
+                more = pending;
+                break;
+            default:
+                Begin(PoseKind.Whirl, 0.6, 0.35, new CombatEvent(CombatEventKind.Knives, knifeDamage, Speed: 360, Hit: HitKind.Arrow));
+                more = pending;
+                break;
+        }
+
+        return true;
+    }
 
     // A warrior who has chosen no weapon has nothing to put away or take out; every other style brings its own.
     private bool Armed(CombatSituation situation) => situation.Style != PlayStyle.Warrior || situation.Weapon != Weapon.None;
@@ -688,12 +770,19 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         elapsed = 0;
         variant = 0;
         queued = false;
+        more = null;
+        repeats = 0;
     }
 
     private void Continue(PlayerCommand command, CombatSituation situation, double delta)
     {
         if (action == PoseKind.Guard)
         {
+            if (Art(command, situation))
+            {
+                return;
+            }
+
             guarding += delta;
             if (!command.SecondaryHeld || !situation.OnFloor || situation.Style != PlayStyle.Warrior)
             {
@@ -721,6 +810,12 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         {
             pending = null;
             Emit(effect);
+            if (repeats > 0)
+            {
+                repeats--;
+                pending = repeats == 0 && more is CombatEvent last ? last : effect;
+                impact += spacing / duration;
+            }
         }
 
         // A queued blow takes over from the recovery, so a combo flows from one follow-through into the next.
@@ -730,6 +825,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
         }
 
         bool again = queued;
+        more = null;
         chainLeft = action == PoseKind.Strike ? chainWindow : 0;
         action = PoseKind.None;
         if (again)
@@ -824,7 +920,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             vitals.Heal(effect.Damage);
         }
 
-        if (riposte > 0 && effect.Kind is CombatEventKind.Strike or CombatEventKind.Arrow or CombatEventKind.Volley or CombatEventKind.Firebolt or CombatEventKind.FrostNova or CombatEventKind.Lightning)
+        if (riposte > 0 && effect.Kind is CombatEventKind.Strike or CombatEventKind.Arrow or CombatEventKind.Volley or CombatEventKind.Firebolt or CombatEventKind.FrostNova or CombatEventKind.Lightning or CombatEventKind.Tempest or CombatEventKind.Starfall or CombatEventKind.Hawkshot or CombatEventKind.Knives)
         {
             effect = effect with { Damage = effect.Damage * riposteBonus };
             riposte = 0;
@@ -865,6 +961,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             // A weapon is changed on the move, though not at a sprint.
             PoseKind.Sheathe or PoseKind.Unsheathe => new Movement { SpeedFactor = Crouching ? CrouchPace() : 1, CanJump = !Crouching },
             PoseKind.Guard => new Movement { SpeedFactor = 0.3f, CanJump = false, CanTurn = false },
+            PoseKind.Whirl => new Movement { SpeedFactor = 0.5f, CanJump = false, CanTurn = false },
             PoseKind.Draw => new Movement { SpeedFactor = 0.3f, CanJump = false },
             PoseKind.Drink => new Movement { SpeedFactor = 0.35f, CanJump = false },
             PoseKind.DashStrike => new Movement { Push = progress < 0.6f ? (Crouching ? 110 : 230) : 0, Rooted = true, CanJump = false, CanTurn = false },

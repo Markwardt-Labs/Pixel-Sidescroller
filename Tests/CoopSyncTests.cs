@@ -148,7 +148,11 @@ internal sealed class CoopSyncTests(Node testScene) : TestClass(testScene)
 
         field.Perform(Other(2), new Deed { Move = new Move { Kind = (int)CombatEventKind.Strike, Damage = 5, Reach = 40, Hit = (int)HitKind.Light } });
 
-        shared.Of(Packet.BodyOneofCase.Feedback).ShouldHaveSingleItem().To.ShouldBe(2);
+        // The instant's stop of the blow, and the resolve it earned them.
+        List<Packet> felt = [.. shared.Of(Packet.BodyOneofCase.Feedback)];
+        felt.Select(packet => packet.To).ShouldBe([2, 2]);
+        felt.Count(packet => packet.Feedback.Stop > 0).ShouldBe(1);
+        felt.Count(packet => packet.Feedback.Resolve > 0).ShouldBe(1);
     }
 
     /// <summary>Arriving where another already is, it mirrors them and asks them to carry out its moves.</summary>

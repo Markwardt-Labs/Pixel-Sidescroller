@@ -18,6 +18,26 @@ internal interface IVitals
     /// <summary>Gets or sets what the recovery of stamina and mana is multiplied by.</summary>
     float Haste { get; set; }
 
+    /// <summary>Gets the resolve gathered by fighting, from 0 to <see cref="Mettle"/>.</summary>
+    float Resolve { get; }
+
+    /// <summary>Gets how much resolve it takes to use a style's art, which spends all of it.</summary>
+    float Mettle { get; }
+
+    /// <summary>Gets or sets what resolve gathered is multiplied by.</summary>
+    float Fervor { get; set; }
+
+    /// <summary>Gathers resolve from something done in a fight. The fallen gather none.</summary>
+    /// <param name="amount">How much, before <see cref="Fervor"/>.</param>
+    void Rouse(float amount);
+
+    /// <summary>Spends all resolve if enough has been gathered for an art.</summary>
+    /// <returns>Whether it was spent.</returns>
+    bool Unleash();
+
+    /// <summary>Loses all resolve, as a defeat does.</summary>
+    void Calm();
+
     /// <summary>
     /// Sets what traits add to the most of all three. Each stays as full as it was, so that giving a trait up and
     /// training it again gains nothing. The fallen stay fallen.
@@ -83,6 +103,15 @@ internal sealed class Vitals : IVitals
 
     /// <inheritdoc />
     public float Haste { get; set; } = 1;
+
+    /// <inheritdoc />
+    public float Resolve { get; private set; }
+
+    /// <inheritdoc />
+    public float Mettle { get; } = 100;
+
+    /// <inheritdoc />
+    public float Fervor { get; set; } = 1;
 
     /// <inheritdoc />
     public void Strengthen(float bonus)
@@ -155,6 +184,30 @@ internal sealed class Vitals : IVitals
 
         Mana = Math.Min(Mana + (manaPerSecond * Haste * (float)delta), Max);
     }
+
+    /// <inheritdoc />
+    public void Rouse(float amount)
+    {
+        if (Health > 0 && amount > 0)
+        {
+            Resolve = Math.Min(Resolve + (amount * Fervor), Mettle);
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Unleash()
+    {
+        if (Resolve < Mettle)
+        {
+            return false;
+        }
+
+        Resolve = 0;
+        return true;
+    }
+
+    /// <inheritdoc />
+    public void Calm() => Resolve = 0;
 
     /// <inheritdoc />
     public void Restore()

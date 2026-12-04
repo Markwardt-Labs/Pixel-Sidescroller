@@ -37,7 +37,7 @@ internal sealed class RecipeBookTests(Node testScene) : TestClass(testScene)
     [Test]
     public void CanObtainEveryMaterial()
     {
-        HashSet<string> sources = [.. book.Drops.Values.SelectMany(drop => drop.Keys), .. Catches.All()];
+        HashSet<string> sources = [.. book.Drops.Values.SelectMany(drop => drop.Keys), .. Catches.All(), Champions.Trophy];
         foreach (string name in new[] { "Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen", "Pit", "Spire" })
         {
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();

@@ -18,7 +18,7 @@ internal sealed partial class Battlefield : Node2D
     private readonly float coinReach = 72;
     private readonly float fetchReach = 80;
     private Texture2D? coinSheet;
-    private readonly List<(double Wait, Vector2 From, float Drift, float Damage, int Owner, float Ward, Coating Coating, MasterySet Mastery)> raining = [];
+    private readonly List<(double Wait, ProjectileKind Kind, Vector2 From, Vector2 Velocity, float Fall, float Damage, int Owner, float Ward, Coating Coating, MasterySet Mastery, float Vigor)> raining = [];
     private readonly Dictionary<ProjectileKind, Texture2D> art = new();
     private readonly Dictionary<ProjectileKind, Image> shafts = new();
     private readonly Dictionary<(Enemy Enemy, int Rider), double> trampled = new();
@@ -41,6 +41,18 @@ internal sealed partial class Battlefield : Node2D
     private readonly Dictionary<(Spikes Trap, int Fighter), int> gored = new();
     private readonly Dictionary<(Spikes Trap, Enemy Enemy), int> goredEnemies = new();
     private double trapClock;
+    private readonly float swingVigor = 7;
+    private readonly float heavyVigor = 10;
+    private readonly float shotVigor = 6;
+    private readonly float rainVigor = 2;
+    private readonly float spellVigor = 8;
+    private readonly float killVigor = 15;
+    private readonly float executionVigor = 20;
+    private readonly double knifeVeil = 2.5;
+    private readonly float knifeFall = 120;
+    private readonly float starReach = 32;
+    private readonly float starHeight = 200;
+    private readonly float starDrift = 70;
     private readonly double bombFuse = 1.8;
     private readonly float bombReach = 40;
     private readonly float bombOnEnemies = 40;
@@ -74,6 +86,14 @@ internal sealed partial class Battlefield : Node2D
     private double fallen;
     private bool reported;
     private bool heralded;
+    private bool roused;
+    private bool uncrowned;
+    private readonly HashSet<Enemy> declared = [];
+    private readonly List<(double Wait, Vector2 Heart, float Ward)> swelling = [];
+    private readonly double swellFor = 0.9;
+    private readonly float swellReach = 52;
+    private readonly float swellOnFighters = 20;
+    private readonly float swellOnEnemies = 30;
     private double echoWait;
 
     /// <summary>Raised once the defeated player has lain long enough to be brought back.</summary>
@@ -117,6 +137,13 @@ internal sealed partial class Battlefield : Node2D
 
     /// <summary>Gets or sets the local player's number.</summary>
     public int Self { get; set; } = 1;
+
+    /// <summary>Gets or sets who picks champions.</summary>
+    [Inject]
+    public IChampions? Champions { get; set; }
+
+    /// <summary>Gets or sets whether the player is seasoned enough for champions to be about.</summary>
+    public bool Seasoned { get; set; }
 
     /// <summary>Gets or sets whether others share the game, so that nothing here may stand still for one player.</summary>
     public bool Shared { get; set; }
@@ -320,6 +347,11 @@ internal sealed partial class Battlefield : Node2D
         howled.Clear();
         trapClock = 0;
         heralded = false;
+        declared.Clear();
+        swelling.Clear();
+
+        // Crowned once every enemy has its wits, which one just brought into the tree may not yet.
+        uncrowned = true;
         foreach (Enemy enemy in level.Enemies)
         {
             enemy.Revive(level);
@@ -534,6 +566,8 @@ internal sealed partial class Battlefield : Node2D
             enemy.Revive(level);
         }
 
+        Crown();
+
         if (Mirrored)
         {
             foreach (CombatEvent move in player.TakeEvents())
@@ -553,6 +587,7 @@ internal sealed partial class Battlefield : Node2D
         }
 
         Graze(combat);
+        Herald(combat);
         AdvanceCoins(delta);
         AdvanceEffects(delta);
         MarkExecution(Local(), combat);
@@ -684,6 +719,7 @@ internal sealed partial class Battlefield : Node2D
             return;
         }
 
+        player.Combat?.Rouse(Math.Clamp(Sane(feedback.Resolve, 100), 0, 50));
         player.Stop(Math.Clamp(Sane(feedback.Stop, 1), 0, 0.2f));
         if (feedback.Shake > 0)
         {
@@ -856,6 +892,7 @@ internal sealed partial class Battlefield : Node2D
     {
         if (level?.Enemies.ElementAtOrDefault(index) is Enemy enemy)
         {
+            Stir(Self, killVigor);
             EnemyDefeated?.Invoke(enemy);
         }
     }
@@ -914,6 +951,10 @@ internal sealed partial class Battlefield : Node2D
         {
             smoke = traits.Has(Trait.SmokeMaster) ? 6 : 3;
         }
+        else if (move.Kind == CombatEventKind.Knives)
+        {
+            smoke = Math.Max(smoke, knifeVeil);
+        }
         else if (move.Kind == CombatEventKind.Dodge && traits.Has(Trait.Shadowstep))
         {
             smoke = Math.Max(smoke, shadowSeconds);
@@ -946,6 +987,7 @@ internal sealed partial class Battlefield : Node2D
         Trample(fighters, delta);
         AdvanceDripstones(fighters, delta);
         AdvanceKegs(fighters, delta);
+        Swell(fighters, delta);
         AdvanceWorks(fighters, delta);
         foreach (GasVent vent in level!.Vents)
         {
@@ -1262,6 +1304,77 @@ internal sealed partial class Battlefield : Node2D
 
     private float Direction(Fighter actor) => actor.FacingRight ? 1 : -1;
 
+    // Resolve is gathered on the machine of whoever earned it. Nobody numbered 0 earns any.
+    private void Stir(int owner, float amount)
+    {
+        if (amount <= 0 || owner <= 0)
+        {
+            return;
+        }
+
+        if (owner != Self)
+        {
+            Weighed?.Invoke(owner, new Feedback { Resolve = amount });
+            return;
+        }
+
+        player?.Combat?.Rouse(amount);
+    }
+
+    // Picks this visit's champions, for a player seasoned enough to meet them. Whoever mirrors is told of theirs.
+    private void Crown()
+    {
+        if (!uncrowned || level!.Enemies.Any(enemy => !enemy.Started))
+        {
+            return;
+        }
+
+        uncrowned = false;
+        if (Mirrored || !Seasoned || !level.Hostile || Champions is null)
+        {
+            return;
+        }
+
+        // Nobody that hides, waits to be called or keeps hours: a champion is there to be met.
+        List<Enemy> eligible = [.. level.Enemies.Where(enemy => enemy is { Sleeping: false, Trial: 0, Kind: not (EnemyKind.Dummy or EnemyKind.Mimic or EnemyKind.Drowned) } && enemy.Brain!.Stats.Boss == false)];
+        foreach ((int index, Champion kind) in Champions.Choose(eligible.Count, Night >= 0.5f))
+        {
+            eligible[index].Brain!.Crown(kind);
+            eligible[index].QueueRedraw();
+        }
+    }
+
+    // A volatile champion swells where it fell, and then goes off.
+    private void Swell(IReadOnlyList<Fighter> fighters, double delta)
+    {
+        for (int i = swelling.Count - 1; i >= 0; i--)
+        {
+            (double wait, Vector2 heart, float ward) = swelling[i];
+            wait -= delta;
+            if (wait > 0)
+            {
+                swelling[i] = (wait, heart, ward);
+                continue;
+            }
+
+            swelling.RemoveAt(i);
+            Detonate(fighters, heart, swellReach, swellOnFighters, swellOnEnemies, 0, ward);
+        }
+    }
+
+    // Says so once as the meter fills.
+    private void Herald(IPlayerCombat combat)
+    {
+        bool full = combat.Roused;
+        if (full && !roused)
+        {
+            Say(player!.Position, $"{player.Style.ArtName.ToUpperInvariant()} READY", new Color(1, 0.82f, 0.32f));
+            Sounds?.Play(Sound.Roused);
+        }
+
+        roused = full;
+    }
+
     // The weight of a blow: an instant's stop, and for the heavier ones a jolt.
     private void Weigh(Fighter actor, float stop, float shake = 0)
     {
@@ -1312,6 +1425,11 @@ internal sealed partial class Battlefield : Node2D
             case CombatEventKind.FrostNova:
                 Display(EffectKind.Frost, feet + new Vector2(0, -24));
                 Noise(Sound.Frost);
+                if (Living.Any(enemy => Math.Abs(enemy.Position.X - feet.X) <= move.Reach && Math.Abs(enemy.Position.Y - feet.Y) <= 60))
+                {
+                    Stir(actor.Id, spellVigor);
+                }
+
                 foreach (Enemy enemy in Living.Where(enemy => Math.Abs(enemy.Position.X - feet.X) <= move.Reach && Math.Abs(enemy.Position.Y - feet.Y) <= 60).ToList())
                 {
                     Wound(enemy, new Hit(move.Damage * actor.Spells, HitKind.Frost, feet.X), feet.X, actor.Mastery);
@@ -1345,6 +1463,7 @@ internal sealed partial class Battlefield : Node2D
                 if (struck is not null)
                 {
                     bool wet = struck.Brain!.Wet;
+                    Stir(actor.Id, spellVigor);
                     Wound(struck, new Hit(move.Damage * actor.Spells, HitKind.Lightning, feet.X), feet.X, actor.Mastery);
                     Enemy? leapt = actor.Traits.Has(Trait.ChainLightning) ? Leap(struck, move.Damage * actor.Spells * 0.5f, feet.X, actor.Mastery) : null;
                     if (wet)
@@ -1403,6 +1522,71 @@ internal sealed partial class Battlefield : Node2D
             case CombatEventKind.UseItem:
                 ItemUsed?.Invoke();
                 break;
+            case CombatEventKind.Tempest:
+                if (move.Hit == HitKind.Finisher)
+                {
+                    Tell(feet + new Vector2(0, -14), "TEMPEST!", new Color(1, 0.82f, 0.32f));
+                    Noise(Sound.Unleash);
+                }
+
+                Display(EffectKind.Whirl, feet);
+                Strike(move with { Damage = move.Damage * actor.Melee }, actor, true);
+                break;
+            case CombatEventKind.Starfall:
+                Starfall(move, actor);
+                break;
+            case CombatEventKind.Hawkshot:
+                Tell(feet + new Vector2(0, -14), "HAWK SHOT!", new Color(1, 0.82f, 0.32f));
+                Noise(Sound.Unleash);
+                Noise(Sound.Bow);
+                Jolt(2, 0.2);
+                Projectile great = Launch(ProjectileKind.GreatArrow, feet + new Vector2(16 * direction, -31), new Vector2(move.Speed * direction, 0), 0, move.Damage * actor.Arrows, actor);
+                great.Pierce = int.MaxValue;
+                break;
+            case CombatEventKind.Knives:
+                Knives(move, actor);
+                break;
+        }
+    }
+
+    // Burning stones come down one after another about the nearest enemy ahead, aslant from behind the caster.
+    private void Starfall(CombatEvent move, Fighter actor)
+    {
+        float direction = Direction(actor);
+        Enemy? target = Ahead(actor, 320, 100);
+        Vector2 ground = target?.Position ?? actor.Position + new Vector2(move.Reach * direction, 0);
+        Tell(actor.Position + new Vector2(0, -14), "STARFALL!", new Color(1, 0.82f, 0.32f));
+        Noise(Sound.Unleash);
+        Display(EffectKind.Target, ground);
+
+        // Under a low roof they start lower, and so arrive sooner.
+        float height = Math.Clamp(level!.Clearance(ground) - 12, 48, starHeight);
+        float[] spread = [0, -34, 32, -58, 60, 16];
+        float flight = height / 400;
+        for (int i = 0; i < spread.Length; i++)
+        {
+            Vector2 from = ground + new Vector2(spread[i] - (starDrift * flight * 2 * direction), -height);
+            raining.Add((0.1 + (i * 0.14), ProjectileKind.Meteor, from, new Vector2(starDrift * 2 * direction, 400), 0, move.Damage * actor.Spells, actor.Id, actor.Position.X, Coating.None, actor.Mastery, 0));
+        }
+    }
+
+    // Knives go out in every direction above the ground, and whoever threw them slips from sight behind them.
+    private void Knives(CombatEvent move, Fighter actor)
+    {
+        if (actor.Id == Self)
+        {
+            Cloak(move, actor.Traits);
+        }
+
+        Tell(actor.Position + new Vector2(0, -14), "KNIFE DANCE!", new Color(1, 0.82f, 0.32f));
+        Noise(Sound.Unleash);
+        Noise(Sound.Swing);
+        Display(EffectKind.Smoke, actor.Position);
+        foreach (float degrees in new float[] { 4, 14, 40, 70, 110, 140, 166, 176 })
+        {
+            Vector2 way = Vector2.FromAngle(-Mathf.DegToRad(degrees));
+            Projectile knife = Launch(ProjectileKind.Knife, actor.Position + new Vector2(0, -28), way * move.Speed, knifeFall, move.Damage * actor.Melee, actor);
+            knife.Coating = actor.Coating;
         }
     }
 
@@ -1489,13 +1673,13 @@ internal sealed partial class Battlefield : Node2D
         }
     }
 
-    private void Strike(CombatEvent move, Fighter actor)
+    private void Strike(CombatEvent move, Fighter actor, bool around = false)
     {
         Vector2 feet = actor.Position;
         float direction = Direction(actor);
         float top = actor.Mounted ? 66 : 50;
         Rect2 swing = new Rect2(feet.X - (6 * direction), feet.Y - top, (move.Reach + 6) * direction, top + 2).Abs();
-        if (move.Hit == HitKind.Finisher && actor.Traits.Has(Trait.Whirlwind))
+        if (around || (move.Hit == HitKind.Finisher && actor.Traits.Has(Trait.Whirlwind)))
         {
             swing = swing.Merge(new Rect2(feet.X - (move.Reach * direction), feet.Y - top, move.Reach * direction, top + 2).Abs());
         }
@@ -1545,6 +1729,10 @@ internal sealed partial class Battlefield : Node2D
         {
             Noise(heavy ? Sound.HeavyHit : Sound.Hit);
             Weigh(actor, heavy ? 0.09f : 0.05f, heavy ? 2 : 0);
+            if (!around)
+            {
+                Stir(actor.Id, heavy ? heavyVigor : swingVigor);
+            }
         }
 
         Reach(swing, actor);
@@ -1708,6 +1896,16 @@ internal sealed partial class Battlefield : Node2D
                 Fell(enemy);
             }
 
+            if (enemy.Brain.Champion == Champion.Volatile)
+            {
+                Vector2 heart = enemy.Position + new Vector2(0, -20);
+                swelling.Add((swellFor, heart, from));
+                Tell(Over(enemy, 28), "IT SWELLS!", enemy.Livery);
+                Display(EffectKind.Swell, heart);
+            }
+
+            // Everyone in the level has a share in it.
+            Stir(Self, killVigor);
             EnemyDefeated?.Invoke(enemy);
         }
     }
@@ -1788,6 +1986,8 @@ internal sealed partial class Battlefield : Node2D
         bool assassin = actor.Traits.Has(Trait.Assassin);
         float damage = target.Kind switch
         {
+            // A champion takes more than one thrust, as the great do.
+            _ when target.Brain!.Champion != Champion.None => assassin ? target.Brain.Health : target.Brain.Stats.Health * 0.6f,
             EnemyKind.Brute or EnemyKind.Golem => assassin ? target.Brain!.Health : target.Brain!.Stats.Health * 0.6f,
             EnemyKind.BarrowKing or EnemyKind.SlimeQueen or EnemyKind.Troll or EnemyKind.Gulper or EnemyKind.Warden => target.Brain!.Stats.Health * (assassin ? 0.3f : 0.2f),
             _ => target.Brain!.Health,
@@ -1795,6 +1995,7 @@ internal sealed partial class Battlefield : Node2D
         Display(EffectKind.Flash, target.Position);
         Tell(Over(target, 14), "EXECUTED", new Color(1, 0.3f, 0.3f));
         Wound(target, new Hit(damage, HitKind.Execution, actor.Position.X), actor.Position.X);
+        Stir(actor.Id, executionVigor);
         Noise(Sound.HeavyHit);
         Weigh(actor, 0.12f, 3);
         doomed.Remove(actor.Id);
@@ -1846,7 +2047,7 @@ internal sealed partial class Battlefield : Node2D
         {
             // A fixed scatter, so that a volley covers its ground evenly.
             float x = ((i * 37) % 121) - 60;
-            raining.Add((0.45 + (i * 0.06), ground + new Vector2(x - (24 * Direction(actor)), -230 - ((i * 11) % 30)), 52 * Direction(actor), move.Damage, actor.Id, actor.Position.X, actor.Coating, actor.Mastery));
+            raining.Add((0.45 + (i * 0.06), ProjectileKind.Arrow, ground + new Vector2(x - (24 * Direction(actor)), -230 - ((i * 11) % 30)), new Vector2(52 * Direction(actor), 480), 300, move.Damage, actor.Id, actor.Position.X, actor.Coating, actor.Mastery, rainVigor));
         }
     }
 
@@ -1854,18 +2055,19 @@ internal sealed partial class Battlefield : Node2D
     {
         for (int i = raining.Count - 1; i >= 0; i--)
         {
-            (double wait, Vector2 from, float drift, float damage, int owner, float ward, Coating coating, MasterySet mastery) = raining[i];
-            wait -= delta;
-            if (wait > 0)
+            (double Wait, ProjectileKind Kind, Vector2 From, Vector2 Velocity, float Fall, float Damage, int Owner, float Ward, Coating Coating, MasterySet Mastery, float Vigor) due = raining[i];
+            due.Wait -= delta;
+            if (due.Wait > 0)
             {
-                raining[i] = (wait, from, drift, damage, owner, ward, coating, mastery);
+                raining[i] = due;
                 continue;
             }
 
             raining.RemoveAt(i);
-            Projectile fallen = Launch(ProjectileKind.Arrow, from, new Vector2(drift, 480), 300, damage, owner, ward);
-            fallen.Coating = coating;
-            fallen.Mastery = mastery;
+            Projectile fallen = Launch(due.Kind, due.From, due.Velocity, due.Fall, due.Damage, due.Owner, due.Ward);
+            fallen.Coating = due.Coating;
+            fallen.Mastery = due.Mastery;
+            fallen.Vigor = due.Vigor;
         }
     }
 
@@ -1876,7 +2078,8 @@ internal sealed partial class Battlefield : Node2D
         projectile.Mastery = actor.Mastery;
 
         // Oil is for edges and arrowheads: what else is thrown or cast carries none.
-        projectile.Coating = kind == ProjectileKind.Arrow ? actor.Coating : Coating.None;
+        projectile.Coating = kind is ProjectileKind.Arrow or ProjectileKind.GreatArrow ? actor.Coating : Coating.None;
+        projectile.Vigor = kind is ProjectileKind.Arrow or ProjectileKind.Firebolt ? shotVigor : 0;
         return projectile;
     }
 
@@ -1900,14 +2103,14 @@ internal sealed partial class Battlefield : Node2D
         {
             projectile.Shaft = Shaft(look);
         }
-        else if (kind is not (ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob or ProjectileKind.Snowball or ProjectileKind.Rime or ProjectileKind.Wash or ProjectileKind.Bomb))
+        else if (kind is not (ProjectileKind.GreatArrow or ProjectileKind.Meteor or ProjectileKind.Knife or ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob or ProjectileKind.Snowball or ProjectileKind.Rime or ProjectileKind.Wash or ProjectileKind.Bomb))
         {
             projectile.AddChild(new Sprite2D { Texture = art.GetValueOrDefault(look), Hframes = kind == ProjectileKind.Firebolt ? 4 : 1, Modulate = kind switch { ProjectileKind.Flask => new Color(2, 0.9f, 0.4f), ProjectileKind.Water => new Color(0.7f, 1.4f, 2.4f), _ => Colors.White } });
         }
 
-        if (kind is ProjectileKind.Mote or ProjectileKind.Firebolt or ProjectileKind.Shockwave or ProjectileKind.Glob)
+        if (kind is ProjectileKind.Mote or ProjectileKind.Firebolt or ProjectileKind.Shockwave or ProjectileKind.Glob or ProjectileKind.Meteor)
         {
-            Glow light = new() { Name = "Glow", Radius = 30, Cold = kind != ProjectileKind.Firebolt };
+            Glow light = new() { Name = "Glow", Radius = 30, Cold = kind is not (ProjectileKind.Firebolt or ProjectileKind.Meteor) };
             projectile.AddChild(light);
         }
 
@@ -2044,8 +2247,21 @@ internal sealed partial class Battlefield : Node2D
                 return true;
             }
 
+            // The great arrow goes through whatever else it meets and flies on, stopping only at stone.
+            if (projectile.Kind == ProjectileKind.GreatArrow)
+            {
+                Reach(new Rect2(point - new Vector2(10, 6), new Vector2(20, 12)), fighters.FirstOrDefault(fighter => fighter.Id == projectile.Shooter) ?? Local());
+                if (level!.Solid(point) || point.Y > level.KillHeight)
+                {
+                    Impact(projectile, point, null, fighters);
+                    return true;
+                }
+
+                return false;
+            }
+
             // Whatever carries flame sets off the gas it passes through, and flies on.
-            if (projectile.Kind == ProjectileKind.Firebolt || projectile.Kind == ProjectileKind.Flask || projectile.Coating == Coating.Cinder)
+            if (projectile.Kind is ProjectileKind.Firebolt or ProjectileKind.Meteor || projectile.Kind == ProjectileKind.Flask || projectile.Coating == Coating.Cinder)
             {
                 foreach (GasVent vent in level!.Vents.Where(vent => vent.Cloud.HasPoint(point)).ToList())
                 {
@@ -2200,6 +2416,24 @@ internal sealed partial class Battlefield : Node2D
                 }
 
                 Burst(point, blaze, projectile.Shooter, from);
+                if (target is not null)
+                {
+                    Stir(projectile.Shooter, projectile.Vigor);
+                }
+
+                break;
+            case ProjectileKind.Meteor:
+                Noise(Sound.Explosion);
+                Jolt(2, 0.18);
+                Display(EffectKind.Burst, point);
+                Display(EffectKind.Shards, point, new Color(1, 0.55f, 0.15f));
+                foreach (Enemy enemy in Living.Where(enemy => enemy == target || enemy.Body.Grow(starReach).HasPoint(point)).ToList())
+                {
+                    Wound(enemy, new Hit(projectile.Damage, HitKind.Fire, point.X - Math.Sign(projectile.Velocity.X), 8), from, projectile.Mastery);
+                }
+
+                Burst(point, starReach, projectile.Shooter, from);
+                MakeNoise(point, 170);
                 break;
             case ProjectileKind.ReturnedSeed:
                 Noise(Sound.ArrowHit);
@@ -2235,7 +2469,9 @@ internal sealed partial class Battlefield : Node2D
     {
         Noise(Sound.ArrowHit);
         float damage = arrow.Damage * (target.Brain!.Unaware ? 1.5f : 1);
-        Wound(target, new Hit(damage, HitKind.Arrow, point.X - Math.Sign(arrow.Velocity.X), 4, Coating: arrow.Coating), from, arrow.Mastery);
+        bool great = arrow.Kind == ProjectileKind.GreatArrow;
+        Stir(arrow.Shooter, arrow.Vigor);
+        Wound(target, new Hit(damage, great ? HitKind.Heavy : HitKind.Arrow, point.X - Math.Sign(arrow.Velocity.X), great ? 22 : 4, Coating: arrow.Coating), from, arrow.Mastery);
     }
 
     // What a swing reaches besides whoever is in its way.
@@ -2657,6 +2893,13 @@ internal sealed partial class Battlefield : Node2D
                 }
             }
 
+            // A champion is known for one when it first comes for someone.
+            if (brain.Champion != Champion.None && brain.State == EnemyState.Alert && declared.Add(enemy))
+            {
+                Noise(Sound.Champion);
+                Tell(Over(enemy, 28), $"{brain.Champion.ToString().ToUpperInvariant()} CHAMPION", enemy.Livery);
+            }
+
             Howl(enemy, target);
             bool crushing = enemy.Kind == EnemyKind.Gulper && step.Slams;
             bool heavy = crushing || enemy.Kind is EnemyKind.Brute or EnemyKind.BarrowKing or EnemyKind.Golem or EnemyKind.Troll or EnemyKind.Warden;
@@ -2669,6 +2912,10 @@ internal sealed partial class Battlefield : Node2D
                 {
                     HitKind blow = tongued ? HitKind.Tongue : heavy ? HitKind.Heavy : slimy ? HitKind.Venom : HitKind.Light;
                     Harm(struck, new Hit(brain.Stats.Damage, blow, enemy.Position.X), enemy);
+                    if (!struck.Evading)
+                    {
+                        brain.Feed();
+                    }
                 }
             }
 

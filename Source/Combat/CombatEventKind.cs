@@ -41,4 +41,16 @@ internal enum CombatEventKind
 
     /// <summary>The player darts out of the way.</summary>
     Dodge,
+
+    /// <summary>A warrior's art: one turn of a spinning blow, striking to both sides.</summary>
+    Tempest,
+
+    /// <summary>A mage's art: burning stones called down ahead.</summary>
+    Starfall,
+
+    /// <summary>A ranger's art: one great arrow that passes through everything.</summary>
+    Hawkshot,
+
+    /// <summary>A rogue's art: knives thrown all round, behind which the rogue slips from sight.</summary>
+    Knives,
 }

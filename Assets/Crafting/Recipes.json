@@ -265,6 +265,11 @@
       "description": "Tough, oily and entirely waterproof.",
       "icon": 53
     },
+    "crest": {
+      "name": "Champion's crest",
+      "description": "Torn from a champion. Smiths work it into a banner worth fighting under.",
+      "icon": 59
+    },
     "cog": {
       "name": "Brass cog",
       "description": "A toothed wheel out of the old works of the Windspire.",
@@ -573,6 +578,27 @@
           "iron": 3
         }
       ]
+    },
+    {
+      "id": "warbanner",
+      "name": "War banner",
+      "description": "A champion's colors sewn on your back, to stir the blood.",
+      "stat": "Valor",
+      "step": 0.15,
+      "costs": [
+        {
+          "crest": 1,
+          "leather": 2
+        },
+        {
+          "crest": 2,
+          "iron": 3
+        },
+        {
+          "crest": 3,
+          "tusk": 1
+        }
+      ]
     }
   ],
   "drops": {
@@ -734,7 +760,8 @@
       "mudeel": 11,
       "mirebloom": 4,
       "toadskin": 8,
-      "cog": 7
+      "cog": 7,
+      "crest": 22
     }
   }
 }

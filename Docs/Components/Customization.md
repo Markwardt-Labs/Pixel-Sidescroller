@@ -81,7 +81,13 @@ airborne). `PlayerSheet.Plan` says what every frame is made of. No poses were dr
 existing swing and cast poses are laid over the legs of whatever is going on, which is why a weapon can be drawn on
 the run. Keeping low, only the weapon changes places. Over standing legs, the tunic and robe keep the upper pose a
 couple of rows below the waist, or the hand hanging beside those legs would show as a third one; armor and the dress
-would gape if they did.
+would gape if they did. For a few rows under the waist neither pose may spread much wider than the waist itself, and
+the cut edge is outlined, so that no stub of one sticks out past the other; a hand hanging below the join is kept
+whole.
+
+Two pictures are borrowed where a pose's own would not show. A dagger comes out point up, since trailing from its
+sheath it is wholly hidden. Where the hand ends up almost on the floor (slumping, finishing and one follow-through),
+axes, hammers, staffs and spears are held out level, or their heads would fall outside the frame.
 
 All of that is in the sheet twice, for facing right and then for facing left, because mirroring a picture would
 carry the scabbard to the other hip; with nothing at the hip the second half is a copy. Facing left is still drawn

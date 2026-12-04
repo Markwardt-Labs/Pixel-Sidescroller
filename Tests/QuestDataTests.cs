@@ -54,7 +54,7 @@ internal sealed class QuestDataTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AsksOnlyForWhatCanBeHad()
     {
-        HashSet<string> had = [.. gatherable, .. book.Drops.Values.SelectMany(drops => drops.Keys), .. Catches.All()];
+        HashSet<string> had = [.. gatherable, .. book.Drops.Values.SelectMany(drops => drops.Keys), .. Catches.All(), Champions.Trophy];
         foreach (Quest quest in list.Quests)
         {
             quest.Objective.Count.ShouldBeGreaterThan(0, quest.Id);

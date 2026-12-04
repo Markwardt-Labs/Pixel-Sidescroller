@@ -14,6 +14,16 @@ blow is brought up, held wound, lands, holds its follow-through and recovers, in
 during a swing queues the next one, which takes over from the recovery so that blows flow into each other;
 the finisher is recovered from in full. The combo is kept for a short while after a swing.
 
+## Resolve and arts
+
+Resolve is a fourth vital that only fighting fills: `Battlefield` stirs it for what lands and falls, and the move
+set for parries, perfect dodges and wounds. It is full or it is nothing: an art spends all of it, so that it comes
+as an event in a fight rather than another skill on a wait. Asked for early, the same buttons do their ordinary
+moves. An art is the one action that repeats its effect over several beats and ignores blows throughout, which is
+what makes it worth saving for a crowd. Resolve earned by another player's move is sent to their machine, as each
+keeps their own vitals. Tempest and Starfall are ordinary hits and falling shots, so that guards, coatings and
+rewards treat them like any other. The spinning pictures turn the figure about without changing where it faces.
+
 ## Weapon put away
 
 The move set owns whether the weapon is in hand. Putting it away and taking it out are short actions that leave
@@ -78,7 +88,7 @@ over whoever is caught.
 A rider takes half damage, with the mount taking the rest. A block counts only against what the player faces. One raised within the parry window turns the blow aside
 and staggers a melee attacker. A later one costs stamina and lets a little damage through, and without the
 stamina the guard breaks. Being hit cancels the action under way and shields the player for a moment.
-An execution cannot be interrupted.
+Neither an execution nor an art can be interrupted.
 
 ## Perfect dodges
 

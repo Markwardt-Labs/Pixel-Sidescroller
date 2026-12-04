@@ -31,6 +31,8 @@ internal sealed partial class Effect : Node2D
             EffectKind.Poof => 0.6,
             EffectKind.Shards => 0.55,
             EffectKind.Blast => 0.7,
+            EffectKind.Whirl => 0.22,
+            EffectKind.Swell => 0.9,
             _ => 0.25,
         };
 
@@ -137,6 +139,33 @@ internal sealed partial class Effect : Node2D
             case EffectKind.Blast:
                 Explosion(t);
                 break;
+            case EffectKind.Whirl:
+                Sweep(t);
+                break;
+            case EffectKind.Swell:
+                // The reach of it stays marked while a heart beats ever faster inside.
+                Color hot = (int)(t * t * 14) % 2 == 0 ? new Color(1, 0.9f, 0.3f) : new Color(1, 0.4f, 0.2f);
+                Circle(52, 2, new Color(hot, 0.8f));
+                Disc(Vector2.Zero, 4 + (10 * t), new Color(hot, 0.65f));
+                Circle(52 * (1 - t), 1, hot);
+                break;
+        }
+    }
+
+    // Two bright arcs on a flat ring about the waist, each chasing its own tail as the ring widens.
+    private void Sweep(float t)
+    {
+        float wide = 34 + (22 * t);
+        float deep = 9 + (4 * t);
+        foreach (float start in new[] { 0f, Mathf.Pi })
+        {
+            for (int i = 0; i < 44; i++)
+            {
+                float along = i / 44f;
+                float angle = start + (t * 4.5f) + (along * 2.4f);
+                Vector2 at = new(Mathf.Cos(angle) * wide, -24 + (Mathf.Sin(angle) * deep));
+                Dot(at, along > 0.55f ? 3 : 2, new Color(along > 0.8f ? new Color(1, 1, 0.92f) : new Color(0.8f, 0.9f, 1), (0.2f + (0.8f * along)) * (1 - (t * t))));
+            }
         }
     }
 

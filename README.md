@@ -76,6 +76,7 @@ version of the game.
 | Call your mount and get on, or get off | R | Right stick click |
 | Dodge on foot, or the mount's own attack | F | Left trigger |
 | Put the weapon away, or take it out | G | Right stick left |
+| Use your style's art, once the Art meter is full | 5, the mouse's back button, or hold right click and press Q | Hold LB and press RB |
 | Gather, tend a garden bed, fish, open a chest, pull a lever, touch a waystone, fill the queen's bowl, or use an anvil, cauldron, stall or bounty board | E | Y |
 | Use the item at hand / put the next one at hand | X / Z | Right stick up / right |
 | Open or close the character screens | Tab | Back |
@@ -87,8 +88,8 @@ version of the game.
 
 ## Interface
 
-Health, stamina and mana are at the top left, with your level and the way to the next under them, then the
-mount's health and wind while you ride, and then your coins. The edges of the view pulse red when your health is low.
+Health, stamina, mana and the resolve for your style's art are at the top left, with your level and the way to the
+next under them, then the mount's health and wind while you ride, and then your coins. The edges of the view pulse red when your health is low.
 The playstyles are at the top right, each followed by a short tip when you switch, with your bounty and quests
 listed beneath. The item at hand is
 at the bottom left, and what you can do where you stand is offered at the bottom of the view. The keys are not
@@ -138,6 +139,17 @@ Change style whenever you are not in the middle of a move. These controls act ac
 | Mage | Firebolt | Frost nova (freezes) | Lightning | Heal |
 | Ranger | Hold to draw, aim up or down, release | Three-arrow fan | Arrow volley | - |
 | Rogue | Quick stab | Throw a stone to lure enemies | Execute | Smoke bomb |
+
+**Arts.** Fighting fills the **Art** meter: landing blows, shots and spells, felling enemies, parrying, perfect
+dodges and, a little, being hurt. Once it is full, your style's art spends all of it. It needs both feet on the
+ground, out of the saddle, and nothing breaks it off once begun. Defeat empties the meter.
+
+| Style | Art |
+|-------|-----|
+| Warrior | **Tempest**: three spinning cuts that strike both sides, the last throwing foes back |
+| Mage | **Starfall**: six burning stones come down about the nearest foe ahead |
+| Ranger | **Hawk Shot**: one great arrow that passes through everything short of stone |
+| Rogue | **Knife Dance**: eight knives in every direction, and you slip from sight behind them |
 
 A ring closing over an enemy means it is noticing you, and an eye that it is after you (red as it strikes).
 
@@ -346,6 +358,21 @@ Not every chest is a chest. A mimic sits exactly as one does, but for a rare gli
 whoever stands by it or strikes it. It hops after you and bites hard. Struck before it wakes, it takes a rogue's
 sneak attack. It carries a crystal shard, iron and a good many coins.
 
+## Champions
+
+From level 3, a visit to a hostile place often turns up a **champion** among its enemies: one in a crown and a
+colored glow, named when it spots you. After dark they come more often, sometimes two together. A champion is
+tougher, hits harder, pays double the experience and three times the coins, and always drops a Champion's crest.
+
+| Champion | |
+|----------|---|
+| Hulking | Far more health, and light blows do not make it flinch |
+| Frenzied | Does everything faster |
+| Leeching | Heals with every blow it lands |
+| Volatile | Bursts a moment after it falls: step away, or let others stand close |
+
+Bosses, the pit's challengers and anything that hides are never champions.
+
 ## Charms
 
 A charm is a relic that does one thing while you wear it. Put one on or take it off in the inventory (B). You can
@@ -513,7 +540,7 @@ the spiders there and then the Slime Queen, and the bats of the Barrow. The wiza
 grave relics, and the smith, once his word is carried, for a heartstone. Gran Elsbeth wants ember jelly for her stove
 once she has her pot, and the farmer, once the fence is mended, has a friend for you. Torvald wants the wolves
 thinned, then three frost pelts (for which they line your coat) and the troll gone. Brannoch wants shieldbearers
-beaten, then old bones. Sedge wants toads thinned, then two mud eels and Old Gulper gone, and has a use for
+beaten, then old bones, and also a champion's crest and after it three more. Sedge wants toads thinned, then two mud eels and Old Gulper gone, and has a use for
 mirebloom. Ansel wants brass cogs back, and the sappers cleared out before the Brass Warden is silenced.
 
 ## Biscuit and buried caches
@@ -575,7 +602,7 @@ tusk and iron from the brute, leather from great bats, gel from slimes, ember je
 shard and iron from mimics, embers from wisps, iron and a heartstone from golems, a frost pelt from frost wolves,
 frostbloom from snow imps, pelts, crystal and a rime heart from the Rime Troll, toad hide from mire toads, bone
 and iron from the drowned, hide, mirebloom and crystal from Old Gulper, brass cogs from goblin sappers, cogs, iron
-and crystal from the Brass Warden, and a hoard from the Barrow King.
+and crystal from the Brass Warden, and a hoard from the Barrow King. Every champion also drops its crest.
 
 | Material | Where |
 |----------|-------|
@@ -589,6 +616,7 @@ and crystal from the Brass Warden, and a hoard from the Barrow King.
 | Heartstone (sell it, or take it to the smith) | Stone golems |
 | Frost pelt (for the lining) | Frost wolves and the Rime Troll |
 | Rime heart (for the lining, or sell it) | The Rime Troll |
+| Champion's crest (for the war banner, or sell it) | Champions |
 | Wisp ember | Wisps, in the Wilds at night |
 | Redleaf, timber | Also fallen briars |
 | Grave relic (sell it, or take it to the wizard) | Urns in the Barrow |
@@ -599,8 +627,9 @@ a half minutes, moonflower and glowcap in four (moonflower twice as fast at nigh
 plants in your saved game.
 
 **Forge** at the anvil in Bram's smithy. Upgrades are permanent: weapon edge, bodkin arrows, crystal focus
-(spells), reinforced armor, mount barding, a fur lining that slows the cold and sprung boots that jump higher. Most
-have three levels, and the last of those needs a tusk (the lining's, a rime heart).
+(spells), reinforced armor, mount barding, a fur lining that slows the cold, sprung boots that jump higher and a war
+banner that gathers resolve faster. Most have three levels, and the last of those needs a tusk (the lining's, a rime
+heart).
 
 **Brew** at the cauldron in Gran's cottage or at the wizard's camp. Put up to three ingredients in the pot
 and boil them. Nine recipes are in the book from the start; the others you discover, helped by a clue for

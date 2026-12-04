@@ -83,7 +83,8 @@ keep it away until night. Enemies walk only
 flat ground, so a one-tile step is enough to keep one to its own stretch; `WardedWestOf` or `WardedEastOf` stops
 one being attacked from beyond such a step. A kind with `Boss` in its stats gets the boss
 bar, music, enrage and call; give it a `Title` in `Enemy`. A new kind also needs its worth in `Progression` and an
-entry in `Bestiary`.
+entry in `Bestiary`. Champions are picked from whatever is placed; their odds are in `Champions`, what each sort
+changes in `EnemyBrain.Crown`.
 
 ## Changing a trial
 
@@ -122,11 +123,13 @@ the village, its door and rope, the goblin sapper from the snow imp, the Brass W
 from the miner),
 the hound that follows (from the village dog), the mound and hole of a buried cache and the art of each weapon put away (from its weapon sheet, or drawn as a scabbard).
 It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's
-spear and the wizard's staff held still), the firebolt and the top of the hero staff's smear. It also keeps the
+spear and the wizard's staff held still, loose hairs and a stray bead cleared), the firebolt and the top of the hero staff's smear. It also keeps the
 Brute's and the Barrow King's feet on the ground, takes loose rein ends off the horse, repairs the bookshelf and the
 cottage bat's wing tip, clears loose
 scraps from the near forest, clouds, crystals and dead tree, breaks up the straight sides of the cave exit, closes breaks in the bandit's bowstring, moves the weapon
-fist of the lunge in a dress off its face, shuts the eyes of the slumped hero, and repairs
+fist of the lunge in a dress off its face, shuts the eyes of the slumped hero and lowers the flinching hero's eye from under
+the hair, covers the ankles a sprint in a robe showed, takes the purple fringe off the birch, closes the foot of the
+cave exit, and repairs
 the corners of the grass ledges, the wall left round the interior door and the tavern's bay behind it. Edits to
 pixels it draws are lost when it next runs, so change the source frame or the script instead, run
 `dotnet run --file Scripts/MakeSprites.cs` and reimport. A mount's saddle points for the two loops are printed,
@@ -239,7 +242,8 @@ its `Id`. The charms given for claims are listed beside it.
 
 ## Tuning combat
 
-Moves, costs, damage and cooldowns are in `PlayerCombat`; weapon differences in its weapon profiles; each
+Moves, costs, damage and cooldowns are in `PlayerCombat`, as are the arts and the resolve defence earns (what
+landing blows earns is in `Battlefield`); weapon differences in its weapon profiles; each
 enemy's health, damage, speed, reach, timing and sight in `EnemyBrain.Begin`; each mount's in `Mount`; what
 enemies and quests are worth and the levels in `Progression`; trait costs and plain factors in `Traits`.
 

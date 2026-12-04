@@ -146,4 +146,13 @@ internal static class SoundKeys
 
     /// <summary>The <see cref="Sound.Gate"/> effect.</summary>
     internal const string Gate = nameof(Gate);
+
+    /// <summary>The <see cref="Sound.Roused"/> effect.</summary>
+    internal const string Roused = nameof(Roused);
+
+    /// <summary>The <see cref="Sound.Unleash"/> effect.</summary>
+    internal const string Unleash = nameof(Unleash);
+
+    /// <summary>The <see cref="Sound.Champion"/> effect.</summary>
+    internal const string Champion = nameof(Champion);
 }

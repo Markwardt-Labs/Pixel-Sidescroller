@@ -146,4 +146,13 @@ internal enum Sound
 
     /// <summary>A portcullis grinding up or dropping.</summary>
     Gate,
+
+    /// <summary>Resolve has filled, and an art is ready.</summary>
+    Roused,
+
+    /// <summary>An art is unleashed.</summary>
+    Unleash,
+
+    /// <summary>A champion makes itself known.</summary>
+    Champion,
 }

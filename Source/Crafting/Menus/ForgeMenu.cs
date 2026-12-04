@@ -24,6 +24,7 @@ internal sealed class ForgeMenu(IWorkshop workshop, ISatchel satchel) : MenuBase
             UpgradeStat.Armor or UpgradeStat.Barding => "less damage taken",
             UpgradeStat.Warmth => "slower chilling",
             UpgradeStat.Spring => "stronger jumps",
+            UpgradeStat.Valor => "resolve gathered",
             _ => "more damage",
         };
         string detail = $"{upgrade.Description}\n\nEach level: {Mathf.RoundToInt(upgrade.Step * 100)}% {change}." + (cost is null ? "\nAs good as it gets." : string.Empty);

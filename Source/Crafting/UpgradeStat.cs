@@ -23,4 +23,7 @@ internal enum UpgradeStat
 
     /// <summary>How hard the player springs off the ground.</summary>
     Spring,
+
+    /// <summary>How fast resolve is gathered in a fight.</summary>
+    Valor,
 }

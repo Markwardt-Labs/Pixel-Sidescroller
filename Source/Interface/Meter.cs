@@ -48,11 +48,12 @@ internal sealed partial class Meter : Control
     /// <summary>Sets what the bar shows.</summary>
     /// <param name="value">The amount left.</param>
     /// <param name="max">The most there can be.</param>
-    public void Measure(float value, float max)
+    /// <param name="note">What to write on the bar in place of the figures.</param>
+    public void Measure(float value, float max, string? note = null)
     {
         share = max > 0 ? Math.Clamp(value / max, 0, 1) : 0;
         trail = Trailing ? Math.Max(trail, share) : share;
-        reading.Text = $"{Mathf.CeilToInt(Math.Max(value, 0))} / {Mathf.RoundToInt(max)}";
+        reading.Text = note ?? $"{Mathf.CeilToInt(Math.Max(value, 0))} / {Mathf.RoundToInt(max)}";
         QueueRedraw();
     }
 

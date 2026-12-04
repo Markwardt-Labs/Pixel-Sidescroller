@@ -152,6 +152,12 @@ internal static class PlayerSheet
     // The poses whose upper bodies MakeSprites builds the mid-air frames from, which hold the weapon as they do.
     private static IReadOnlyList<int> AerialHeld { get; } = [43, 21, 22, 46, 56, 44];
 
+    // Slumping, finishing and following the third cut through leave the hand so near the floor that a long weapon's
+    // head would fall outside the cell: it is held out level there instead, as a thrust is.
+    private static IReadOnlyList<int> Low { get; } = [35, 47, 57];
+
+    private static int LevelHeld { get; } = 45;
+
     /// <summary>Gets the frame of the sheet to draw, which is still mirrored when facing left.</summary>
     /// <param name="frame">The frame.</param>
     /// <param name="facingRight">The way the figure faces.</param>
@@ -178,7 +184,9 @@ internal static class PlayerSheet
             // Running armed has poses of its own, with the weapon held just as it is standing.
             bool carrying = row == RunRow && weapon != Weapon.None;
             int shown = carrying ? (CarryRow * Columns) + column : frame;
-            return new FramePlan { Pose = shown, Legs = shown, Held = carrying ? IdleRow * Columns : frame, Behind = PassesBehind(row, column) };
+            bool level = Low.Contains(frame) && weapon is Weapon.Axe or Weapon.Hammer or Weapon.Staff or Weapon.Spear;
+            int hold = carrying ? IdleRow * Columns : level ? LevelHeld : frame;
+            return new FramePlan { Pose = shown, Legs = shown, Held = hold, Behind = PassesBehind(row, column) };
         }
 
         if (frame < SwitchStart)
@@ -225,8 +233,10 @@ internal static class PlayerSheet
         int pose = onBack
             ? step switch { 0 => Of(AttackRow, 2), 1 => Of(CastRow, 1), _ => Of(AttackRow, 1) }
             : step switch { 0 => Of(AttackRow, 0), 1 => Of(CastRow, 0), _ => Of(AttackRow, 1) };
-        int? held = step == 0 ? null : step == 1 && !onBack ? trailing : pose;
-        return new FramePlan { Pose = pose, Legs = under, Held = held, Behind = onBack && step == 1, Gripping = !onBack && step == 0, Pulling = !onBack && step == 1 };
+        // A dagger is short enough to be wholly hidden as it trails, so it comes straight out point up.
+        bool trails = !onBack && step == 1 && weapon != Weapon.Dagger;
+        int? held = step == 0 ? null : trails ? trailing : pose;
+        return new FramePlan { Pose = pose, Legs = under, Held = held, Behind = onBack && step == 1, Gripping = !onBack && step == 0, Pulling = trails };
     }
 
     // The weapon hand is the far one: its weapon passes behind the body when carried on the move or wound up behind the head.

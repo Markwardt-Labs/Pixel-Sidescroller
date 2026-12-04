@@ -51,6 +51,9 @@ internal sealed record Boons
     /// <summary>Gets what the speed the player leaves the ground at is multiplied by.</summary>
     public float Leap { get; init; } = 1;
 
+    /// <summary>Gets what resolve gathered is multiplied by.</summary>
+    public float Valor { get; init; } = 1;
+
     /// <summary>Gets the traits that count just now, for what changes how a move works rather than how much it does.</summary>
     public TraitSet Traits { get; init; }
 

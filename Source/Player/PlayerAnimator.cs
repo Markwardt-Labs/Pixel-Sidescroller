@@ -174,6 +174,9 @@ internal sealed class PlayerAnimator : IPlayerAnimator
             PoseKind.Draw => (bow, pose.Progress < 0.25f ? 0 : pose.Progress < 0.9f ? 1 : 2),
             PoseKind.Loose when pose.Variant == 1 => (bow, pose.Progress < 0.4f ? 4 : 5),
             PoseKind.Loose => (bow, 3),
+            PoseKind.Hawk => (bow, pose.Progress < 0.15f ? 1 : pose.Progress < 0.55f ? 2 : 3),
+            // Held out through the spin, which the figure's turning about carries round.
+            PoseKind.Whirl => (swing, (int)(pose.Progress * 12) % 2 == 0 ? 2 : 3),
             // The deeper lean of the second release would show standing legs below the saddle.
             PoseKind.Cast => (cast, pose.Progress < 0.4f ? (pose.Variant is 0 ? 0 : 1) : pose.Variant is 1 or 3 && !pose.Mounted ? 3 : 2),
             PoseKind.Execute => (cast, pose.Progress < 0.5f ? 4 : 5),

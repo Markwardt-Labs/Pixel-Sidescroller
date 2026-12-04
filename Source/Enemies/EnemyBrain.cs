@@ -57,6 +57,19 @@ internal interface IEnemyBrain
     /// <summary>Gets whether it is a boss pressed past half its health, which fights harder.</summary>
     bool Enraged { get; }
 
+    /// <summary>Gets what sort of champion it is, if it is one.</summary>
+    Champion Champion { get; }
+
+    /// <summary>
+    /// Makes a champion of it: tougher, harder hitting and with a way of its own. Bosses are great enough already, and
+    /// nothing is crowned twice.
+    /// </summary>
+    /// <param name="champion">What sort.</param>
+    void Crown(Champion champion);
+
+    /// <summary>Takes strength from a blow it has landed, as a leeching champion does.</summary>
+    void Feed();
+
     /// <summary>Starts, or starts over, at its post.</summary>
     /// <param name="kind">What sort of enemy.</param>
     /// <param name="home">Where its post is.</param>
@@ -195,6 +208,8 @@ internal sealed class EnemyBrain : IEnemyBrain
     private double rising;
     private double dazed;
     private readonly float brassAside = 0.15f;
+    private readonly float frenzy = 1.3f;
+    private readonly float feeds = 0.2f;
     private double bared;
     private double wet;
     private double cooled;
@@ -283,6 +298,44 @@ internal sealed class EnemyBrain : IEnemyBrain
     public bool Enraged => Stats.Boss && Health <= Stats.Health / 2;
 
     /// <inheritdoc />
+    public Champion Champion { get; private set; }
+
+    /// <inheritdoc />
+    public void Crown(Champion champion)
+    {
+        if (champion == Champion.None || Champion != Champion.None || !Alive || Stats.Boss || kind == EnemyKind.Dummy)
+        {
+            return;
+        }
+
+        Champion = champion;
+        float stout = champion switch
+        {
+            Champion.Hulking => 2.2f,
+            Champion.Frenzied => 1.5f,
+            Champion.Leeching => 1.7f,
+            _ => 1.4f,
+        };
+        float share = Health / Stats.Health;
+        Stats = Stats with
+        {
+            Health = Stats.Health * stout,
+            Damage = Stats.Damage * (champion == Champion.Hulking ? 1.3f : 1.15f),
+            Sturdy = Stats.Sturdy || champion == Champion.Hulking,
+        };
+        Health = Stats.Health * share;
+    }
+
+    /// <inheritdoc />
+    public void Feed()
+    {
+        if (Champion == Champion.Leeching && Alive)
+        {
+            Health = Math.Min(Health + (Stats.Health * feeds), Stats.Health);
+        }
+    }
+
+    /// <inheritdoc />
     public void Begin(EnemyKind kind, float home, float patrol, float minimum, float maximum, bool facingRight, float perch = 0)
     {
         this.kind = kind;
@@ -317,6 +370,7 @@ internal sealed class EnemyBrain : IEnemyBrain
             EnemyKind.Warden => new EnemyStats(440, 24, 30, 56, 0.9, 1.2, 320, Sturdy: true, Boss: true),
             _ => new EnemyStats(1000, 0, 0, 0, 0, 0, 0, Sturdy: true),
         };
+        Champion = Champion.None;
         Health = Stats.Health;
         X = home;
         FacingRight = facingRight;
@@ -349,6 +403,8 @@ internal sealed class EnemyBrain : IEnemyBrain
     /// <inheritdoc />
     public EnemyStep Step(EnemyView view, double delta)
     {
+        // Its whole self runs fast, legs with the ground they cover, so that nothing slides.
+        delta *= Champion == Champion.Frenzied && Alive ? frenzy : 1;
         clock += delta;
         dazed = State == EnemyState.Staggered ? Math.Max(dazed - delta, 0) : 0;
         cooldown = Math.Max(cooldown - delta, 0);
