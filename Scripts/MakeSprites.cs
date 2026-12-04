@@ -61,6 +61,10 @@ using System.IO.Compression;
 // from the upper bodies of swings and the legs of the jump and sprint, their anchors written too.
 // Each feminine body sheet is then reshaped from the masculine one, pose by pose, leaving the head and hands where
 // they are.
+//
+// The Windspire: its brickwork and the wall behind it, portcullis, lever, pressure plate, block, lift, bell and heap of
+// gears, its face from the village, the door out and the bell rope, the goblin sapper (the snow imp recolored), the Brass Warden (the golem), the watchwarden (the miner) and two
+// more item icons.
 
 int columns = 6;
 int[] idleDip = [0, 0, 0, 1, 1, 1];
@@ -406,6 +410,7 @@ Stowage.Slung("Assets/Hero/StowBow.png", "Assets/Hero/WeaponBow.png", 4, 0, true
 Frost.Make();
 Pit.Make();
 Fen.Make();
+Spire.Make();
 Arms.Mark(columns);
 
 // The firebolt's leading face was flat where two pixels should round it off.
@@ -8707,6 +8712,593 @@ internal sealed class Image(int width, int height)
                 Set(left + x, top + y, image.Get(x, y));
             }
         }
+    }
+}
+
+// The Windspire: its brick and the wall behind it, the works in it, its goblins and their brass master, and the
+// one who watches the door.
+internal static class Spire
+{
+    private static readonly uint Line = 0xFF0F0B12;
+
+    // Darkest to lightest: the tower's stone, its iron, its brass and goblin skin.
+    private static readonly uint[] Stone = [0xFF0F0B12, 0xFF1F1925, 0xFF342B3A, 0xFF4B3F4F, 0xFF655667, 0xFF857483, 0xFFAC99A0];
+
+    private static readonly uint[] Iron = [0xFF0F0B12, 0xFF22232C, 0xFF363945, 0xFF4E5361, 0xFF6B7282, 0xFF8F98A8, 0xFFC1C9D4];
+
+    private static readonly uint[] Brass = [0xFF170D06, 0xFF38220C, 0xFF5C3B12, 0xFF855A18, 0xFFB07E22, 0xFFD6A834, 0xFFF6D66E];
+
+    private static readonly uint[] Wood = [0xFF130C09, 0xFF2A1B12, 0xFF42291A, 0xFF5E3C24, 0xFF7C5230, 0xFF9C6C40, 0xFFBE8C56];
+
+    private static readonly uint[] Goblin = [0xFF0B120A, 0xFF1E3016, 0xFF32501F, 0xFF4A742A, 0xFF659638, 0xFF8BB84C, 0xFFC2DC7C];
+
+    public static void Make()
+    {
+        Brickwork();
+        Wall();
+        Works();
+        Entrances();
+        Sapper();
+        Warden();
+        Ansel();
+        Icons("Assets/Items/Icons.png");
+    }
+
+    private static void Fill(Image picture, int left, int top, int width, int height, uint color)
+    {
+        for (int y = Math.Max(top, 0); y < Math.Min(top + height, picture.Height); y++)
+        {
+            for (int x = Math.Max(left, 0); x < Math.Min(left + width, picture.Width); x++)
+            {
+                picture.Set(x, y, color);
+            }
+        }
+    }
+
+    // A raised piece: outlined, lit along its top and left, shaded along its foot and right.
+    private static void Slab(Image picture, int left, int top, int width, int height, uint[] ramp, int tone = 3)
+    {
+        Fill(picture, left, top, width, height, ramp[0]);
+        Fill(picture, left + 1, top + 1, width - 2, height - 2, ramp[tone]);
+        Fill(picture, left + 1, top + 1, width - 2, 1, ramp[tone + 2]);
+        Fill(picture, left + 1, top + 1, 1, height - 2, ramp[tone + 1]);
+        Fill(picture, left + 1, top + height - 2, width - 2, 1, ramp[tone - 1]);
+        Fill(picture, left + width - 2, top + 2, 1, height - 3, ramp[tone - 1]);
+    }
+
+    private static int Noise(int x, int y)
+        => (int)((uint)((x * 73856093) ^ (y * 19349663)) % 97);
+
+    // Bricks sixteen by eight, every other course set over by half. Anything may be asked of it, so that it tiles.
+    private static uint Brick(int x, int y, int tile, uint[] ramp, int tone)
+    {
+        int course = y / 8;
+        int along = (x + (course % 2 * 8)) % tile;
+        if (y % 8 == 7 || along % 16 == 15)
+        {
+            return ramp[tone - 2];
+        }
+
+        int own = Noise(along / 16, course + 3);
+        int shade = tone + (own % 5 == 0 ? 1 : own % 7 == 0 ? -1 : 0);
+        return y % 8 == 0 ? ramp[shade + 1] : Noise(x, y) < 4 ? ramp[shade - 1] : ramp[shade];
+    }
+
+    // Four ways of each: the thickness of a floor, its top to walk on, its underside and the face of a wall. The
+    // planks of the fifth row are those of the village. The tops are not in the first row, which levels take for turf
+    // that things sink a little into.
+    private static void Brickwork()
+    {
+        Image tiles = new(128, 160);
+        for (int row = 0; row < 4; row++)
+        {
+            for (int column = 0; column < 4; column++)
+            {
+                int left = column * 32;
+                int top = row * 32;
+                for (int y = 0; y < 32; y++)
+                {
+                    for (int x = 0; x < 32; x++)
+                    {
+                        tiles.Set(left + x, top + y, Brick(x + left, y, 32, Stone, 3));
+                    }
+                }
+
+                // A crack here and a tuft of moss there tell one from another.
+                for (int i = 0; i < column * 3; i++)
+                {
+                    tiles.Set(left + 6 + (column * 4) + (i / 2), top + 9 + i, Stone[1]);
+                }
+
+                if (row == 1)
+                {
+                    Slab(tiles, left, top, 16, 8, Stone, 4);
+                    Slab(tiles, left + 16, top, 16, 8, Stone, 4);
+                    Fill(tiles, left, top, 32, 1, Stone[6]);
+                    if (column == 2)
+                    {
+                        foreach ((int x, int length) in new[] { (3, 3), (4, 5), (5, 4), (6, 2), (22, 2), (23, 3) })
+                        {
+                            Fill(tiles, left + x, top + 1, 1, length, length > 3 ? Goblin[2] : Goblin[3]);
+                        }
+                    }
+                }
+                else if (row == 2)
+                {
+                    Slab(tiles, left, top + 25, 16, 7, Stone, 2);
+                    Slab(tiles, left + 16, top + 25, 16, 7, Stone, 2);
+                    Fill(tiles, left, top + 31, 32, 1, Line);
+                }
+                else if (row == 3)
+                {
+                    Fill(tiles, left, top, 1, 32, Line);
+                    Fill(tiles, left + 31, top, 1, 32, Line);
+                    Fill(tiles, left + 1, top, 1, 32, Stone[4]);
+                }
+            }
+        }
+
+        tiles.Paste(Png.Read("Assets/Terrain/Terrain.png").Crop(0, 128, 96, 32), 0, 128);
+        Png.Write("Assets/Terrain/Brick.png", tiles);
+    }
+
+    // The far side of the tower: the same bricks in deep shadow, with a slit to the evening sky.
+    private static void Wall()
+    {
+        uint[] shadow = [0xFF0E0B13, 0xFF14101B, 0xFF1A1522, 0xFF211B2A, 0xFF292232, 0xFF332A3D, 0xFF3F354A];
+        Image wall = new(192, 192);
+        for (int y = 0; y < 192; y++)
+        {
+            for (int x = 0; x < 192; x++)
+            {
+                wall.Set(x, y, Brick(x, y, 192, shadow, 3));
+            }
+        }
+
+        // The slit, in a surround of squared stone.
+        Slab(wall, 90, 50, 14, 52, shadow, 4);
+        Fill(wall, 94, 54, 6, 44, Line);
+        for (int y = 55; y < 97; y++)
+        {
+            Fill(wall, 95, y, 4, 1, y < 68 ? 0xFF4A4A7C : y < 80 ? 0xFF74639A : y < 90 ? 0xFFB07A92 : 0xFFE29C7C);
+        }
+
+        wall.Set(96, 59, 0xFFF2F0FF);
+        wall.Set(97, 71, 0xFFC8C4F0);
+        Slab(wall, 88, 100, 18, 5, shadow, 4);
+
+        // A great wheel of the old works, half lost in the dark.
+        for (int y = -22; y <= 22; y++)
+        {
+            for (int x = -22; x <= 22; x++)
+            {
+                double far = Math.Sqrt((x * x) + (y * y));
+                bool tooth = far is > 18 and <= 22 && Math.Cos(Math.Atan2(y, x) * 12) > 0.2;
+                bool rim = far is > 13 and <= 18;
+                bool spoke = far <= 13 && (Math.Abs(x) < 2 || Math.Abs(y) < 2);
+                bool hub = far <= 5;
+                if (tooth || rim || spoke || hub)
+                {
+                    wall.Set(24 + x, 150 + y, far is > 16.8 and <= 18 && y < 0 ? 0xFF3A2D28u : hub && far < 2 ? Line : 0xFF2A2025u);
+                }
+            }
+        }
+
+        Png.Write("Assets/Backgrounds/SpireWall.png", wall);
+    }
+
+    private static void Works()
+    {
+        // A portcullis: three bars banded together, spiked at the foot.
+        Image gate = new(16, 160);
+        foreach (int x in new[] { 0, 6, 12 })
+        {
+            Slab(gate, x, 0, 4, 156, Iron, 3);
+            Fill(gate, x + 1, 156, 2, 2, Iron[2]);
+            gate.Set(x + 1, 158, Iron[0]);
+            gate.Set(x + 2, 158, Iron[0]);
+        }
+
+        for (int y = 6; y < 150; y += 24)
+        {
+            Slab(gate, 0, y, 16, 5, Iron, 3);
+            gate.Set(2, y + 2, Brass[5]);
+            gate.Set(8, y + 2, Brass[5]);
+            gate.Set(14, y + 2, Brass[5]);
+        }
+
+        Png.Write("Assets/Props/Gate.png", gate);
+
+        // A lever on its iron foot, thrown one way and then the other.
+        Image lever = new(32, 24);
+        foreach ((int frame, int lean) in new[] { (0, -1), (1, 1) })
+        {
+            int left = frame * 16;
+            for (int i = 0; i <= 12; i++)
+            {
+                int x = left + 7 + (lean * (int)Math.Round(i * 5 / 12.0));
+                Fill(lever, x - 1, 18 - i, 4, 1, Iron[0]);
+                Fill(lever, x, 18 - i, 2, 1, Iron[5]);
+            }
+
+            Slab(lever, left + 5 + (lean * 5), 2, 6, 6, Brass, 4);
+            Slab(lever, left + 2, 17, 12, 7, Iron, 3);
+            lever.Set(left + 4, 20, Brass[5]);
+            lever.Set(left + 11, 20, Brass[5]);
+        }
+
+        Png.Write("Assets/Props/Lever.png", lever);
+
+        // A plate in the floor, standing proud and then borne down.
+        Image plate = new(64, 8);
+        Slab(plate, 2, 3, 28, 5, Brass, 3);
+        Slab(plate, 0, 6, 32, 2, Iron, 2);
+        Slab(plate, 34, 5, 28, 3, Brass, 2);
+        Slab(plate, 32, 6, 32, 2, Iron, 2);
+        Png.Write("Assets/Props/Plate.png", plate);
+
+        // A block of dressed stone, bound at its corners with brass, small enough to be shoved.
+        Image block = new(32, 32);
+        Slab(block, 0, 0, 32, 32, Stone, 4);
+        Slab(block, 5, 5, 22, 22, Stone, 3);
+        foreach ((int x, int y) in new[] { (1, 1), (24, 1), (1, 24), (24, 24) })
+        {
+            Slab(block, x, y, 7, 7, Brass, 3);
+        }
+
+        // Two arrows, which say it can go either way.
+        for (int i = 0; i < 4; i++)
+        {
+            Fill(block, 9 + i, 16 - i, 1, (i * 2) + 1, Stone[6]);
+            Fill(block, 22 - i, 16 - i, 1, (i * 2) + 1, Stone[6]);
+        }
+
+        Fill(block, 13, 15, 6, 3, Stone[6]);
+        Png.Write("Assets/Props/Block.png", block);
+
+        Image lift = new(96, 10);
+        for (int x = 0; x < 96; x += 16)
+        {
+            Slab(lift, x, 0, 16, 7, Wood, 3);
+        }
+
+        Slab(lift, 0, 6, 96, 4, Iron, 2);
+        foreach (int x in new[] { 6, 55, 87 })
+        {
+            Slab(lift, x, 0, 4, 10, Iron, 3);
+        }
+
+        Png.Write("Assets/Props/Lift.png", lift);
+        Chime();
+        Gears();
+    }
+
+    // A bell in its frame: at rest, then swung to either side.
+    private static void Chime()
+    {
+        Image sheet = new(96, 44);
+        foreach ((int frame, int swing) in new[] { (0, 0), (1, -3), (2, 3) })
+        {
+            int left = frame * 32;
+            Slab(sheet, left + 1, 3, 5, 41, Wood, 3);
+            Slab(sheet, left + 26, 3, 5, 41, Wood, 3);
+            Slab(sheet, left, 0, 32, 6, Wood, 3);
+            Slab(sheet, left + 14, 5, 4, 4, Iron, 3);
+
+            // The bell widens downward, and swings more the lower it goes.
+            for (int row = 0; row < 18; row++)
+            {
+                int wide = row < 3 ? 6 + (row * 2) : row < 13 ? 12 : 14 + ((row - 13) / 2 * 2);
+                int middle = left + 16 + (int)Math.Round(swing * (row + 4) / 21.0);
+                int y = 8 + row;
+                Fill(sheet, middle - (wide / 2) - 1, y, wide + 2, 1, Brass[0]);
+                for (int x = 0; x < wide; x++)
+                {
+                    double across = (double)x / wide;
+                    sheet.Set(middle - (wide / 2) + x, y, row == 13 ? Brass[2] : across < 0.2 ? Brass[3] : across < 0.42 ? Brass[6] : across < 0.7 ? Brass[4] : Brass[3]);
+                }
+            }
+
+            int mouth = left + 16 + swing;
+            Fill(sheet, mouth - 9, 26, 18, 1, Brass[0]);
+            Slab(sheet, mouth - 2 + (swing / 2), 26, 4, 4, Iron, 3);
+        }
+
+        Png.Write("Assets/Props/Chime.png", sheet);
+    }
+
+    // A heap of wheels fallen out of the works.
+    private static void Gears()
+    {
+        Image heap = new(26, 18);
+        void Wheel(int middleX, int middleY, int radius, int tone)
+        {
+            for (int y = -radius - 2; y <= radius + 2; y++)
+            {
+                for (int x = -radius - 2; x <= radius + 2; x++)
+                {
+                    int px = middleX + x;
+                    int py = middleY + y;
+                    double far = Math.Sqrt((x * x) + (y * y));
+                    double edge = Math.Cos(Math.Atan2(y, x) * 8) > 0.3 ? radius + 1.6 : radius;
+                    if (px < 0 || py < 0 || px >= heap.Width || py >= heap.Height || far > edge + 0.8)
+                    {
+                        continue;
+                    }
+
+                    heap.Set(px, py, far > edge - 0.2 ? Brass[0] : far < 1.6 ? Brass[0] : y < -x / 2 ? Brass[tone + 1] : Brass[tone - 1]);
+                }
+            }
+        }
+
+        Wheel(7, 11, 5, 3);
+        Wheel(18, 12, 4, 4);
+        Wheel(13, 7, 4, 5);
+        Png.Write("Assets/Props/Gears.png", heap);
+    }
+
+    // The tower as it is seen from the village, the door out of it from within and the rope down from its top.
+    private static void Entrances()
+    {
+        Image tower = new(96, 232);
+        for (int y = 52; y < 232; y++)
+        {
+            for (int x = 8; x < 88; x++)
+            {
+                uint brick = Brick(x, y, 96, Stone, 3);
+
+                // Rounded by the light, which falls from the left.
+                tower.Set(x, y, x < 20 ? Frost.Mix(brick, Stone[6], 0.18) : x > 68 ? Frost.Mix(brick, Line, 0.35) : brick);
+            }
+        }
+
+        Fill(tower, 7, 52, 1, 180, Line);
+        Fill(tower, 88, 52, 1, 180, Line);
+
+        // The parapet, and a steep roof the color of slate at dusk.
+        Slab(tower, 2, 46, 92, 9, Stone, 4);
+        for (int x = 4; x < 92; x += 14)
+        {
+            Slab(tower, x, 38, 9, 9, Stone, 4);
+        }
+
+        uint[] roof = [0xFF140D1E, 0xFF2A1C42, 0xFF3E2A62, 0xFF553A86];
+        for (int y = 0; y < 38; y++)
+        {
+            int wide = 3 + (y * 70 / 38);
+            int left = 48 - (wide / 2);
+            Fill(tower, left, y, wide, 1, y % 6 == 5 ? roof[1] : roof[2]);
+            Fill(tower, left + 1, y, Math.Max(wide / 5, 0), 1, roof[3]);
+            tower.Set(left, y, roof[0]);
+            tower.Set(left + wide - 1, y, roof[0]);
+        }
+
+        // A bell in the belfry, and slits below it.
+        Slab(tower, 34, 62, 28, 34, Stone, 4);
+        Fill(tower, 38, 66, 20, 28, Line);
+        for (int row = 0; row < 14; row++)
+        {
+            int wide = row < 3 ? 4 + (row * 2) : row < 11 ? 10 : 12 + ((row - 11) * 2);
+            Fill(tower, 48 - (wide / 2), 72 + row, wide, 1, Brass[3]);
+            Fill(tower, 48 - (wide / 2) + 2, 72 + row, 2, 1, Brass[5]);
+        }
+
+        foreach (int top in new[] { 112, 146 })
+        {
+            Slab(tower, 43, top, 10, 22, Stone, 4);
+            Fill(tower, 46, top + 3, 4, 16, Line);
+        }
+
+        Arch(tower, 32, 184);
+        Png.Write("Assets/Props/SpireTower.png", tower);
+
+        Image door = new(36, 50);
+        Arch(door, 2, 2);
+        Png.Write("Assets/Props/SpireDoor.png", door);
+
+        // A knotted rope, long enough to run up out of sight.
+        Image rope = new(8, 192);
+        for (int y = 0; y < 192; y++)
+        {
+            bool knot = y % 32 is >= 26 and < 31;
+            int left = knot ? 1 : 2;
+            int wide = knot ? 6 : 4;
+            Fill(rope, left, y, wide, 1, Wood[0]);
+            Fill(rope, left + 1, y, wide - 2, 1, (y / 2) % 2 == 0 ? Wood[5] : Wood[3]);
+        }
+
+        Png.Write("Assets/Props/Rope.png", rope);
+    }
+
+    // A round-headed doorway thirty-two pixels wide and forty-eight tall, with planks in it.
+    private static void Arch(Image picture, int left, int top)
+    {
+        for (int y = 0; y < 48; y++)
+        {
+            for (int x = -2; x < 34; x++)
+            {
+                double far = Math.Sqrt(Math.Pow(x - 15.5, 2) + Math.Pow(Math.Min(y - 16, 0), 2));
+                int px = left + x;
+                if (far > 18 || px < 0 || px >= picture.Width)
+                {
+                    continue;
+                }
+
+                picture.Set(px, top + y, far > 17 ? Line : far > 13 ? (y % 9 == 8 ? Stone[2] : Stone[5]) : far > 12 ? Line : x % 6 == 3 ? Wood[1] : Wood[3]);
+            }
+        }
+
+        Fill(picture, left + 4, top + 20, 23, 3, Iron[2]);
+        Fill(picture, left + 4, top + 38, 23, 3, Iron[2]);
+        Slab(picture, left + 21, top + 28, 4, 4, Brass, 3);
+    }
+
+    // A goblin: the snow imp's shape in green skin and a leather jerkin, with a lit bomb where the snowball was and
+    // a smear of soot where it melted.
+    private static void Sapper()
+    {
+        Image imp = Png.Read("Assets/Enemies/Imp.png");
+        (int Column, int X, int Y)[] held = [(0, 15, 24), (1, 12, 20), (2, 15, 13)];
+        Image sheet = Frost.Repaint(imp, (x, y, pixel) =>
+        {
+            (double hue, double saturation, double value) = Frost.Shade(pixel);
+            bool spent = y >= 144 && x >= 192;
+            foreach ((int column, int middleX, int middleY) in held)
+            {
+                double far = Math.Sqrt(Math.Pow(x - ((column * 48) + middleX), 2) + Math.Pow(y - (96 + middleY), 2));
+                if (far <= 4.6)
+                {
+                    int across = x - ((column * 48) + middleX);
+                    int down = y - (96 + middleY);
+                    return value < 0.2 || far > 3.9 ? Line : across is -2 or -1 && down is -2 or -1 ? Iron[5] : across + down > 2 ? Iron[1] : Iron[2];
+                }
+            }
+
+            if (value < 0.15)
+            {
+                return Goblin[0];
+            }
+
+            if (spent)
+            {
+                return value > 0.9 ? Iron[3] : value > 0.7 ? Iron[2] : Iron[1];
+            }
+
+            // Eyes and the fang stay white.
+            if (value > 0.97 && saturation < 0.12)
+            {
+                return pixel;
+            }
+
+            return hue > 0.575 && saturation < 0.4 && value > 0.7 ? Frost.Step(Wood, value - 0.08) : Frost.Step(Goblin, value);
+        });
+
+        // A spark on each bomb's fuse.
+        foreach ((int column, int middleX, int middleY) in held)
+        {
+            int x = (column * 48) + middleX;
+            int y = 96 + middleY;
+            sheet.Set(x + 1, y - 5, Wood[5]);
+            sheet.Set(x + 2, y - 6, 0xFFFFE268);
+            sheet.Set(x + 3, y - 7, 0xFFFF8A26);
+            sheet.Set(x + 1, y - 7, 0xFFFF8A26);
+        }
+
+        Png.Write("Assets/Enemies/Sapper.png", sheet);
+    }
+
+    // The golem's shape cast in brass, its moss turned to verdigris and a fire where its cold light was.
+    private static void Warden()
+    {
+        Image golem = Png.Read("Assets/Enemies/Golem.png");
+        Png.Write("Assets/Enemies/Warden.png", Frost.Repaint(golem, (_, _, pixel) =>
+        {
+            (double hue, double saturation, double value) = Frost.Shade(pixel);
+            if (hue is > 0.42 and < 0.55 && saturation > 0.45)
+            {
+                return value > 0.75 ? 0xFFFFB04A : value > 0.45 ? 0xFFE0481E : 0xFF8A2414;
+            }
+
+            if (hue is > 0.2 and < 0.35 && saturation > 0.35)
+            {
+                return value > 0.52 ? 0xFF63B49A : 0xFF3E7E72;
+            }
+
+            return value < 0.12 ? Brass[0] : Frost.Step(Brass, Math.Min(value * 1.12, 0.99));
+        }));
+    }
+
+    // The watchwarden: the miner in a faded blue coat, grey of beard.
+    private static void Ansel()
+    {
+        Image miner = Png.Read("Assets/Characters/Miner.png");
+        uint[] coat = [0xFF0C0B14, 0xFF1A1B30, 0xFF262C4C, 0xFF36416A, 0xFF4A5A8A, 0xFF6C80AC, 0xFF9CAED0];
+        int head = Enumerable.Range(0, miner.Height).First(y => Enumerable.Range(0, 64).Any(x => miner.Alpha(x, y) != 0));
+        Png.Write("Assets/Characters/Ansel.png", Frost.Repaint(miner, (x, y, pixel) =>
+        {
+            (double hue, double saturation, double value) = Frost.Shade(pixel);
+            if (value < 0.1 || (value > 0.85 && saturation > 0.55))
+            {
+                return pixel;
+            }
+
+            if (hue is > 0.07 and < 0.13 && saturation is > 0.3 and < 0.55 && value > 0.72 && y < head + 18)
+            {
+                return Frost.Step(Iron, Math.Min(value + 0.05, 0.99));
+            }
+
+            return y < head + 17 && saturation < 0.6 && value > 0.72 ? pixel : Frost.Step(coat, Math.Min(value + 0.06, 0.99));
+        }));
+    }
+
+    private static void Icons(string path)
+    {
+        Image old = Png.Read(path);
+        Image sheet = new(59 * 18, 18);
+        sheet.Paste(old.Crop(0, 0, 57 * 18, 18), 0, 0);
+        Dictionary<char, uint> colors = new()
+        {
+            ['#'] = Line, ['d'] = Brass[2], ['b'] = Brass[4], ['B'] = Brass[5], ['Y'] = Brass[6],
+            ['s'] = 0xFF3E6EA8, ['S'] = 0xFF6AA6D8, ['p'] = 0xFFB4E0F4, ['w'] = 0xFFF6FCFF, ['q'] = 0xFFD8C8A0,
+        };
+        string[][] icons =
+        [
+            [
+                "..................",
+                ".......####.......",
+                "...##..#YB#..##...",
+                "..#YB###BB###Bb#..",
+                "..#BBYBBBBBBbbb#..",
+                "...#YBBbbbbbbb#...",
+                "..##BBb####bbd##..",
+                ".#YBBb#....#bbbd#.",
+                ".#BBBb#....#bbdd#.",
+                "..##Bbb####bbd##..",
+                "...#bbbbbbbbbd#...",
+                "..#bbbbbbbbdddd#..",
+                "..#bd###bd###dd#..",
+                "...##..#bd#..##...",
+                ".......####.......",
+                "..................",
+                "..................",
+                "..................",
+            ],
+            [
+                "..................",
+                "............####..",
+                "..........##wwp#..",
+                ".........#wwppS#..",
+                "........#wppqSS#..",
+                ".......#wppqSSs#..",
+                "......#wppqSSs#...",
+                ".....#wppqpSs##...",
+                ".....#ppqppSs#....",
+                "....#ppqpSSs#.....",
+                "....#pqpSSs##.....",
+                "....#qpSSs#.......",
+                "...#qSss##........",
+                "...#q###..........",
+                "..#q#.............",
+                "..#q#.............",
+                "..##..............",
+                "..................",
+            ],
+        ];
+        for (int i = 0; i < icons.Length; i++)
+        {
+            for (int y = 0; y < 18; y++)
+            {
+                for (int x = 0; x < 18; x++)
+                {
+                    if (colors.TryGetValue(icons[i][y][x], out uint color))
+                    {
+                        sheet.Set(((57 + i) * 18) + x, y, color);
+                    }
+                }
+            }
+        }
+
+        Png.Write(path, sheet);
     }
 }
 

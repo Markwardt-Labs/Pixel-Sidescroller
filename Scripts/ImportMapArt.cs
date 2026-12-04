@@ -37,11 +37,11 @@ rocks.Paste(landmarks.Crop(3 * 96, 0, 96, 192), 0, 0);
 rocks.Paste(landmarks.Crop(13 * 96, 0, 96, 192), 96, 0);
 Save("Rocks", rocks);
 
-// A cell of 128 by 136 for each place, in the order village, cave, wilds, barrow, Frostfell, Mirefen, standing on its
-// bottom edge.
+// A cell of 128 by 136 for each place, in the order village, cave, wilds, barrow, Frostfell, Mirefen, Windspire,
+// standing on its bottom edge.
 Image places = Source("Buildings", "Places");
 Image homes = Source("Buildings", "Homes");
-Image sites = new(6 * 128, 136);
+Image sites = new(7 * 128, 136);
 
 // Houses of the plain style (the first four rows), the farthest first: column, row, and where its front corner stands
 // from the middle of the cell's bottom edge.
@@ -63,6 +63,9 @@ fen.Over(Source("Buildings", "Lairs").Crop(9 * 96, 0, 96, 160), 64 - 42, 130 - 1
 fen.Over(landmarks.Crop(10 * 96, 0, 96, 64), 52, 136 - 60);
 fen.Over(landmarks.Crop(48 * 96, 0, 96, 64), 4, 136 - 58);
 sites.Paste(fen, 5 * 128, 0);
+
+// The Windspire is the tallest of the purple-roofed towers.
+sites.Over(Source("Tiles", "Towers").Crop(2 * 48, 2 * 80, 48, 80), (6 * 128) + 40, 136 - 80);
 Save("Landmarks", sites);
 return 0;
 

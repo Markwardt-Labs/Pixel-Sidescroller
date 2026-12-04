@@ -82,7 +82,7 @@ internal sealed class BestiaryTests(Node testScene) : TestClass(testScene)
         BestiaryEntry bat = bestiary.Entries.Single(entry => entry.Kind == EnemyKind.Bat);
         int row = bestiary.Entries.ToList().IndexOf(bat);
 
-        menu.Header.ShouldBe("0 of 21 known, 0 mastered.");
+        menu.Header.ShouldBe("0 of 23 known, 0 mastered.");
         menu.Rows[row].Label.ShouldBe("???");
 
         bestiary.Record(EnemyKind.Bat);
@@ -106,6 +106,6 @@ internal sealed class BestiaryTests(Node testScene) : TestClass(testScene)
 
         menu.Rows[row].Value.ShouldBe("20 mastered");
         menu.Rows[row].Detail.ShouldContain("Mastered: you hurt it 16% more.");
-        menu.Header.ShouldBe("1 of 21 known, 1 mastered.");
+        menu.Header.ShouldBe("1 of 23 known, 1 mastered.");
     }
 }

@@ -117,6 +117,10 @@ internal sealed partial class Game : Node2D
     [Inject(SceneKeys.Mirefen)]
     public IAsset<PackedScene>? MirefenScene { get; set; }
 
+    /// <summary>Gets or sets the tower's scene.</summary>
+    [Inject(SceneKeys.Spire)]
+    public IAsset<PackedScene>? SpireScene { get; set; }
+
     /// <summary>Gets or sets the rules of travelling by the world map. Without them the map only shows.</summary>
     [Inject]
     public IWorldTravel? Travel { get; set; }
@@ -494,6 +498,7 @@ internal sealed partial class Game : Node2D
         await Load(Location.Frostfell, FrostfellScene);
         await Load(Location.Pit, PitScene);
         await Load(Location.Mirefen, MirefenScene);
+        await Load(Location.Spire, SpireScene);
         if (campaign is null || !IsInstanceValid(this) || !IsInsideTree())
         {
             return;
@@ -609,7 +614,7 @@ internal sealed partial class Game : Node2D
 
         PassTime(delta);
 
-        respawnPoint = level.Checkpoint(previousX, player.Position.X, respawnPoint);
+        respawnPoint = level.Checkpoint(previousX, player.Position.X, respawnPoint, player.Position.Y);
         previousX = player.Position.X;
         if (player.Position.Y > level.KillHeight)
         {
@@ -803,6 +808,7 @@ internal sealed partial class Game : Node2D
                 Location.Barrow => MusicTrack.Barrow,
                 Location.Frostfell => MusicTrack.Frost,
                 Location.Mirefen => MusicTrack.Fen,
+                Location.Spire => MusicTrack.Spire,
                 _ => MusicTrack.Indoors,
             };
         }
@@ -1664,6 +1670,13 @@ internal sealed partial class Game : Node2D
             Notice($"Old Gulper has fallen. You found a charm: {Charms.Info(Charm.Heron).Name}");
         }
 
+        // The Warden's crest was a skylark's feather, cast in brass about a real one.
+        if (enemy.Kind == EnemyKind.Warden && Charms?.Grant(Charm.Skylark) == true)
+        {
+            Sounds?.Play(Sound.QuestReady);
+            Notice($"The Brass Warden has fallen. You found a charm: {Charms.Info(Charm.Skylark).Name}");
+        }
+
         int line = 0;
         if (Progression?.Defeated(enemy.Kind) is int earned and > 0)
         {
@@ -1940,6 +1953,12 @@ internal sealed partial class Game : Node2D
             return;
         }
 
+        if (standing && level.LeverAt(player.Position) is Lever lever)
+        {
+            OfferLever(lever);
+            return;
+        }
+
         if (standing && Mount is not null && level.SteedAt(player.Position) is Steed steed)
         {
             OfferSteed(steed, Mount);
@@ -2193,6 +2212,16 @@ internal sealed partial class Game : Node2D
         }
     }
 
+    private void OfferLever(Lever lever)
+    {
+        prompt.Visible = true;
+        prompt.Say(player.Mounted ? "R" : "E", player.Mounted ? "Dismount to pull the lever" : "Pull the lever");
+        if (!player.Mounted && Interact?.IsJustPressed() == true)
+        {
+            battlefield.Pull(lever);
+        }
+    }
+
     private void OfferDoor(Door door, IFade fade)
     {
         prompt.Visible = true;
@@ -2292,6 +2321,7 @@ internal sealed partial class Game : Node2D
         }
         bool wasCold = level.Cold;
         bool wasMarsh = level.Marsh;
+        bool wasStoreyed = level.Storeyed;
         Show(destination);
         respawnPoint = at;
         lastStood = respawnPoint;
@@ -2307,6 +2337,11 @@ internal sealed partial class Game : Node2D
         if (level.Marsh && !wasMarsh)
         {
             Notice("Bog drags at the legs here, and the gas will burn");
+        }
+
+        if (level.Storeyed && !wasStoreyed)
+        {
+            Notice("The old works still turn: pull, push and ring them");
         }
 
         battlefield.Enter(level, player);

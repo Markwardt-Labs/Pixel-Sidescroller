@@ -75,6 +75,7 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
         [Charm.Winter] = new() { Name = "Winter Heart", Description = "The cold cannot take you, and your feet hold on ice.", Icon = 50 },
         [Charm.Laurel] = new() { Name = "Victor's Laurel", Description = "Whatever strikes you does a sixth less harm.", Icon = 51 },
         [Charm.Heron] = new() { Name = "Heron Plume", Description = "Bog water does not slow you, and no tongue can drag you.", Icon = 56 },
+        [Charm.Skylark] = new() { Name = "Skylark Feather", Description = "Hold jump in the air to glide gently down.", Icon = 58 },
     };
 
     /// <inheritdoc />
@@ -152,6 +153,7 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
             SureFooted = Worn(Charm.Winter),
             Wading = boons.Wading || Worn(Charm.Heron),
             Anchored = Worn(Charm.Heron),
+            Gliding = Worn(Charm.Skylark),
             Taken = boons.Taken * (Worn(Charm.Laurel) ? laurel : 1),
         };
     }

@@ -1,5 +1,6 @@
 [gd_scene format=4]
 
+[ext_resource type="Texture2D" path="res://Assets/Props/SpireTower.png" id="spire_tower"]
 [ext_resource type="Texture2D" path="res://Assets/Props/FenSignpost.png" id="fen_sign"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Reeds.png" id="fen_reeds"]
 [ext_resource type="Script" path="res://Source/Crafting/Gatherable.cs" id="gather_script"]
@@ -209,6 +210,12 @@ Outdoors = true
 [node name="Scenery" type="Node2D" parent="." unique_id=740893375]
 modulate = Color(0.8, 0.82, 0.88, 1)
 
+[node name="Spire" type="Sprite2D" parent="Scenery"]
+position = Vector2(3440, 295)
+texture = ExtResource("spire_tower")
+centered = false
+offset = Vector2(-48, -232)
+
 [node name="Oak" type="Sprite2D" parent="Scenery" unique_id=860683801]
 position = Vector2(52, 359)
 texture = ExtResource("2_8ov5p")
@@ -300,7 +307,7 @@ centered = false
 offset = Vector2(-46, -141)
 
 [node name="Oak4" type="Sprite2D" parent="Scenery" unique_id=245211395]
-position = Vector2(3376, 295)
+position = Vector2(3326, 295)
 texture = ExtResource("2_8ov5p")
 centered = false
 offset = Vector2(-86, -141)
@@ -478,7 +485,7 @@ centered = false
 offset = Vector2(-22, -21)
 
 [node name="GrassTuft4" type="Sprite2D" parent="Decor" unique_id=659786349]
-position = Vector2(3424, 295)
+position = Vector2(3358, 295)
 texture = ExtResource("21_mhuyf")
 centered = false
 offset = Vector2(-13, -19)
@@ -922,6 +929,13 @@ script = ExtResource("door_script")
 Destination = 8
 DestinationDoor = "East"
 Prompt = "Take the boardwalk to the Mirefen"
+
+[node name="Spire" type="Marker2D" parent="Doors"]
+position = Vector2(3440, 294)
+script = ExtResource("door_script")
+Destination = 9
+DestinationDoor = "Out"
+Prompt = "Enter the Windspire"
 
 [node name="Wilds" type="Marker2D" parent="Doors"]
 position = Vector2(3796, 358)

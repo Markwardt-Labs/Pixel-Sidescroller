@@ -32,6 +32,7 @@ A player's state carries the frame they are showing and, apart from their style,
 show: the two differ while one weapon is being put away for another, and others dress them by the second. It also
 carries the oil on their weapons, since the simulator resolves their blows, and whether a hound is at their
 heels, and how well they know each enemy, which the simulator needs for the same reason. A thrown water flask is carried out by the simulator like any other move.
+So are throwing a lever and pushing a block.
 
 ## Who decides what
 
@@ -44,11 +45,12 @@ longest, and mirrored by the rest, who send their moves for the simulator to car
 list in `ILevelRoster`. Players can therefore be in different places without the host simulating levels it is
 not in. When the simulator leaves, the next carries on from what it was last shown, as mirrored enemies take
 up each report in their own wits. Enemies and characters are matched across machines by their order in the
-level (as are loose rocks, powder kegs and gas vents), plants and pots by name, so players need the same version of the game.
+level (as are loose rocks, powder kegs, gas vents and the tower's contraptions), plants and pots by name, so players need the same version of the game.
 
 ## What is shared
 
-The fight, where everyone is, what has been picked, which pots are broken, the powder kegs, the gas vents and the floor spikes' time are shared; rain and night fall for all by the clock, and a
+The fight, where everyone is, what has been picked, which pots are broken, the powder kegs, the gas vents, levers, plates, chimes,
+blocks and the floor spikes' time (which lifts keep too) are shared; rain and night fall for all by the clock, and a
 companion's fishing line is not shown. A trial in the pit is run by its simulator: its stage travels with
 the world, so whoever takes over carries it on, and striking the gong while mirroring asks the simulator to. Coins, loot, experience and quest and bounty
 credit for a kill go to every player in the level, so nobody competes for them; what a pot held goes to whoever

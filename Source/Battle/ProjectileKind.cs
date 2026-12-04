@@ -53,4 +53,7 @@ internal enum ProjectileKind
 
     /// <summary>A wash of mud thrown along the ground by Old Gulper's belly, which has to be jumped.</summary>
     Wash,
+
+    /// <summary>A goblin sapper's lit bomb, which rests where it lands until its fuse is out, and can be batted back.</summary>
+    Bomb,
 }

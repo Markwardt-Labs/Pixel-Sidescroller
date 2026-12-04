@@ -29,4 +29,7 @@ internal enum MusicTrack
 
     /// <summary>The marsh.</summary>
     Fen,
+
+    /// <summary>The bell tower.</summary>
+    Spire,
 }

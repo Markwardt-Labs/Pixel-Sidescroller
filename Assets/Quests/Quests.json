@@ -650,6 +650,108 @@
         "The feather's yours, you earned it. And this besides."
       ],
       "reward": { "coins": 130, "items": { "healing": 2, "strength": 1 } }
+    },
+    {
+      "id": "bell",
+      "name": "The silent bell",
+      "giver": "baker",
+      "receiver": "ansel",
+      "objective": { "kind": "Visit" },
+      "summary": "The great bell of the Windspire has stopped, and the baker keeps time by it. Ask the watchwarden, up the tower on the eastern heights.",
+      "goal": "Find Ansel",
+      "report": "Ansel waits in the Windspire",
+      "offer": [
+        "I set my dough by the bell in the Windspire, and it's not rung in a week.",
+        "Go up to the eastern heights and ask old Ansel what's the matter, would you?"
+      ],
+      "accept": "I'll ask.",
+      "accepted": [
+        "Mind your head in there. Everything in that tower moves."
+      ],
+      "waiting": [
+        "The tower on the eastern heights, past the cave. Ansel minds the door."
+      ],
+      "thanks": [
+        "Sent about the bell, were you? Goblins is what's the matter. Goblins, and my knees.",
+        "Here's something for the climb. You're climbing, I take it?"
+      ],
+      "reward": { "coins": 15, "items": { "healing": 1 } }
+    },
+    {
+      "id": "cogs",
+      "name": "Teeth for the works",
+      "giver": "ansel",
+      "objective": { "kind": "Collect", "target": "cog", "count": 3 },
+      "summary": "The goblins have been prising wheels out of the works. Ansel wants three brass cogs back.",
+      "goal": "Brass cogs",
+      "report": "Take them to Ansel",
+      "offer": [
+        "Half the wheels in this tower are lying about the floor, thanks to them.",
+        "Gather me three brass cogs. The heaps will do, or shake them out of a goblin."
+      ],
+      "accept": "I'll find them.",
+      "accepted": [
+        "Brass ones. The iron ones I can spare."
+      ],
+      "waiting": [
+        "Three cogs. Follow the sound of things falling off."
+      ],
+      "thanks": [
+        "Lovely teeth on these. Not a one chipped.",
+        "Take your pay, and some iron. A smith can make good use of both."
+      ],
+      "reward": { "coins": 35, "items": { "iron": 3 } }
+    },
+    {
+      "id": "powder",
+      "name": "Powder on the stairs",
+      "giver": "ansel",
+      "objective": { "kind": "Defeat", "target": "Sapper", "count": 3 },
+      "summary": "Goblin sappers are lobbing bombs about the Windspire. Put a stop to three of them.",
+      "goal": "Goblin sappers",
+      "report": "Report to Ansel",
+      "offer": [
+        "They found the old powder store. Now they throw it about like bread rolls.",
+        "Three fewer of them and I might get up my own stairs."
+      ],
+      "accept": "I'll deal with them.",
+      "accepted": [
+        "Hit a bomb and it goes back where it came from. Try not to miss."
+      ],
+      "waiting": [
+        "Three sappers. Listen for the giggling, then the bang."
+      ],
+      "thanks": [
+        "Quiet. You hear that? No, nor do I.",
+        "Your coin, and a flask of what they were so fond of."
+      ],
+      "reward": { "coins": 55, "items": { "firepot": 2 } }
+    },
+    {
+      "id": "warden",
+      "name": "The Brass Warden",
+      "giver": "ansel",
+      "after": "powder",
+      "objective": { "kind": "Defeat", "target": "Warden", "count": 1 },
+      "summary": "The Brass Warden at the top of the Windspire will let nobody near the great bell. It can only be hurt while a bell has it reeling.",
+      "goal": "The Brass Warden",
+      "report": "Report to Ansel",
+      "offer": [
+        "The Warden was built to guard the great bell. The goblins woke it, and it can't tell them from me.",
+        "Its brass turns any blade. But ring one of the bells beside it and it shakes too hard to guard itself."
+      ],
+      "accept": "I'll silence it.",
+      "accepted": [
+        "Ring, strike, step back. And jump when it beats the floor."
+      ],
+      "waiting": [
+        "Top of the tower. Ride the wind up and ring the first bell you see."
+      ],
+      "thanks": [
+        "Stopped, is it? I helped wind it, you know. Poor thing.",
+        "That feather off its crest suits you. And take this, from the bell fund."
+      ],
+      "reward": { "coins": 140, "items": { "healing": 2, "crystal": 2 } }
     }
   ]
 }

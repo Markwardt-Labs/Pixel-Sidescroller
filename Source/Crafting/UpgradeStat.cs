@@ -20,4 +20,7 @@ internal enum UpgradeStat
 
     /// <summary>How slowly the cold takes hold.</summary>
     Warmth,
+
+    /// <summary>How hard the player springs off the ground.</summary>
+    Spring,
 }

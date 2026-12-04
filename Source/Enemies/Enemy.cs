@@ -94,13 +94,13 @@ internal sealed partial class Enemy : Node2D
         {
             EnemyKind.Gulper => 44,
             EnemyKind.SlimeQueen => 34,
-            EnemyKind.Brute or EnemyKind.BarrowKing or EnemyKind.Golem or EnemyKind.Troll => 22,
+            EnemyKind.Brute or EnemyKind.BarrowKing or EnemyKind.Golem or EnemyKind.Troll or EnemyKind.Warden => 22,
             EnemyKind.FrostWolf => 30,
             EnemyKind.Shellback or EnemyKind.Spider or EnemyKind.Toad => 20,
             EnemyKind.Mimic => 19,
             EnemyKind.Slime or EnemyKind.EmberSlime => 18,
             EnemyKind.Skeleton or EnemyKind.Bandit or EnemyKind.Shieldbearer or EnemyKind.Drowned => 15,
-            EnemyKind.Imp => 14,
+            EnemyKind.Imp or EnemyKind.Sapper => 14,
             _ => 12,
         };
 
@@ -112,6 +112,7 @@ internal sealed partial class Enemy : Node2D
             EnemyKind.SlimeQueen => "The Slime Queen",
             EnemyKind.Troll => "The Rime Troll",
             EnemyKind.Gulper => "Old Gulper",
+            EnemyKind.Warden => "The Brass Warden",
             _ => string.Empty,
         };
 
@@ -135,10 +136,10 @@ internal sealed partial class Enemy : Node2D
                 EnemyKind.Shellback => (new Vector2(36, 32), 0f),
                 EnemyKind.Mimic => (new Vector2(36, 36), 0f),
                 EnemyKind.Spider => (new Vector2(30, 24), 0f),
-                EnemyKind.Golem => (new Vector2(36, 64), 0f),
+                EnemyKind.Golem or EnemyKind.Warden => (new Vector2(36, 64), 0f),
                 EnemyKind.Troll => (new Vector2(34, 60), 0f),
                 EnemyKind.FrostWolf => (new Vector2(46, 38), 0f),
-                EnemyKind.Imp => (new Vector2(22, 32), 0f),
+                EnemyKind.Imp or EnemyKind.Sapper => (new Vector2(22, 32), 0f),
                 EnemyKind.Toad => (new Vector2(34, 30), 0f),
                 EnemyKind.Gulper => (new Vector2(68, 58), 0f),
 

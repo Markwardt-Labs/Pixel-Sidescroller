@@ -38,6 +38,7 @@ internal sealed class Bestiary(ISatchel satchel) : IBestiary
         Common(EnemyKind.FrostWolf, "Frost wolf", "White hunters of the pass. One howl brings the pack.", "Jump its pounce. Fire sears it."),
         Common(EnemyKind.Imp, "Snow imp", "Small, spiteful and a very good shot with a snowball.", "Fire melts it. It will not stand its ground."),
         Common(EnemyKind.Toad, "Mire toad", "A toad grown to the size of a hound, and as patient as the mud.", "Its tongue drags you in. Dodge or block it, then strike while it gathers itself."),
+        Common(EnemyKind.Sapper, "Goblin sapper", "A goblin who has found the powder stores of the Windspire.", "Strike a bomb to bat it back. Frost or water snuffs it."),
         Tough(EnemyKind.Drowned, "Drowned", "One who walked into the mire and has not stopped walking.", "A skull showing above the bog is not a stone. Strike it first, or step back as it climbs out."),
         Tough(EnemyKind.Shieldbearer, "Shieldbearer", "A guard of the old king who never laid down their shield.", "Blows from the front glance off. Get behind it, break its guard with a heavy blow, or answer as it follows through."),
         Tough(EnemyKind.Brute, "Brute", "An orc with a club and no patience.", "A long windup. Dodge through it and punish the back."),
@@ -47,6 +48,7 @@ internal sealed class Bestiary(ISatchel satchel) : IBestiary
         Boss(EnemyKind.BarrowKing, "The Barrow King", "He has ruled his mound long past his death.", "Jump the shockwave. Clear what he calls up."),
         Boss(EnemyKind.Troll, "The Rime Troll", "A troll that wears the winter as armour.", "Melt its coat with fire, then strike while it is bare."),
         Boss(EnemyKind.Gulper, "Old Gulper", "The oldest thing in the Mirefen, with reeds growing on its back.", "Leap the waves its belly sends out. Gas will burn under it as under anything."),
+        Boss(EnemyKind.Warden, "The Brass Warden", "Built to guard the great bell, and never told to stop.", "Brass turns every blow. Ring a bell beside it, and strike while it reels."),
     ];
 
     /// <inheritdoc />

@@ -137,4 +137,13 @@ internal enum Sound
 
     /// <summary>A toad's croak and the slap of its tongue.</summary>
     Croak,
+
+    /// <summary>A lever thrown over, or a plate sinking.</summary>
+    Lever,
+
+    /// <summary>A bell struck.</summary>
+    Chime,
+
+    /// <summary>A portcullis grinding up or dropping.</summary>
+    Gate,
 }

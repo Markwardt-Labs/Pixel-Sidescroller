@@ -150,6 +150,14 @@ Old Gulper is a boss with the toad's tongue and a belly flop of its own row. The
 brings it on, it crushes whoever is beneath and its wave starts beyond, as a golem's does. Its call wakes dormant
 toads and a drowned one.
 
+## Of the tower
+
+A sapper keeps its distance as an archer does and lobs bombs.
+
+The Brass Warden is the golem's armour taken further: every blow, lightning too, glances off unless it is helpless, and its
+own bells are what make it so (`Daze`). Stone's rules cover the rest: its fists, its wave and no catching fire. It is
+warded from the side of the shaft it is reached by, like the king from his sill.
+
 ## Noise
 
 Thrown stones and fighting send unaware enemies to look. A rogue's knife carries a much shorter way.

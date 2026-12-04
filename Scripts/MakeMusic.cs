@@ -445,3 +445,40 @@ Melody(0, "E4:2 G4:1 F#4:1 E4:3 -:1 C4:2 E4:1 G4:1 F#4:3 -:1 A4:2 G4:1 E4:1 C4:2
 });
 Save("Fen", 0.5);
 
+// The Windspire: a climbing figure in A that turns like clockwork, with the great bell answering at each corner.
+Begin(96, 32);
+foreach ((double at, string[] chord) in new[] { (0.0, new[] { "A2", "E3", "C4" }), (8.0, ["F2", "C3", "A3"]), (16.0, ["D2", "A2", "F3"]), (24.0, ["E2", "B2", "G#3"]) })
+{
+    foreach (string note in chord)
+    {
+        Pad(at, 8, note, 0.1);
+    }
+
+    // The works: each chord's notes taken up in turn.
+    string[] rising = [chord[0], chord[1], chord[2], chord[1]];
+    for (int step = 0; step < 16; step++)
+    {
+        Pluck(at + (step * 0.5), rising[step % 4][..^1] + (rising[step % 4][^1] - '0' + 1), step % 4 == 0 ? 0.13 : 0.08);
+    }
+}
+
+for (int bar = 0; bar < 8; bar++)
+{
+    string root = new[] { "A2", "F2", "D2", "E2" }[bar / 2];
+    Bass(bar * 4, 1.5, root, 0.2);
+    Bass((bar * 4) + 2, 1, root, 0.12);
+
+    // A tick on every beat, harder and softer by turns.
+    for (int tick = 0; tick < 4; tick++)
+    {
+        Hat((bar * 4) + tick, tick % 2 == 0 ? 0.05 : 0.025);
+    }
+}
+
+foreach ((double at, string note) in new[] { (0.0, "A3"), (8.0, "F3"), (16.0, "D4"), (24.0, "E3"), (28.0, "B3") })
+{
+    Bell(at, note, 0.12);
+}
+
+Melody(0, "A4:1.5 B4:0.5 C5:1 E5:1 D5:2 C5:1 B4:1 C5:1.5 A4:0.5 F4:2 A4:2 -:2 F4:1 A4:1 D5:1.5 E5:0.5 F5:2 E5:1 D5:1 E5:1.5 B4:0.5 G#4:2 B4:3 -:1", (at, length, note) => Flute(at, length, note, 0.13));
+Save("Spire", 0.5);

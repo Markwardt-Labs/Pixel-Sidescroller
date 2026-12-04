@@ -32,4 +32,7 @@ internal static class SceneKeys
 
     /// <summary>The marsh southwest of the village.</summary>
     internal const string Mirefen = nameof(Mirefen);
+
+    /// <summary>The Windspire scene.</summary>
+    internal const string Spire = nameof(Spire);
 }

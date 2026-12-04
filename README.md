@@ -12,12 +12,13 @@ animals you meet, ride a horse, dire wolf or war boar, and take the road east to
 warrior, mage, ranger or rogue, on foot or from the saddle. Beyond the ruins lies a barrow, with great bats
 and a dead king to unseat, and west of the village a snowbound pass, Frostfell, where the cold is as much an enemy
 as the troll at its head. Southwest lies the Mirefen, a marsh of black water and burning gas ruled by a toad as
-big as a hut. Under the tavern is a fighting pit, where trials come in waves. Gain levels and train traits, gather materials, forge better gear and brew
+big as a hut. On the eastern heights stands the Windspire, a bell tower of levers, bells and rising winds, with a
+brass guardian at the top. Under the tavern is a fighting pit, where trials come in waves. Gain levels and train traits, gather materials, forge better gear and brew
 potions, grow herbs, wear charms, fish the streams and the cave lake, trade at the village stall, hunt for treasure, take
 bounties and run errands for the people you meet, by day or night, in sun or rain, alone or with up to three
 friends joining over the network. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). Most of the art was made with an AI image generator and then
-reduced to a true pixel grid, Frostfell's, the Mirefen's and the pit's were drawn or recolored from it by script, the world map's tiles and landmarks are from
+reduced to a true pixel grid, Frostfell's, the Mirefen's, the Windspire's and the pit's were drawn or recolored from it by script, the world map's tiles and landmarks are from
 the City-Builder project, and the sound effects and music are synthesized by scripts. The interface is drawn at the screen's own resolution, in the Cinzel and
 Alegreya Sans fonts.
 
@@ -69,13 +70,13 @@ version of the game.
 | Action | Keyboard / mouse | Gamepad |
 |--------|------------------|---------|
 | Move | A / D or Left / Right | Left stick or D-pad |
-| Jump (hold for higher) | Space, W or Up | A |
+| Jump (hold for higher, or to glide with the Skylark Feather) | Space, W or Up | A |
 | Talk, or go through a door, cave mouth or road | E | Y |
 | Change playstyle | 1 to 4, or middle click for the next | Left stick click |
 | Call your mount and get on, or get off | R | Right stick click |
 | Dodge on foot, or the mount's own attack | F | Left trigger |
 | Put the weapon away, or take it out | G | Right stick left |
-| Gather, tend a garden bed, fish, open a chest, touch a waystone, fill the queen's bowl, or use an anvil, cauldron, stall or bounty board | E | Y |
+| Gather, tend a garden bed, fish, open a chest, pull a lever, touch a waystone, fill the queen's bowl, or use an anvil, cauldron, stall or bounty board | E | Y |
 | Use the item at hand / put the next one at hand | X / Z | Right stick up / right |
 | Open or close the character screens | Tab | Back |
 | Open the inventory | B | Right stick down |
@@ -161,7 +162,7 @@ slower, spears reach further). The other styles carry their own staff, bow or da
 Practise on the dummy by the smithy; it never hits back. Slimes, ember slimes, shellbacks and cave spiders haunt the cave, and the Wilds hold
 skeletons, bandit archers, spitting briars, a brute and a stone golem (another stands in the Barrow), and wisps at night. Frost
 wolves, snow imps and the Rime Troll hold Frostfell, and mire toads, the drowned and Old Gulper the Mirefen, with
-wisps there too at night. A shieldbearer stands guard in the Wilds and another in the Barrow. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
+wisps there too at night. Goblin sappers and the Brass Warden hold the Windspire. A shieldbearer stands guard in the Wilds and another in the Barrow. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
 without enemies restores your health, stamina and mana.
 
 In a conversation, E, Enter or Space finish the line and then continue, W / S or Up / Down pick a reply, and
@@ -245,6 +246,31 @@ At the far west end squats **Old Gulper**:
 - It cannot be harmed from outside its ground.
 
 Beating it gives the Heron Plume.
+
+## The Windspire
+
+The bell tower on the eastern heights of the village is climbed floor by floor, past Ansel the Watchwarden at the
+door. Its old works still turn, and go back to how they were found whenever you come in.
+
+- **Levers** (E) stay where you put them, and levers that work the same thing move together.
+- **Gates** rise for whatever works them, and never come down on anyone.
+- **Blocks** slide when you walk into them. They weigh down **pressure plates** and make a step up to what you
+  cannot jump to.
+- **Bells** ring when struck by a blade, arrow, spell or blast, and some hold a gate open while they sound.
+- **Lifts** go up and down by turns.
+- **Updrafts** carry you up a floor. Keep low (S) to sink through one.
+
+**Goblin sappers** keep their distance and lob lit bombs, which lie where they land until the fuse runs out. Strike
+one to bat it back, or snuff it with a frost nova or a water flask. At the top waits **the Brass Warden**:
+
+- Its brass turns every blow, arrow and spell aside unless it is reeling.
+- Ring a bell beside it to set it reeling. Each bell takes a few seconds to settle before it will do so again.
+- Frost and a parry also check it, but only for a moment.
+- It beats the floor to send a ridge of rubble along it: jump it, dodge through or block.
+- At half health it quickens, sends rubble both ways and winds up two more sappers.
+- It cannot be harmed from the shaft you rose by.
+
+Beating it gives the Skylark Feather, and a rope at the top takes you back down to the door.
 
 ## Stone golems
 
@@ -336,6 +362,7 @@ wear one at first and two from level 5.
 | Winter Heart | The cold cannot take you, and you keep your feet on ice | The Rime Troll |
 | Victor's Laurel | Whatever strikes you does a sixth less harm | Your first win of the champion's trial |
 | Heron Plume | Bog water does not slow you, and no tongue drags you | Old Gulper |
+| Skylark Feather | Hold jump in the air to glide down | The Brass Warden |
 
 ## Bounties
 
@@ -358,6 +385,7 @@ at a time, fell what it asks for, and return to claim its coins and experience. 
 | Shield wall | 2 shieldbearers |
 | Too many toads | 4 mire toads |
 | Restless water | 3 of the drowned |
+| Powder monkeys | 3 goblin sappers |
 | Big game | The brute |
 
 ## The fighting pit
@@ -476,6 +504,8 @@ Journal tab (J) lists every quest. Quests are saved with your game.
 | Torvald the Guide | The camp in Frostfell (the hill guard sends you) |
 | Brannoch the Pitmaster | The pit under the tavern |
 | Sedge the Eel-catcher | The landing in the Mirefen (the innkeeper sends you) |
+| Baker | Outdoors: wants to know why the great bell is silent |
+| Ansel the Watchwarden | The foot of the Windspire (the baker sends you) |
 | Village cat, Lark the bard | The village and the tavern: both are after fish |
 
 The forest guard has further errands once their first one is done, and so has the miner: slimes in the cave, then
@@ -484,7 +514,7 @@ grave relics, and the smith, once his word is carried, for a heartstone. Gran El
 once she has her pot, and the farmer, once the fence is mended, has a friend for you. Torvald wants the wolves
 thinned, then three frost pelts (for which they line your coat) and the troll gone. Brannoch wants shieldbearers
 beaten, then old bones. Sedge wants toads thinned, then two mud eels and Old Gulper gone, and has a use for
-mirebloom.
+mirebloom. Ansel wants brass cogs back, and the sappers cleared out before the Brass Warden is silenced.
 
 ## Biscuit and buried caches
 
@@ -492,16 +522,15 @@ Take the farmer three bones and the village dog, Biscuit, comes everywhere with 
 
 - coins that fall near the dog fly to you;
 - it growls when a chest nearby is not a chest;
-- it smells out caches buried in the village, the Wilds, the cave, the Barrow, Frostfell and the Mirefen. Pass one by, on level ground, and
-  Biscuit runs to it and barks, leaving a mound. Press E there to dig it up.
+- it smells out caches buried in the village, the Wilds, the cave, the Barrow, Frostfell, the Mirefen and the Windspire. Pass one by,
+  on level ground, and Biscuit runs to it and barks, leaving a mound. Press E there to dig it up.
 
-Eight caches are buried, each dug once.
+Nine caches are buried, each dug once.
 
 ## World map
 
 Press M (or take the Map tab) for the land around: the village, with Frostfell to the west, the Mirefen below it,
-the cave on the near
-bank of the river, and the Wilds and the Barrow across it, each shown by its landmark and joined by road.
+the Windspire and the cave on the near bank of the river, and the Wilds and the Barrow across it, each shown by its landmark and joined by road.
 
 Outdoors, in the village, the Wilds, Frostfell or the Mirefen, you can leave from where you stand: click a landmark, or pick
 one with W / S and press E. You arrive where the road there would have brought you, and a mount comes along to
@@ -510,7 +539,7 @@ places outdoors. There is no setting out from indoors or underground, or while a
 ## Waystones
 
 Carved stones stand in the village square, at the camp at the start of the Wilds, by the cave lake, just
-inside the Barrow, at the camp in Frostfell and at the Mirefen landing. Press E at one to attune it, which sets its carving glowing, and again to travel to any other
+inside the Barrow, at the camp in Frostfell, at the Mirefen landing and at the foot of the Windspire. Press E at one to attune it, which sets its carving glowing, and again to travel to any other
 you have attuned. A mount comes with you to places outdoors. Attuned stones are saved with your game.
 
 ## Mounts
@@ -545,7 +574,8 @@ Enemies leave materials behind when they fall: bones from skeletons, leather and
 tusk and iron from the brute, leather from great bats, gel from slimes, ember jelly from ember slimes, chitin from shellbacks, silk from cave spiders, redleaf and timber from briars, a crystal
 shard and iron from mimics, embers from wisps, iron and a heartstone from golems, a frost pelt from frost wolves,
 frostbloom from snow imps, pelts, crystal and a rime heart from the Rime Troll, toad hide from mire toads, bone
-and iron from the drowned, hide, mirebloom and crystal from Old Gulper, and a hoard from the Barrow King.
+and iron from the drowned, hide, mirebloom and crystal from Old Gulper, brass cogs from goblin sappers, cogs, iron
+and crystal from the Brass Warden, and a hoard from the Barrow King.
 
 | Material | Where |
 |----------|-------|
@@ -554,6 +584,7 @@ and iron from the drowned, hide, mirebloom and crystal from Old Gulper, and a ho
 | Glowcap, crystal shard, iron ore | The cave (crystal also grows in the Wilds) |
 | Crystal shard, iron ore | The Barrow |
 | Mirebloom, toad hide, glowcap, timber, iron ore | The Mirefen |
+| Brass cog (for sprung boots, or sell it) | The Windspire, in heaps and urns and on its goblins |
 | Bone, leather, orc tusk, slime gel, ember jelly, chitin, spider silk | Fallen enemies |
 | Heartstone (sell it, or take it to the smith) | Stone golems |
 | Frost pelt (for the lining) | Frost wolves and the Rime Troll |
@@ -568,8 +599,8 @@ a half minutes, moonflower and glowcap in four (moonflower twice as fast at nigh
 plants in your saved game.
 
 **Forge** at the anvil in Bram's smithy. Upgrades are permanent: weapon edge, bodkin arrows, crystal focus
-(spells), reinforced armor, mount barding and a fur lining that slows the cold. Most have three levels, and the
-last of those needs a tusk (the lining's, a rime heart).
+(spells), reinforced armor, mount barding, a fur lining that slows the cold and sprung boots that jump higher. Most
+have three levels, and the last of those needs a tusk (the lining's, a rime heart).
 
 **Brew** at the cauldron in Gran's cottage or at the wizard's camp. Put up to three ingredients in the pot
 and boil them. Nine recipes are in the book from the start; the others you discover, helped by a clue for
@@ -604,10 +635,9 @@ Fallen enemies scatter coins, which fly to you when you are close, and quests pa
 in the village you can buy potions, antidotes, hearth cider, wader's draught, fire and water flasks, cinder oil, timber, iron, leather and two charms, and sell the
 materials and fish you carry.
 
-Six treasure chests, each with coins and something more, are hidden about: up in the village's heights, on a
-high ledge in the cave, at the far end of the Wilds, in the Barrow King's hall, beyond the Rime Troll and beyond
-Old Gulper. Each opens
-once.
+Nine treasure chests, each with coins and something more, are hidden about: up in the village's heights, on a
+high ledge in the cave, at the far end of the Wilds, in the Barrow King's hall, beyond the Rime Troll, beyond
+Old Gulper, and three on the way up the Windspire. Each opens once.
 
 ## Display
 

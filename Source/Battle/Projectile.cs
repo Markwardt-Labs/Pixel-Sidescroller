@@ -73,7 +73,7 @@ internal sealed partial class Projectile : Node2D
             sprite.Frame = (int)(Age * 14) % sprite.Hframes;
             sprite.FlipH = Velocity.X < 0;
         }
-        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob or ProjectileKind.Snowball or ProjectileKind.Rime or ProjectileKind.Wash)
+        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob or ProjectileKind.Snowball or ProjectileKind.Rime or ProjectileKind.Wash or ProjectileKind.Bomb)
         {
             QueueRedraw();
         }
@@ -136,12 +136,33 @@ internal sealed partial class Projectile : Node2D
             return;
         }
 
+        if (Kind == ProjectileKind.Bomb)
+        {
+            Bomb();
+            return;
+        }
+
         if (Shaft is null)
         {
             return;
         }
 
         Arrow(Shaft);
+    }
+
+    // An iron ball with a spitting fuse, which flashes red faster as the fuse runs down.
+    private void Bomb()
+    {
+        bool flash = (int)(Age * Age * 6) % 2 == 1;
+        Color rim = new(0.09f, 0.08f, 0.11f);
+        Color iron = flash ? new Color(0.72f, 0.2f, 0.16f) : new Color(0.24f, 0.24f, 0.3f);
+        DrawRect(new Rect2(-3, -4, 6, 8), rim);
+        DrawRect(new Rect2(-4, -3, 8, 6), rim);
+        DrawRect(new Rect2(-3, -3, 6, 6), iron);
+        DrawRect(new Rect2(-2, -2, 2, 2), new Color(0.62f, 0.64f, 0.72f));
+        DrawRect(new Rect2(0, -6, 2, 2), new Color(0.55f, 0.4f, 0.22f));
+        bool spit = (int)(Age * 20) % 2 == 0;
+        DrawRect(new Rect2(1, spit ? -8 : -7, 2, 2), spit ? new Color(1, 0.9f, 0.4f) : new Color(1, 0.55f, 0.15f));
     }
 
     // Drawn along the flight as joined strokes: turning the picture itself pixel by pixel breaks a shaft this thin

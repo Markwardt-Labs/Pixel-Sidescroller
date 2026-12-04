@@ -211,6 +211,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.BarrowScene = Scene("Barrow");
         game.FrostfellScene = Scene("Frostfell");
         game.MirefenScene = Scene("Mirefen");
+        game.SpireScene = Scene("Spire");
         game.Travel = new WorldTravel();
         game.PitScene = Scene("Pit");
         exposure = new Exposure();
@@ -1924,10 +1925,10 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(2);
 
         MapPage chart = (MapPage)tabbed.FindChild("MapPage", true, false);
-        ((Label)chart.FindChild("MapHeader", true, false)).Text.ShouldBe("You are in the cottage. 0 of 6 waystones attuned.");
-        chart.FindChildren("*Plate", nameof(PanelContainer), true, false).Count.ShouldBe(6);
+        ((Label)chart.FindChild("MapHeader", true, false)).Text.ShouldBe("You are in the cottage. 0 of 7 waystones attuned.");
+        chart.FindChildren("*Plate", nameof(PanelContainer), true, false).Count.ShouldBe(7);
         chart.Roads.ShouldBe(
-            [(Location.Village, Location.Cave), (Location.Village, Location.Wilds), (Location.Wilds, Location.Barrow), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen)],
+            [(Location.Village, Location.Cave), (Location.Village, Location.Wilds), (Location.Wilds, Location.Barrow), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen), (Location.Village, Location.Spire)],
             true);
         ((Label)chart.FindChild("MapHint", true, false)).Text.ShouldBe("Step outside to travel");
         chart.Selected.ShouldBe(Location.Village);
@@ -1950,6 +1951,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         MapPage chart = (MapPage)tabbed.FindChild("MapPage", true, false);
         ((Label)chart.FindChild("MapHint", true, false)).Text.ShouldBe("Choose a place to travel to");
 
+        await PressKey(down => lowering = down);
         await PressKey(down => lowering = down);
         await PressKey(down => lowering = down);
         chart.Selected.ShouldBe(Location.Wilds);
@@ -2052,7 +2054,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(2);
 
         tabbed.Current.ShouldBe(ScreenTab.Bestiary);
-        game.BestiaryMenu!.Header.ShouldBe("1 of 21 known, 0 mastered.");
+        game.BestiaryMenu!.Header.ShouldBe("1 of 23 known, 0 mastered.");
     }
 
     /// <summary>The cottage cauldron opens the alchemy menu.</summary>

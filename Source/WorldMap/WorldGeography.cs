@@ -67,6 +67,7 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
         [(Location.Village, Location.Cave)] = [new(264, 192), new(270, 250), new(348, 274)],
         [(Location.Wilds, Location.Barrow)] = [new(500, 184), new(490, 240), new(544, 290)],
         [(Location.Village, Location.Mirefen)] = [new(264, 192), new(244, 244), new(196, 262), new(150, 300)],
+        [(Location.Village, Location.Spire)] = [new(264, 192), new(340, 180), new(374, 148)],
     };
 
     private readonly (Vector2 Middle, Vector2 Reach)[] pools =
@@ -91,6 +92,7 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
         new MapSite { Place = Location.Mirefen, Name = "Mirefen", Cell = 5, Foot = new(150, 300), Bounds = new(96, 224, 110, 74) },
         new MapSite { Place = Location.Village, Name = "Village", Cell = 0, Foot = new(262, 200), Bounds = new(204, 78, 119, 117) },
         new MapSite { Place = Location.Cave, Name = "Cave", Cell = 1, Foot = new(350, 285), Bounds = new(314, 223, 75, 61) },
+        new MapSite { Place = Location.Spire, Name = "Windspire", Cell = 6, Foot = new(374, 148), Bounds = new(362, 71, 24, 75) },
         new MapSite { Place = Location.Wilds, Name = "The Wilds", Cell = 2, Foot = new(500, 192), Bounds = new(440, 64, 119, 125) },
         new MapSite { Place = Location.Barrow, Name = "The Barrow", Cell = 3, Foot = new(548, 300), Bounds = new(491, 203, 114, 96) },
     ];
@@ -133,6 +135,12 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
         }
 
         if (new Vector2(point.X - 548, (point.Y - 266) * 1.5f).Length() + (wander * 50) < 76)
+        {
+            return MapGround.Rock;
+        }
+
+        // The tower stands on a knuckle of bare rock.
+        if (new Vector2(point.X - 374, (point.Y - 146) * 1.7f).Length() + (wander * 24) < 36)
         {
             return MapGround.Rock;
         }

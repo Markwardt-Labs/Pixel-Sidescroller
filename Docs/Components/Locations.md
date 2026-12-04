@@ -16,7 +16,8 @@ black. The arrival door becomes the point the player returns to after a fall.
 ## Checkpoints
 
 A checkpoint counts when the player moves past it in either direction, because a level can be entered from
-either end. When several are passed at once, the nearest to the player wins.
+either end. When several are passed at once, the nearest to the player wins. In a `Storeyed` level only those on the
+player's own floor count, or walking above or below one would claim it.
 
 ## Waystones
 

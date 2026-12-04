@@ -183,6 +183,10 @@ Save("Gong", Mix((Tone(0.09, 190, 90, 's', 0.001, 4), 0, 0.9), (Noise(0.05, 900,
 
 // The mire: a toad's rattling croak, and the slap of its tongue after it.
 Save("Croak", Mix((Tone(0.24, 128, 96, 'q', 0.006, 2, 29, 0.28), 0, 0.5), (Tone(0.24, 256, 190, 'w', 0.01, 3, 29, 0.2), 0, 0.3), (Noise(0.1, 800, 2600, 'b', 2, swell: 0.7), 0.2, 0.8), (Noise(0.05, 2000, 500, 'l', 1.2, 0.001, 5), 0.29, 1)), 0.45);
+// The Windspire's: a lever thrown home, a bell left to sound and a portcullis grinding in its grooves.
+Save("Lever", Mix((Noise(0.05, 2400, 700, 'l', 1, 0.001, 5), 0, 0.8), (Tone(0.09, 190, 95, 'q', 0.001, 5), 0, 0.4), (Metal(0.18, 420, 9), 0.05, 0.6)), 0.45);
+Save("Chime", Mix((Chime(1.9, 523.25, 2.4), 0, 1), (Chime(1.9, 261.63, 2), 0, 0.6), (Tone(1.9, 526, 526, 's', 0.01, 2.6), 0, 0.4), (Noise(0.03, 5000, 2500, 'h'), 0, 0.3)), 0.55);
+Save("Gate", Mix((Noise(0.5, 380, 240, 'b', 2.5, 0.02, 1.5), 0, 0.7), (Metal(0.12, 150, 8), 0.02, 0.5), (Metal(0.1, 172, 9), 0.17, 0.4), (Metal(0.1, 160, 9), 0.31, 0.4), (Noise(0.08, 900, 200, 'l', 1, 0.001, 5), 0.45, 0.9)), 0.4);
 
 foreach (string path in Directory.GetFiles(folder, "*.wav").Order())
 {

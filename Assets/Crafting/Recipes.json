@@ -265,6 +265,11 @@
       "description": "Tough, oily and entirely waterproof.",
       "icon": 53
     },
+    "cog": {
+      "name": "Brass cog",
+      "description": "A toothed wheel out of the old works of the Windspire.",
+      "icon": 57
+    },
     "wader": {
       "name": "Wader's draught",
       "description": "Light on your feet: bog water cannot slow you for 90 seconds.",
@@ -551,6 +556,23 @@
           "rimeheart": 1
         }
       ]
+    },
+    {
+      "id": "springs",
+      "name": "Sprung boots",
+      "description": "Brass springs set into your heels.",
+      "stat": "Spring",
+      "step": 0.06,
+      "costs": [
+        {
+          "cog": 3,
+          "leather": 2
+        },
+        {
+          "cog": 5,
+          "iron": 3
+        }
+      ]
     }
   ],
   "drops": {
@@ -632,6 +654,14 @@
       "toadskin": 4,
       "mirebloom": 3,
       "crystal": 3
+    },
+    "Sapper": {
+      "cog": 1
+    },
+    "Warden": {
+      "cog": 5,
+      "iron": 3,
+      "crystal": 2
     }
   },
   "bounties": {
@@ -655,7 +685,9 @@
     "Shieldbearer": 9,
     "Toad": 6,
     "Drowned": 8,
-    "Gulper": 115
+    "Gulper": 115,
+    "Sapper": 8,
+    "Warden": 130
   },
   "market": {
     "stock": {
@@ -701,7 +733,8 @@
       "rimeheart": 45,
       "mudeel": 11,
       "mirebloom": 4,
-      "toadskin": 8
+      "toadskin": 8,
+      "cog": 7
     }
   }
 }

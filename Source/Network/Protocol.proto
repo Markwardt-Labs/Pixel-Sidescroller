@@ -136,6 +136,11 @@ message WorldUpdate {
   float trial_seconds = 12;
   // Gas vents, which are reported as kegs are.
   repeated KegUpdate vents = 13;
+  // Levers, pressure plates and chimes, likewise.
+  repeated KegUpdate levers = 14;
+  repeated KegUpdate plates = 15;
+  repeated KegUpdate chimes = 16;
+  repeated BlockUpdate blocks = 17;
 }
 
 message EnemyUpdate {
@@ -189,7 +194,20 @@ message Deed {
     bool water = 8;
     // Which trial the gong was struck for.
     int32 trial = 9;
+    // Which lever was pulled, counting from one.
+    int32 lever = 10;
+    Push push = 11;
   }
+}
+
+message Push {
+  int32 block = 1;
+  int32 direction = 2;
+}
+
+message BlockUpdate {
+  int32 index = 1;
+  float x = 2;
 }
 
 message Move {

@@ -24,6 +24,55 @@ internal sealed partial class Level : Node2D
     [Export]
     public bool Marsh { get; set; }
 
+    /// <summary>Gets or sets whether it is built in floors one over another, so that a checkpoint counts only from its own.</summary>
+    [Export]
+    public bool Storeyed { get; set; }
+
+    /// <summary>Gets the levers here.</summary>
+    public IEnumerable<Lever> Levers => GetNodeOrNull("Levers")?.GetChildren().OfType<Lever>() ?? [];
+
+    /// <summary>Gets the pressure plates here.</summary>
+    public IEnumerable<PressurePlate> Plates => GetNodeOrNull("Plates")?.GetChildren().OfType<PressurePlate>() ?? [];
+
+    /// <summary>Gets the bells here.</summary>
+    public IEnumerable<Chime> Chimes => GetNodeOrNull("Chimes")?.GetChildren().OfType<Chime>() ?? [];
+
+    /// <summary>Gets the portcullises here.</summary>
+    public IEnumerable<Gate> Gates => GetNodeOrNull("Gates")?.GetChildren().OfType<Gate>() ?? [];
+
+    /// <summary>Gets the blocks that can be pushed about here.</summary>
+    public IEnumerable<Block> Blocks => GetNodeOrNull("Blocks")?.GetChildren().OfType<Block>() ?? [];
+
+    /// <summary>Gets the hanging platforms here.</summary>
+    public IEnumerable<Lift> Lifts => GetNodeOrNull("Lifts")?.GetChildren().OfType<Lift>() ?? [];
+
+    /// <summary>Gets the columns of rising air here.</summary>
+    public IEnumerable<Updraft> Updrafts => GetNodeOrNull("Updrafts")?.GetChildren().OfType<Updraft>() ?? [];
+
+    /// <summary>Gets the lever the player is close enough to work.</summary>
+    /// <param name="feet">The player's position.</param>
+    /// <returns>The lever, or null when there is none.</returns>
+    public Lever? LeverAt(Vector2 feet) => Levers.FirstOrDefault(lever => lever.Reaches(feet));
+
+    /// <summary>
+    /// Gets whether something is being worked: by a lever of it thrown over, by every plate of it being weighed down at
+    /// once, or by a bell of it still sounding.
+    /// </summary>
+    /// <param name="link">What is asked about.</param>
+    /// <returns>Whether it is raised.</returns>
+    public bool Powered(string link)
+    {
+        if (link.Length == 0)
+        {
+            return false;
+        }
+
+        List<PressurePlate> plates = [.. Plates.Where(plate => plate.Link == link)];
+        return Levers.Any(lever => lever.Link == link && lever.Thrown)
+            || (plates.Count > 0 && plates.All(plate => plate.Pressed))
+            || Chimes.Any(chime => chime.Link == link && chime.Ringing);
+    }
+
     /// <summary>Gets the enemies and practice targets placed here.</summary>
     public IEnumerable<Enemy> Enemies => GetNodeOrNull("Enemies")?.GetChildren().OfType<Enemy>() ?? [];
 
@@ -214,6 +263,11 @@ internal sealed partial class Level : Node2D
     /// <returns>Whether something flying would stop there.</returns>
     public bool Solid(Vector2 point)
     {
+        if (Gates.Any(gate => gate.Bars && gate.Frame.HasPoint(point)) || Blocks.Any(block => block.Space.HasPoint(point)))
+        {
+            return true;
+        }
+
         if (GetNodeOrNull<TileMapLayer>("Terrain") is not TileMapLayer terrain)
         {
             return point.Y >= Size.Y - 44 || point.X < 0 || point.X > Size.X;
@@ -300,6 +354,19 @@ internal sealed partial class Level : Node2D
         float start = (left * 32) + margin;
         float end = ((right + 1) * 32) - margin;
 
+        // Nothing on its rounds passes a gateway on the same floor, open or shut.
+        foreach (Gate gate in Gates.Where(gate => Mathf.Abs(gate.Position.Y - feet.Y) < 16))
+        {
+            if (gate.Position.X > feet.X)
+            {
+                end = Math.Min(end, gate.Position.X - 8 - margin);
+            }
+            else
+            {
+                start = Math.Max(start, gate.Position.X + 8 + margin);
+            }
+        }
+
         // Ground narrower than what stands on it leaves only the middle.
         return start <= end ? (start, end) : ((start + end) / 2, (start + end) / 2);
     }
@@ -308,12 +375,13 @@ internal sealed partial class Level : Node2D
     /// <param name="from">The player's previous horizontal position.</param>
     /// <param name="to">The player's horizontal position now.</param>
     /// <param name="current">The point the player currently comes back to.</param>
+    /// <param name="height">How low the player's feet are now, which matters in a place of several floors.</param>
     /// <returns>The passed checkpoint nearest the player, or the current point when none was passed.</returns>
-    public Vector2 Checkpoint(float from, float to, Vector2 current)
+    public Vector2 Checkpoint(float from, float to, Vector2 current, float height = 0)
         => GetNodeOrNull("Checkpoints")?.GetChildren()
             .OfType<Marker2D>()
             .Select(marker => marker.Position)
-            .Where(position => position.X >= Mathf.Min(from, to) && position.X <= Mathf.Max(from, to))
+            .Where(position => position.X >= Mathf.Min(from, to) && position.X <= Mathf.Max(from, to) && (!Storeyed || Mathf.Abs(position.Y - height) <= 40))
             .OrderBy(position => Mathf.Abs(position.X - to))
             .Select(position => (Vector2?)position)
             .FirstOrDefault() ?? current;

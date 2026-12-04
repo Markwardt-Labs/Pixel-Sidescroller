@@ -18,6 +18,7 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
             (Location.Tavern, Location.Pit), (Location.Village, Location.Cave), (Location.Cave, Location.Village),
             (Location.Village, Location.Wilds), (Location.Wilds, Location.Village), (Location.Wilds, Location.Barrow),
             (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen),
+            (Location.Village, Location.Spire),
         ]);
     }
 
@@ -50,7 +51,7 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
         }
 
         roads.ShouldBe(
-            [(Location.Village, Location.Cave), (Location.Village, Location.Wilds), (Location.Wilds, Location.Barrow), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen)],
+            [(Location.Village, Location.Cave), (Location.Village, Location.Wilds), (Location.Wilds, Location.Barrow), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen), (Location.Village, Location.Spire)],
             true);
     }
 

@@ -58,6 +58,8 @@ internal sealed class Progression(ISatchel satchel) : IProgression
         [EnemyKind.Toad] = 22,
         [EnemyKind.Drowned] = 36,
         [EnemyKind.Gulper] = 250,
+        [EnemyKind.Sapper] = 28,
+        [EnemyKind.Warden] = 270,
     };
 
     /// <inheritdoc />

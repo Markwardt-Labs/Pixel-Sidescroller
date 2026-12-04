@@ -68,4 +68,10 @@ internal enum EnemyKind
 
     /// <summary>Old Gulper, the great toad of the mire, and a boss.</summary>
     Gulper,
+
+    /// <summary>A goblin that keeps its distance and lobs lit bombs, which can be batted back.</summary>
+    Sapper,
+
+    /// <summary>The boss of the Windspire: a brass colossus that nothing bites until a bell has left it reeling.</summary>
+    Warden,
 }

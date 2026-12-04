@@ -117,7 +117,9 @@ board, the waystone, the garden bed, the stars and moon of the night sky, its cl
 item icons from slime gel on, everything of Frostfell (the snowbound landscape, ground and growth, the frost wolf
 from the dire wolf, the Rime Troll from the brute, Torvald from the miner, and the snow imp, ice and rotten ledge),
 everything of the Mirefen (its landscape, ground and growth, bog water, gas and vents, the mire toad, Old Gulper, the
-drowned, and Sedge from Gran),
+drowned, and Sedge from Gran), everything of the Windspire (its brickwork, wall and contraptions, the tower seen from
+the village, its door and rope, the goblin sapper from the snow imp, the Brass Warden from the stone golem and Ansel
+from the miner),
 the hound that follows (from the village dog), the mound and hole of a buried cache and the art of each weapon put away (from its weapon sheet, or drawn as a scabbard).
 It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's
 spear and the wizard's staff held still), the firebolt and the top of the hero staff's smear. It also keeps the
@@ -164,6 +166,23 @@ Add a `Node2D` with `TreasureChest.cs` under a level's `Chests` node, where its 
 `Sprite2D` named `Sprite` using `Assets/Props/TreasureChest.png` (`Hframes` 2, `Centered` off, offset
 `(-20, -44)`). Set a unique `Id`, the `Coins`, and an `Item` with its `Amount`. The top of a plank platform
 is 3 pixels higher than turf in the same row.
+
+## Placing contraptions
+
+Each is a node with its script under the level's node of the same kind, as in `Scenes/Spire.tscn`, which is the
+place to copy offsets from. `Levers`, `Plates` and `Chimes` and the `Gates` and `Updrafts` they work share a `Link`
+name; an updraft with none always blows.
+
+- A lever, plate or gate goes at floor height. Give a gate its `Height` up to the stone above, and make sure whoever
+  it can shut in has something of its link on their side.
+- A block goes at floor height with the `Minimum` and `Maximum` it can be pushed to, over level floor.
+- A chime goes where a blade or arrow reaches. `Rings` is how long it holds its link; give it a `Toll` to daze bosses
+  that near, and `Settles` so that it cannot do so endlessly.
+- A lift goes at the bottom of its way with its `Rise`.
+- An updraft goes at the foot of its column, with `Width` and `Height` reaching a little above the floor it serves.
+
+In a level with floors over floors, set `Storeyed`, and paint with `Assets/Terrain/Brick.tres`: its floor tops are in
+the second row because the top row of any atlas counts as turf, which things sink a few pixels into.
 
 ## Making a place cold
 

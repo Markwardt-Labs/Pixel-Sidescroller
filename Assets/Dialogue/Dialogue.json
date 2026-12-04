@@ -1571,6 +1571,109 @@
           ]
         }
       }
+    },
+    "ansel": {
+      "name": "Ansel the Watchwarden",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Watch the step. Watch all of them, come to that.",
+            "Ansel. Watchwarden of the Windspire, which just now means I watch it from the bottom."
+          ],
+          "choices": [
+            {
+              "text": "What is this tower?",
+              "goto": "tower"
+            },
+            {
+              "text": "How do the works work?",
+              "goto": "works"
+            },
+            {
+              "text": "Tell me about the Warden.",
+              "goto": "warden"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Still standing, the pair of us. The tower and me, I mean."
+          ],
+          "choices": [
+            {
+              "text": "What is this tower?",
+              "goto": "tower"
+            },
+            {
+              "text": "How do the works work?",
+              "goto": "works"
+            },
+            {
+              "text": "Tell me about the Warden.",
+              "goto": "warden"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "What else? I've time. Nothing's chiming to say otherwise."
+          ],
+          "choices": [
+            {
+              "text": "What is this tower?",
+              "goto": "tower"
+            },
+            {
+              "text": "How do the works work?",
+              "goto": "works"
+            },
+            {
+              "text": "Tell me about the Warden.",
+              "goto": "warden"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "tower": {
+          "lines": [
+            "Built to hold the great bell where the whole valley could hear it.",
+            "Five floors of stair, until the stair fell down. Now you ride the wind or the lift."
+          ],
+          "goto": "menu"
+        },
+        "works": {
+          "lines": [
+            "Levers stay where you put them. Plates want a weight left on them, and a block is a fine weight.",
+            "Strike a bell and whatever it's rigged to holds open while it sounds. Keep low to sink through the wind."
+          ],
+          "goto": "menu"
+        },
+        "warden": {
+          "lines": [
+            "Brass from crown to heel. You may as well hit the wall.",
+            "Unless a bell is rung beside it. Then it rattles like a pan lid, and you can get a blade in."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Mind how you go. Down is the easy way, and that's the trouble."
+          ]
+        }
+      }
     }
   }
 }

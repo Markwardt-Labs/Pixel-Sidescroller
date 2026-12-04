@@ -99,7 +99,7 @@ internal sealed class BountyTests(Node testScene) : TestClass(testScene)
     public void AsksForWhatCanBeFound()
     {
         List<Enemy> placed = [];
-        List<Level> levels = [.. new[] { "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen" }.Select(name => GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>())];
+        List<Level> levels = [.. new[] { "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen", "Spire" }.Select(name => GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>())];
         placed.AddRange(levels.SelectMany(place => place.Enemies));
 
         foreach (Contract contract in board.Contracts)

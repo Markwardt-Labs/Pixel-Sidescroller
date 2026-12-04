@@ -101,6 +101,10 @@ internal interface IEnemyBrain
     /// <param name="seconds">For how long.</param>
     void Stagger(double seconds);
 
+    /// <summary>Is left reeling by a great bell, which even the mightiest cannot shake off sooner.</summary>
+    /// <param name="seconds">For how long.</param>
+    void Daze(double seconds);
+
     /// <summary>Is held fast where it is, open to attack.</summary>
     /// <param name="seconds">For how long; the strong tear free sooner.</param>
     void Snare(double seconds);
@@ -189,6 +193,8 @@ internal sealed class EnemyBrain : IEnemyBrain
     private readonly double riseFor = 0.6;
     private readonly float underBelly = 60;
     private double rising;
+    private double dazed;
+    private readonly float brassAside = 0.15f;
     private double bared;
     private double wet;
     private double cooled;
@@ -307,6 +313,8 @@ internal sealed class EnemyBrain : IEnemyBrain
             EnemyKind.Toad => new EnemyStats(52, 11, 48, 84, 0.65, 1.1, 200),
             EnemyKind.Drowned => new EnemyStats(95, 18, 30, 36, 0.7, 1, 140),
             EnemyKind.Gulper => new EnemyStats(480, 22, 34, 120, 0.8, 1.1, 320, Sturdy: true, Boss: true),
+            EnemyKind.Sapper => new EnemyStats(46, 18, 54, 200, 0.75, 1.8, 230, Ranged: true),
+            EnemyKind.Warden => new EnemyStats(440, 24, 30, 56, 0.9, 1.2, 320, Sturdy: true, Boss: true),
             _ => new EnemyStats(1000, 0, 0, 0, 0, 0, 0, Sturdy: true),
         };
         Health = Stats.Health;
@@ -334,6 +342,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         cooled = 0;
         bared = 0;
         rising = 0;
+        dazed = 0;
         Height = Stats.Flies ? hover : this.perch;
     }
 
@@ -341,6 +350,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     public EnemyStep Step(EnemyView view, double delta)
     {
         clock += delta;
+        dazed = State == EnemyState.Staggered ? Math.Max(dazed - delta, 0) : 0;
         cooldown = Math.Max(cooldown - delta, 0);
         slamWait = Math.Max(slamWait - delta, 0);
         spitWait = Math.Max(spitWait - delta, 0);
@@ -499,6 +509,12 @@ internal sealed class EnemyBrain : IEnemyBrain
             return hit with { Damage = hit.Damage * blocked, Knockback = 0, Glanced = true };
         }
 
+        // Brass turns every blow, whatever it is made of, until the Warden has been left reeling.
+        if (Alive && kind == EnemyKind.Warden && !Helpless && hit.Kind != HitKind.Burn)
+        {
+            return hit with { Damage = hit.Damage * brassAside, Knockback = 0, Glanced = true };
+        }
+
         // A shellback's armour is in front; a golem is stone all round.
         float? turned = !Alive || Helpless || hit.Kind is not (HitKind.Light or HitKind.Finisher or HitKind.Arrow) ? null
             : kind == EnemyKind.Golem ? stoneAside
@@ -595,7 +611,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     /// <inheritdoc />
     public void Ignite(float from)
     {
-        if (!Alive || kind == EnemyKind.Golem || State == EnemyState.Frozen)
+        if (!Alive || kind is EnemyKind.Golem or EnemyKind.Warden || State == EnemyState.Frozen)
         {
             return;
         }
@@ -680,7 +696,19 @@ internal sealed class EnemyBrain : IEnemyBrain
             rising = 0;
             State = EnemyState.Staggered;
             // However a shellback was thrown, it is a while getting back on its feet.
-            timer = Stats.Boss ? Math.Min(seconds, 0.7) : kind == EnemyKind.Shellback ? upturnedFor : seconds;
+            double reeling = Stats.Boss ? Math.Min(seconds, 0.7) : kind == EnemyKind.Shellback ? upturnedFor : seconds;
+            timer = dazed > 0 ? Math.Max(dazed, reeling) : reeling;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Daze(double seconds)
+    {
+        if (Alive && kind != EnemyKind.Dummy)
+        {
+            State = EnemyState.Staggered;
+            dazed = seconds;
+            timer = seconds;
         }
     }
 
@@ -1023,7 +1051,7 @@ internal sealed class EnemyBrain : IEnemyBrain
             slamWait = Enraged ? 3.5 : 5;
 
             // Whoever is right under a golem's fists or Old Gulper's belly is struck by them rather than by the wave, which starts beyond.
-            float crush = kind switch { EnemyKind.Golem => fistReach, EnemyKind.Gulper => bellyReach, _ => -1 };
+            float crush = kind switch { EnemyKind.Golem or EnemyKind.Warden => fistReach, EnemyKind.Gulper => bellyReach, _ => -1 };
             return Pose(AttackRow, 3) with { Slams = true, Strikes = Math.Abs(view.PlayerX - X) <= crush };
         }
 

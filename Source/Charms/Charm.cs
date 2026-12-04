@@ -29,4 +29,7 @@ internal enum Charm
 
     /// <summary>Lets its wearer cross bog water freely, and stand fast against a dragging tongue.</summary>
     Heron,
+
+    /// <summary>Lets its wearer glide down from a height.</summary>
+    Skylark,
 }

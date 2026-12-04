@@ -29,4 +29,7 @@ internal enum Location
 
     /// <summary>The marsh southwest of the village, reached by the boardwalk.</summary>
     Mirefen,
+
+    /// <summary>The old bell tower above the village road, climbed floor by floor.</summary>
+    Spire,
 }

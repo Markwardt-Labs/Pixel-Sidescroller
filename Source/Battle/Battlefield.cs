@@ -41,6 +41,10 @@ internal sealed partial class Battlefield : Node2D
     private readonly Dictionary<(Spikes Trap, int Fighter), int> gored = new();
     private readonly Dictionary<(Spikes Trap, Enemy Enemy), int> goredEnemies = new();
     private double trapClock;
+    private readonly double bombFuse = 1.8;
+    private readonly float bombReach = 40;
+    private readonly float bombOnEnemies = 40;
+    private readonly double tolledFor = 3.5;
     private float feetBefore;
     private readonly float gallopImpact = 220;
     private readonly float strideSpeed = 170;
@@ -340,6 +344,160 @@ internal sealed partial class Battlefield : Node2D
         {
             ledge.Restore();
         }
+
+        Reset(level);
+    }
+
+    /// <summary>Pulls a lever, and with it every lever working the same thing.</summary>
+    /// <param name="lever">The lever.</param>
+    public void Pull(Lever lever)
+    {
+        if (level is null)
+        {
+            return;
+        }
+
+        if (Mirrored)
+        {
+            Asked?.Invoke(new Deed { Lever = level.Levers.ToList().IndexOf(lever) + 1 });
+            return;
+        }
+
+        bool thrown = !lever.Thrown;
+        foreach (Lever other in level.Levers.Where(other => other.Link == lever.Link))
+        {
+            other.Set(thrown);
+        }
+
+        Noise(Sound.Lever);
+    }
+
+    // Everything that moves in a tower goes back to how it was found, so that nobody is ever shut in by a visit before.
+    private void Reset(Level entered)
+    {
+        foreach (Lever lever in entered.Levers)
+        {
+            lever.Set(false);
+        }
+
+        foreach (PressurePlate plate in entered.Plates)
+        {
+            plate.Set(false);
+        }
+
+        foreach (Chime chime in entered.Chimes)
+        {
+            chime.Restore();
+        }
+
+        foreach (Gate gate in entered.Gates)
+        {
+            gate.Restore();
+        }
+
+        foreach (Block block in entered.Blocks)
+        {
+            block.Restore();
+        }
+
+        foreach (Lift lift in entered.Lifts)
+        {
+            lift.Keep(0);
+        }
+    }
+
+    // What every machine works out for itself: the wind, the gates and whatever the local player leans on.
+    private void Works(IPlayerCombat combat, double delta)
+    {
+        foreach (Updraft updraft in level!.Updrafts)
+        {
+            updraft.Blowing = updraft.Link.Length == 0 || level.Powered(updraft.Link);
+        }
+
+        player!.Lifted = !Away && !combat.Defeated && level.Updrafts.Any(updraft => updraft.Carries(player.Position));
+        player.Featherlight = Boons.Gliding;
+        player.Spring = Boons.Leap;
+        if (!Away && !combat.Defeated)
+        {
+            List<Block> blocks = [.. level.Blocks];
+            for (int i = 0; i < blocks.Count; i++)
+            {
+                if (!blocks[i].PushedBy(player.Body, player.Heading))
+                {
+                    continue;
+                }
+
+                if (Mirrored)
+                {
+                    Asked?.Invoke(new Deed { Push = new Push { Block = i, Direction = player.Heading } });
+                }
+                else
+                {
+                    Shove(blocks[i], player.Heading, delta);
+                }
+            }
+        }
+
+        List<Rect2> standing = [player.Body, .. Others.Where(other => !other.Away).Select(other => other.Body), .. Living.Select(enemy => enemy.Body), .. level.Blocks.Select(block => block.Space)];
+        foreach (Gate gate in level.Gates)
+        {
+            if (gate.Advance(level.Powered(gate.Link), standing.Any(body => body.Intersects(gate.Frame)), delta))
+            {
+                Sounds?.Play(Sound.Gate);
+            }
+        }
+    }
+
+    // A block only slides into empty space: never through anyone, and never into another block or a shut gate.
+    private void Shove(Block block, int direction, double delta)
+    {
+        float x = block.Toward(direction, delta);
+        Rect2 front = new(x + (direction * block.Half) - 1, block.Position.Y - 30, 2, 28);
+        bool blocked = Living.Any(enemy => enemy.Body.Intersects(front))
+            || Others.Any(other => !other.Away && other.Body.Intersects(front))
+            || level!.Blocks.Any(other => other != block && other.Space.Intersects(front))
+            || level.Gates.Any(gate => gate.Bars && gate.Frame.Intersects(front));
+        if (!blocked)
+        {
+            block.Slide(x);
+        }
+    }
+
+    // Weight on the plates and the sounding of the bells are for the simulating machine to say.
+    private void AdvanceWorks(IReadOnlyList<Fighter> fighters, double delta)
+    {
+        foreach (PressurePlate plate in level!.Plates)
+        {
+            bool borne = fighters.Any(fighter => !fighter.Away && plate.Bears(fighter.Position))
+                || level.Blocks.Any(block => plate.Bears(block.Position))
+                || Living.Any(enemy => !enemy.Brain!.Stats.Flies && plate.Bears(enemy.Position));
+            if (plate.Set(borne))
+            {
+                Noise(Sound.Lever);
+            }
+        }
+
+        foreach (Chime chime in level.Chimes)
+        {
+            chime.Advance(delta);
+        }
+    }
+
+    private void Ring(Chime chime)
+    {
+        if (Mirrored || !chime.Ring())
+        {
+            return;
+        }
+
+        Noise(Sound.Chime);
+        Tell(chime.Position + new Vector2(0, -44), "BONG", new Color(1, 0.85f, 0.4f));
+        MakeNoise(chime.Position, 170);
+        foreach (Enemy great in Living.Where(enemy => enemy.Brain!.Stats.Boss && Math.Abs(enemy.Position.X - chime.Position.X) <= chime.Toll && Math.Abs(enemy.Position.Y - chime.Position.Y) < 80).ToList())
+        {
+            great.Brain!.Daze(tolledFor);
+            Tell(Over(great, 28), "REELING", new Color(1, 0.8f, 0.3f));
+        }
     }
 
     /// <inheritdoc />
@@ -360,6 +518,7 @@ internal sealed partial class Battlefield : Node2D
         Footwork(delta);
         Bounce(delta);
         Creak(delta);
+        Works(combat, delta);
 
         // Ice is only felt underfoot: a leap from it steers like any other.
         player.Slick = player.IsOnFloor() && !Boons.SureFooted && level.IceAt(player.Position);
@@ -486,6 +645,12 @@ internal sealed partial class Battlefield : Node2D
             case Deed.WhatOneofCase.Trial:
                 StartTrial(deed.Trial);
                 break;
+            case Deed.WhatOneofCase.Lever when level.Levers.ElementAtOrDefault(deed.Lever - 1) is Lever lever:
+                Pull(lever);
+                break;
+            case Deed.WhatOneofCase.Push when level.Blocks.ElementAtOrDefault(deed.Push.Block) is Block block && Math.Abs(deed.Push.Direction) == 1:
+                Shove(block, deed.Push.Direction, 1.0 / Engine.PhysicsTicksPerSecond);
+                break;
             case Deed.WhatOneofCase.Vanish:
                 Unseen(actor);
                 break;
@@ -565,6 +730,10 @@ internal sealed partial class Battlefield : Node2D
         world.Drips.AddRange(level.Dripstones.Select((drip, i) => new DripUpdate { Index = i, State = (int)drip.State, Drop = drip.Drop }));
         world.Kegs.AddRange(level.Kegs.Select((keg, i) => new KegUpdate { Index = i, State = (int)keg.State, Remaining = (float)keg.Remaining }));
         world.Vents.AddRange(level.Vents.Select((vent, i) => new KegUpdate { Index = i, State = (int)vent.State, Remaining = (float)vent.Remaining }));
+        world.Levers.AddRange(level.Levers.Select((lever, i) => new KegUpdate { Index = i, State = lever.Thrown ? 1 : 0 }));
+        world.Plates.AddRange(level.Plates.Select((plate, i) => new KegUpdate { Index = i, State = plate.Pressed ? 1 : 0 }));
+        world.Chimes.AddRange(level.Chimes.Select((chime, i) => new KegUpdate { Index = i, Remaining = (float)chime.Remaining }));
+        world.Blocks.AddRange(level.Blocks.Select((block, i) => new BlockUpdate { Index = i, X = block.Position.X }));
         world.TrapClock = (float)trapClock;
         world.TrialTier = Trial.Tier;
         world.TrialWave = Trial.Wave;
@@ -615,6 +784,7 @@ internal sealed partial class Battlefield : Node2D
             vents[update.Index].Reflect((VentState)update.State, update.Remaining, 0.05);
         }
 
+        ReflectWorks(world, level);
         if (float.IsFinite(world.TrapClock) && world.TrapClock >= 0)
         {
             trapClock = world.TrapClock;
@@ -650,6 +820,33 @@ internal sealed partial class Battlefield : Node2D
         {
             reflected[gone].QueueFree();
             reflected.Remove(gone);
+        }
+    }
+
+    private void ReflectWorks(WorldUpdate world, Level shown)
+    {
+        List<Lever> levers = [.. shown.Levers];
+        foreach (KegUpdate update in world.Levers.Where(update => update.Index >= 0 && update.Index < levers.Count))
+        {
+            levers[update.Index].Set(update.State != 0);
+        }
+
+        List<PressurePlate> plates = [.. shown.Plates];
+        foreach (KegUpdate update in world.Plates.Where(update => update.Index >= 0 && update.Index < plates.Count))
+        {
+            plates[update.Index].Set(update.State != 0);
+        }
+
+        List<Chime> chimes = [.. shown.Chimes];
+        foreach (KegUpdate update in world.Chimes.Where(update => update.Index >= 0 && update.Index < chimes.Count))
+        {
+            chimes[update.Index].Reflect(update.Remaining, 0.05);
+        }
+
+        List<Block> blocks = [.. shown.Blocks];
+        foreach (BlockUpdate update in world.Blocks.Where(update => update.Index >= 0 && update.Index < blocks.Count && float.IsFinite(update.X)))
+        {
+            blocks[update.Index].Slide(Mathf.Clamp(update.X, blocks[update.Index].Minimum, blocks[update.Index].Maximum));
         }
     }
 
@@ -749,6 +946,7 @@ internal sealed partial class Battlefield : Node2D
         Trample(fighters, delta);
         AdvanceDripstones(fighters, delta);
         AdvanceKegs(fighters, delta);
+        AdvanceWorks(fighters, delta);
         foreach (GasVent vent in level!.Vents)
         {
             vent.Advance(delta);
@@ -1124,6 +1322,11 @@ internal sealed partial class Battlefield : Node2D
                     Smash(urn, actor.Id);
                 }
 
+                foreach (Projectile bomb in projectiles.Where(p => p.Kind == ProjectileKind.Bomb && Math.Abs(p.Position.X - feet.X) <= move.Reach && Math.Abs(p.Position.Y - feet.Y) <= 60).ToList())
+                {
+                    Douse(bomb);
+                }
+
                 // Frost puts out a fuse.
                 foreach (Keg keg in level.Kegs.Where(keg => Math.Abs(keg.Position.X - feet.X) <= move.Reach && Math.Abs(keg.Position.Y - feet.Y) <= 60).ToList())
                 {
@@ -1359,6 +1562,13 @@ internal sealed partial class Battlefield : Node2D
             Return(seed, actor);
         }
 
+        // A bomb is sent flying back the way the blade is swung, even one lying at the feet.
+        Rect2 low = new(swing.Position, swing.Size + new Vector2(0, 8));
+        foreach (Projectile bomb in projectiles.Where(p => p.Kind == ProjectileKind.Bomb && low.Grow(4).HasPoint(p.Position)).ToList())
+        {
+            Bat(bomb, actor);
+        }
+
         // Fighting is loud, though a knife much less so.
         if (landed || actor.Style == PlayStyle.Warrior)
         {
@@ -1487,6 +1697,8 @@ internal sealed partial class Battlefield : Node2D
                 EnemyKind.Toad => new Color(0.5f, 0.64f, 0.22f),
                 EnemyKind.Drowned => new Color(0.55f, 0.7f, 0.56f),
                 EnemyKind.Gulper => new Color(0.46f, 0.5f, 0.26f),
+                EnemyKind.Sapper => new Color(0.45f, 0.66f, 0.3f),
+                EnemyKind.Warden => new Color(0.86f, 0.66f, 0.24f),
                 _ => new Color(0.55f, 0.36f, 0.25f),
             };
             Display(EffectKind.Poof, enemy.Position + new Vector2(0, -20), scraps);
@@ -1577,7 +1789,7 @@ internal sealed partial class Battlefield : Node2D
         float damage = target.Kind switch
         {
             EnemyKind.Brute or EnemyKind.Golem => assassin ? target.Brain!.Health : target.Brain!.Stats.Health * 0.6f,
-            EnemyKind.BarrowKing or EnemyKind.SlimeQueen or EnemyKind.Troll or EnemyKind.Gulper => target.Brain!.Stats.Health * (assassin ? 0.3f : 0.2f),
+            EnemyKind.BarrowKing or EnemyKind.SlimeQueen or EnemyKind.Troll or EnemyKind.Gulper or EnemyKind.Warden => target.Brain!.Stats.Health * (assassin ? 0.3f : 0.2f),
             _ => target.Brain!.Health,
         };
         Display(EffectKind.Flash, target.Position);
@@ -1688,7 +1900,7 @@ internal sealed partial class Battlefield : Node2D
         {
             projectile.Shaft = Shaft(look);
         }
-        else if (kind is not (ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob or ProjectileKind.Snowball or ProjectileKind.Rime or ProjectileKind.Wash))
+        else if (kind is not (ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob or ProjectileKind.Snowball or ProjectileKind.Rime or ProjectileKind.Wash or ProjectileKind.Bomb))
         {
             projectile.AddChild(new Sprite2D { Texture = art.GetValueOrDefault(look), Hframes = kind == ProjectileKind.Firebolt ? 4 : 1, Modulate = kind switch { ProjectileKind.Flask => new Color(2, 0.9f, 0.4f), ProjectileKind.Water => new Color(0.7f, 1.4f, 2.4f), _ => Colors.White } });
         }
@@ -1722,6 +1934,11 @@ internal sealed partial class Battlefield : Node2D
         {
             Vector2 before = projectile.Position;
             projectile.Fly(delta);
+            if (projectile.Kind == ProjectileKind.Bomb)
+            {
+                Tick(projectile, before, fighters);
+                continue;
+            }
 
             // Fast shots are tested along their path, so that they cannot pass through anyone between steps.
             for (int i = 1; i <= 3; i++)
@@ -1737,6 +1954,48 @@ internal sealed partial class Battlefield : Node2D
                 Remove(projectile);
             }
         }
+    }
+
+    // A bomb comes to rest where it lands and goes off when its fuse is out; one batted back goes off against whoever it meets.
+    private void Tick(Projectile bomb, Vector2 before, IReadOnlyList<Fighter> fighters)
+    {
+        bool met = bomb.Shooter != 0 && Living.Any(enemy => enemy.Body.HasPoint(bomb.Position));
+        if (met || bomb.Age >= bombFuse)
+        {
+            Remove(bomb);
+            Detonate(fighters, bomb.Position, bombReach, bomb.Damage, bombOnEnemies, bomb.Shooter, bomb.Shooter == 0 ? bomb.Position.X : bomb.Ward);
+            return;
+        }
+
+        if (bomb.Position.Y > level!.KillHeight)
+        {
+            Remove(bomb);
+            return;
+        }
+
+        if (bomb.Fall > 0 && level.Solid(bomb.Position + new Vector2(0, 3)))
+        {
+            // Off a wall it drops straight down; on a floor it stays.
+            bool wall = level.Solid(new Vector2(bomb.Position.X, before.Y + 3)) && !level.Solid(before + new Vector2(0, 3));
+            bomb.Position = before;
+            bomb.Velocity = wall ? new Vector2(0, bomb.Velocity.Y) : Vector2.Zero;
+            bomb.Fall = wall ? bomb.Fall : 0;
+        }
+    }
+
+    private void Bat(Projectile bomb, Fighter actor)
+    {
+        bomb.Velocity = new Vector2(Direction(actor) * 190, -170);
+        bomb.Fall = 600;
+        bomb.Shooter = actor.Id;
+        bomb.Ward = actor.Position.X;
+        bomb.Traits = actor.Traits;
+        bomb.Mastery = actor.Mastery;
+        bomb.Age = Math.Min(bomb.Age, bombFuse - 0.9);
+        bomb.Position += new Vector2(0, -6);
+        Display(EffectKind.Spark, bomb.Position);
+        Tell(bomb.Position + new Vector2(0, -14), "BATTED BACK", new Color(1, 0.9f, 0.45f));
+        Noise(Sound.Parry);
     }
 
     private bool Land(Projectile projectile, Vector2 point, IReadOnlyList<Fighter> fighters)
@@ -1806,6 +2065,13 @@ internal sealed partial class Battlefield : Node2D
             {
                 float from = fighters.FirstOrDefault(fighter => fighter.Id == projectile.Shooter)?.Position.X ?? projectile.Ward;
                 Kindle(powder, projectile.Shooter, from, projectile.Kind is ProjectileKind.Firebolt or ProjectileKind.Flask);
+                Impact(projectile, point, null, fighters);
+                return true;
+            }
+
+            if (level.Chimes.FirstOrDefault(chime => chime.Idle && chime.Body.HasPoint(point)) is Chime bell)
+            {
+                Ring(bell);
                 Impact(projectile, point, null, fighters);
                 return true;
             }
@@ -1889,6 +2155,11 @@ internal sealed partial class Battlefield : Node2D
                     }
                 }
 
+                foreach (Projectile bomb in projectiles.Where(p => p.Kind == ProjectileKind.Bomb && p.Position.DistanceTo(point) <= splashReach + 12).ToList())
+                {
+                    Douse(bomb);
+                }
+
                 MakeNoise(point, 80);
                 break;
             case ProjectileKind.Snare:
@@ -1953,6 +2224,13 @@ internal sealed partial class Battlefield : Node2D
         }
     }
 
+    private void Douse(Projectile bomb)
+    {
+        Tell(bomb.Position + new Vector2(0, -14), "SNUFFED", new Color(0.7f, 0.9f, 1));
+        Display(EffectKind.Poof, bomb.Position, new Color(0.75f, 0.78f, 0.85f));
+        Remove(bomb);
+    }
+
     private void Pierce(Projectile arrow, Vector2 point, Enemy target, float from)
     {
         Noise(Sound.ArrowHit);
@@ -1985,6 +2263,11 @@ internal sealed partial class Battlefield : Node2D
         {
             drip.Fall();
         }
+
+        foreach (Chime chime in level.Chimes.Where(chime => chime.Body.Intersects(swing)).ToList())
+        {
+            Ring(chime);
+        }
     }
 
     // What fire bursting somewhere does to the things standing about.
@@ -2003,6 +2286,11 @@ internal sealed partial class Battlefield : Node2D
         foreach (GasVent vent in level.Vents.Where(vent => vent.Cloud.Grow(radius).HasPoint(at)).ToList())
         {
             Flare(vent, owner, from);
+        }
+
+        foreach (Chime chime in level.Chimes.Where(chime => chime.Body.Grow(radius).HasPoint(at)).ToList())
+        {
+            Ring(chime);
         }
     }
 
@@ -2126,6 +2414,11 @@ internal sealed partial class Battlefield : Node2D
     private void Keep(double delta)
     {
         trapClock += delta;
+        foreach (Lift lift in level!.Lifts)
+        {
+            lift.Keep(trapClock);
+        }
+
         foreach (Spikes trap in level!.Traps)
         {
             if (trap.Keep(trapClock) && Math.Abs(player!.Position.X - trap.Position.X) <= spikeEarshot)
@@ -2366,7 +2659,7 @@ internal sealed partial class Battlefield : Node2D
 
             Howl(enemy, target);
             bool crushing = enemy.Kind == EnemyKind.Gulper && step.Slams;
-            bool heavy = crushing || enemy.Kind is EnemyKind.Brute or EnemyKind.BarrowKing or EnemyKind.Golem or EnemyKind.Troll;
+            bool heavy = crushing || enemy.Kind is EnemyKind.Brute or EnemyKind.BarrowKing or EnemyKind.Golem or EnemyKind.Troll or EnemyKind.Warden;
             bool slimy = enemy.Kind is EnemyKind.Slime or EnemyKind.SlimeQueen;
             bool tongued = !crushing && enemy.Kind is EnemyKind.Toad or EnemyKind.Gulper;
             if (step.Strikes)
@@ -2439,13 +2732,13 @@ internal sealed partial class Battlefield : Node2D
     }
 
     private void Wave(Enemy enemy, float direction)
-        => Launch(enemy.Kind switch { EnemyKind.Golem => ProjectileKind.Quake, EnemyKind.Troll => ProjectileKind.Rime, EnemyKind.Gulper => ProjectileKind.Wash, _ => ProjectileKind.Shockwave }, enemy.Position + new Vector2((enemy.Footing + 8) * direction, 0), new Vector2(170 * direction, 0), 0, enemy.Brain!.Stats.Damage * 0.75f);
+        => Launch(enemy.Kind switch { EnemyKind.Golem => ProjectileKind.Quake, EnemyKind.Warden => ProjectileKind.Quake, EnemyKind.Troll => ProjectileKind.Rime, EnemyKind.Gulper => ProjectileKind.Wash, _ => ProjectileKind.Shockwave }, enemy.Position + new Vector2((enemy.Footing + 8) * direction, 0), new Vector2(170 * direction, 0), 0, enemy.Brain!.Stats.Damage * 0.75f);
 
     private void Call(Enemy caller, Fighter target)
     {
         Noise(Sound.Roar);
         Jolt(2, 0.4);
-        string cry = caller.Kind switch { EnemyKind.SlimeQueen => "COME, MY DARLINGS!", EnemyKind.Troll => "TO ME, WHITE ONES!", EnemyKind.Gulper => "BRRRUP! BRRRUP!", _ => "RISE, MY BROOD!" };
+        string cry = caller.Kind switch { EnemyKind.SlimeQueen => "COME, MY DARLINGS!", EnemyKind.Troll => "TO ME, WHITE ONES!", EnemyKind.Gulper => "BRRRUP! BRRRUP!", EnemyKind.Warden => "WIND THE WORKS!", _ => "RISE, MY BROOD!" };
         Tell(Over(caller, 28), cry, new Color(0.5f, 1, 0.9f));
         foreach (Enemy sleeper in level!.Enemies.Where(enemy => enemy.Sleeping && enemy.Dormant && enemy.Trial == 0).ToList())
         {
@@ -2546,6 +2839,16 @@ internal sealed partial class Battlefield : Node2D
             Vector2 mark = target.Position + new Vector2(0, target.Mounted ? -46 : -24);
             Noise(Sound.Swing);
             Launch(ProjectileKind.Snowball, hand, Lob(hand, mark, 170, 300, facingRight), 300, enemy.Brain!.Stats.Damage);
+            return;
+        }
+
+        // A sapper tosses a lit bomb at the feet of its mark.
+        if (enemy.Kind == EnemyKind.Sapper)
+        {
+            Vector2 hand = enemy.Position + new Vector2(facingRight ? 10 : -10, -28);
+            Vector2 mark = target.Position + new Vector2(0, -6);
+            Noise(Sound.Swing);
+            Launch(ProjectileKind.Bomb, hand, Lob(hand, mark, 150, 600, facingRight), 600, enemy.Brain!.Stats.Damage);
             return;
         }
 

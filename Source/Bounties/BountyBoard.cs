@@ -62,6 +62,7 @@ internal sealed class BountyBoard(ISatchel satchel, ICharms charms) : IBountyBoa
         new() { Id = "shieldwall", Name = "Shield wall", Target = EnemyKind.Shieldbearer, Count = 2, Goal = "Shieldbearers", Summary = "The old guard has taken up its shields, in the Wilds and the Barrow. Get round them, or through them.", Coins = 55, Experience = 75 },
         new() { Id = "toadpool", Name = "Too many toads", Target = EnemyKind.Toad, Count = 4, Goal = "Mire toads", Summary = "The eel traps are coming up empty. The toads of the Mirefen are why.", Coins = 45, Experience = 60 },
         new() { Id = "restless", Name = "Restless water", Target = EnemyKind.Drowned, Count = 3, Goal = "Drowned", Summary = "Things stand up out of the bog and walk. Put them back down.", Coins = 55, Experience = 75 },
+        new() { Id = "powder", Name = "Powder monkeys", Target = EnemyKind.Sapper, Count = 3, Goal = "Goblin sappers", Summary = "Something is blowing holes in the Windspire. Stop the goblins at it.", Coins = 55, Experience = 75 },
         new() { Id = "biggame", Name = "Big game", Target = EnemyKind.Brute, Count = 1, Goal = "Brute", Summary = "An orc holds the old ruins. Bring it down.", Coins = 55, Experience = 70 },
     ];
 

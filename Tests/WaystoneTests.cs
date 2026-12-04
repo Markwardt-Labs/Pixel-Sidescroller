@@ -3,7 +3,7 @@ namespace Markwardt.PixelSidescroller.Tests;
 /// <summary>Checks attuning, the travel menu and where the stones stand.</summary>
 internal sealed class WaystoneTests(Node testScene) : TestClass(testScene)
 {
-    private readonly List<string> scenes = ["Level", "Wilds", "Cave", "Barrow", "Frostfell", "Mirefen"];
+    private readonly List<string> scenes = ["Level", "Wilds", "Cave", "Barrow", "Frostfell", "Mirefen", "Spire"];
     private Satchel satchel = null!;
     private Waystones waystones = null!;
     private WaystoneMenu menu = null!;
@@ -85,7 +85,9 @@ internal sealed class WaystoneTests(Node testScene) : TestClass(testScene)
                     level.GetNode("Doors").GetChildren().OfType<Door>().Any(door => door.Reaches(at)).ShouldBeFalse($"{stone.Id} at {x}");
                 }
 
-                foreach (Enemy enemy in level.Enemies)
+                // Enemies notice nobody a floor above or below them.
+                float floor = 90;
+                foreach (Enemy enemy in level.Enemies.Where(enemy => Math.Abs(enemy.Position.Y - stone.Position.Y) <= floor || !level.Storeyed))
                 {
                     EnemyBrain brain = new();
                     brain.Begin(enemy.Kind, enemy.Position.X, enemy.PatrolRange, 0, level.Size.X, true);
@@ -98,7 +100,7 @@ internal sealed class WaystoneTests(Node testScene) : TestClass(testScene)
             level.Free();
         }
 
-        ids.Count.ShouldBe(6);
+        ids.Count.ShouldBe(7);
         ids.Distinct().Count().ShouldBe(ids.Count);
     }
 }

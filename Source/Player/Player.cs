@@ -24,9 +24,13 @@ internal sealed partial class Player : CharacterBody2D
     private readonly float bogJump = 0.8f;
     private readonly float numbSpeed = 0.8f;
     private readonly float iceGrip = 0.12f;
+    private readonly float updraftSpeed = 160;
+    private readonly float updraftPull = 1800;
+    private readonly float glideFall = 55;
     private readonly float spring = 520;
     private readonly float springHeld = 600;
     private Webbing webbing = null!;
+    private Plume feathers = null!;
     private PlayerCommand remembered;
     private (Texture2D Sheet, Texture2D? Saddled, PlayStyle Held)? changing;
 
@@ -153,6 +157,21 @@ internal sealed partial class Player : CharacterBody2D
     /// <summary>Gets or sets whether the player is wading bog water, which is slow going and leaves little spring to leap with.</summary>
     public bool Bogged { get; set; }
 
+    /// <summary>Gets or sets whether rising air is carrying the player up.</summary>
+    public bool Lifted { get; set; }
+
+    /// <summary>Gets or sets whether the player can spread a fall out by holding jump.</summary>
+    public bool Featherlight { get; set; }
+
+    /// <summary>Gets whether the player is gliding now.</summary>
+    public bool Gliding { get; private set; }
+
+    /// <summary>Gets or sets what the height of the player's leaps is helped by.</summary>
+    public float Spring { get; set; } = 1;
+
+    /// <summary>Gets which way the player was walking on the ground in the latest step: -1, 0 or 1.</summary>
+    public int Heading { get; private set; }
+
     /// <summary>Gets or sets whether the player is concealed from enemies.</summary>
     public bool Concealed { get; set; }
 
@@ -191,6 +210,8 @@ internal sealed partial class Player : CharacterBody2D
         steed = GetNode<Sprite2D>("Mount");
         webbing = new Webbing { Name = "Webbing", Visible = false };
         AddChild(webbing);
+        feathers = new Plume { Name = "Plume", Visible = false };
+        AddChild(feathers);
         camera = GetNode<Camera2D>("Camera");
         await Load(MountKind.Horse, HorseArt);
         await Load(MountKind.Wolf, WolfArt);
@@ -259,6 +280,12 @@ internal sealed partial class Player : CharacterBody2D
             movement = movement with { SpeedFactor = movement.SpeedFactor * numbSpeed };
         }
 
+        if (Spring != 1)
+        {
+            movement ??= Movement.Free;
+            movement = movement with { JumpFactor = movement.JumpFactor * Spring };
+        }
+
         if (Slick)
         {
             // Little to push against: slow to get going, and slower to stop.
@@ -266,7 +293,22 @@ internal sealed partial class Player : CharacterBody2D
             movement = movement with { AccelerationFactor = movement.AccelerationFactor * iceGrip };
         }
 
+        float falling = Velocity.Y;
         Velocity = Motor.Step(command, Velocity, IsOnFloor(), delta, movement);
+        Heading = IsOnFloor() ? Math.Sign(command.Move) : 0;
+
+        // Rising air takes over from gravity, though keeping low sinks through it; otherwise spread feathers only slow a fall.
+        bool carried = Lifted && !command.Crouch;
+        Gliding = Featherlight && !mounted && !carried && !IsOnFloor() && command.JumpHeld && Velocity.Y >= glideFall;
+        if (carried)
+        {
+            Velocity = new Vector2(Velocity.X, Mathf.MoveToward(falling, -updraftSpeed, updraftPull * (float)delta));
+        }
+        else if (Gliding)
+        {
+            Velocity = new Vector2(Velocity.X, glideFall);
+        }
+
         MoveAndSlide();
         sprite.FlipH = !Motor.FacingRight;
 
@@ -419,6 +461,9 @@ internal sealed partial class Player : CharacterBody2D
         Frozen = false;
         Slick = false;
         Bogged = false;
+        Lifted = false;
+        Gliding = false;
+        Heading = 0;
         Motor?.Reset();
         ResetPhysicsInterpolation();
         camera.Offset = Vector2.Zero;
@@ -486,6 +531,12 @@ internal sealed partial class Player : CharacterBody2D
         float strength = Concealed ? 0.7f : 1;
         sprite.SelfModulate = blink ? new Color(1.6f, 0.6f, 0.6f, strength) : new Color(1, 1, 1, strength);
         steed.SelfModulate = sprite.SelfModulate;
+        feathers.Visible = Gliding;
+        if (Gliding)
+        {
+            feathers.QueueRedraw();
+        }
+
         if (webbing.Visible != Webbed || webbing.Size != Caught)
         {
             webbing.Visible = Webbed;
