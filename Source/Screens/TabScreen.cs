@@ -12,6 +12,8 @@ internal sealed partial class TabScreen : Control
     private CharacterPage character = null!;
     private WardrobePage wardrobe = null!;
     private MapPage map = null!;
+    private Control window = null!;
+    private readonly List<Control> strips = [];
     private TraitsPage traits = null!;
     private KeyHint turn = null!;
     private KeyHint choose = null!;
@@ -25,6 +27,9 @@ internal sealed partial class TabScreen : Control
 
     /// <summary>Raised when the wardrobe changes how the player looks.</summary>
     public event Action<Appearance>? LookChanged;
+
+    /// <summary>Raised, once the screen has closed, when somewhere to travel to is chosen on the map.</summary>
+    public event Action<Location>? TravelAsked;
 
     /// <summary>Gets or sets where sound effects are asked for.</summary>
     [Inject]
@@ -205,6 +210,11 @@ internal sealed partial class TabScreen : Control
         }
     }
 
+    /// <summary>Readies the world map ahead of its first showing.</summary>
+    /// <param name="chart">What it will show.</param>
+    public void Prepare(MapState chart)
+        => map.Prepare(chart);
+
     /// <summary>Shows how the player now looks.</summary>
     /// <param name="portrait">The sheet for the character's picture, with the weapon in use.</param>
     /// <param name="preview">The sheet for the wardrobe, with the melee weapon chosen.</param>
@@ -247,6 +257,14 @@ internal sealed partial class TabScreen : Control
         character.Visible = tab == ScreenTab.Character && content.Character is not null;
         wardrobe.Visible = tab == ScreenTab.Wardrobe && content.Look is not null;
         map.Visible = tab == ScreenTab.Map && content.Map is not null;
+
+        // The map takes the whole view, leaving only strips for the tabs and the keys.
+        window.Visible = !map.Visible;
+        foreach (Control strip in strips)
+        {
+            strip.Visible = map.Visible;
+        }
+
         traits.Visible = tab == ScreenTab.Traits && content.Traits is not null;
         ShowKeys();
         if (menu is not null)
@@ -265,6 +283,9 @@ internal sealed partial class TabScreen : Control
         else if (map.Visible)
         {
             map.Present(content.Map!);
+
+            // What the keys offer depends on what the map has just picked out.
+            ShowKeys();
         }
         else if (traits.Visible)
         {
@@ -279,12 +300,12 @@ internal sealed partial class TabScreen : Control
         bool training = traits.Visible && traits.Focus != TraitFocus.None;
         bool inside = dressing || training;
         turn.Visible = !inside;
-        choose.Visible = pane.Visible || inside;
+        choose.Visible = pane.Visible || map.Visible || inside;
         change.Visible = inside;
         change.Text = dressing ? "Change" : traits.Focus == TraitFocus.Tree ? "Branch" : "Path";
         enter.Visible = !inside && ((wardrobe.Visible && content.CanDress) || traits.Visible);
-        select.Visible = (pane.Visible && pane.Offers) || inside;
-        select.Text = traits.Visible && traits.Selected is Trait trait ? content.Traits!.Trained(trait) ? "Untrain" : "Train" : "Select";
+        select.Visible = (pane.Visible && pane.Offers) || (map.Visible && map.Offers) || inside;
+        select.Text = traits.Visible && traits.Selected is Trait trait ? content.Traits!.Trained(trait) ? "Untrain" : "Train" : map.Visible ? "Travel" : "Select";
     }
 
     // A tab's own key, and opening on one by its key, leave the keys ready on what it offers.
@@ -364,6 +385,13 @@ internal sealed partial class TabScreen : Control
         {
             traits.Move(step);
         }
+        else if (map.Visible)
+        {
+            if (map.Move(step))
+            {
+                Sounds?.Play(Sound.MenuMove);
+            }
+        }
         else if (pane.Visible && pane.Move(step))
         {
             Sounds?.Play(Sound.MenuMove);
@@ -384,12 +412,23 @@ internal sealed partial class TabScreen : Control
         {
             traits.Use();
         }
+        else if (map.Visible)
+        {
+            map.Choose();
+        }
     }
 
     private void Close()
     {
         Visible = false;
         Closed?.Invoke();
+    }
+
+    private void OnTravelAsked(Location place)
+    {
+        Sounds?.Play(Sound.MenuSelect);
+        Close();
+        TravelAsked?.Invoke(place);
     }
 
     private void OnChose(Sound sound, bool open)
@@ -404,7 +443,14 @@ internal sealed partial class TabScreen : Control
     private void BuildWindow()
     {
         this.Add(new ColorRect { Color = new Color(0.03f, 0.02f, 0.05f, 0.66f), Size = new Vector2(640, 360) });
-        this.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(40, 20), Size = new Vector2(560, 320) });
+        window = this.Add(new PanelContainer { Name = "Window", ThemeTypeVariation = "Frame", Position = new Vector2(40, 20), Size = new Vector2(560, 320) });
+
+        // The map goes under the tabs and the keys, which stand on strips over it.
+        map = this.Add(new MapPage { Name = "MapPage" });
+        map.TravelAsked += OnTravelAsked;
+        map.Stepped += ShowKeys;
+        strips.Add(this.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(40, 20), Size = new Vector2(560, 42), Visible = false }));
+        strips.Add(this.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(40, 318), Size = new Vector2(560, 22), Visible = false }));
         foreach (ScreenTab tab in Enum.GetValues<ScreenTab>())
         {
             Button button = this.Add(new Button { Name = $"{tab}Tab", Text = tab.ToString(), Position = new Vector2(52 + ((int)tab * 64), 27), FocusMode = FocusModeEnum.None });
@@ -420,7 +466,6 @@ internal sealed partial class TabScreen : Control
         wardrobe = this.Add(new WardrobePage { Name = "WardrobePage" });
         wardrobe.Changed += appearance => LookChanged?.Invoke(appearance);
         wardrobe.Stepped += ShowKeys;
-        map = this.Add(new MapPage { Name = "MapPage" });
         traits = this.Add(new TraitsPage { Name = "TraitsPage" });
         traits.Stepped += ShowKeys;
         IconButton close = this.Add(new IconButton { Name = "Dismiss", Mark = ButtonIcon.Close, Position = new Vector2(573, 28) });

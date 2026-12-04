@@ -10,9 +10,19 @@ A pit also needs a sprite under `Water` in each empty column. Change the level's
 
 Add a value to `Location`, a scene whose root has `Level.cs`, a key in `SceneKeys` registered in
 `GameServices.Configure`, and a property for it on `Game` that is loaded in `_Ready`. Then add a `Door` in
-each of the two scenes, each naming the other as its destination. Give it a name and a spot on the chart, and
-the words for being there, in `MapPage`. Rooms are 360 pixels tall with their
+each of the two scenes, each naming the other as its destination. Give it a landmark in `WorldGeography`, or the
+village's if it is part of the village, and the words for being there in `MapPage`. Rooms are 360 pixels tall with their
 floor collision at `y = 316`.
+
+## Changing the world map
+
+Landmarks, the bends of each road, the river, the pool and the patches of ground are numbers in `WorldGeography`,
+in art pixels of the 640x360 map. Keep landmarks and their names between y = 62 and y = 318, where the strips
+for the tabs and keys do not cover them.
+
+The art in `Assets/Map/` comes from the City-Builder project. To take other tiles or figures from it, change
+`Scripts/ImportMapArt.cs`, run `dotnet run --file Scripts/ImportMapArt.cs -- ../City-Builder` and reimport. A
+changed landmark needs its site's `Bounds` to match.
 
 ## Reshaping the cave
 

@@ -765,6 +765,22 @@ internal sealed class BattlefieldTests(Node testScene) : TestClass(testScene)
     private Deed Struck(float damage)
         => new() { Move = new Move { Kind = (int)CombatEventKind.Strike, Damage = damage, Reach = 40, Hit = (int)HitKind.Light } };
 
+    /// <summary>Only an enemy close by that has noticed the player for certain keeps them from setting out.</summary>
+    [Test]
+    public async Task KnowsWhenSomeoneIsHunted()
+    {
+        Enemy target = First();
+        field.Hunted(player.Position).ShouldBeFalse();
+
+        await Approach(target, -30, right: true);
+        await Tap("attack", 22);
+        await Frames(40);
+
+        target.Brain!.Unaware.ShouldBeFalse();
+        field.Hunted(player.Position).ShouldBeTrue();
+        field.Hunted(player.Position + new Vector2(2000, 0)).ShouldBeFalse();
+    }
+
     /// <summary>Using an item raises the event the game answers.</summary>
     [Test]
     public async Task ReportsItemUse()

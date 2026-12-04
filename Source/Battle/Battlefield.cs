@@ -7,6 +7,7 @@ namespace Markwardt.PixelSidescroller;
 /// </summary>
 internal sealed partial class Battlefield : Node2D
 {
+    private readonly float chaseReach = 360;
     private readonly List<Projectile> projectiles = [];
     private readonly List<Effect> effects = [];
     private readonly List<(Sprite2D Figure, double Age)> echoes = [];
@@ -187,6 +188,12 @@ internal sealed partial class Battlefield : Node2D
     public Enemy? Boss
         => Living.FirstOrDefault(enemy => enemy.Brain!.Stats.Boss
             && (enemy.Brain!.Health < enemy.Brain.Stats.Health || enemy.Brain.State is not (EnemyState.Patrol or EnemyState.Suspicious)));
+
+    /// <summary>Gets whether an enemy close by is after someone, which is no time to be setting out anywhere.</summary>
+    /// <param name="from">Where they stand.</param>
+    /// <returns>Whether one that has noticed them for certain is near.</returns>
+    public bool Hunted(Vector2 from)
+        => Living.Any(enemy => enemy.Kind != EnemyKind.Dummy && !enemy.Brain!.Unaware && enemy.Position.DistanceTo(from) < chaseReach);
 
     /// <summary>Gets or sets how far night has come on where the fight is, from 0 to 1.</summary>
     public float Night { get; set; }

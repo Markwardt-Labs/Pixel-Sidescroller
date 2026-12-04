@@ -119,4 +119,19 @@ internal static class TextureKeys
 
     /// <summary>The seated legs of the dress outfit.</summary>
     internal const string SeatDress = nameof(SeatDress);
+
+    /// <summary>The ground tiles of the world map.</summary>
+    internal const string MapGroundTiles = nameof(MapGroundTiles);
+
+    /// <summary>The road tiles of the world map.</summary>
+    internal const string MapRoadTiles = nameof(MapRoadTiles);
+
+    /// <summary>The trees of the world map.</summary>
+    internal const string MapTrees = nameof(MapTrees);
+
+    /// <summary>The rocks and peaks of the world map.</summary>
+    internal const string MapRocks = nameof(MapRocks);
+
+    /// <summary>The landmarks of the world map.</summary>
+    internal const string MapLandmarks = nameof(MapLandmarks);
 }

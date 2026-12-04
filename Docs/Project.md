@@ -13,6 +13,8 @@ repository actions. Only what a developer runs by hand is in the folder.
 - `Scripts/MakeSounds.cs` - rebuilds the sound effects in `Assets/Sounds/`.
 - `Scripts/MakeMusic.cs` - rebuilds the music in `Assets/Music/`.
 - `Scripts/MakeSprites.cs` - rebuilds the sprite frames that are derived or drawn by code.
+- `Scripts/ImportMapArt.cs` - takes the world map's art in `Assets/Map/` from the City-Builder project, whose
+  folder it is given.
 
 ## Publishing
 

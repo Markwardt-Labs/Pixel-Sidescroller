@@ -210,6 +210,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.WildsScene = Scene("Wilds");
         game.BarrowScene = Scene("Barrow");
         game.FrostfellScene = Scene("Frostfell");
+        game.Travel = new WorldTravel();
         game.PitScene = Scene("Pit");
         exposure = new Exposure();
         game.Exposure = exposure;
@@ -1850,7 +1851,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         ((Sprite2D)tabbed.FindChild("Picture", true, false)).Texture.ResourceName.ShouldBe("Staff");
     }
 
-    /// <summary>The map knows where the player is, how the places join and which waystones are attuned.</summary>
+    /// <summary>The map knows where the player is, how the places join and which waystones are attuned, and lets nobody set out from indoors.</summary>
     [Test]
     public async Task ShowsTheMap()
     {
@@ -1866,20 +1867,48 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
 
         MapPage chart = (MapPage)tabbed.FindChild("MapPage", true, false);
         ((Label)chart.FindChild("MapHeader", true, false)).Text.ShouldBe("You are in the cottage. 0 of 5 waystones attuned.");
-        foreach (PanelContainer frame in chart.FindChildren("*Box", nameof(PanelContainer), true, false).Cast<PanelContainer>())
-        {
-            // Within the rule drawn under the heading, which is as wide as the page.
-            frame.Position.X.ShouldBeGreaterThanOrEqualTo(52, frame.Name);
-            (frame.Position.X + frame.Size.X).ShouldBeLessThanOrEqualTo(588, frame.Name);
-        }
-
+        chart.FindChildren("*Plate", nameof(PanelContainer), true, false).Count.ShouldBe(5);
         chart.Roads.ShouldBe(
-            [
-                (Location.Village, Location.Cottage), (Location.Village, Location.Tavern), (Location.Village, Location.Cave),
-                (Location.Village, Location.Wilds), (Location.Wilds, Location.Barrow), (Location.Village, Location.Frostfell),
-                (Location.Tavern, Location.Pit),
-            ],
+            [(Location.Village, Location.Cave), (Location.Village, Location.Wilds), (Location.Wilds, Location.Barrow), (Location.Village, Location.Frostfell)],
             true);
+        ((Label)chart.FindChild("MapHint", true, false)).Text.ShouldBe("Step outside to travel");
+        chart.Selected.ShouldBe(Location.Village);
+
+        ((Button)chart.FindChild("WildsSpot", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(40);
+
+        game.Level.Name.ToString().ShouldBe("Cottage");
+        ShownTab().ShouldBe(ScreenTab.Map);
+    }
+
+    /// <summary>From under the open sky a landmark on the map is a journey there, by the door the road leads to.</summary>
+    [Test]
+    public async Task TravelsByTheWorldMap()
+    {
+        TabScreen tabbed = game.GetNode<TabScreen>("Hud/Tabs");
+        await PressKey(down => screening = down);
+        tabbed.FindChild("MapTab", true, false).EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(2);
+        MapPage chart = (MapPage)tabbed.FindChild("MapPage", true, false);
+        ((Label)chart.FindChild("MapHint", true, false)).Text.ShouldBe("Choose a place to travel to");
+
+        await PressKey(down => lowering = down);
+        await PressKey(down => lowering = down);
+        chart.Selected.ShouldBe(Location.Wilds);
+        await PressKey(down => accepting = down);
+        await Frames(60);
+
+        ShownTab().ShouldBeNull();
+        game.Level.Name.ToString().ShouldBe("Wilds");
+        player.IsOnFloor().ShouldBeTrue();
+        player.Position.X.ShouldBe(game.Level.Door("West").Position.X, 1);
+
+        await PressKey(down => screening = down);
+        ((Button)chart.FindChild("FrostfellSpot", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(60);
+
+        game.Level.Name.ToString().ShouldBe("Frostfell");
+        player.Position.X.ShouldBe(game.Level.Door("East").Position.X, 1);
     }
 
     /// <summary>

@@ -16,7 +16,8 @@ potions, grow herbs, wear charms, fish the streams and the cave lake, trade at t
 bounties and run errands for the people you meet, by day or night, in sun or rain, alone or with up to three
 friends joining over the network. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). Most of the art was made with an AI image generator and then
-reduced to a true pixel grid, Frostfell's and the pit's were drawn or recolored from it by script, and the sound effects and music are synthesized by scripts. The interface is drawn at the screen's own resolution, in the Cinzel and
+reduced to a true pixel grid, Frostfell's and the pit's were drawn or recolored from it by script, the world map's tiles and landmarks are from
+the City-Builder project, and the sound effects and music are synthesized by scripts. The interface is drawn at the screen's own resolution, in the Cinzel and
 Alegreya Sans fonts.
 
 ## Main menu and saving
@@ -101,7 +102,7 @@ Tab opens the character screens, one tab each:
 | Traits | The trait trees, where points are spent and taken back |
 | Journal | Every quest |
 | Recipes | The potions you know, clues to the rest, and what the next forging costs |
-| Map | How the places join, where you are and which waystones are attuned |
+| Map | The world map: every place and the roads between them, where you are, and travel there from outdoors |
 | Bestiary | What you have felled, what you know of it and what that is worth |
 
 A / D or Left / Right (or a click) change tab, W / S or Up / Down choose a line, E or Enter select, and Tab or Esc
@@ -463,6 +464,15 @@ Take the farmer three bones and the village dog, Biscuit, comes everywhere with 
   Biscuit runs to it and barks, leaving a mound. Press E there to dig it up.
 
 Seven caches are buried, each dug once.
+
+## World map
+
+Press M (or take the Map tab) for the land around: the village, with Frostfell to the west, the cave on the near
+bank of the river, and the Wilds and the Barrow across it, each shown by its landmark and joined by road.
+
+Outdoors, in the village, the Wilds or Frostfell, you can leave from where you stand: click a landmark, or pick
+one with W / S and press E. You arrive where the road there would have brought you, and a mount comes along to
+places outdoors. There is no setting out from indoors or underground, or while an enemy close by is after you.
 
 ## Waystones
 

@@ -34,7 +34,9 @@ station (the anvil's, the cauldron's, the stall's among others) or on a tab of `
 recipe book's).
 
 `TabScreen` holds the screens about the character; `Game` fills it with the menus, an `ICharacterSheet` summary
-and a `MapState` of the loaded levels.
+and a `MapState` of the loaded levels. Its map page draws what `IWorldGeography` lays out, painted by
+`IWorldMapPainter`, and raises the place chosen; `IWorldTravel` says whether a journey can start and at which door
+it ends.
 
 `IAngler` holds the rules of fishing from a `FishingSpot`, and the game scene's `FishingLine` draws it.
 `IWeather` says how hard it is raining and `IDaylight` how far night has come on; `Game` tints the world by it

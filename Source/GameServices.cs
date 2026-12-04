@@ -80,6 +80,11 @@ internal sealed partial class GameServices : ServiceManager
         services.AddInput(ActionKeys.Fullscreen, "toggle_fullscreen");
         services.AddInput(ActionKeys.Pause, "pause");
         services.AddAsset<Texture2D>(ItemKeys.Icons, "res://Assets/Items/Icons.png");
+        services.AddAsset<Texture2D>(TextureKeys.MapGroundTiles, "res://Assets/Map/Terrain.png");
+        services.AddAsset<Texture2D>(TextureKeys.MapRoadTiles, "res://Assets/Map/Roads.png");
+        services.AddAsset<Texture2D>(TextureKeys.MapTrees, "res://Assets/Map/Trees.png");
+        services.AddAsset<Texture2D>(TextureKeys.MapRocks, "res://Assets/Map/Rocks.png");
+        services.AddAsset<Texture2D>(TextureKeys.MapLandmarks, "res://Assets/Map/Landmarks.png");
         services.AddAsset<Json>(DataKeys.Recipes, "res://Assets/Crafting/Recipes.json");
         services.AddAsset<Texture2D>(EffectKeys.Arrow, "res://Assets/Effects/Arrow.png");
         services.AddAsset<Texture2D>(EffectKeys.EnemyArrow, "res://Assets/Effects/EnemyArrow.png");

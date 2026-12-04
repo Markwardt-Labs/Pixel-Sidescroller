@@ -33,7 +33,7 @@ internal sealed partial class Game : Node2D
     private DialogueScript? script;
     private Npc? listener;
     private Door? entering;
-    private WayPoint? travelling;
+    private (Location Location, Vector2 Position)? travelling;
     private Battlefield battlefield = null!;
     private CombatHud hud = null!;
     private CanvasItem fallenNotice = null!;
@@ -111,6 +111,10 @@ internal sealed partial class Game : Node2D
     /// <summary>Gets or sets the snowbound pass's scene.</summary>
     [Inject(SceneKeys.Frostfell)]
     public IAsset<PackedScene>? FrostfellScene { get; set; }
+
+    /// <summary>Gets or sets the rules of travelling by the world map. Without them the map only shows.</summary>
+    [Inject]
+    public IWorldTravel? Travel { get; set; }
 
     /// <summary>Gets or sets the pit under the tavern.</summary>
     [Inject(SceneKeys.Pit)]
@@ -404,6 +408,7 @@ internal sealed partial class Game : Node2D
         tabs = GetNode<TabScreen>("Hud/Tabs");
         tabs.Closed += OnTabsClosed;
         tabs.LookChanged += OnAppearanceChanged;
+        tabs.TravelAsked += OnTravelAsked;
         battlefield.ItemUsed += OnItemUsed;
         battlefield.EnemyDefeated += OnEnemyDefeated;
         battlefield.Poisoned += OnPoisoned;
@@ -422,6 +427,7 @@ internal sealed partial class Game : Node2D
         }
 
         battlefield.Enter(level, player);
+        tabs.Prepare(Chart());
         sync = GetNode<CoopSync>("Coop");
         sync.Bind(player, battlefield, location => levels.GetValueOrDefault(location));
         sync.HoundArt = () => hound.Texture;
@@ -1143,9 +1149,34 @@ internal sealed partial class Game : Node2D
             return;
         }
 
-        travelling = point;
+        SetOut(point.Location, point.Position, Fade);
+    }
+
+    private void OnTravelAsked(Location destination)
+    {
+        if (Travel is null || Fade is not { Running: false } || !levels.ContainsKey(destination))
+        {
+            return;
+        }
+
+        // The world runs on behind the screen in a shared game, so what the map said may no longer hold.
+        if (Travel.Refusal(level.Outdoors, battlefield.Hunted(player.Position)) is string refusal)
+        {
+            Notice(refusal);
+            return;
+        }
+
+        if (Travel.Entrance(location, destination, [.. levels.SelectMany(pair => pair.Value.Doors.Select(door => (pair.Key, door.Destination, door.DestinationDoor)))]) is string entrance)
+        {
+            SetOut(destination, levels[destination].Door(entrance).Position, Fade);
+        }
+    }
+
+    private void SetOut(Location destination, Vector2 at, IFade fade)
+    {
+        travelling = (destination, at);
         player.SetPhysicsProcess(false);
-        Fade.Start();
+        fade.Start();
     }
 
     private void ShowBelt()
@@ -1494,6 +1525,7 @@ internal sealed partial class Game : Node2D
             Places = [.. levels.Keys.Order()],
             Ways = [.. levels.SelectMany(pair => pair.Value.Doors.Select(door => (pair.Key, door.Destination)))],
             Stones = [.. levels.OrderBy(pair => pair.Key).SelectMany(pair => pair.Value.Waystones.Select(stone => (pair.Key, Waystones?.Attuned(stone.Id) == true)))],
+            Refusal = Travel?.Refusal(level.Outdoors, battlefield.Hunted(player.Position)),
         };
 
     private void OnPoisoned() => Buffs?.Apply(Buff.Poison, poisonSeconds);
@@ -2208,9 +2240,9 @@ internal sealed partial class Game : Node2D
                 Enter(entering);
                 entering = null;
             }
-            else if (travelling is not null)
+            else if (travelling is { } journey)
             {
-                Arrive(travelling.Location, travelling.Position);
+                Arrive(journey.Location, journey.Position);
                 travelling = null;
             }
         }

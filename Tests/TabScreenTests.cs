@@ -347,7 +347,7 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
         (screen.Visible, closes).ShouldBe((false, 1));
     }
 
-    /// <summary>The map marks where the player is and draws each way once.</summary>
+    /// <summary>The map takes the whole view, marks where the player is and draws each road once.</summary>
     [Test]
     public void DrawsTheMap()
     {
@@ -356,10 +356,71 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
 
         Find<MapPage>("MapPage").Roads.ShouldBe([(Location.Village, Location.Cave)]);
         Find<Label>("MapHeader").Text.ShouldBe("You are in the village. 1 of 2 waystones attuned.");
+        Find<Label>("MapHint").Text.ShouldBe("Choose a place to travel to");
         Find<Label>("VillageStone").Text.ShouldBe("Waystone attuned");
         Find<Label>("CaveStone").Text.ShouldBe("Waystone not attuned");
-        Find<PanelContainer>("VillageBox").ThemeTypeVariation.ToString().ShouldBe("SlotSelected");
+        Find<PanelContainer>("VillagePlate").ThemeTypeVariation.ToString().ShouldBe("SlotSelected");
         Find<Label>("Here").Text.ShouldBe("You are here");
+        screen.FindChild("WildsPlate", true, false).ShouldBeNull();
+        Page("Window").Visible.ShouldBeFalse();
+        Shown("ChooseKey", "SelectKey").ShouldBe([true, false]);
+
+        Press("left");
+
+        Page("Window").Visible.ShouldBeTrue();
+    }
+
+    /// <summary>Up and down pick a place on the map, and choosing it closes the screen and asks to go.</summary>
+    [Test]
+    public void TravelsFromTheMap()
+    {
+        List<Location> asked = [];
+        screen.TravelAsked += asked.Add;
+        screen.Open(content, ScreenTab.Map);
+        Step();
+
+        Press("accept");
+        (asked.Count, screen.Visible).ShouldBe((0, true));
+
+        Press("down");
+        Find<MapPage>("MapPage").Selected.ShouldBe(Location.Cave);
+        Find<PanelContainer>("CavePlate").ThemeTypeVariation.ToString().ShouldBe("SlotSelected");
+        Find<PanelContainer>("VillagePlate").ThemeTypeVariation.ToString().ShouldBe("Slot");
+        Shown("SelectKey").ShouldBe([true]);
+        Press("up");
+        Find<MapPage>("MapPage").Selected.ShouldBe(Location.Village);
+        Press("up");
+        Press("interact");
+
+        asked.ShouldBe([Location.Cave]);
+        (screen.Visible, closes).ShouldBe((false, 1));
+
+        // Reopened where there is no leaving, nothing is left over from before.
+        screen.Open(content with { Map = content.Map! with { Refusal = "Step outside to travel" } }, ScreenTab.Map);
+        Shown("SelectKey").ShouldBe([false]);
+    }
+
+    /// <summary>A click on a landmark goes there, unless there is no leaving from where the player is.</summary>
+    [Test]
+    public void TravelsByAClickWhereItCan()
+    {
+        List<Location> asked = [];
+        screen.TravelAsked += asked.Add;
+        screen.Open(content with { Map = content.Map! with { Here = Location.Cottage, Refusal = "Step outside to travel" } }, ScreenTab.Map);
+        Step();
+        Find<Label>("MapHint").Text.ShouldBe("Step outside to travel");
+
+        Find<Button>("CaveSpot").EmitSignal(BaseButton.SignalName.Pressed);
+
+        Find<MapPage>("MapPage").Selected.ShouldBe(Location.Cave);
+        Shown("SelectKey").ShouldBe([false]);
+        (asked.Count, screen.Visible).ShouldBe((0, true));
+
+        screen.Open(content, ScreenTab.Map);
+        Step();
+        Find<Button>("CaveSpot").EmitSignal(BaseButton.SignalName.Pressed);
+
+        asked.ShouldBe([Location.Cave]);
     }
 
     private T Find<T>(string name)

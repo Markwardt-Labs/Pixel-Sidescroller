@@ -42,5 +42,5 @@ only what it needs.
 - Wardrobe changes the look, on foot only; in the saddle it only says so. Each change is raised to `Game`, which
   wears it and hands back the sheets for the character's picture and the preview, and saves when the screen closes.
 - Traits is a page of its own over `ITraits`, which it trains and untrains directly.
-- Map is a chart, not to scale, of every place, visited or not. Its ways come from the doors of the levels and
-  its waystones from their markers, so only where a place sits on the chart is written down, in `MapPage`.
+- Map is the world map, which takes the whole view in place of the window, leaving strips for the tabs and the
+  keys. Up and down pick a landmark, and choosing one closes the screen and raises the journey to `Game`.

@@ -14,4 +14,7 @@ internal sealed record MapState
 
     /// <summary>Gets the places with a waystone, and whether it has been attuned.</summary>
     public required IReadOnlyList<(Location Place, bool Attuned)> Stones { get; init; }
+
+    /// <summary>Gets why no journey can be started from here and now, or null when one can.</summary>
+    public string? Refusal { get; init; }
 }
