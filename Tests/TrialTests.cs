@@ -113,18 +113,17 @@ internal sealed class TrialTests(Node testScene) : TestClass(testScene)
         charms.Enhance(Boons.None, 1).Taken.ShouldBe(1);
     }
 
-    /// <summary>The gong lists the trials, bars those not yet opened and says which was struck for.</summary>
+    /// <summary>The gong lists only the trials opened, keeps the charm a secret and says which was struck for.</summary>
     [Test]
     public void OffersTheTrialsAtTheGong()
     {
-        TrialMenu menu = new(trials, charms);
+        TrialMenu menu = new(trials);
         List<int> chosen = [];
         menu.Chosen += chosen.Add;
         menu.Open();
 
-        menu.Header.ShouldBe("0 of 3 trials won.");
-        menu.Rows.Select(row => row.Value).ShouldBe(["open", "barred", "barred", string.Empty]);
-        menu.Rows[1].Enabled.ShouldBeFalse();
+        menu.Header.ShouldBeEmpty();
+        menu.Rows.Select(row => row.Value).ShouldBe(["open", string.Empty]);
         menu.Accept().ShouldBeFalse();
         chosen.ShouldBe([1]);
 
@@ -132,7 +131,6 @@ internal sealed class TrialTests(Node testScene) : TestClass(testScene)
         trials.Win(2, 80);
         menu.Rows[0].Detail.ShouldContain("Quickest: 1:15.");
         menu.Rows.Select(row => row.Value).ShouldBe(["won", "won", "open", string.Empty]);
-        menu.Rows[2].Detail.ShouldContain("Victor's Laurel");
-        menu.Header.ShouldBe("2 of 3 trials won.");
+        menu.Rows[2].Detail.ShouldNotContain("Laurel");
     }
 }

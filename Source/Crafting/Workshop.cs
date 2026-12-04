@@ -28,10 +28,20 @@ internal interface IWorkshop
     /// <returns>Whether it was forged.</returns>
     bool Forge(ForgeUpgrade upgrade);
 
-    /// <summary>Gets whether a recipe is written in the book.</summary>
+    /// <summary>Gets whether a recipe is known: brewed before, or written in the book and all it takes come by.</summary>
     /// <param name="recipe">The recipe.</param>
     /// <returns>Whether it is known.</returns>
     bool Knows(BrewRecipe recipe);
+
+    /// <summary>Gets whether an upgrade is known: forged before, or all its first level takes come by.</summary>
+    /// <param name="upgrade">The upgrade.</param>
+    /// <returns>Whether it is known.</returns>
+    bool Knows(ForgeUpgrade upgrade);
+
+    /// <summary>Gets whether every material of a cost has been held at some time.</summary>
+    /// <param name="cost">How many of each material.</param>
+    /// <returns>Whether all of them have.</returns>
+    bool Seen(IReadOnlyDictionary<string, int> cost);
 
     /// <summary>Boils a mixture. The ingredients are used up whether or not it makes anything.</summary>
     /// <param name="pot">The ingredients and amounts.</param>
@@ -136,7 +146,13 @@ internal sealed class Workshop(ISatchel satchel, IBuffs buffs) : IWorkshop
     }
 
     /// <inheritdoc />
-    public bool Knows(BrewRecipe recipe) => recipe.Known || satchel.Discovered(recipe.Result);
+    public bool Knows(BrewRecipe recipe) => satchel.Discovered(recipe.Result) || (recipe.Known && Seen(recipe.Ingredients));
+
+    /// <inheritdoc />
+    public bool Knows(ForgeUpgrade upgrade) => satchel.Level(upgrade.Id) > 0 || Seen(upgrade.Costs[0]);
+
+    /// <inheritdoc />
+    public bool Seen(IReadOnlyDictionary<string, int> cost) => cost.Keys.All(satchel.Found);
 
     /// <inheritdoc />
     public string? Brew(IReadOnlyDictionary<string, int> pot)

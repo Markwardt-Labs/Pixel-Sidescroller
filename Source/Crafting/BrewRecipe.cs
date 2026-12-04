@@ -11,7 +11,4 @@ internal sealed record BrewRecipe
 
     /// <summary>Gets whether it is written in the book from the start.</summary>
     public bool Known { get; init; }
-
-    /// <summary>Gets the clue given while it is undiscovered.</summary>
-    public string Hint { get; init; } = string.Empty;
 }

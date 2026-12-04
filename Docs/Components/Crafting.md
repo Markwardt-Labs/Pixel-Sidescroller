@@ -27,6 +27,11 @@ says why nothing happened.
 
 A chest gives coins and an item once. Saved games remember it by its `Id`, so renaming one fills it again.
 
+## What is known
+
+A brew is known once made, or, if `known`, once everything in it has been held. An upgrade is known once forged or
+once all its first level takes has been held, and a later level's cost shows once its materials have.
+
 ## Menus
 
 A menu rebuilds its rows from the satchel every time, so counts and what is affordable are always current.

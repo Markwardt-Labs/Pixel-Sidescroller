@@ -22,6 +22,16 @@ internal interface IWorldGeography
     /// <returns>The corner, which keeps the screen on the map.</returns>
     Vector2I Look(MapSite site);
 
+    /// <summary>Where the corner of the screen goes to look at a spot.</summary>
+    /// <param name="spot">A point of the map.</param>
+    /// <returns>The corner, keeping the screen on the map.</returns>
+    Vector2I Look(Vector2I spot);
+
+    /// <summary>The point half way along the road between two areas.</summary>
+    /// <param name="road">The two areas, either way round.</param>
+    /// <returns>The point.</returns>
+    Vector2I Midway((Location From, Location To) road);
+
     /// <summary>Gets the pairs of areas a road joins, given how the places join.</summary>
     /// <param name="ways">Which place each doorway leads from and to.</param>
     /// <returns>Each joined pair once, the earlier place first.</returns>
@@ -47,11 +57,12 @@ internal interface IWorldGeography
 
     /// <summary>
     /// Gets the cells roads run over, each next to the one before: the roads between areas, and the path within each
-    /// area to every zone that stands apart.
+    /// area to every zone that stands apart and has been visited.
     /// </summary>
     /// <param name="roads">The pairs of areas to join.</param>
+    /// <param name="places">The places visited.</param>
     /// <returns>The cells and the kind of road on each.</returns>
-    IReadOnlyDictionary<Vector2I, MapRoad> Lay(IReadOnlyList<(Location From, Location To)> roads);
+    IReadOnlyDictionary<Vector2I, MapRoad> Lay(IReadOnlyList<(Location From, Location To)> roads, IReadOnlyList<Location> places);
 
     /// <summary>Gets the trees and rocks, which keep clear of roads, landmarks and names.</summary>
     /// <param name="roads">The cells roads run over.</param>
@@ -133,10 +144,34 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
 
     /// <inheritdoc />
     public Vector2I Look(MapSite site)
+        => Look(site.Reach.GetCenter());
+
+    /// <inheritdoc />
+    public Vector2I Look(Vector2I spot)
     {
         // The strips leave the middle of the screen, a little below its centre, in sight.
-        Vector2I middle = site.Reach.GetCenter() - new Vector2I(Window.X / 2, (Window.Y / 2) + 10);
-        return middle.Clamp(Vector2I.Zero, Size - Window);
+        Vector2I corner = spot - new Vector2I(Window.X / 2, (Window.Y / 2) + 10);
+        return corner.Clamp(Vector2I.Zero, Size - Window);
+    }
+
+    /// <inheritdoc />
+    public Vector2I Midway((Location From, Location To) road)
+    {
+        (Location from, Location to) = road.From < road.To ? road : (road.To, road.From);
+        Vector2I[] bends = routes.TryGetValue((from, to), out Vector2I[]? known) ? known : [SiteOf(from).Foot, SiteOf(to).Foot];
+        float left = Enumerable.Range(1, bends.Length - 1).Sum(i => ((Vector2)(bends[i] - bends[i - 1])).Length()) / 2;
+        for (int i = 1; i < bends.Length; i++)
+        {
+            float leg = ((Vector2)(bends[i] - bends[i - 1])).Length();
+            if (left <= leg)
+            {
+                return (Vector2I)((Vector2)bends[i - 1]).Lerp(bends[i], leg > 0 ? left / leg : 0).Round();
+            }
+
+            left -= leg;
+        }
+
+        return bends[^1];
     }
 
     /// <inheritdoc />
@@ -211,11 +246,11 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
     }
 
     /// <inheritdoc />
-    public IReadOnlyDictionary<Vector2I, MapRoad> Lay(IReadOnlyList<(Location From, Location To)> roads)
+    public IReadOnlyDictionary<Vector2I, MapRoad> Lay(IReadOnlyList<(Location From, Location To)> roads, IReadOnlyList<Location> places)
     {
         Dictionary<Vector2I, MapRoad> laid = [];
         Vector2I village = SiteOf(Location.Village).Foot;
-        IEnumerable<(Location From, Location To)> paths = Sites.SelectMany(site => site.Zones.Where(zone => zone.Landmark is not null).Select(zone => (site.Place, zone.Place)));
+        IEnumerable<(Location From, Location To)> paths = Sites.SelectMany(site => site.Zones.Where(zone => zone.Landmark is not null && places.Contains(zone.Place)).Select(zone => (site.Place, zone.Place)));
         foreach ((Location from, Location to) in roads.Concat(paths))
         {
             Vector2I[] bends = routes.TryGetValue((from, to), out Vector2I[]? known) ? known : [SiteOf(from).Foot, SiteOf(to).Foot];

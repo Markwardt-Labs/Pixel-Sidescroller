@@ -1,10 +1,9 @@
 namespace Markwardt.PixelSidescroller;
 
 /// <summary>
-/// The world map: the land and its roads, a landmark for each major area and its zones, where the player is, which
-/// waystones are attuned, and the choosing of somewhere to travel to. The map is larger than the screen: the view
-/// glides to the area picked with the keys, can be dragged with the mouse, and a sign at its edge points to each area
-/// out of sight.
+/// The world map: the land, a landmark for each area discovered and zone visited, the ways between them and where the
+/// player is. The map is larger than the screen: the view glides to the area picked with the keys or the mouse, can be
+/// dragged, and a sign at its edge points to each area out of sight.
 /// </summary>
 internal sealed partial class MapPage : Control
 {
@@ -19,6 +18,8 @@ internal sealed partial class MapPage : Control
     private readonly Dictionary<Location, ImageTexture> outlines = [];
     private IReadOnlyList<(Location From, Location To)> wanted = [];
     private IReadOnlyList<(Location From, Location To)>? painted;
+    private IReadOnlyList<Location> wantedPlaces = [];
+    private IReadOnlyList<Location>? paintedPlaces;
     private MapState? state;
     private MapArt? art;
     private Control land = null!;
@@ -26,14 +27,9 @@ internal sealed partial class MapPage : Control
     private TextureRect outline = null!;
     private Control chart = null!;
     private Control compass = null!;
-    private Label header = null!;
-    private Label hint = null!;
     private Vector2 corner;
     private Vector2? held;
     private bool dragged;
-
-    /// <summary>Raised when the player chooses somewhere to travel to.</summary>
-    public event Action<Location>? TravelAsked;
 
     /// <summary>Raised when another area is picked out.</summary>
     public event Action? Stepped;
@@ -76,9 +72,6 @@ internal sealed partial class MapPage : Control
     /// <summary>Gets where on the map the corner of the screen is, or is gliding to.</summary>
     public Vector2I View { get; private set; }
 
-    /// <summary>Gets whether the area picked out can be travelled to now.</summary>
-    public bool Offers => state is { Refusal: null } && Selected != Geography.SiteOf(state.Here).Place;
-
     /// <inheritdoc />
     public override async void _Ready()
     {
@@ -90,14 +83,6 @@ internal sealed partial class MapPage : Control
         outline = land.Add(new TextureRect { Name = "MapOutline", TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore });
         chart = land.Add(new Control { MouseFilter = MouseFilterEnum.Ignore });
         compass = this.Add(new Control { MouseFilter = MouseFilterEnum.Ignore });
-        header = this.Add(new Label { Name = "MapHeader", ThemeTypeVariation = "Muted", Position = new Vector2(52, 47), MouseFilter = MouseFilterEnum.Ignore });
-        header.Size = new Vector2(300, 12);
-        hint = this.Add(new Label { Name = "MapHint", ThemeTypeVariation = "Strong", Position = new Vector2(352, 46), HorizontalAlignment = HorizontalAlignment.Right, MouseFilter = MouseFilterEnum.Ignore });
-        hint.Size = new Vector2(236, 12);
-
-        // The strips over the map, which hold the header, are drawn after the page.
-        header.ZIndex = 1;
-        hint.ZIndex = 1;
         if (GroundArt is null || RoadArt is null || TreeArt is null || RockArt is null || LandmarkArt is null)
         {
             return;
@@ -171,8 +156,6 @@ internal sealed partial class MapPage : Control
     public void Present(MapState shown)
     {
         state = shown;
-        header.Text = $"{shown.Stones.Count(stone => stone.Attuned)} of {shown.Stones.Count} waystones attuned.";
-        hint.Text = shown.Refusal ?? string.Empty;
         foreach (Node old in chart.GetChildren().Concat(compass.GetChildren()))
         {
             old.GetParent().RemoveChild(old);
@@ -180,9 +163,10 @@ internal sealed partial class MapPage : Control
         }
 
         plates.Clear();
+        outlines.Clear();
         signs.Clear();
         shownSites.Clear();
-        MapSite[] sites = [.. Geography.Sites.Where(site => shown.Places.Contains(site.Place))];
+        MapSite[] sites = [.. Geography.Sites.Where(site => shown.Places.Any(place => Geography.SiteOf(place).Place == site.Place))];
         shownSites.AddRange(sites.Select(site => site.Place));
 
         // The nearest last, so that its click wins where two areas' parts of the map lie over each other.
@@ -195,8 +179,15 @@ internal sealed partial class MapPage : Control
         Selected = Geography.SiteOf(shown.Here).Place;
         held = null;
         dragged = false;
-        View = Geography.Look(Geography.SiteOf(shown.Here));
+        View = shown.Crossing is (Location from, Location to)
+            ? Geography.Look(Geography.Midway((from, to)))
+            : Geography.Look(Geography.SiteOf(shown.Here));
         corner = View;
+        if (shown.Crossing is (Location west, Location east))
+        {
+            YouAreHere(Geography.Midway((west, east)) - new Vector2I(30, 6));
+        }
+
         Arrange();
         Mark();
         Prepare(shown);
@@ -207,6 +198,7 @@ internal sealed partial class MapPage : Control
     public async void Prepare(MapState ahead)
     {
         wanted = Geography.Roads(ahead.Ways);
+        wantedPlaces = ahead.Places;
         await Paint();
     }
 
@@ -224,15 +216,6 @@ internal sealed partial class MapPage : Control
         return true;
     }
 
-    /// <summary>Asks to travel to the area picked out, where that can be done.</summary>
-    public void Choose()
-    {
-        if (Offers)
-        {
-            TravelAsked?.Invoke(Selected);
-        }
-    }
-
     private async Task<Image> Pixels(IAsset<Texture2D> asset)
     {
         Image image = (await asset.Load()).GetImage();
@@ -240,21 +223,22 @@ internal sealed partial class MapPage : Control
         return image;
     }
 
-    // Painting takes long enough to be felt, so it is done aside, and only when the ways between places change.
+    // Painting takes long enough to be felt, so it is done aside, and only when the places or the ways between them change.
     private async Task Paint()
     {
-        if (art is null || Painter is null || wanted.Count == 0 || painted?.SequenceEqual(wanted) == true)
+        if (art is null || Painter is null || wantedPlaces.Count == 0 || (painted?.SequenceEqual(wanted) == true && paintedPlaces?.SequenceEqual(wantedPlaces) == true))
         {
             return;
         }
 
         IReadOnlyList<(Location From, Location To)> roads = painted = wanted;
+        IReadOnlyList<Location> places = paintedPlaces = wantedPlaces;
         IWorldMapPainter painter = Painter;
         MapArt sheets = art;
-        Image map = await Task.Run(() => painter.Paint(sheets, roads));
+        Image map = await Task.Run(() => painter.Paint(sheets, roads, places));
 
         // A later painting may have been asked for meanwhile.
-        if (IsInstanceValid(this) && ReferenceEquals(painted, roads))
+        if (IsInstanceValid(this) && ReferenceEquals(painted, roads) && ReferenceEquals(paintedPlaces, places))
         {
             picture.Texture = ImageTexture.CreateFromImage(map);
         }
@@ -291,7 +275,7 @@ internal sealed partial class MapPage : Control
             MapSite site = Geography.SiteOf(Selected);
             if (!outlines.TryGetValue(site.Place, out ImageTexture? line))
             {
-                outlines[site.Place] = line = ImageTexture.CreateFromImage(Painter!.Outline(art!.Landmarks, site, new Color(1, 0.93f, 0.55f)));
+                outlines[site.Place] = line = ImageTexture.CreateFromImage(Painter!.Outline(art!.Landmarks, site, state!.Places, new Color(1, 0.93f, 0.55f)));
             }
 
             outline.Texture = line;
@@ -312,8 +296,6 @@ internal sealed partial class MapPage : Control
         }
 
         Rect2I plate = site.Plate;
-        bool[] stones = [.. shown.Stones.Where(one => Geography.SiteOf(one.Place).Place == site.Place).Select(one => one.Attuned)];
-        int lit = stones.Count(attuned => attuned);
 
         // A plate is see-through, so a solid one goes under it to keep the name readable over the land.
         chart.Add(new ColorRect { Color = new Color(GetThemeColor("night", "Palette"), 0.88f), Position = plate.Position + Vector2I.One, Size = plate.Size - (Vector2I.One * 2), MouseFilter = MouseFilterEnum.Ignore });
@@ -322,34 +304,27 @@ internal sealed partial class MapPage : Control
         plates[site.Place] = frame;
 
         // The lines there are sit in the middle of the plate.
-        int top = plate.Position.Y + 1 + (zones.Length == 0 ? 5 : 0) + (stones.Length == 0 ? 5 : 0);
+        int top = plate.Position.Y + 6 + (zones.Length == 0 ? 5 : 0);
         Line($"{site.Place}Name", site.Name, "Heading", new Vector2(plate.Position.X, top), plate.Size.X);
         top += 13;
         if (zones.Length > 0)
         {
             Line($"{site.Place}Zones", string.Join(", ", zones.Select(zone => zone.Name)), "Small", new Vector2(plate.Position.X, top), plate.Size.X);
-            top += 10;
         }
 
-        if (stones.Length > 0)
+        if (shown.Crossing is null && site.Place == Geography.SiteOf(shown.Here).Place)
         {
-            string text = stones.Length > 1 ? $"{lit} of {stones.Length} waystones attuned" : lit == 1 ? "Waystone attuned" : "Waystone not attuned";
-            Label word = Line($"{site.Place}Stone", text, "Small", new Vector2(plate.Position.X, top), plate.Size.X);
-            if (lit > 0)
-            {
-                word.AddThemeColorOverride("font_color", GetThemeColor("wind", "Palette"));
-            }
-        }
-
-        if (site.Place == Geography.SiteOf(shown.Here).Place)
-        {
-            Vector2I above = new(site.Foot.X - 30, plate.Position.Y - 12);
-            chart.Add(new ColorRect { Color = GetThemeColor("night", "Palette"), Position = above, Size = new Vector2(60, 11), MouseFilter = MouseFilterEnum.Ignore });
-            Line("Here", "You are here", "Strong", above - new Vector2I(0, 1), 60).AddThemeColorOverride("font_color", GetThemeColor("good", "Palette"));
+            YouAreHere(new Vector2I(site.Foot.X - 30, plate.Position.Y - 12));
         }
     }
 
-    // A part of the map that picks out an area, and sets out for it when clicked.
+    private void YouAreHere(Vector2I at)
+    {
+        chart.Add(new ColorRect { Color = GetThemeColor("night", "Palette"), Position = at, Size = new Vector2(60, 11), MouseFilter = MouseFilterEnum.Ignore });
+        Line("Here", "You are here", "Strong", at - new Vector2I(0, 1), 60).AddThemeColorOverride("font_color", GetThemeColor("good", "Palette"));
+    }
+
+    // A part of the map that picks out an area, and turns the view to it when clicked.
     private void Spot(Location name, Location area, Rect2I reach)
     {
         Button spot = chart.Add(new Button { Name = $"{name}Spot", Flat = true, FocusMode = FocusModeEnum.None, Position = reach.Position });
@@ -373,8 +348,7 @@ internal sealed partial class MapPage : Control
         {
             if (!dragged)
             {
-                Select(area);
-                Choose();
+                Face(area);
             }
         };
     }

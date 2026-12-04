@@ -1,8 +1,9 @@
 namespace Markwardt.PixelSidescroller;
 
 /// <summary>
-/// The traits tab: a row of paths, the tree of the one shown and a card telling of the trait selected. The paths are
-/// stepped into from the tab bar, and the tree from them, so that the keys that turn tabs can pass by.
+/// The traits tab: a row of paths, the tree of the one shown and a card telling of the trait selected. Only what has
+/// been discovered is shown. The paths are stepped into from the tab bar, and the tree from them, so that the keys that
+/// turn tabs can pass by.
 /// </summary>
 internal sealed partial class TraitsPage : Control
 {
@@ -33,6 +34,9 @@ internal sealed partial class TraitsPage : Control
     private Label status = null!;
     private Label along = null!;
     private Button action = null!;
+    private Label empty = null!;
+    private Control card = null!;
+    private Control body = null!;
 
     /// <summary>Raised when the keys move elsewhere on the page, or what they would do there changes.</summary>
     public event Action? Stepped;
@@ -46,6 +50,9 @@ internal sealed partial class TraitsPage : Control
     /// <summary>Gets where the keys are.</summary>
     public TraitFocus Focus { get; private set; }
 
+    /// <summary>Gets whether any trait has been discovered, to step into.</summary>
+    public bool Stocked => Discovered().Count > 0;
+
     /// <summary>Gets the path shown.</summary>
     public TraitPath Path => seen ?? TraitPath.Warrior;
 
@@ -57,10 +64,12 @@ internal sealed partial class TraitsPage : Control
     {
         MouseFilter = MouseFilterEnum.Ignore;
         header = Text("TraitsHeader", "Muted", new Vector2(56, 49), new Vector2(528, 12));
+        empty = Text("TraitsEmpty", "Muted", new Vector2(56, 70), new Vector2(528, 12));
+        empty.Text = "Nothing here yet.";
         this.Add(new ColorRect { Color = new Color(GetThemeColor("brass", "Palette"), 0.7f), Position = new Vector2(52, 63), Size = new Vector2(536, 0.67f), MouseFilter = MouseFilterEnum.Ignore });
         foreach (TraitPath path in Enum.GetValues<TraitPath>())
         {
-            Button button = this.Add(new Button { Name = $"{path}Path", Position = new Vector2(Mathf.Round(52 + ((int)path * 89.8f)), 68), FocusMode = FocusModeEnum.None });
+            Button button = this.Add(new Button { Name = $"{path}Path", FocusMode = FocusModeEnum.None });
             button.Size = new Vector2(87, 18);
             button.Pressed += () => Pick(path);
             paths.Add(button);
@@ -79,6 +88,11 @@ internal sealed partial class TraitsPage : Control
     public void Present(PlayStyle style)
     {
         seen ??= (TraitPath)style;
+        if (Discovered() is { Count: > 0 } open && !open.Contains(Path))
+        {
+            seen = open[0];
+        }
+
         Focus = TraitFocus.None;
         place = 0;
         Refresh();
@@ -88,7 +102,7 @@ internal sealed partial class TraitsPage : Control
     /// <returns>Whether the keys were outside it.</returns>
     public bool Enter()
     {
-        if (Traits is null || Focus != TraitFocus.None)
+        if (!Stocked || Focus != TraitFocus.None)
         {
             return false;
         }
@@ -99,8 +113,8 @@ internal sealed partial class TraitsPage : Control
     }
 
     /// <summary>
-    /// Moves up or down: into the paths from above, into the tree at its root from them, then up the tree, whose top
-    /// leads back to the paths as does going down past its root.
+    /// Moves up or down: into the paths from above, into the tree at its lowest trait from them, then up the tree, whose
+    /// top leads back to the paths as does going down past its bottom.
     /// </summary>
     /// <param name="step">Negative is up.</param>
     public void Move(int step)
@@ -121,17 +135,15 @@ internal sealed partial class TraitsPage : Control
         else if (Focus == TraitFocus.Paths)
         {
             Focus = up ? TraitFocus.None : TraitFocus.Tree;
-            place = 0;
+            place = Lowest();
         }
-        else if (up ? place == 5 : place == 0)
+        else if (Above(up) is int next)
         {
-            Focus = TraitFocus.Paths;
+            place = next;
         }
         else
         {
-            place = up
-                ? place switch { 0 => branch > 0 ? 3 : 1, 1 => 2, 3 => 4, _ => 5 }
-                : place switch { 5 => branch > 0 ? 4 : 2, 2 => 1, 4 => 3, _ => 0 };
+            Focus = TraitFocus.Paths;
         }
 
         Remember();
@@ -145,15 +157,13 @@ internal sealed partial class TraitsPage : Control
     {
         if (Focus == TraitFocus.Paths)
         {
-            seen = (TraitPath)Mathf.PosMod((int)Path + step, paths.Count);
+            List<TraitPath> open = [.. Discovered()];
+            seen = open[Mathf.PosMod(open.IndexOf(Path) + step, open.Count)];
             branch = -1;
         }
         else if (Focus == TraitFocus.Tree)
         {
-            int next = step < 0
-                ? place switch { 0 => 1, 3 => 1, 4 => 2, 5 => 2, _ => place }
-                : place switch { 0 => 3, 1 => 3, 2 => 4, 5 => 4, _ => place };
-            if (next == place)
+            if (Beside(step) is not int next)
             {
                 return;
             }
@@ -201,19 +211,19 @@ internal sealed partial class TraitsPage : Control
     /// <inheritdoc />
     public override void _Draw()
     {
-        if (Traits is null)
+        if (!Stocked)
         {
             return;
         }
 
-        IReadOnlyList<Trait> tree = Traits.Of(Path);
+        IReadOnlyList<Trait> tree = Traits!.Of(Path);
         Color lit = GetThemeColor("brass", "Palette");
         Color dim = new(GetThemeColor("faint", "Palette"), 0.6f);
 
         // Up from a trait to the one that needs it, with one turn between them.
         for (int i = 0; i < places.Length; i++)
         {
-            foreach (Trait needed in Traits.Info(tree[i]).Requires)
+            foreach (Trait needed in Traits.Info(tree[i]).Requires.Where(needed => Traits.Known(needed) && Traits.Known(tree[i])))
             {
                 Vector2 from = places[tree.ToList().IndexOf(needed)];
                 Vector2 to = places[i] + new Vector2(0, box.Y);
@@ -226,11 +236,49 @@ internal sealed partial class TraitsPage : Control
         }
     }
 
+    private IReadOnlyList<TraitPath> Discovered()
+        => Traits is null ? [] : [.. Enum.GetValues<TraitPath>().Where(path => Traits.Of(path).Any(Traits.Known))];
+
+    // The places in the tree shown that have a trait to see.
+    private IEnumerable<int> Filled()
+    {
+        IReadOnlyList<Trait> tree = Traits!.Of(Path);
+        return Enumerable.Range(0, tree.Count).Where(index => Traits.Known(tree[index]));
+    }
+
+    private TraitInfo At(int index) => Traits!.Info(Traits.Of(Path)[index]);
+
+    private int Lowest() => Filled().OrderBy(index => At(index).Tier).ThenBy(index => At(index).Branch == -branch ? 1 : 0).First();
+
+    // The nearest trait up or down, on the branch last on where there is a choice.
+    private int? Above(bool up)
+    {
+        int tier = At(place).Tier;
+        return Filled()
+            .Where(index => up ? At(index).Tier > tier : At(index).Tier < tier)
+            .OrderBy(index => Math.Abs(At(index).Tier - tier))
+            .ThenBy(index => At(index).Branch == -branch ? 1 : 0)
+            .Select(index => (int?)index)
+            .FirstOrDefault();
+    }
+
+    // The trait to the left or right nearest in height.
+    private int? Beside(int step)
+    {
+        TraitInfo here = At(place);
+        return Filled()
+            .Where(index => Math.Sign(At(index).Branch - here.Branch) == Math.Sign(step))
+            .OrderBy(index => Math.Abs(At(index).Tier - here.Tier))
+            .ThenBy(index => Math.Abs(At(index).Branch - here.Branch))
+            .Select(index => (int?)index)
+            .FirstOrDefault();
+    }
+
     private void Remember()
     {
-        if (place is >= 1 and <= 4)
+        if (At(place).Branch is int side and not 0)
         {
-            branch = place <= 2 ? -1 : 1;
+            branch = side;
         }
     }
 
@@ -262,29 +310,56 @@ internal sealed partial class TraitsPage : Control
         }
 
         shownPoints = Traits.Points;
-        header.Text = Traits.Earned == 0 ? "No trait points yet."
-            : $"{Traits.Points} of {Traits.Earned} trait points to spend.";
+        header.Text = shownPoints switch { 0 => "No trait points to spend.", 1 => "1 trait point to spend.", _ => $"{shownPoints} trait points to spend." };
+        List<TraitPath> open = [.. Discovered()];
+        empty.Visible = open.Count == 0;
+        foreach (Control part in new Control[] { card, subject, standing, body, action })
+        {
+            part.Visible = open.Count > 0;
+        }
+
         foreach (TraitPath path in Enum.GetValues<TraitPath>())
         {
             int trained = Traits.Of(path).Count(Traits.Trained);
             Button button = paths[(int)path];
+            button.Visible = open.Contains(path);
+            button.Position = new Vector2(Mathf.Round(52 + (Math.Max(open.IndexOf(path), 0) * 89.8f)), 68);
             button.Text = trained > 0 ? $"{path} ({trained})" : path.ToString();
             button.ThemeTypeVariation = path != Path ? "Button" : Focus == TraitFocus.Paths ? "Primary" : "RowSelected";
         }
 
-        IReadOnlyList<Trait> tree = Traits.Of(Path);
-        for (int i = 0; i < nodes.Count; i++)
+        if (open.Count == 0)
         {
-            ShowNode(i, tree[i]);
-        }
-
-        if (Selected is Trait selected)
-        {
-            ShowTrait(selected);
+            Focus = TraitFocus.None;
+            nodes.ForEach(node => node.Face.Visible = false);
         }
         else
         {
-            ShowPath();
+            if (!open.Contains(Path))
+            {
+                seen = open[0];
+            }
+
+            if (Focus == TraitFocus.Tree && !Filled().Contains(place))
+            {
+                place = Lowest();
+            }
+
+            IReadOnlyList<Trait> tree = Traits.Of(Path);
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                nodes[i].Face.Visible = Traits.Known(tree[i]);
+                ShowNode(i, tree[i]);
+            }
+
+            if (Selected is Trait selected)
+            {
+                ShowTrait(selected);
+            }
+            else
+            {
+                ShowPath();
+            }
         }
 
         QueueRedraw();
@@ -314,9 +389,8 @@ internal sealed partial class TraitsPage : Control
 
     private void ShowPath()
     {
-        IReadOnlyList<Trait> tree = Traits!.Of(Path);
         subject.Text = Path.ToString();
-        standing.Text = $"{tree.Count(Traits.Trained)} of {tree.Count} trained";
+        standing.Text = string.Empty;
         detail.Text = about[Path];
         needs.Visible = false;
         along.Visible = false;
@@ -334,7 +408,9 @@ internal sealed partial class TraitsPage : Control
         standing.Text = (int)info.Path <= (int)TraitPath.Rogue ? $"{cost}. Counts as a {info.Path.ToString().ToLowerInvariant()}." : $"{cost}. Always counts.";
         detail.Text = info.Description;
         needs.Visible = info.Requires.Count > 0;
-        needs.Text = $"Needs {string.Join(" and ", info.Requires.Select(other => Traits.Info(other).Name))}";
+        string[] named = [.. info.Requires.Where(Traits.Known).Select(other => Traits.Info(other).Name)];
+        string[] wanted = named.Length < info.Requires.Count ? [.. named, "something not yet learned"] : named;
+        needs.Text = $"Needs {string.Join(" and ", wanted)}";
         needs.AddThemeColorOverride("font_color", GetThemeColor(open ? "good" : "bad", "Palette"));
         IReadOnlyList<Trait> dependents = trained ? Traits.Dependents(trait) : [];
         along.Visible = dependents.Count > 0;
@@ -383,15 +459,16 @@ internal sealed partial class TraitsPage : Control
 
     private void BuildCard()
     {
-        this.Add(new PanelContainer { ThemeTypeVariation = "Card", Position = new Vector2(362, 92), Size = new Vector2(226, 224), MouseFilter = MouseFilterEnum.Ignore });
+        card = this.Add(new PanelContainer { ThemeTypeVariation = "Card", Position = new Vector2(362, 92), Size = new Vector2(226, 224), MouseFilter = MouseFilterEnum.Ignore });
         subject = Text("TraitSubject", "Heading", new Vector2(372, 98), new Vector2(206, 16));
         standing = Text("TraitStanding", "Small", new Vector2(372, 116), new Vector2(206, 10));
-        VBoxContainer body = this.Add(new VBoxContainer { Position = new Vector2(372, 132), Size = new Vector2(206, 154), MouseFilter = MouseFilterEnum.Ignore });
-        body.AddThemeConstantOverride("separation", 6);
-        detail = body.Add(new Label { Name = "TraitDetail", AutowrapMode = TextServer.AutowrapMode.WordSmart });
-        needs = body.Add(new Label { Name = "TraitNeeds", ThemeTypeVariation = "Small", AutowrapMode = TextServer.AutowrapMode.WordSmart });
-        status = body.Add(new Label { Name = "TraitStatus", ThemeTypeVariation = "Strong", AutowrapMode = TextServer.AutowrapMode.WordSmart });
-        along = body.Add(new Label { Name = "TraitAlong", ThemeTypeVariation = "Small", AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        VBoxContainer lines = this.Add(new VBoxContainer { Position = new Vector2(372, 132), Size = new Vector2(206, 154), MouseFilter = MouseFilterEnum.Ignore });
+        lines.AddThemeConstantOverride("separation", 6);
+        body = lines;
+        detail = lines.Add(new Label { Name = "TraitDetail", AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        needs = lines.Add(new Label { Name = "TraitNeeds", ThemeTypeVariation = "Small", AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        status = lines.Add(new Label { Name = "TraitStatus", ThemeTypeVariation = "Strong", AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        along = lines.Add(new Label { Name = "TraitAlong", ThemeTypeVariation = "Small", AutowrapMode = TextServer.AutowrapMode.WordSmart });
         action = this.Add(new Button { Name = "TraitAct", ThemeTypeVariation = "Primary", Position = new Vector2(372, 292), FocusMode = FocusModeEnum.None });
         action.Size = new Vector2(206, 18);
         action.Pressed += Use;

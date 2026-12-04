@@ -6,9 +6,6 @@ internal interface ITraits
     /// <summary>Gets the trait points not spent.</summary>
     int Points { get; }
 
-    /// <summary>Gets all the trait points the levels reached have brought, spent or not.</summary>
-    int Earned { get; }
-
     /// <summary>Gets what traits add to the most health, stamina and mana.</summary>
     float Vigor { get; }
 
@@ -25,12 +22,27 @@ internal interface ITraits
     /// <returns>Its description and place.</returns>
     TraitInfo Info(Trait trait);
 
+    /// <summary>Gets whether a trait has been discovered. A trained one always has.</summary>
+    /// <param name="trait">The trait.</param>
+    /// <returns>Whether it has.</returns>
+    bool Known(Trait trait);
+
+    /// <summary>Discovers a trait, so that it can be seen and trained.</summary>
+    /// <param name="trait">The trait.</param>
+    /// <returns>Whether it was new.</returns>
+    bool Learn(Trait trait);
+
+    /// <summary>Gets the trait beating a boss teaches.</summary>
+    /// <param name="boss">The sort of enemy.</param>
+    /// <returns>The trait, or null when there is nothing to learn from it.</returns>
+    Trait? From(EnemyKind boss);
+
     /// <summary>Gets whether a trait is trained.</summary>
     /// <param name="trait">The trait.</param>
     /// <returns>Whether it is.</returns>
     bool Trained(Trait trait);
 
-    /// <summary>Gets whether a trait could be trained now: it is not already, what it needs is, and the points are there.</summary>
+    /// <summary>Gets whether a trait could be trained now: it is known and not trained already, what it needs is, and the points are there.</summary>
     /// <param name="trait">The trait.</param>
     /// <returns>Whether it could.</returns>
     bool CanTrain(Trait trait);
@@ -92,6 +104,14 @@ internal sealed class Traits(ISatchel satchel, IProgression progression) : ITrai
     private readonly float warBeast = 0.8f;
     private readonly float fortune = 1.5f;
     private readonly float alchemy = 1.4f;
+    private readonly Dictionary<EnemyKind, Trait> bosses = new()
+    {
+        [EnemyKind.SlimeQueen] = Trait.ManaWard,
+        [EnemyKind.BarrowKing] = Trait.LastStand,
+        [EnemyKind.Troll] = Trait.ArrowStorm,
+        [EnemyKind.Gulper] = Trait.Shadowstep,
+        [EnemyKind.Warden] = Trait.WarBeast,
+    };
     private readonly Dictionary<Trait, (string Name, string Description)> words = new()
     {
         [Trait.HeavyHands] = ("Heavy Hands", "Melee blows hurt 10% more."),
@@ -136,9 +156,6 @@ internal sealed class Traits(ISatchel satchel, IProgression progression) : ITrai
     public int Points => progression.TraitPoints - Held().Sum(trait => Info(trait).Cost);
 
     /// <inheritdoc />
-    public int Earned => progression.TraitPoints;
-
-    /// <inheritdoc />
     public float Vigor => (Trained(Trait.Vigor) ? vigor : 0) + (Trained(Trait.Paragon) ? vigor : 0);
 
     /// <inheritdoc />
@@ -165,10 +182,28 @@ internal sealed class Traits(ISatchel satchel, IProgression progression) : ITrai
     }
 
     /// <inheritdoc />
+    public bool Known(Trait trait) => satchel.Learned.Contains(trait.ToString()) || Trained(trait);
+
+    /// <inheritdoc />
+    public bool Learn(Trait trait)
+    {
+        if (Known(trait))
+        {
+            return false;
+        }
+
+        satchel.Learn(trait.ToString());
+        return true;
+    }
+
+    /// <inheritdoc />
+    public Trait? From(EnemyKind boss) => bosses.TryGetValue(boss, out Trait trait) ? trait : null;
+
+    /// <inheritdoc />
     public bool Trained(Trait trait) => Held().Contains(trait);
 
     /// <inheritdoc />
-    public bool CanTrain(Trait trait) => !Trained(trait) && Info(trait).Requires.All(Trained) && Info(trait).Cost <= Points;
+    public bool CanTrain(Trait trait) => Known(trait) && !Trained(trait) && Info(trait).Requires.All(Trained) && Info(trait).Cost <= Points;
 
     /// <inheritdoc />
     public bool Train(Trait trait)
@@ -200,6 +235,13 @@ internal sealed class Traits(ISatchel satchel, IProgression progression) : ITrai
         }
 
         IReadOnlyList<Trait> dependents = Dependents(trait);
+
+        // Given up is not forgotten, even by a save from before discovery was recorded.
+        foreach (Trait given in dependents.Append(trait))
+        {
+            satchel.Learn(given.ToString());
+        }
+
         satchel.Traits = [.. Held().Where(held => held != trait && !dependents.Contains(held)).Select(held => held.ToString())];
         return true;
     }

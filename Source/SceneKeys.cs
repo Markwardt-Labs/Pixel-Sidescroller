@@ -35,4 +35,7 @@ internal static class SceneKeys
 
     /// <summary>The Windspire scene.</summary>
     internal const string Spire = nameof(Spire);
+
+    /// <summary>The village, which the playable scene also holds in place.</summary>
+    internal const string Village = nameof(Village);
 }

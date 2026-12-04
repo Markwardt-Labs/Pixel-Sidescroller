@@ -28,6 +28,9 @@ internal sealed partial class Level : Node2D
     [Export]
     public bool Storeyed { get; set; }
 
+    /// <summary>Gets or sets how a generated wilderness changes along its length; null for a level of one country.</summary>
+    public Transition? Transition { get; set; }
+
     /// <summary>Gets the levers here.</summary>
     public IEnumerable<Lever> Levers => GetNodeOrNull("Levers")?.GetChildren().OfType<Lever>() ?? [];
 
@@ -150,6 +153,9 @@ internal sealed partial class Level : Node2D
     /// <summary>Gets the treasure chests here.</summary>
     public IEnumerable<TreasureChest> Chests => GetNodeOrNull("Chests")?.GetChildren().OfType<TreasureChest>() ?? [];
 
+    /// <summary>Gets the books lying here.</summary>
+    public IEnumerable<Tome> Tomes => GetNodeOrNull("Tomes")?.GetChildren().OfType<Tome>() ?? [];
+
     /// <summary>Gets what is buried here.</summary>
     public IEnumerable<Cache> Caches => GetNodeOrNull("Caches")?.GetChildren().OfType<Cache>() ?? [];
 
@@ -182,28 +188,35 @@ internal sealed partial class Level : Node2D
     /// <returns>The nearest such bed, or null when there is none.</returns>
     public GardenBed? BedAt(Vector2 feet) => Beds.Where(bed => bed.Reaches(feet)).MinBy(bed => Mathf.Abs(bed.Position.X - feet.X));
 
-    /// <summary>Gets the waystones standing here.</summary>
-    public IEnumerable<Waystone> Waystones => GetNodeOrNull("Waystones")?.GetChildren().OfType<Waystone>() ?? [];
-
     /// <summary>Gets the doorways here.</summary>
     public IEnumerable<Door> Doors => GetNodeOrNull("Doors")?.GetChildren().OfType<Door>() ?? [];
 
     /// <summary>Gets the tint the level lays over itself, if it has one.</summary>
     public CanvasModulate? Tint => GetNodeOrNull<CanvasModulate>("Dusk");
 
+    /// <summary>How far under snow the country is at a spot.</summary>
+    /// <param name="x">Where, along the level.</param>
+    /// <returns>From 0 to 1.</returns>
+    public float ColdAt(float x) => Transition?.Cold(x) ?? (Cold ? 1 : 0);
+
+    /// <summary>How far gone to marsh the country is at a spot.</summary>
+    /// <param name="x">Where, along the level.</param>
+    /// <returns>From 0 to 1.</returns>
+    public float MarshAt(float x) => Transition?.Marsh(x) ?? (Marsh ? 1 : 0);
+
     /// <summary>Gets everything in the level that gives light after dark, wherever it hangs from.</summary>
     public IReadOnlyList<Glow> Glows
         => glows ??= [.. FindChildren("*", string.Empty, true, false).OfType<Glow>()];
-
-    /// <summary>Gets the waystone the player is close enough to touch.</summary>
-    /// <param name="feet">The player's position.</param>
-    /// <returns>The stone, or null when there is none.</returns>
-    public Waystone? WaystoneAt(Vector2 feet) => Waystones.FirstOrDefault(stone => stone.Reaches(feet));
 
     /// <summary>Gets the shut chest the player is close enough to open.</summary>
     /// <param name="feet">The player's position.</param>
     /// <returns>The chest, or null when there is none.</returns>
     public TreasureChest? ChestAt(Vector2 feet) => Chests.FirstOrDefault(chest => chest.Reaches(feet));
+
+    /// <summary>Gets the book within reach.</summary>
+    /// <param name="feet">The player's position.</param>
+    /// <returns>The book, or null.</returns>
+    public Tome? TomeAt(Vector2 feet) => Tomes.FirstOrDefault(tome => tome.Reaches(feet));
 
     /// <summary>Gets what the player is close enough to gather.</summary>
     /// <param name="feet">The player's position.</param>

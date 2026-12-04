@@ -3,10 +3,18 @@
 `Progression`, `Traits`, `Trait`, `TraitPath`, `TraitInfo`, `TraitSet`, `TraitsPage`, `TraitFocus` and the experience
 and trait parts of `Game`, `Boons`, `PlayerCombat`, `Mount` and `Battlefield`.
 
-## Nothing new to save
+## Discovery
 
-Only total experience and the names of the traits trained, in the order they were, are kept, both in the satchel, so
-they are saved with everything else the moment they change. Level and unspent points are worked out from them, which
+A trait can be seen and trained only once discovered, which is for good. Each has exactly one source, which a test
+checks: a trainer's dialogue lesson, a `Tome` in a level, a boss (`ITraits.From`) or a trial (`TrialInfo.Trait`).
+Boss and trial traits are learned by each player who gets the win, and a book stays for whoever has yet to read it.
+The tree shows only discovered traits, in their usual places, and says no more of an undiscovered requirement than
+that there is one. A trait already trained counts as discovered.
+
+## What is saved
+
+Only total experience and the names of the traits discovered and trained, the latter in the order they were, are
+kept, all in the satchel, so they are saved with everything else the moment they change. Level and unspent points are worked out from them, which
 lets the curve, rewards and costs be retuned without touching saved games. Reading the list drops anything unknown,
 repeated, standing on nothing or beyond the points, so a changed save or a dearer trait just returns points.
 

@@ -14,7 +14,7 @@ saddle. Beyond the ruins lies a barrow, with great bats
 and a dead king to unseat, and west of the village a snowbound pass, Frostfell, where the cold is as much an enemy
 as the troll at its head. Southwest lies the Mirefen, a marsh of black water and burning gas ruled by a toad as
 big as a hut. On the eastern heights stands the Windspire, a bell tower of levers, bells and rising winds, with a
-brass guardian at the top. Under the tavern is a fighting pit, where trials come in waves. Gain levels and train traits, gather materials, forge better gear and brew
+brass guardian at the top. Under the tavern is a fighting pit, where trials come in waves. Gain levels, discover and train traits, gather materials, forge better gear and brew
 potions, grow herbs, wear charms, fish the streams and the cave lake, trade at the village stall, hunt for treasure, take
 bounties and run errands for the people you meet, by day or night, in sun or rain, alone or with up to three
 friends joining over the network. Built with Godot 4.7 and C#; dependency licenses are in
@@ -39,7 +39,7 @@ The game opens on a menu:
 The game saves by itself as you play (when you gain or spend anything, reach a checkpoint, go through a door
 or pause, and every few seconds besides) and again when you leave for the menu, quit or close the window.
 It keeps where you are, your health, stamina and mana, whether your weapon is away, mount, look, satchel, gear
-owned and equipped, coins, opened chests, upgrades, recipes, quests, bounties, charms, experience, traits, attuned waystones, garden beds, dug caches and who you
+owned and equipped, coins, opened chests, upgrades, recipes, quests, bounties, charms, experience, traits, places discovered, garden beds, dug caches and who you
 have met. Where there are enemies you resume at your last checkpoint,
 with the enemies restored. Plants and ore regrow and potion effects end when a game is taken up.
 
@@ -61,7 +61,7 @@ is not encrypted: anyone who can reach an open port can join, so open it for peo
 You can go your separate ways or fight side by side. Everyone in a place where an enemy falls gets their own
 coins, loot, experience, quest credit and bounty credit. A plant or ore picked by one is picked for all, and a pot broken by one is broken for all (its contents going to
 whoever broke it); chests, satchels,
-gear, upgrades, traits, charms, bounties, quests, attuned waystones, garden beds, hounds and buried caches are each player's own. While others are in the game, menus and conversations do not stop the world,
+gear, upgrades, traits, charms, bounties, quests, places discovered, garden beds, hounds and buried caches are each player's own. While others are in the game, menus and conversations do not stop the world,
 though you cannot be hurt while in one. As a joiner you arrive beside the host, and your character for that
 host's game is saved on your own machine, to be taken up when you join it again. Everyone needs the same
 version of the game.
@@ -77,7 +77,7 @@ version of the game.
 | Dodge on foot, or the mount's own attack | F | Left trigger |
 | Put the weapon away, or take it out | G | Right stick left |
 | Use your style's art, once the Art meter is full | 5, the mouse's back button, or hold right click and press Q | Hold LB and press RB |
-| Gather, tend a garden bed, fish, open a chest, pull a lever, touch a waystone, fill the queen's bowl, or use an anvil, cauldron, stall or bounty board | E | Y |
+| Gather, tend a garden bed, fish, open a chest, pull a lever, fill the queen's bowl, or use an anvil, cauldron, stall or bounty board | E | Y |
 | Use the item at hand / put the next one at hand | X / Z | Right stick up / right |
 | Open or close the character screens | Tab | Back |
 | Open the inventory | B | Right stick down |
@@ -103,10 +103,10 @@ Tab opens the character screens, one tab each:
 | Wardrobe | Your looks: body, clothing colors, skin and hair, on foot only |
 | Inventory | Items, materials, charms and forged upgrades; choose one to keep at hand, or a charm to wear |
 | Gear | The weapons, outfits and hats you own; choose one to equip it or take it off |
-| Traits | The trait trees, where points are spent and taken back |
-| Journal | Every quest |
-| Recipes | The potions you know, clues to the rest, and what the next forging costs |
-| Map | The world map: the major areas and the roads between them, where you are, and travel there from outdoors |
+| Traits | The traits you have discovered, where points are spent and taken back |
+| Journal | The quests you have taken on |
+| Recipes | The potions you know and what the forging you know of costs |
+| Map | The world map: the areas you have discovered, the roads between them and where you are |
 | Bestiary | What you have felled, what you know of it and what that is worth |
 
 A / D or Left / Right (or a click) change tab, W / S or Up / Down choose a line, E or Enter select, and Tab or Esc
@@ -204,8 +204,8 @@ without doing anything, and a warrior blocks better with it. Put away on your ba
 Practise on the dummy by the smithy; it never hits back. Slimes, ember slimes, shellbacks and cave spiders haunt the cave, and the Wilds hold
 skeletons, bandit archers, spitting briars, a brute and a stone golem (another stands in the Barrow), and wisps at night. Frost
 wolves, snow imps and the Rime Troll hold Frostfell, and mire toads, the drowned and Old Gulper the Mirefen, with
-wisps there too at night. Goblin sappers and the Brass Warden hold the Windspire. A shieldbearer stands guard in the Wilds and another in the Barrow. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
-without enemies restores your health, stamina and mana.
+wisps there too at night. The enemies of two areas also prowl the wilderness between them. Goblin sappers and the Brass Warden hold the Windspire. A shieldbearer stands guard in the Wilds and another in the Barrow. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored (from the
+wilderness, to the area you set out from), and any place without enemies restores your health, stamina and mana.
 
 In a conversation, E, Enter or Space finish the line and then continue, W / S or Up / Down pick a reply, and
 Esc or C walk away (gamepad: Y or A, D-pad or left stick, B). The mouse can click through lines and pick
@@ -266,7 +266,7 @@ tunic is worn instead, and the dress goes back on with the feminine one.
 
 ## Frostfell
 
-The road at the far west end of the village leads over the paddock side into Frostfell, where Torvald the Guide
+The road at the far west end of the village crosses the frost pass into Frostfell, where Torvald the Guide
 camps. It is a hard country:
 
 - **Cold.** A meter under your mana fills away from a fire, twice as fast in a blizzard and faster at night. Full,
@@ -295,7 +295,8 @@ Its fall leaves the Winter Heart behind.
 
 ## The Mirefen
 
-A boardwalk at the west side of the village goes down into the Mirefen, where Sedge the Eel-catcher keeps a landing.
+A boardwalk at the west side of the village leads through the wetlands into the Mirefen, where Sedge the Eel-catcher
+keeps a landing.
 
 - **Bog.** Black water lies in long stretches. Wading it, on foot or in the saddle, you cannot sprint, are slow and
   jump low. Take the ledges over it, drink a wader's draught, or win the Heron Plume.
@@ -487,13 +488,13 @@ game it goes on while anyone is still in the pit.
 | Veteran's | 4 | 130 coins, 260 XP, 4 iron ore, 2 crystal shards |
 | Champion's | 4 | 220 coins, 450 XP, 2 heartstones, Victor's Laurel |
 
-Each is opened by winning the one before. Winning again pays a quarter of the coins and experience, and your
+Each is opened by winning the one before, and the gong offers only those opened. Winning again pays a quarter of the coins and experience, and your
 quickest time is kept. What falls in the pit counts like anything felled elsewhere. In a shared game, everyone in
 the pit fights the same trial and each is paid for their own record.
 
 ## Bestiary
 
-The Bestiary tab names each enemy once you have felled one. Fell enough and you **study** it, which tells you where it
+The Bestiary tab lists each enemy once you have felled one. Fell enough and you **study** it, which tells you where it
 is weak and has your blows, arrows and spells hurt it 8% more; fell more and you **master** it, for 16% more.
 
 | Enemy | Studied | Mastered |
@@ -538,7 +539,8 @@ brew it with a moonflower into a Nightfall draught.
 ## Levels and traits
 
 Felled enemies and finished quests give experience, and each level (up to 12) takes more than the last and
-brings two trait points. Press T, or open the Traits tab, to spend them. Traits can be trained and given up at
+brings two trait points. A trait must be discovered before it can be trained, and the Traits tab (T) shows only
+those you have. Traits can be trained and given up at
 any time, at no cost: giving one up also gives up those that stand on it, and every point comes back.
 
 There are six paths, each a tree: a root (1 point), two branches that each rise through two traits (1 point,
@@ -554,6 +556,28 @@ that way; Rider and Wayfarer traits always count.
 | Rogue | Light Feet: faster creeping | Ambusher: stronger sneak attack; Assassin: executions fell brutes, hurt bosses more | Cutthroat: stronger backstab; Smoke Master: longer, more frequent smoke | Shadowstep: a dodge slips out of sight |
 | Rider | Horsemanship: mount takes less harm | Long Wind: mount tires less; Thunder Charge: charges and trampling +50% | Sure Seat: not thrown by heavy blows; Loyal Beast: a bolted mount returns sooner | War Beast: mount hits harder and is tougher |
 | Wayfarer | Vigor: +20 health, stamina and mana | Warding: take 10% less; Renewal: stamina and mana return faster | Fortune: coins +50%; Alchemy: potions and flasks +40% | Paragon: +20 more of each and all harm +10% |
+
+Traits are discovered by being taught, by reading a book left in the world (press E) or by beating a boss. A
+trainer teaches all they know at once, for nothing, when asked.
+
+| Source | Traits |
+|--------|--------|
+| Brannoch the Pitmaster | Heavy Hands, Shield Arm, Sunder |
+| The wizard | Arcane Study, Wildfire, Clear Mind |
+| The hill guard | Steady Aim, Quick Draw, Fletcher |
+| Lark the bard | Light Feet, Ambusher, Cutthroat |
+| The forest guard | Horsemanship, Long Wind, Sure Seat |
+| Gran Elsbeth | Vigor, Warding, Fortune |
+| Books in the village | Loyal Beast, Whirlwind |
+| Books in the cave | Chain Lightning, Smoke Master |
+| Books in the Wilds | Thunder Charge, Keen Guard |
+| A book in the Barrow | Assassin |
+| Books in Frostfell | Deep Winter, Wide Fan |
+| Books in the Mirefen | Alchemy, Piercing Arrows |
+| A book in the Windspire | Renewal |
+| The Slime Queen, Barrow King and Rime Troll | Mana Ward, Last Stand, Arrow Storm |
+| Old Gulper and the Brass Warden | Shadowstep, War Beast |
+| Your first win of the champion's trial, or any after | Paragon |
 
 The game shows each trait's exact numbers. On the Traits tab, S steps onto the row of paths, where A / D choose
 one, and S again into its tree: W climbs from the root, A / D change branch, and E trains or untrains. S from the
@@ -580,7 +604,7 @@ not yet), or one of your quests is after them, as the person to carry word to or
 Errands ask you to gather materials, defeat enemies or carry word. A gold `?` marks who to report to once it
 is done, and a grey one an errand of theirs still under way. Rewards are coins, potions, materials, free
 upgrades and a recipe. Your bounty and the first quests are tracked at the top right, three lines in all, and the
-Journal tab (J) lists every quest. Quests are saved with your game.
+Journal tab (J) lists those you have taken on, telling what a finished one paid. Quests are saved with your game.
 
 | Quest giver | Where |
 |-------------|-------|
@@ -615,24 +639,18 @@ Nine caches are buried, each dug once.
 
 ## World map
 
-Press M (or take the Map tab) for the land around. It has four areas, far apart and joined by road: the village,
-Frostfell to the northwest, the Mirefen to the southwest and the Wilds across the river to the east. What lies within
-an area is listed under its name: the cottage, tavern, pit, cave and Windspire in the village, and the Barrow in the
-Wilds.
+Press M (or take the Map tab) for the land around. The land has areas, far apart and joined by roads, and only what
+you have discovered is drawn: coming to an area for the first time reveals every area its roads lead to. What you
+have visited within an area is listed under its name.
 
-The map is larger than the screen. It opens on the area you are in; W / S turn it to the next area west or east,
-signs at its edges point to those out of sight (click one to look there), and you can drag it with the mouse.
+The map is larger than the screen. It opens on where you are; W / S turn it to the next area west or east, signs at
+its edges point to those out of sight (click one to look there), and you can drag it with the mouse.
 
-Outdoors, in the village, the Wilds, Frostfell or the Mirefen, you can leave from where you stand: click another
-area, or pick it with W / S and press E. You arrive where the road there would have brought you, with your mount, and
-walk on from there to anything within the area. There is no setting out from indoors or underground, or while an
-enemy close by is after you.
+## Wilderness
 
-## Waystones
-
-Carved stones stand in the village square, at the camp at the start of the Wilds, by the cave lake, just
-inside the Barrow, at the camp in Frostfell, at the Mirefen landing and at the foot of the Windspire. Press E at one to attune it, which sets its carving glowing, and again to travel to any other
-you have attuned. A mount comes with you to places outdoors. Attuned stones are saved with your game.
+Taking a road puts you in the wilderness between two areas, whose country shifts from the one into the other as you
+go. Cross to its far end to reach the next area, or turn back to where you set out. Enemies, hazards, things to
+gather and a chest lie along the way. A defeat there sends you back to the area you set out from.
 
 ## Mounts
 
@@ -697,8 +715,9 @@ banner that gathers resolve faster. Most have three levels, and the last of thos
 heart).
 
 **Brew** at the cauldron in Gran's cottage or at the wizard's camp. Put up to three ingredients in the pot
-and boil them. Nine recipes are in the book from the start; the others you discover, helped by a clue for
-each. A mixture that makes nothing is lost.
+and boil them. Nine everyday recipes are written in your book once you have come by all they take; the others you
+discover by trying mixtures. A mixture that makes nothing is lost. The anvil, cauldron, garden and Recipes tab
+likewise list only what you have had the makings of.
 
 | Potion | Effect |
 |--------|--------|

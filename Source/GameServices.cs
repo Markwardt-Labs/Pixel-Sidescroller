@@ -30,6 +30,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddScene(SceneKeys.Game, "res://Scenes/Game.tscn");
         services.AddAsset<Json>(DataKeys.Dialogue, "res://Assets/Dialogue/Dialogue.json");
         services.AddAsset<Json>(DataKeys.Quests, "res://Assets/Quests/Quests.json");
+        services.AddScene(SceneKeys.Village, "res://Scenes/Level.tscn");
         services.AddScene(SceneKeys.Cottage, "res://Scenes/Cottage.tscn");
         services.AddScene(SceneKeys.Tavern, "res://Scenes/Tavern.tscn");
         services.AddScene(SceneKeys.Cave, "res://Scenes/Cave.tscn");

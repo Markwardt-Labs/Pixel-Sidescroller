@@ -6,12 +6,47 @@ internal sealed class TraitsTests(Node testScene) : TestClass(testScene)
     private Satchel satchel = null!;
     private Traits traits = null!;
 
-    /// <summary>Starts with nothing trained.</summary>
+    /// <summary>Starts with every trait discovered and nothing trained.</summary>
     [Setup]
     public void Start()
     {
         satchel = new Satchel();
         traits = new Traits(satchel, new Progression(satchel));
+        foreach (Trait trait in Enum.GetValues<Trait>())
+        {
+            traits.Learn(trait);
+        }
+    }
+
+    /// <summary>A trait must be discovered to be trained, and stays discovered from then on.</summary>
+    [Test]
+    public void TrainsOnlyWhatIsDiscovered()
+    {
+        satchel.Restore(new SatchelState { Experience = 1_000_000 });
+        (traits.Known(Trait.Vigor), traits.CanTrain(Trait.Vigor), traits.Train(Trait.Vigor)).ShouldBe((false, false, false));
+
+        traits.Learn(Trait.Vigor).ShouldBeTrue();
+        traits.Learn(Trait.Vigor).ShouldBeFalse();
+        traits.Train(Trait.Vigor).ShouldBeTrue();
+        traits.Untrain(Trait.Vigor).ShouldBeTrue();
+        traits.Known(Trait.Vigor).ShouldBeTrue();
+
+        Satchel other = new();
+        other.Restore(satchel.Snapshot());
+        Traits restored = new(other, new Progression(other));
+        Enum.GetValues<Trait>().Where(restored.Known).ShouldBe([Trait.Vigor]);
+    }
+
+    /// <summary>What a save has trained counts as discovered, even from before discovery was kept.</summary>
+    [Test]
+    public void KnowsWhatWasTrainedBefore()
+    {
+        satchel.Restore(new SatchelState { Experience = 1_000_000, Traits = ["Vigor", "Warding"] });
+        Enum.GetValues<Trait>().Where(traits.Known).ShouldBe([Trait.Vigor, Trait.Warding]);
+
+        traits.Untrain(Trait.Vigor);
+
+        Enum.GetValues<Trait>().Where(traits.Known).ShouldBe([Trait.Vigor, Trait.Warding]);
     }
 
     /// <summary>Every path is a root, two branches of two and a crown that needs both, ten points in all.</summary>
@@ -42,7 +77,7 @@ internal sealed class TraitsTests(Node testScene) : TestClass(testScene)
     {
         traits.Train(Trait.HeavyHands).ShouldBeFalse();
         satchel.Train(60);
-        (traits.Earned, traits.Points).ShouldBe((2, 2));
+        traits.Points.ShouldBe(2);
         traits.CanTrain(Trait.ShieldArm).ShouldBeFalse();
 
         traits.Train(Trait.HeavyHands).ShouldBeTrue();

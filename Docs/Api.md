@@ -35,9 +35,12 @@ station (the anvil's, the cauldron's, the stall's among others) or on a tab of `
 recipe book's).
 
 `TabScreen` holds the screens about the character; `Game` fills it with the menus, an `ICharacterSheet` summary
-and a `MapState` of the loaded levels. Its map page draws what `IWorldGeography` lays out, painted by
-`IWorldMapPainter`, and raises the area chosen; `IWorldTravel` says whether a journey can start and at which door
-it ends.
+and a `MapState` of what has been discovered. Its map page draws what `IWorldGeography` lays out, painted by
+`IWorldMapPainter`.
+
+`IAreaNetwork` says which areas are connected, each by a `Road`. `IWildernessBuilder` makes a road's `Level` from
+those of its two areas, on ground laid out by `IWildernessPlanner` in tiles from `IBlendedTiles`, and the level's
+`Transition` says how its country changes along it.
 
 `IAngler` holds the rules of fishing from a `FishingSpot`, and the game scene's `FishingLine` draws it.
 `IWeather` says how hard it is raining and `IDaylight` how far night has come on; `Game` tints the world by it
@@ -55,17 +58,16 @@ along with its `Block`s and `Lift`s.
 
 `IGarden` holds what the satchel's garden beds grow, `GardenBed` marks one in a level and `GardenMenu` plants it.
 
-`IWaystones` records which `Waystone`s are attuned, and `WaystoneMenu` offers the others; `Game` does the travelling.
-
 `IExposure` holds how far the cold has got into the player, fed each step with the `Climate` round them. `IcePatch` and
 `Crumble` are the ice and rotten ledges of a level, and `BogPatch` and `GasVent` the bog and marsh gas.
 
-`IProgression` turns experience into levels and trait points. `ITraits` trains and untrains `Trait`s and says what
-those held do: to `Boons`, to vitals, to coins found and to items used. A `TraitSet` carries the ones that count to
+`IProgression` turns experience into levels and trait points. `ITraits` records which `Trait`s have been discovered, trains and untrains
+them and says what those held do: to `Boons`, to vitals, to coins found and to items used. A `TraitSet` carries the ones that count to
 wherever a move is resolved. `IChampions` picks which of a level's enemies are champions, and
 `IEnemyBrain.Crown` makes one.
 
-A `Hound` follows by its `ITrail`, and a level's `Cache`s are what it can smell out.
+A `Hound` follows by its `ITrail`, and a level's `Cache`s are what it can smell out. A level's `Tome`s teach
+traits.
 
 An `Npc` names its `Character`. `IDialogueLibrary` reads what each one says as a `DialogueScript`,
 `IConversation` follows one speaker's part of it, and `DialogueBox` shows it.

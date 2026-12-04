@@ -25,13 +25,12 @@ internal sealed class SatchelMenu(IWorkshop workshop, ISatchel satchel, ICharms 
     {
         CharmInfo info = charms.Info(charm);
         bool worn = charms.Worn(charm);
-        string room = charms.Slots == 1 ? "Charm slots: 1 (2 from level 5)." : "Charm slots: 2.";
         return new MenuRow
         {
             Label = info.Name,
             Value = worn ? "worn" : "charm",
             Icon = info.Icon,
-            Detail = $"{info.Description}\n\n{room}",
+            Detail = info.Description,
             Action = worn ? "Take off" : "Wear",
             Choose = () => charms.Toggle(charm) ? $"You put on the {info.Name}." : $"You take off the {info.Name}.",
         };

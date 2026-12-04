@@ -21,6 +21,10 @@ internal sealed record Campaign
     /// <summary>Gets the level the player is in.</summary>
     public Location Location { get; init; }
 
+    /// <summary>Gets the area a crossing of the wilderness set out from, if the player is part of the way over.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Location? Origin { get; init; }
+
     /// <summary>Gets where the player resumes, or null for the level's starting spot.</summary>
     public SavedPoint? Position { get; init; }
 

@@ -6,20 +6,22 @@ namespace Markwardt.PixelSidescroller;
 /// </summary>
 internal interface IWorldMapPainter
 {
-    /// <summary>Paints the whole map.</summary>
+    /// <summary>Paints the whole map, with landmarks only for the places given.</summary>
     /// <param name="art">The sheets to paint from.</param>
     /// <param name="roads">The pairs of areas roads join.</param>
+    /// <param name="places">The places visited.</param>
     /// <returns>The map.</returns>
-    Image Paint(MapArt art, IReadOnlyList<(Location From, Location To)> roads);
+    Image Paint(MapArt art, IReadOnlyList<(Location From, Location To)> roads, IReadOnlyList<Location> places);
 
     /// <summary>
     /// Draws a line round each of an area's landmarks, edged with a dark one, to show it is the one picked.
     /// </summary>
     /// <param name="landmarks">The sheet of landmarks.</param>
     /// <param name="site">The area.</param>
+    /// <param name="places">The places visited.</param>
     /// <param name="color">The color of the line.</param>
     /// <returns>An image four pixels wider and taller than the area's <see cref="Frame"/>, clear but for the lines.</returns>
-    Image Outline(Image landmarks, MapSite site, Color color);
+    Image Outline(Image landmarks, MapSite site, IReadOnlyList<Location> places, Color color);
 
     /// <summary>Gets the part of the landmark sheet that shows a landmark.</summary>
     /// <param name="landmark">The landmark.</param>
@@ -43,10 +45,10 @@ internal sealed class WorldMapPainter(IWorldGeography geography, IIsometricGrid 
     ];
 
     /// <inheritdoc />
-    public Image Paint(MapArt art, IReadOnlyList<(Location From, Location To)> roads)
+    public Image Paint(MapArt art, IReadOnlyList<(Location From, Location To)> roads, IReadOnlyList<Location> places)
     {
         Image map = Lie(art.Ground);
-        IReadOnlyDictionary<Vector2I, MapRoad> laid = geography.Lay(roads);
+        IReadOnlyDictionary<Vector2I, MapRoad> laid = geography.Lay(roads, places);
         foreach ((Vector2I at, MapRoad road) in laid)
         {
             int shape = neighbors.Where(next => laid.ContainsKey(at + next.Toward)).Sum(next => 1 << next.Bit);
@@ -56,7 +58,7 @@ internal sealed class WorldMapPainter(IWorldGeography geography, IIsometricGrid 
 
         IEnumerable<(int Base, Image Sheet, Rect2I Source, Vector2I Corner)> standing = geography.Scatter(laid)
             .Select(prop => (prop.Base, prop.Rock ? art.Rocks : art.Trees, prop.Source, prop.Corner))
-            .Concat(geography.Sites.SelectMany(site => site.Landmarks).Select(landmark => (landmark.Foot.Y, art.Landmarks, Cell(landmark), Corner(landmark))));
+            .Concat(geography.Sites.SelectMany(site => Standing(site, places)).Select(landmark => (landmark.Foot.Y, art.Landmarks, Cell(landmark), Corner(landmark))));
         foreach ((int _, Image sheet, Rect2I source, Vector2I corner) in standing.OrderBy(thing => thing.Base))
         {
             map.BlendRect(sheet, source, corner);
@@ -66,11 +68,11 @@ internal sealed class WorldMapPainter(IWorldGeography geography, IIsometricGrid 
     }
 
     /// <inheritdoc />
-    public Image Outline(Image landmarks, MapSite site, Color color)
+    public Image Outline(Image landmarks, MapSite site, IReadOnlyList<Location> places, Color color)
     {
         Rect2I frame = Frame(site);
         Image art = Image.CreateEmpty(frame.Size.X, frame.Size.Y, false, Image.Format.Rgba8);
-        foreach (MapLandmark landmark in site.Landmarks.OrderBy(landmark => landmark.Foot.Y))
+        foreach (MapLandmark landmark in Standing(site, places).OrderBy(landmark => landmark.Foot.Y))
         {
             art.BlendRect(landmarks, Cell(landmark), Corner(landmark) - frame.Position);
         }
@@ -107,6 +109,12 @@ internal sealed class WorldMapPainter(IWorldGeography geography, IIsometricGrid 
     /// <inheritdoc />
     public Rect2I Frame(MapSite site)
         => site.Landmarks.Select(landmark => new Rect2I(Corner(landmark), cell)).Aggregate((frame, next) => frame.Merge(next));
+
+    // An area stands once any of it has been visited, and a zone's own picture once the zone has.
+    private IEnumerable<MapLandmark> Standing(MapSite site, IReadOnlyList<Location> places)
+        => places.Any(place => geography.SiteOf(place).Place == site.Place)
+            ? [new MapLandmark(site.Cell, site.Foot, site.Bounds), .. site.Zones.Where(zone => zone.Landmark is not null && places.Contains(zone.Place)).Select(zone => zone.Landmark!.Value)]
+            : [];
 
     // Where the top left of a landmark's cell goes, the middle of its bottom edge being on the landmark's foot.
     private Vector2I Corner(MapLandmark landmark)

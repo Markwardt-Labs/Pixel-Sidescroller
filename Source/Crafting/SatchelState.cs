@@ -36,6 +36,15 @@ internal sealed record SatchelState
     /// <summary>Gets the traits trained, in the order they were.</summary>
     public List<string> Traits { get; init; } = [];
 
+    /// <summary>Gets the traits discovered.</summary>
+    public List<string> Learned { get; init; } = [];
+
+    /// <summary>Gets the places visited.</summary>
+    public List<string> Visited { get; init; } = [];
+
+    /// <summary>Gets the areas on the map.</summary>
+    public List<string> Revealed { get; init; } = [];
+
     /// <summary>Gets what is growing in each garden bed that is not bare.</summary>
     public Dictionary<string, Planting> Garden { get; init; } = new();
 

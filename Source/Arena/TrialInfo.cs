@@ -23,4 +23,7 @@ internal sealed record TrialInfo
 
     /// <summary>Gets the charm the first win gives, if any.</summary>
     public Charm? Charm { get; init; }
+
+    /// <summary>Gets the trait winning it teaches, if any.</summary>
+    public Trait? Trait { get; init; }
 }

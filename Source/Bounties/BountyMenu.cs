@@ -4,20 +4,10 @@ namespace Markwardt.PixelSidescroller;
 internal interface IBountyMenu : IMenu;
 
 /// <inheritdoc cref="IBountyMenu" />
-internal sealed class BountyMenu(IBountyBoard board, ICharms charms) : MenuBase, IBountyMenu
+internal sealed class BountyMenu(IBountyBoard board) : MenuBase, IBountyMenu
 {
     /// <inheritdoc />
     public override string Title => "Bounty board";
-
-    /// <inheritdoc />
-    public override string Header
-    {
-        get
-        {
-            string filled = board.Claimed == 1 ? "1 contract filled." : $"{board.Claimed} contracts filled.";
-            return board.Next is (Charm charm, int at) ? $"{filled} The {charms.Info(charm).Name} is yours at {at}." : filled;
-        }
-    }
 
     /// <inheritdoc />
     public override IReadOnlyList<MenuRow> Rows => [.. board.Contracts.Select(Bill), new MenuRow { Label = "Close", Action = "Close" }];

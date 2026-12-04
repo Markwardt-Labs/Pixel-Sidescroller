@@ -36,8 +36,6 @@
 [ext_resource type="Texture2D" path="res://Assets/Props/TreasureChest.png" id="chest_art"]
 [ext_resource type="Script" path="res://Source/World/Ambience.cs" id="ambience_script"]
 [ext_resource type="Texture2D" path="res://Assets/Enemies/Briar.png" id="briar"]
-[ext_resource type="Script" path="res://Source/Travel/Waystone.cs" id="waystone_script"]
-[ext_resource type="Texture2D" path="res://Assets/Props/Waystone.png" id="waystone_art"]
 [ext_resource type="Texture2D" path="res://Assets/Enemies/Mimic.png" id="mimic"]
 [ext_resource type="Script" path="res://Source/World/Glow.cs" id="glow"]
 [ext_resource type="Texture2D" path="res://Assets/Enemies/Wisp.png" id="wisp"]
@@ -50,6 +48,8 @@
 [ext_resource type="Texture2D" path="res://Assets/Enemies/Golem.png" id="golem"]
 [ext_resource type="Script" path="res://Source/Hounds/Cache.cs" id="cache_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Cache.png" id="cache_art"]
+[ext_resource type="Script" path="res://Source/World/Tome.cs" id="tome_script"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Tome.png" id="tome_art"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_cou5c"]
 atlas = ExtResource("16_wgyor")
@@ -390,19 +390,27 @@ centered = false
 offset = Vector2(-20, -44)
 hframes = 2
 
-[node name="Waystones" type="Node2D" parent="."]
+[node name="Tomes" type="Node2D" parent="."]
 
-[node name="Stone" type="Marker2D" parent="Waystones"]
-position = Vector2(248, 359)
-script = ExtResource("waystone_script")
-Id = "wilds"
-Title = "Wilds camp"
+[node name="Charge" type="Node2D" parent="Tomes"]
+position = Vector2(2004, 358)
+script = ExtResource("tome_script")
+Trait = 26
 
-[node name="Sprite" type="Sprite2D" parent="Waystones/Stone"]
-texture = ExtResource("waystone_art")
+[node name="Sprite" type="Sprite2D" parent="Tomes/Charge"]
+texture = ExtResource("tome_art")
 centered = false
-offset = Vector2(-16, -60)
-hframes = 5
+offset = Vector2(-11, -21)
+
+[node name="Guard" type="Node2D" parent="Tomes"]
+position = Vector2(3180, 358)
+script = ExtResource("tome_script")
+Trait = 2
+
+[node name="Sprite" type="Sprite2D" parent="Tomes/Guard"]
+texture = ExtResource("tome_art")
+centered = false
+offset = Vector2(-11, -21)
 
 [node name="Kegs" type="Node2D" parent="."]
 
@@ -739,8 +747,9 @@ shape = SubResource("RectangleShape2D_qid3n")
 [node name="West" type="Marker2D" parent="Doors" unique_id=968567369]
 position = Vector2(72, 358)
 script = ExtResource("25_of4vu")
-DestinationDoor = "Wilds"
-Prompt = "Return to the village"
+Destination = 12
+DestinationDoor = "East"
+Prompt = "Take the road to the village"
 
 [node name="Barrow" type="Marker2D" parent="Doors"]
 position = Vector2(3466, 358)
@@ -862,12 +871,6 @@ Radius = 58.0
 position = Vector2(0, -45)
 script = ExtResource("glow")
 Radius = 58.0
-
-[node name="Glow" type="PointLight2D" parent="Waystones/Stone"]
-visible = false
-position = Vector2(0, -30)
-script = ExtResource("glow")
-Radius = 36.0
 
 [node name="Wisp" type="Node2D" parent="Enemies"]
 position = Vector2(620, 358)

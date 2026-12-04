@@ -67,7 +67,7 @@ internal sealed class SpireTests(Node testScene) : TestClass(testScene)
         level.Free();
     }
 
-    /// <summary>It is a tower of floors with a way in, a way down from the top, someone to talk to and a waystone.</summary>
+    /// <summary>It is a tower of floors with a way in, a way down from the top and someone to talk to.</summary>
     [Test]
     public void IsATowerWithItsWorks()
     {
@@ -75,7 +75,6 @@ internal sealed class SpireTests(Node testScene) : TestClass(testScene)
         level.Door("Out").Destination.ShouldBe(Location.Village);
         (level.Door("Rope").Destination, level.Door("Rope").DestinationDoor).ShouldBe((Location.Spire, "Out"));
         level.Npcs.Select(npc => npc.Character).ShouldBe(["ansel"]);
-        level.Waystones.Single().Id.ShouldBe("spire");
         (level.Levers.Count(), level.Gates.Count(), level.Chimes.Count(), level.Blocks.Count()).ShouldBe((6, 3, 3, 2));
         (level.Plates.Count(), level.Lifts.Count(), level.Updrafts.Count()).ShouldBe((1, 1, 4));
     }

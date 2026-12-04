@@ -16,7 +16,7 @@ using System.IO.Compression;
 //
 // Slime, the Slime Queen and her font, briar, shellback, wisp, spider, stone golem, ember slime (the slime heated),
 // the hound (from the village dog), buried caches, the flames and ice laid over
-// enemies, cobweb, breakable urns, floor spikes, loose dripstone, springcap, bounty board, waystone, garden bed, the
+// enemies, cobweb, breakable urns, floor spikes, loose dripstone, springcap, bounty board, garden bed, the
 // stars and moon of the night sky and the newer item and charm icons: drawn from scratch here (a ripe garden bed from
 // the art of the wild plants, the mimic from that of the treasure chest and the powder keg from that of the barrel).
 // The clouds are also cut out of the sky, to be laid in front of the stars; the moon sits above the highest of them.
@@ -311,7 +311,6 @@ Drawn.Font("Assets/Props/QueensFont.png");
 Drawn.Briar("Assets/Enemies/Briar.png");
 Drawn.Shellback("Assets/Enemies/Shellback.png");
 Drawn.Board("Assets/Props/BountyBoard.png");
-Drawn.Waystone("Assets/Props/Waystone.png");
 Drawn.Garden("Assets/Props/GardenBed.png", "Assets/Props/Redleaf.png", "Assets/Props/Moonflower.png", "Assets/Props/Glowcap.png");
 Drawn.Mimic("Assets/Enemies/Mimic.png", "Assets/Props/TreasureChest.png");
 Drawn.Wisp("Assets/Enemies/Wisp.png");
@@ -481,6 +480,7 @@ Sit("Assets/Characters/Cat.png", 6, 15);
 // This comes after the dog's head is settled, since the hound is the dog.
 Drawn.Hound("Assets/Characters/Hound.png", "Assets/Characters/Dog.png");
 Drawn.Cache("Assets/Props/Cache.png");
+Drawn.Tome("Assets/Props/Tome.png");
 
 void HoldHead(string path, int frames, int left, int right, int top, int bottom, (int Left, int Top, int Right, int Bottom)? coat = null)
 {
@@ -3589,112 +3589,6 @@ internal static class Drawn
         }
     }
 
-    // A pointed standing stone, taller than a person, with a carved sign. The first frame is dark; in the rest only
-    // the sign's glow changes.
-    public static void Waystone(string path)
-    {
-        string[] sign =
-        [
-            ".....#.....",
-            "....#.#....",
-            "...#...#...",
-            "..#..#..#..",
-            "...#...#...",
-            "....#.#....",
-            ".....#.....",
-            "#....#....#",
-            "##...#...##",
-            ".##..#..##.",
-            "..##.#.##..",
-            "...#####...",
-            ".....#.....",
-            ".....#.....",
-            "...##.##...",
-        ];
-        uint[] glows = [0xFF2A2C3C, 0xFF2E9AB4, 0xFF55CCE0, 0xFFB0FAFF, 0xFF55CCE0];
-        uint stone = 0xFF787E94;
-        uint light = 0xFFA6ACC0;
-        uint dark = 0xFF525669;
-        uint moss = 0xFF5E7E3C;
-        uint mossLight = 0xFF86A850;
-        uint line = 0xFF161722;
-        Image sheet = new(32 * glows.Length, 60);
-        for (int frame = 0; frame < glows.Length; frame++)
-        {
-            Image cell = new(32, 60);
-            void Layer(Action<Image> draw)
-            {
-                Image layer = new(32, 60);
-                draw(layer);
-                Lay(cell, layer, line);
-            }
-
-            void Fill(Image on, int left, int top, int wide, uint color)
-            {
-                for (int x = left; x < left + wide; x++)
-                {
-                    on.Set(x, top, color);
-                }
-            }
-
-            Layer(on =>
-            {
-                for (int y = 2; y <= 55; y++)
-                {
-                    int half = y < 12 ? y - 1 : y > 49 ? 11 : 10;
-                    for (int x = 16 - half; x < 16 + half; x++)
-                    {
-                        on.Set(x, y, x < 16 - half + 3 || (y < 12 && x < 16) ? light : x >= 16 + half - 4 ? dark : stone);
-                    }
-                }
-
-                // Cracks.
-                foreach ((int x, int y) in new[] { (20, 14), (19, 15), (19, 16), (18, 17), (18, 18), (10, 43), (11, 44), (11, 45), (12, 46), (12, 47), (21, 39), (20, 40), (10, 14) })
-                {
-                    on.Set(x, y, dark);
-                }
-            });
-            Layer(on =>
-            {
-                Fill(on, 5, 55, 5, stone);
-                Fill(on, 4, 56, 8, stone);
-                Fill(on, 4, 57, 8, stone);
-                Fill(on, 4, 58, 8, dark);
-                Fill(on, 19, 55, 6, stone);
-                Fill(on, 18, 56, 10, stone);
-                Fill(on, 18, 57, 10, stone);
-                Fill(on, 18, 58, 10, dark);
-                Fill(on, 12, 57, 6, stone);
-                Fill(on, 12, 58, 6, dark);
-                Fill(on, 5, 55, 3, light);
-                Fill(on, 19, 55, 4, light);
-            });
-            foreach ((int x, int y, uint color) in new[]
-            {
-                (6, 53, mossLight), (6, 54, moss), (7, 54, moss), (8, 54, moss), (7, 53, moss), (6, 52, moss), (7, 55, mossLight),
-                (22, 54, mossLight), (23, 54, moss), (22, 53, moss), (23, 55, moss), (14, 57, moss), (15, 57, mossLight), (16, 57, moss),
-            })
-            {
-                cell.Set(x, y, color);
-            }
-
-            for (int y = 0; y < sign.Length; y++)
-            {
-                for (int x = 0; x < sign[y].Length; x++)
-                {
-                    if (sign[y][x] == '#')
-                    {
-                        cell.Set(10 + x, 20 + y, glows[frame]);
-                    }
-                }
-            }
-
-            sheet.Paste(cell, frame * 32, 0);
-        }
-
-        Png.Write(path, sheet);
-    }
-
     // A bed of soil behind a plank edge, bare, sown, sprouting, and then young and ripe for each crop. A ripe crop is the
     // same art as the one that grows wild.
     public static void Garden(string path, params string[] herbs)
@@ -4182,6 +4076,41 @@ internal static class Drawn
             sheet.Paste(cell, frame * 40, walking.Height);
         }
 
+        Png.Write(path, sheet);
+    }
+
+    // A book open on a stand, with a glint over it.
+    public static void Tome(string path)
+    {
+        Dictionary<char, uint> colors = new() { ['#'] = 0xFF1C1008, ['d'] = 0xFF4A2C18, ['m'] = 0xFF6E4424, ['l'] = 0xFF95643A, ['p'] = 0xFFEBDDB8, ['q'] = 0xFFB5A480, ['c'] = 0xFF6A44A0, ['g'] = 0xFFE8D8FF };
+        Image sheet = new(22, 21);
+        Stamp(
+            sheet,
+            0,
+            colors,
+            [
+                "..........gg..........",
+                ".........gggg.........",
+                "..........gg..........",
+                "......................",
+                "..####..........####..",
+                ".#pppp###....###pppp#.",
+                ".#pqqqpppp##ppppqqqp#.",
+                ".#ppppppppqqpppppppp#.",
+                ".#pqqqqqppqqppqqqqqp#.",
+                ".#ppppppppqqpppppppp#.",
+                ".#cccccpppqqpppccccc#.",
+                "..#####cccccccc#####..",
+                ".......########.......",
+                ".........#mm#.........",
+                ".........#mm#.........",
+                ".........#mm#.........",
+                ".........#mm#.........",
+                ".........#mm#.........",
+                ".......##dmmd##.......",
+                "......#lmmmmmml#......",
+                "......##########......",
+            ]);
         Png.Write(path, sheet);
     }
 

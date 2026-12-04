@@ -2,7 +2,7 @@ namespace Markwardt.PixelSidescroller;
 
 /// <summary>
 /// A building, cave or the like that is part of an area of the world map: listed under the area's name rather than
-/// being somewhere of its own to travel to.
+/// being a place of its own on the map.
 /// </summary>
 internal sealed record MapZone
 {

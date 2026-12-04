@@ -55,7 +55,7 @@ internal sealed class BountyTests(Node testScene) : TestClass(testScene)
         paid[1].ShouldBe("Paid 55 coins and 70 XP.");
         paid[2].ShouldContain("Leech Fang");
         paid[4].ShouldContain("Last Ember");
-        board.Next.ShouldBeNull();
+        new[] { Charm.Wellspring, Charm.Fang, Charm.Ember }.ShouldAllBe(charm => charms.Owned(charm));
     }
 
     /// <summary>A contract given up forgets its count.</summary>
@@ -77,8 +77,8 @@ internal sealed class BountyTests(Node testScene) : TestClass(testScene)
     [Test]
     public void IsWorkedFromItsMenu()
     {
-        BountyMenu menu = new(board, charms);
-        menu.Header.ShouldBe("0 contracts filled. The Wellspring Pearl is yours at 1.");
+        BountyMenu menu = new(board);
+        menu.Header.ShouldBeEmpty();
         MenuRow Row(string name) => menu.Rows.Single(row => row.Label == name);
 
         Row("Big game").Choose!().ShouldBe("Took the contract: Big game.");
@@ -91,7 +91,7 @@ internal sealed class BountyTests(Node testScene) : TestClass(testScene)
         board.Record(EnemyKind.Brute);
         Row("Big game").Action.ShouldBe("Claim");
         Row("Big game").Choose!().ShouldStartWith("Paid 55 coins");
-        menu.Header.ShouldBe("1 contract filled. The Leech Fang is yours at 3.");
+        board.Claimed.ShouldBe(1);
     }
 
     /// <summary>Every contract can be filled: its target is placed somewhere, in numbers worth the trip.</summary>

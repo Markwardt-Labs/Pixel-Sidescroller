@@ -45,7 +45,7 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             TileMapLayer terrain = level.GetNode<TileMapLayer>("Terrain");
             bool Filled(float x, float y) => terrain.GetCellSourceId(terrain.LocalToMap(new Vector2(x, y))) >= 0;
-            foreach (string group in new[] { "Scenery", "Decor", "Cover", "Waystones", "Garden", "Urns", "Springs", "Caches" })
+            foreach (string group in new[] { "Scenery", "Decor", "Cover", "Garden", "Urns", "Springs", "Caches", "Tomes" })
             {
                 foreach (Node2D thing in level.GetNodeOrNull(group)?.GetChildren().OfType<Node2D>() ?? [])
                 {

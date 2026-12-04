@@ -1,6 +1,6 @@
 # Locations
 
-`Game`, `Level`, `Door`, `Waystone`, `Location` and `Fade`: moving between places and coming back after a fall.
+`Game`, `Level`, `Door`, `Location` and `Fade`: moving between places and coming back after a fall.
 
 ## Doors
 
@@ -18,14 +18,6 @@ black. The arrival door becomes the point the player returns to after a fall.
 A checkpoint counts when the player moves past it in either direction, because a level can be entered from
 either end. When several are passed at once, the nearest to the player wins. In a `Storeyed` level only those on the
 player's own floor count, or walking above or below one would claim it.
-
-## Waystones
-
-A `Waystone` is a marker in a level's `Waystones` node with an id and a title; which are attuned is kept in the
-satchel under that id, so each player has their own and it is saved with the rest. The menu is built from the
-stones of the loaded levels, so adding one to a scene is all it takes. Travelling arrives the same way a door
-does, with the stone's spot in place of a doorway. Stones stand clear of enemies' sight and of anything else the
-use key works, which a test checks.
 
 ## Off-tree levels
 
@@ -48,7 +40,8 @@ their number and the time alone, with no state to keep.
 ## Seasons
 
 A cold or marsh level shows its own copies of the far landscape, snowbound or drowned, which `Background` keeps
-hidden beside the green ones, so that no level needs a background of its own.
+hidden beside the green ones, so that no level needs a background of its own. A level whose country changes along
+its length fades them in over the green ones by where the player is.
 
 ## Rain
 

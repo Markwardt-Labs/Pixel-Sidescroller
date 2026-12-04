@@ -383,6 +383,14 @@
     },
     "forest_guard": {
       "name": "Corporal Hale",
+      "lesson": {
+        "ask": "Teach me to ride.",
+        "lines": [
+          "Watch drill, section four: the seat.",
+          "Sit deep, spare your animal, and do not fall off. Falling off is against rules."
+        ],
+        "traits": ["Horsemanship", "LongWind", "SureSeat"]
+      },
       "start": "hello",
       "again": "again",
       "nodes": {
@@ -467,6 +475,14 @@
     },
     "wizard": {
       "name": "Aldous the Wizard",
+      "lesson": {
+        "ask": "Will you teach me your craft?",
+        "lines": [
+          "I foresaw you would ask. I even prepared.",
+          "Feed the flame, watch how it spreads, and never shout a spell. It wastes them."
+        ],
+        "traits": ["ArcaneStudy", "Wildfire", "ClearMind"]
+      },
       "start": "hello",
       "again": "again",
       "nodes": {
@@ -585,6 +601,14 @@
     },
     "hill_guard": {
       "name": "Sentry Ivo",
+      "lesson": {
+        "ask": "Could you teach me to shoot?",
+        "lines": [
+          "Me? Teach? Oh, yes. Yes! Stand here, by me.",
+          "Breathe out, draw easy, and don't waste a single arrow. We only get twelve a month."
+        ],
+        "traits": ["SteadyAim", "QuickDraw", "Fletcher"]
+      },
       "start": "hello",
       "again": "again",
       "nodes": {
@@ -668,6 +692,14 @@
     },
     "grandmother": {
       "name": "Gran Elsbeth",
+      "lesson": {
+        "ask": "What have forty winters taught you?",
+        "lines": [
+          "Oh, more than you have time for, dear.",
+          "Eat properly, wrap up warm, and never leave a good coin lying on the floor."
+        ],
+        "traits": ["Vigor", "Warding", "Fortune"]
+      },
       "start": "hello",
       "again": "again",
       "nodes": {
@@ -893,6 +925,14 @@
     },
     "bard": {
       "name": "Lark the Bard",
+      "lesson": {
+        "ask": "How do you dodge your tab?",
+        "lines": [
+          "A professional secret. For you, an audition.",
+          "Soft feet, good timing, and always know where the back of the room is."
+        ],
+        "traits": ["LightFeet", "Ambusher", "Cutthroat"]
+      },
       "start": "hello",
       "again": "again",
       "nodes": {
@@ -1368,6 +1408,14 @@
     },
     "pit_master": {
       "name": "Brannoch the Pitmaster",
+      "lesson": {
+        "ask": "Teach me to fight.",
+        "lines": [
+          "Teach you? Show me your hands. Hm. They'll do.",
+          "Weight behind the blow, shield close, and when you swing big, mean it."
+        ],
+        "traits": ["HeavyHands", "ShieldArm", "Sunder"]
+      },
       "start": "hello",
       "again": "again",
       "nodes": {

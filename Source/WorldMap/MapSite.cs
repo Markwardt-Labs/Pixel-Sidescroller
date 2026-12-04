@@ -3,7 +3,7 @@ namespace Markwardt.PixelSidescroller;
 /// <summary>A major area of the world, cut off from the others, shown on the world map by a landmark.</summary>
 internal sealed record MapSite
 {
-    /// <summary>Gets the place that is the area itself, where a journey to it ends.</summary>
+    /// <summary>Gets the place that is the area itself.</summary>
     public required Location Place { get; init; }
 
     /// <summary>Gets what the map calls it.</summary>

@@ -21,8 +21,14 @@ mouse acts on release, because its press is also the attack input.
 
 ## Replies that do something
 
-A reply may name a quest to take on. The panel only reports the reply given and `Game` acts on it, so the
-panel knows nothing of quests.
+A reply may name a quest to take on or traits to teach. The panel only reports the reply given and `Game` acts on
+it, so the panel knows nothing of quests or traits. What was taught is announced as the talk closes.
+
+## Lessons
+
+A trainer's entry has a `lesson`: the reply that asks for it, the lines it is given in and the traits it teaches.
+While any of them is undiscovered, `DialogueSpeaker.Teaching` adds that reply wherever talk opens or comes back to,
+so the written nodes stay free of it and need no rule for hiding it.
 
 ## Memory
 

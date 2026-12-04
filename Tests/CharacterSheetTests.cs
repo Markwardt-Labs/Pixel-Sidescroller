@@ -37,10 +37,10 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
         summary.Title.ShouldBe("Level 1 mage");
         (summary.Points, summary.Health, summary.Max).ShouldBe((0, 100f, 100f));
         Said(summary, "Carried").ShouldBe(["Weapon=Crystal staff", "Shield=None", "Outfit=Tunic", "Hat=None", "Coins=0", "Mount=Horse"]);
-        Said(summary, "Charms (0 of 1)").ShouldBe(["None worn="]);
+        Said(summary, "Charms").ShouldBe(["None worn="]);
         Said(summary, "Effects").ShouldBe(["None="]);
         Said(summary, "In a fight").ShouldBe(["Melee damage=normal", "Arrow damage=normal", "Spell damage=normal", "Damage taken=normal"]);
-        Said(summary, "Forged gear").Count.ShouldBe(8);
+        Said(summary, "Forged gear").ShouldBe(["None="]);
     }
 
     /// <summary>Traits, gear, charms and potions all show, and add up as they do in a fight.</summary>
@@ -48,6 +48,11 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
     public void AddsUpWhatTheCharacterHasGained()
     {
         satchel.Train(1000);
+        foreach (Trait trait in new[] { Trait.HeavyHands, Trait.Vigor, Trait.Warding })
+        {
+            traits.Learn(trait);
+        }
+
         traits.Train(Trait.HeavyHands).ShouldBeTrue();
         traits.Train(Trait.Vigor).ShouldBeTrue();
         traits.Train(Trait.Warding).ShouldBeTrue();
@@ -59,11 +64,11 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
 
         Boons boons = charms.Enhance(traits.Enhance(workshop.Boons, PlayStyle.Warrior), 1);
         Said(summary, "Carried")[0].ShouldBe("Weapon=Battle axe");
-        Said(summary, "Charms (1 of 2)").ShouldBe(["Toadstone="]);
+        Said(summary, "Charms").ShouldBe(["Toadstone="]);
         Said(summary, "Effects").ShouldBe(["Strength=12s"]);
         Said(summary, "In a fight")[0].ShouldBe($"Melee damage=+{Mathf.RoundToInt((boons.Melee - 1) * 100)}%");
         Said(summary, "In a fight")[3].ShouldBe("Damage taken=-10%");
-        Said(summary, "Forged gear")[0].ShouldStartWith("Weapon edge=1 / ");
+        Said(summary, "Forged gear").ShouldBe(["Weapon edge=level 1"]);
     }
 
     /// <summary>What the equipped gear does shows with everything else, and only what it changes is listed besides.</summary>
@@ -95,23 +100,26 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
         Said(sheet.Describe(new Appearance()), "Carried")[5].ShouldBe("Mount=Dire wolf, back in 20s");
     }
 
-    /// <summary>The recipes list what each known potion and each upgrade takes, and only a clue for the rest.</summary>
+    /// <summary>The recipes list only the potions and upgrades whose makings have been come by.</summary>
     [Test]
     public void ListsTheRecipes()
     {
         RecipesMenu menu = new(workshop, satchel);
         menu.Open();
+        menu.Header.ShouldBeEmpty();
+        menu.Rows.ShouldBeEmpty();
 
-        menu.Header.ShouldStartWith("9 of 19 potions known.");
-        menu.Rows.Count.ShouldBe(workshop.Book.Brews.Count + workshop.Book.Upgrades.Count);
+        foreach (string item in workshop.Book.Brews[0].Ingredients.Keys.Concat(workshop.Book.Upgrades[0].Costs[0].Keys))
+        {
+            satchel.Add(item);
+        }
+
+        menu.Rows.ShouldNotContain(row => row.Label.StartsWith("???"));
         MenuRow healing = menu.Rows[0];
         (healing.Label, healing.Value, healing.Action).ShouldBe(("Healing draught", "have 2", string.Empty));
         healing.Needs.ShouldHaveSingleItem().Need.ShouldBe(2);
-        MenuRow unknown = menu.Rows.First(row => row.Label.StartsWith("???"));
-        unknown.Detail.ShouldStartWith("Clue: ");
-        unknown.Needs.ShouldBeEmpty();
-        MenuRow edge = menu.Rows[workshop.Book.Brews.Count];
-        (edge.Label, edge.Value.StartsWith("level 0 / ")).ShouldBe(("Forge: Weapon edge", true));
+        MenuRow edge = menu.Rows.Single(row => row.Label == "Forge: Weapon edge");
+        edge.Value.ShouldBe("level 0");
         edge.Needs.ShouldNotBeEmpty();
         menu.Accept().ShouldBeTrue();
 
@@ -120,8 +128,9 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
             satchel.Raise("blade");
         }
 
-        menu.Rows[workshop.Book.Brews.Count].Detail.ShouldContain("As good as it gets.");
-        menu.Rows[workshop.Book.Brews.Count].Needs.ShouldBeEmpty();
+        edge = menu.Rows.Single(row => row.Label == "Forge: Weapon edge");
+        edge.Detail.ShouldContain("As good as it gets.");
+        edge.Needs.ShouldBeEmpty();
     }
 
     private List<string> Said(CharacterSummary summary, string heading)

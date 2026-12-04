@@ -22,13 +22,19 @@ internal sealed class MenuTests(Node testScene) : TestClass(testScene)
         menu.Accept();
     }
 
-    /// <summary>The anvil shows costs against what is carried and forges when they are met.</summary>
+    /// <summary>The anvil shows costs against what is carried and forges when they are met, for what has been come by.</summary>
     [Test]
     public void Forges()
     {
         ForgeMenu menu = new(workshop, satchel);
         menu.Open();
-        menu.Rows.Count.ShouldBe(workshop.Book.Upgrades.Count + 1);
+        menu.Rows.Select(row => row.Label).ShouldBe(["Leave"]);
+
+        satchel.Add("iron");
+        satchel.Add("timber");
+        satchel.Spend(new Dictionary<string, int> { ["iron"] = 1, ["timber"] = 1 });
+        menu.Open();
+        menu.Rows.Select(row => row.Label).ShouldBe(["Weapon edge", "Leave"]);
         menu.Rows[0].Enabled.ShouldBeFalse();
         menu.Rows[0].Needs[0].ShouldBe(new MenuNeed { Name = "Iron ore", Icon = workshop.Book.Items["iron"].Icon, Have = 0, Need = 2 });
         menu.Rows[0].Action.ShouldBe("Forge");
@@ -40,7 +46,19 @@ internal sealed class MenuTests(Node testScene) : TestClass(testScene)
         Choose(menu, "Weapon edge");
 
         menu.Status.ShouldBe("Forged: Weapon edge, level 1.");
-        menu.Rows[0].Value.ShouldBe("level 1 / 3");
+        menu.Rows[0].Value.ShouldBe("level 1");
+
+        // The next level is told of once all it takes has been come by.
+        IReadOnlyDictionary<string, int> next = workshop.Book.Upgrades[0].Costs[1];
+        bool seen = next.Keys.All(satchel.Found);
+        (menu.Rows[0].Needs.Count > 0, menu.Rows[0].Action.Length > 0).ShouldBe((seen, seen));
+        menu.Rows[0].Detail.ShouldNotContain("As good as it gets.");
+        foreach (string item in next.Keys)
+        {
+            satchel.Add(item);
+        }
+
+        menu.Rows[0].Needs.Count.ShouldBe(next.Count);
         menu.Select(menu.Rows.Count - 1);
         menu.Accept().ShouldBeFalse();
     }
@@ -54,7 +72,8 @@ internal sealed class MenuTests(Node testScene) : TestClass(testScene)
         satchel.Add("moonflower", 1);
         menu.Open();
         menu.Header.ShouldStartWith("The pot is empty");
-        menu.Rows.Count(row => row.Label == "??? (undiscovered)").ShouldBe(10);
+        menu.Rows.Where(row => row.Label.StartsWith("Add ")).Select(row => row.Label).ShouldBe(["Add Moonflower", "Add Glowcap"], true);
+        menu.Rows.ShouldNotContain(row => row.Label.StartsWith("???") || row.Label == "Recipe: Veil draught");
 
         Choose(menu, "Add Glowcap");
         Choose(menu, "Add Glowcap");
@@ -66,7 +85,7 @@ internal sealed class MenuTests(Node testScene) : TestClass(testScene)
         Choose(menu, "Brew the mixture");
 
         menu.Status.ShouldBe("A new recipe! You brewed: Veil draught.");
-        menu.Rows.Count(row => row.Label == "??? (undiscovered)").ShouldBe(9);
+        menu.Rows.ShouldContain(row => row.Label == "Recipe: Veil draught");
         satchel.Count("veil").ShouldBe(1);
     }
 

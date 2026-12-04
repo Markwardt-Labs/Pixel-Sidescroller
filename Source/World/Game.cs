@@ -34,7 +34,6 @@ internal sealed partial class Game : Node2D
     private DialogueScript? script;
     private Npc? listener;
     private Door? entering;
-    private (Location Location, Vector2 Position)? travelling;
     private Battlefield battlefield = null!;
     private CombatHud hud = null!;
     private CanvasItem fallenNotice = null!;
@@ -68,6 +67,7 @@ internal sealed partial class Game : Node2D
     private readonly double poisonSeconds = 4;
     private readonly double webSeconds = 3.5;
     private Quest? rewarded;
+    private string? taught;
     private readonly Color bountyColor = new(1, 0.85f, 0.35f);
     private Location location;
     private readonly double autosaveSeconds = 15;
@@ -85,6 +85,8 @@ internal sealed partial class Game : Node2D
     private readonly float frostbiteHaste = 0.4f;
     private readonly int championsFrom = 3;
     private readonly int championPurse = 3;
+    private readonly Color lore = new(0.8f, 0.7f, 1);
+
     private readonly float snowballChill = 0.22f;
     private readonly float flurry = 0.45f;
     private FishingLine line = null!;
@@ -97,6 +99,9 @@ internal sealed partial class Game : Node2D
     private readonly double prizeSeconds = 5;
     private TrialState trialSeen;
     private Location trialPlace;
+
+    // The area a crossing of the wilderness set out from, while one is under way.
+    private Location? origin;
 
     /// <summary>Gets or sets the cottage's scene.</summary>
     [Inject(SceneKeys.Cottage)]
@@ -122,9 +127,21 @@ internal sealed partial class Game : Node2D
     [Inject(SceneKeys.Spire)]
     public IAsset<PackedScene>? SpireScene { get; set; }
 
-    /// <summary>Gets or sets the rules of travelling by the world map. Without them the map only shows.</summary>
+    /// <summary>Gets or sets which areas there are and which are connected.</summary>
     [Inject]
-    public IWorldTravel? Travel { get; set; }
+    public IAreaNetwork Network { get; set; } = new AreaNetwork();
+
+    /// <summary>Gets or sets which area each place belongs to.</summary>
+    [Inject]
+    public IWorldGeography Geography { get; set; } = new WorldGeography(new IsometricGrid(), new MapNoise());
+
+    /// <summary>Gets or sets what generates the wilderness between areas.</summary>
+    [Inject]
+    public IWildernessBuilder? Wilderness { get; set; }
+
+    /// <summary>Gets or sets the village's scene, which the wilderness beside it takes after.</summary>
+    [Inject(SceneKeys.Village)]
+    public IAsset<PackedScene>? VillageScene { get; set; }
 
     /// <summary>Gets or sets the pit under the tavern.</summary>
     [Inject(SceneKeys.Pit)]
@@ -274,14 +291,6 @@ internal sealed partial class Game : Node2D
     [Inject]
     public IBestiaryMenu? BestiaryMenu { get; set; }
 
-    /// <summary>Gets or sets which waystones have been attuned.</summary>
-    [Inject]
-    public IWaystones? Waystones { get; set; }
-
-    /// <summary>Gets or sets the waystones' menu.</summary>
-    [Inject]
-    public IWaystoneMenu? WaystoneMenu { get; set; }
-
     /// <summary>Gets or sets the gear owned and equipped.</summary>
     [Inject]
     public IEquipment? Equipment { get; set; }
@@ -365,6 +374,14 @@ internal sealed partial class Game : Node2D
     /// <summary>Gets the location the player is in.</summary>
     public Level Level => level;
 
+    private bool Freezing => level.ColdAt(player.Position.X) >= 0.5f;
+
+    // The area whose country is about the player, which in a wilderness is that of the nearer end.
+    private Location Country
+        => Network.RoadAt(location) is Road road
+            ? level.Transition?.Share(player.Position.X) < 0.5f ? road.West : road.East
+            : location;
+
     /// <inheritdoc />
     public override async void _Ready()
     {
@@ -406,7 +423,6 @@ internal sealed partial class Game : Node2D
         tabs = GetNode<TabScreen>("Hud/Tabs");
         tabs.Closed += OnTabsClosed;
         tabs.LookChanged += OnAppearanceChanged;
-        tabs.TravelAsked += OnTravelAsked;
         battlefield.ItemUsed += OnItemUsed;
         battlefield.EnemyDefeated += OnEnemyDefeated;
         battlefield.Poisoned += OnPoisoned;
@@ -414,11 +430,6 @@ internal sealed partial class Game : Node2D
         battlefield.Numbed += OnNumbed;
         battlefield.Smashed += OnSmashed;
         battlefield.CoinsCollected += OnCoinsCollected;
-        if (WaystoneMenu is not null)
-        {
-            WaystoneMenu.Chosen += OnWayChosen;
-        }
-
         if (TrialMenu is not null)
         {
             TrialMenu.Chosen += OnTrialChosen;
@@ -482,6 +493,7 @@ internal sealed partial class Game : Node2D
         await Load(Location.Pit, PitScene);
         await Load(Location.Mirefen, MirefenScene);
         await Load(Location.Spire, SpireScene);
+        await Generate();
         if (campaign is null || !IsInstanceValid(this) || !IsInsideTree())
         {
             return;
@@ -491,7 +503,7 @@ internal sealed partial class Game : Node2D
         if (Coop is { Role: CoopRole.Guest, Welcome: Welcome welcome })
         {
             SavedPoint arrival = new() { X = welcome.X, Y = welcome.Y };
-            campaign = campaign with { Location = (Location)welcome.Location, Position = arrival, Checkpoint = arrival, Riding = false, MountLocation = null, MountPosition = null };
+            campaign = campaign with { Location = (Location)welcome.Location, Origin = null, Position = arrival, Checkpoint = arrival, Riding = false, MountLocation = null, MountPosition = null };
         }
 
         Resume(campaign);
@@ -535,10 +547,11 @@ internal sealed partial class Game : Node2D
         hud.Visible = !screened && fishing is null;
         // Where it is cold what falls is snow, which wets nothing and never quite stops.
         float shower = level.Outdoors ? Weather?.Rain ?? 0 : 0;
-        rain.Strength = level.Cold ? 0 : shower;
+        float cold = level.ColdAt(player.Position.X);
+        rain.Strength = shower * (1 - cold);
         battlefield.Rainfall = rain.Strength;
         rain.Blocked = RainStops;
-        snow.Strength = level.Cold ? flurry + ((1 - flurry) * shower) : 0;
+        snow.Strength = cold * (flurry + ((1 - flurry) * shower));
         snow.Blocked = RainStops;
         ShowNight();
         hud.Refresh(player.Style, Mount);
@@ -551,7 +564,7 @@ internal sealed partial class Game : Node2D
         ShowChests();
         ShowHound(delta);
         ShowFonts();
-        ShowWaystones();
+        ShowTomes();
         ShowGarden();
         ShowCold(screened);
         ShowQuests();
@@ -571,9 +584,7 @@ internal sealed partial class Game : Node2D
         {
             resuming = false;
             player.Held = false;
-
-            // A journey begun from the screen just closed holds the player until it is over.
-            player.SetPhysicsProcess(Fade is not { Running: true });
+            player.SetPhysicsProcess(true);
             return;
         }
 
@@ -740,7 +751,7 @@ internal sealed partial class Game : Node2D
 
         bool warded = Charms?.Worn(Charm.Winter) == true;
         Exposure.Step(
-            new Climate(level.Cold, level.WarmthAt(player.Position), level.Cold ? Weather?.Rain ?? 0 : 0, Daylight?.Night ?? 0, Buffs?.Remaining(Buff.Warmth) > 0, battlefield.Boons.Insulation, warded),
+            new Climate(Freezing, level.WarmthAt(player.Position), Freezing ? Weather?.Rain ?? 0 : 0, Daylight?.Night ?? 0, Buffs?.Remaining(Buff.Warmth) > 0, battlefield.Boons.Insulation, warded),
             delta);
         if (Exposure.Frostbitten && Vitals is { Health: > 1 })
         {
@@ -756,7 +767,7 @@ internal sealed partial class Game : Node2D
             return;
         }
 
-        hud.ShowCold(Exposure.Chill, Exposure.Frostbitten, level.Cold);
+        hud.ShowCold(Exposure.Chill, Exposure.Frostbitten, Freezing);
         if (Exposure.Frostbitten && !frostbitten && !screened)
         {
             battlefield.Announce(player.Position + new Vector2(0, -26), "FROSTBITTEN", new Color(0.6f, 0.85f, 1));
@@ -783,7 +794,7 @@ internal sealed partial class Game : Node2D
 
         if (Soundtrack is not null)
         {
-            Soundtrack.Track = battlefield.Boss is not null ? MusicTrack.Boss : battlefield.Trial.Running ? MusicTrack.Pit : location switch
+            Soundtrack.Track = battlefield.Boss is not null ? MusicTrack.Boss : battlefield.Trial.Running ? MusicTrack.Pit : Country switch
             {
                 Location.Village => MusicTrack.Village,
                 Location.Cave => MusicTrack.Cave,
@@ -845,6 +856,11 @@ internal sealed partial class Game : Node2D
             if (reward.Charm is Charm charm && Charms is not null)
             {
                 prizes.Add($"the {Charms.Info(charm).Name}");
+            }
+
+            if (Trials.All.First(trial => trial.Tier == now.Tier).Trait is Trait won && Traits?.Learn(won) == true)
+            {
+                prizes.Add($"the {Traits.Info(won).Name} trait");
             }
 
             Notice($"{name} won{record}: {string.Join(", ", prizes)}");
@@ -978,6 +994,12 @@ internal sealed partial class Game : Node2D
     {
         float night = level.Outdoors ? Daylight?.Night ?? 0 : 0;
         battlefield.Night = night;
+        // The light of a wilderness goes over from one country's to the other's along the way.
+        if (level.Transition is Transition shift && level.Tint is CanvasModulate dusk)
+        {
+            dusk.Color = shift.Tint(player.Position.X);
+        }
+
         // Only one tint holds on a canvas, so night takes over the level's own and darkens on from it.
         CanvasModulate? own = level.Outdoors ? level.Tint : null;
         shadow.Color = (own?.Color ?? Colors.White).Lerp(nightfall, night);
@@ -999,11 +1021,13 @@ internal sealed partial class Game : Node2D
             }
         }
 
-        ShowSeason(level.Cold, level.Marsh);
-        sky.Modulate = (level.Marsh ? mireHaze : Colors.White).Lerp(deepSky, night);
+        float cold = level.ColdAt(player.Position.X);
+        float marsh = level.MarshAt(player.Position.X);
+        ShowSeason(cold, marsh);
+        sky.Modulate = Colors.White.Lerp(mireHaze, marsh).Lerp(deepSky, night);
         clouds.Modulate = sky.Modulate;
         stars.Modulate = undimmed with { A = night };
-        fireflies.Strength = level.Cold ? 0 : night * (1 - rain.Strength);
+        fireflies.Strength = night * (1 - rain.Strength) * (1 - cold);
         fireflies.Blocked = RainStops;
         fireflies.Modulate = undimmed;
         snow.Modulate = Colors.White.Lerp(undimmed, 0.6f);
@@ -1022,14 +1046,25 @@ internal sealed partial class Game : Node2D
         wasDark = dark;
     }
 
-    // The far landscape lies under snow as seen from a cold place, and has gone to marsh as seen from the mire.
-    private void ShowSeason(bool cold, bool marsh)
+    // The far landscape lies under snow as seen from a cold place, and has gone to marsh as seen from the mire. Part
+    // of the way from one country to another, one shows through the other.
+    private void ShowSeason(float cold, float marsh)
     {
         foreach (string layer in new[] { "Mountains", "ForestFar", "ForestNear" })
         {
-            background.GetNodeOrNull<CanvasItem>($"{layer}/Sprite")?.Set(CanvasItem.PropertyName.Visible, !cold && !marsh);
-            background.GetNodeOrNull<CanvasItem>($"{layer}/Snow")?.Set(CanvasItem.PropertyName.Visible, cold);
-            background.GetNodeOrNull<CanvasItem>($"{layer}/Fen")?.Set(CanvasItem.PropertyName.Visible, marsh);
+            Veil($"{layer}/Sprite", 1 - Math.Max(cold, marsh));
+            Veil($"{layer}/Snow", cold);
+            Veil($"{layer}/Fen", marsh);
+        }
+    }
+
+    // The two sharing a layer are each solid until the other is, so that the sky never shows through between them.
+    private void Veil(string path, float weight)
+    {
+        if (background.GetNodeOrNull<CanvasItem>(path) is CanvasItem land)
+        {
+            land.Visible = weight > 0;
+            land.SelfModulate = new Color(1, 1, 1, Math.Clamp(weight * 2, 0, 1));
         }
     }
 
@@ -1103,77 +1138,29 @@ internal sealed partial class Game : Node2D
         }
     }
 
-    private void ShowWaystones()
+    // A book is there for as long as the player has yet to learn what it holds.
+    private void ShowTomes()
     {
-        if (Waystones is null)
+        foreach (Tome tome in level.Tomes)
         {
-            return;
-        }
-
-        foreach (Waystone stone in level.Waystones)
-        {
-            stone.Lit = Waystones.Attuned(stone.Id);
+            tome.Visible = Traits?.Known(tome.Trait) != true;
         }
     }
 
-    private void OfferWaystone(Waystone stone, IWaystones waystones, IWaystoneMenu menu)
+    private void OfferTome(Tome tome, ITraits traits)
     {
-        bool attuned = waystones.Attuned(stone.Id);
-        string offer = attuned ? "Travel from the waystone" : "Attune the waystone";
         prompt.Visible = true;
-        prompt.Say(player.Mounted ? "R" : "E", player.Mounted ? $"Dismount to {offer.ToLowerInvariant()}" : offer);
+        prompt.Say(player.Mounted ? "R" : "E", player.Mounted ? "Dismount to read the book" : "Read the book");
         if (player.Mounted || Interact?.IsJustPressed() != true)
         {
             return;
         }
 
-        if (!attuned)
-        {
-            waystones.Attune(stone.Id);
-            Sounds?.Play(Sound.QuestAccept);
-            battlefield.Announce(player.Position, "WAYSTONE ATTUNED", new Color(0.55f, 0.95f, 1));
-            return;
-        }
-
-        menu.Offer(stone.Id, [.. levels.OrderBy(pair => pair.Key).SelectMany(pair => pair.Value.Waystones.Select(other => new WayPoint { Id = other.Id, Title = other.Title, Location = pair.Key, Position = other.Position }))]);
-        Open(menu);
-    }
-
-    private void OnWayChosen(WayPoint point)
-    {
-        if (Fade is null || !levels.ContainsKey(point.Location))
-        {
-            return;
-        }
-
-        SetOut(point.Location, point.Position, Fade);
-    }
-
-    private void OnTravelAsked(Location destination)
-    {
-        if (Travel is null || Fade is not { Running: false } || !levels.ContainsKey(destination))
-        {
-            return;
-        }
-
-        // The world runs on behind the screen in a shared game, so what the map said may no longer hold.
-        if (Travel.Refusal(level.Outdoors, battlefield.Hunted(player.Position)) is string refusal)
-        {
-            Notice(refusal);
-            return;
-        }
-
-        if (Travel.Entrance(location, destination, [.. levels.SelectMany(pair => pair.Value.Doors.Select(door => (pair.Key, door.Destination, door.DestinationDoor)))]) is string entrance)
-        {
-            SetOut(destination, levels[destination].Door(entrance).Position, Fade);
-        }
-    }
-
-    private void SetOut(Location destination, Vector2 at, IFade fade)
-    {
-        travelling = (destination, at);
-        player.SetPhysicsProcess(false);
-        fade.Start();
+        traits.Learn(tome.Trait);
+        tome.Visible = false;
+        Sounds?.Play(Sound.QuestAccept);
+        battlefield.Announce(player.Position, "TRAIT LEARNED", lore);
+        Notice($"Learned: {traits.Info(tome.Trait).Name}");
     }
 
     private void ShowBelt()
@@ -1293,6 +1280,12 @@ internal sealed partial class Game : Node2D
             Sounds?.Play(Sound.QuestAccept);
             Notice($"New quest: {quest.Name}");
         }
+
+        if (Traits is ITraits traits && choice.Teaches.Where(traits.Learn).Select(trait => traits.Info(trait).Name).ToList() is { Count: > 0 } learned)
+        {
+            Sounds?.Play(Sound.QuestAccept);
+            taught = string.Join(", ", learned);
+        }
     }
 
     // Whatever changes the satchel is saved at once, as is a new checkpoint; the rest every so often.
@@ -1339,14 +1332,23 @@ internal sealed partial class Game : Node2D
 
         // Enemies are all back on resuming, so in their country that is from the checkpoint, not among them.
         Vector2 at = fallen || level.Hostile ? respawnPoint : lastStood;
+        Location place = location;
+        Vector2 checkpoint = respawnPoint;
+        if (fallen && Retreat() is (Location home, Vector2 door))
+        {
+            place = home;
+            at = checkpoint = door;
+        }
+
         bool waiting = !fallen && Mount is { Mounted: false, Out: true } && Mount.Away <= 0 && waitingLevel is not null;
         SatchelState satchel = Satchel?.Snapshot() ?? previous.Satchel;
         return previous with
         {
             Saved = DateTimeOffset.Now,
-            Location = location,
+            Location = place,
+            Origin = Network.RoadAt(place) is null ? null : origin,
             Position = SavedPoint.At(at),
-            Checkpoint = SavedPoint.At(respawnPoint),
+            Checkpoint = SavedPoint.At(checkpoint),
             Style = null,
             Health = fallen ? Vitals?.Max ?? previous.Health : Vitals?.Health ?? previous.Health,
             Stamina = fallen ? Vitals?.Max ?? previous.Stamina : Vitals?.Stamina ?? previous.Stamina,
@@ -1381,7 +1383,14 @@ internal sealed partial class Game : Node2D
     private void Resume(Campaign saved)
     {
         bool known = levels.ContainsKey(saved.Location);
-        Show(known ? saved.Location : Location.Village);
+        Location place = known ? saved.Location : Location.Village;
+
+        // A save part of the way across says where from; failing that, it is the nearer end.
+        origin = Network.RoadAt(place) is not Road road ? null
+            : saved.Origin is Location from && (from == road.West || from == road.East) ? from
+            : saved.Position?.X < levels[place].Size.X / 2f ? road.West : road.East;
+        Show(place);
+        Signpost();
         Vector2 start = location == Location.Village ? level.SpawnPoint : level.GetNode("Doors").GetChildren().OfType<Door>().First().Position;
         respawnPoint = known ? Within(saved.Checkpoint) ?? start : start;
         Vector2 at = known ? Within(saved.Position) ?? respawnPoint : start;
@@ -1406,7 +1415,26 @@ internal sealed partial class Game : Node2D
         }
 
         Talks?.Recall(saved.Met);
+        Retrace(saved);
         ResumeMount(saved);
+    }
+
+    // A game saved before visits were recorded still shows where it has plainly been.
+    private void Retrace(Campaign saved)
+    {
+        Satchel?.Visit(Location.Village.ToString());
+        foreach ((Location place, Level there) in levels)
+        {
+            if (there.Npcs.Any(npc => saved.Met.Contains(npc.Character)))
+            {
+                Satchel?.Visit(place.ToString());
+            }
+
+            if (Satchel?.Visited(place.ToString()) == true)
+            {
+                Discover(place);
+            }
+        }
     }
 
     private void ResumeMount(Campaign saved)
@@ -1522,15 +1550,23 @@ internal sealed partial class Game : Node2D
         };
     }
 
+    // Only what has been discovered goes on the map: areas come across or connected to one that has been, the places
+    // within them that have been visited, and the ways that have been seen from either end.
     private MapState Chart()
-        => new()
+    {
+        Road? road = Network.RoadAt(location);
+        Location here = road is null ? location : origin ?? road.East;
+        List<Location> visited = [.. levels.Keys.Where(place => Network.RoadAt(place) is null && (place == here || Satchel?.Visited(place.ToString()) == true))];
+        List<Location> places = [.. visited.Union(Network.Areas.Where(area => Satchel?.Revealed(area.ToString()) == true)).Order()];
+        HashSet<Location> reached = [.. visited.Select(place => Geography.SiteOf(place).Place)];
+        return new()
         {
-            Here = location,
-            Places = [.. levels.Keys.Order()],
-            Ways = [.. levels.SelectMany(pair => pair.Value.Doors.Select(door => (pair.Key, door.Destination)))],
-            Stones = [.. levels.OrderBy(pair => pair.Key).SelectMany(pair => pair.Value.Waystones.Select(stone => (pair.Key, Waystones?.Attuned(stone.Id) == true)))],
-            Refusal = Travel?.Refusal(level.Outdoors, battlefield.Hunted(player.Position)),
+            Here = here,
+            Places = places,
+            Ways = [.. Network.Roads.Where(link => places.Contains(link.West) && places.Contains(link.East) && (reached.Contains(link.West) || reached.Contains(link.East))).Select(link => (link.West, link.East))],
+            Crossing = road is null ? null : (road.West, road.East),
         };
+    }
 
     private void OnPoisoned() => Buffs?.Apply(Buff.Poison, poisonSeconds);
 
@@ -1634,44 +1670,53 @@ internal sealed partial class Game : Node2D
             Vitals.Heal(leech);
         }
 
-        if (enemy.Title.Length > 0)
-        {
-            Notice($"{enemy.Title} has fallen");
-        }
+        // What there is to say of it, to which what it taught is added.
+        string? news = enemy.Title.Length > 0 ? $"{enemy.Title} has fallen" : null;
 
         // The queen leaves what she was made of, the first time.
         if (enemy.Kind == EnemyKind.SlimeQueen && Charms?.Grant(Charm.Jelly) == true)
         {
             Sounds?.Play(Sound.QuestReady);
-            Notice($"The Slime Queen has fallen. You found a charm: {Charms.Info(Charm.Jelly).Name}");
+            news = $"The Slime Queen has fallen. You found a charm: {Charms.Info(Charm.Jelly).Name}";
         }
 
         // The Barrow King's crown is there for the taking, once.
         if (enemy.Kind == EnemyKind.BarrowKing && Equipment?.Grant(GearPiece.Of(Hat.Crown)) == true)
         {
             Sounds?.Play(Sound.QuestReady);
-            Notice("The Barrow King has fallen. You take the crown");
+            news = "The Barrow King has fallen. You take the crown";
         }
 
         // So does the troll leave the cold of its own heart behind.
         if (enemy.Kind == EnemyKind.Troll && Charms?.Grant(Charm.Winter) == true)
         {
             Sounds?.Play(Sound.QuestReady);
-            Notice($"The Rime Troll has fallen. You found a charm: {Charms.Info(Charm.Winter).Name}");
+            news = $"The Rime Troll has fallen. You found a charm: {Charms.Info(Charm.Winter).Name}";
         }
 
         // Old Gulper had swallowed more than was good for it.
         if (enemy.Kind == EnemyKind.Gulper && Charms?.Grant(Charm.Heron) == true)
         {
             Sounds?.Play(Sound.QuestReady);
-            Notice($"Old Gulper has fallen. You found a charm: {Charms.Info(Charm.Heron).Name}");
+            news = $"Old Gulper has fallen. You found a charm: {Charms.Info(Charm.Heron).Name}";
         }
 
         // The Warden's crest was a skylark's feather, cast in brass about a real one.
         if (enemy.Kind == EnemyKind.Warden && Charms?.Grant(Charm.Skylark) == true)
         {
             Sounds?.Play(Sound.QuestReady);
-            Notice($"The Brass Warden has fallen. You found a charm: {Charms.Info(Charm.Skylark).Name}");
+            news = $"The Brass Warden has fallen. You found a charm: {Charms.Info(Charm.Skylark).Name}";
+        }
+
+        if (Traits?.From(enemy.Kind) is Trait learned && Traits.Learn(learned))
+        {
+            Sounds?.Play(Sound.QuestReady);
+            news = $"{news}. Learned: {Traits.Info(learned).Name}";
+        }
+
+        if (news is not null)
+        {
+            Notice(news);
         }
 
         int line = 0;
@@ -1775,11 +1820,6 @@ internal sealed partial class Game : Node2D
         Coop?.Leave();
 
         // The menu outlives this scene.
-        if (WaystoneMenu is not null)
-        {
-            WaystoneMenu.Chosen -= OnWayChosen;
-        }
-
         if (TrialMenu is not null)
         {
             TrialMenu.Chosen -= OnTrialChosen;
@@ -1796,6 +1836,45 @@ internal sealed partial class Game : Node2D
         }
 
         levels.Clear();
+    }
+
+    // The wilderness takes after the areas as they are made, not as they stand after being played in, so it is built
+    // from copies of their own.
+    private async Task Generate()
+    {
+        if (Wilderness is null)
+        {
+            return;
+        }
+
+        Dictionary<Location, IAsset<PackedScene>?> scenes = new()
+        {
+            [Location.Village] = VillageScene,
+            [Location.Wilds] = WildsScene,
+            [Location.Frostfell] = FrostfellScene,
+            [Location.Mirefen] = MirefenScene,
+        };
+        string world = campaign?.World ?? campaign?.Id ?? string.Empty;
+        foreach (Road road in Network.Roads)
+        {
+            if (scenes.GetValueOrDefault(road.West) is not IAsset<PackedScene> west || scenes.GetValueOrDefault(road.East) is not IAsset<PackedScene> east)
+            {
+                continue;
+            }
+
+            PackedScene near = await west.Load();
+            PackedScene far = await east.Load();
+            if (!IsInstanceValid(this) || !IsInsideTree())
+            {
+                return;
+            }
+
+            Level left = near.Instantiate<Level>();
+            Level right = far.Instantiate<Level>();
+            levels[road.Way] = Wilderness.Build(road, left, right, world);
+            left.Free();
+            right.Free();
+        }
     }
 
     private async Task Load(Location location, IAsset<PackedScene>? scene)
@@ -1918,12 +1997,6 @@ internal sealed partial class Game : Node2D
             return;
         }
 
-        if (standing && Waystones is not null && WaystoneMenu is not null && level.WaystoneAt(player.Position) is Waystone stone)
-        {
-            OfferWaystone(stone, Waystones, WaystoneMenu);
-            return;
-        }
-
         if (standing && Satchel is not null && Workshop is not null && level.FontAt(player.Position) is QueensFont font && battlefield.CanSummon)
         {
             OfferFont(font, Satchel, Workshop);
@@ -1951,6 +2024,12 @@ internal sealed partial class Game : Node2D
         if (standing && Satchel is not null && Workshop is not null && level.ChestAt(player.Position) is TreasureChest chest)
         {
             OfferChest(chest, Satchel, Workshop);
+            return;
+        }
+
+        if (standing && Traits is not null && level.TomeAt(player.Position) is Tome tome)
+        {
+            OfferTome(tome, Traits);
             return;
         }
 
@@ -2085,7 +2164,7 @@ internal sealed partial class Game : Node2D
         fishingWordLeft = 0;
         noticeLeft = 0;
         prompt.Visible = false;
-        angler.Cast(spot.Waters, level.Outdoors && !level.Cold && Weather?.Rain > 0.5f);
+        angler.Cast(spot.Waters, level.Outdoors && level.ColdAt(spot.Position.X) < 0.5f && Weather?.Rain > 0.5f);
         Sounds?.Play(Sound.Swing);
 
         // Both hands are for the rod.
@@ -2250,7 +2329,8 @@ internal sealed partial class Game : Node2D
         player.StopAndFace(npc.Position.X);
         npc.Attend(player.Position.X);
         prompt.Visible = false;
-        QuestGreeting? greeting = Quests?.Greet(npc.Character, speaker);
+        DialogueSpeaker offering = Traits is null ? speaker : speaker.Teaching(Traits.Known);
+        QuestGreeting? greeting = Quests?.Greet(npc.Character, offering);
         rewarded = greeting?.Completed;
         if (rewarded is not null)
         {
@@ -2258,7 +2338,7 @@ internal sealed partial class Game : Node2D
             Progression?.Completed();
         }
 
-        dialogue.Open(npc.Character, greeting?.Speaker ?? speaker, npc.Portrait());
+        dialogue.Open(npc.Character, greeting?.Speaker ?? offering, npc.Portrait());
 
         // Nobody chats with a blade pointed at them: the weapon is put away until the conversation ends.
         PutAway();
@@ -2271,11 +2351,23 @@ internal sealed partial class Game : Node2D
         listener = null;
 
         // Shown once the talking is over, when it can be seen to float up.
+        List<string> news = [];
         if (rewarded is not null && Quests is not null)
         {
-            Notice($"Reward: {Quests.Describe(rewarded)}");
+            news.Add($"Reward: {Quests.Describe(rewarded)}");
             battlefield.Announce(player.Position, "QUEST COMPLETE", new Color(1, 0.85f, 0.35f));
             rewarded = null;
+        }
+
+        if (taught is not null)
+        {
+            news.Add($"Learned: {taught}");
+            taught = null;
+        }
+
+        if (news.Count > 0)
+        {
+            Notice(string.Join(". ", news));
         }
 
         TakeBackOut();
@@ -2293,11 +2385,6 @@ internal sealed partial class Game : Node2D
             {
                 Enter(entering);
                 entering = null;
-            }
-            else if (travelling is { } journey)
-            {
-                Arrive(journey.Location, journey.Position);
-                travelling = null;
             }
         }
 
@@ -2326,7 +2413,11 @@ internal sealed partial class Game : Node2D
             waitingAt = player.Position;
             wasMounted = false;
         }
+
+        // A defeat on the road leads back to the end it was set out from.
+        origin = Network.RoadAt(destination) is null ? null : Geography.SiteOf(location).Place;
         Show(destination);
+        Signpost();
         respawnPoint = at;
         lastStood = respawnPoint;
         previousX = respawnPoint.X;
@@ -2354,6 +2445,12 @@ internal sealed partial class Game : Node2D
     private void Show(Location place)
     {
         location = place;
+        if (Network.RoadAt(place) is null)
+        {
+            Satchel?.Visit(place.ToString());
+            Discover(place);
+        }
+
         Level next = levels[place];
         if (next == level)
         {
@@ -2368,6 +2465,43 @@ internal sealed partial class Game : Node2D
         background.Visible = level.Outdoors;
     }
 
+    // Setting foot in an area puts it on the map, along with every area connected to it.
+    private void Discover(Location place)
+    {
+        Location area = Geography.SiteOf(place).Place;
+        foreach (Location known in Network.Neighbors(area).Prepend(area))
+        {
+            Satchel?.Reveal(known.ToString());
+        }
+    }
+
+    // The doors of a wilderness say whether they lead on or back.
+    private void Signpost()
+    {
+        if (Network.RoadAt(location) is not Road road)
+        {
+            return;
+        }
+
+        Location home = origin ?? road.East;
+        foreach (Door door in level.Doors)
+        {
+            door.Prompt = $"{(door.Destination == home ? "Turn back to" : "Go on to")} {Network.Name(door.Destination)}";
+        }
+    }
+
+    // Where a defeat in the wilderness leads back to: the door it was entered by, in the area it was entered from.
+    private (Location Place, Vector2 Door)? Retreat()
+    {
+        if (Network.RoadAt(location) is not Road road)
+        {
+            return null;
+        }
+
+        Location home = origin ?? road.East;
+        return levels.TryGetValue(home, out Level? there) ? (home, there.Door(road.DoorIn(home)).Position) : null;
+    }
+
     private void Revive()
     {
         StopFishing();
@@ -2380,12 +2514,28 @@ internal sealed partial class Game : Node2D
         waitingLevel = null;
         wasMounted = false;
         player.Held = true;
+
+        // There is no getting up where one fell in the wilderness: it is back to where the crossing began.
+        (Location Place, Vector2 Door)? retreat = Retreat();
+        if (retreat is (Location home, Vector2 door))
+        {
+            origin = null;
+            Show(home);
+            respawnPoint = door;
+            player.LimitCamera(level.Size);
+        }
+
         player.Respawn(respawnPoint);
         lastStood = respawnPoint;
         previousX = respawnPoint.X;
         // Enemies others are still fighting carry on; alone, they are all put back.
         Muster();
         battlefield.Enter(level, player, sync.Occupied(location));
+        if (retreat is not null)
+        {
+            sync.Moved(Situation(true));
+        }
+
         SaveNow();
     }
 }

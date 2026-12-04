@@ -29,9 +29,6 @@ internal sealed partial class TabScreen : Control
     /// <summary>Raised when the wardrobe changes how the player looks.</summary>
     public event Action<Appearance>? LookChanged;
 
-    /// <summary>Raised, once the screen has closed, when somewhere to travel to is chosen on the map.</summary>
-    public event Action<Location>? TravelAsked;
-
     /// <summary>Gets or sets where sound effects are asked for.</summary>
     [Inject]
     public ISounds? Sounds { get; set; }
@@ -305,9 +302,9 @@ internal sealed partial class TabScreen : Control
         choose.Visible = pane.Visible || map.Visible || inside;
         change.Visible = inside;
         change.Text = dressing ? "Change" : traits.Focus == TraitFocus.Tree ? "Branch" : "Path";
-        enter.Visible = !inside && ((wardrobe.Visible && content.CanDress) || traits.Visible);
-        select.Visible = (pane.Visible && pane.Offers) || (map.Visible && map.Offers) || inside;
-        select.Text = traits.Visible && traits.Selected is Trait trait ? content.Traits!.Trained(trait) ? "Untrain" : "Train" : map.Visible ? "Travel" : "Select";
+        enter.Visible = !inside && ((wardrobe.Visible && content.CanDress) || (traits.Visible && traits.Stocked));
+        select.Visible = (pane.Visible && pane.Offers) || inside;
+        select.Text = traits.Visible && traits.Selected is Trait trait ? content.Traits!.Trained(trait) ? "Untrain" : "Train" : "Select";
     }
 
     // A tab's own key, and opening on one by its key, leave the keys ready on what it offers.
@@ -414,23 +411,12 @@ internal sealed partial class TabScreen : Control
         {
             traits.Use();
         }
-        else if (map.Visible)
-        {
-            map.Choose();
-        }
     }
 
     private void Close()
     {
         Visible = false;
         Closed?.Invoke();
-    }
-
-    private void OnTravelAsked(Location place)
-    {
-        Sounds?.Play(Sound.MenuSelect);
-        Close();
-        TravelAsked?.Invoke(place);
     }
 
     private void OnChose(Sound sound, bool open)
@@ -449,7 +435,6 @@ internal sealed partial class TabScreen : Control
 
         // The map goes under the tabs and the keys, which stand on strips over it.
         map = this.Add(new MapPage { Name = "MapPage" });
-        map.TravelAsked += OnTravelAsked;
         map.Stepped += ShowKeys;
         strips.Add(this.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(40, 20), Size = new Vector2(560, 42), Visible = false }));
         strips.Add(this.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(40, 318), Size = new Vector2(560, 22), Visible = false }));

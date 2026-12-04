@@ -187,7 +187,7 @@ internal sealed class KegTests(Node testScene) : TestClass(testScene)
         keg.Remaining.ShouldBe(left, 0.01);
     }
 
-    /// <summary>Every keg stands on solid ground, clear of chests, doors and waystones.</summary>
+    /// <summary>Every keg stands on solid ground, clear of chests and doors.</summary>
     [Test]
     public void IsPlacedSensibly()
     {
@@ -198,7 +198,6 @@ internal sealed class KegTests(Node testScene) : TestClass(testScene)
             level.Covered(keg.Position + new Vector2(0, 4)).ShouldBeTrue(keg.Name);
             level.ChestAt(keg.Position).ShouldBeNull(keg.Name);
             level.DoorAt(keg.Position).ShouldBeNull(keg.Name);
-            level.WaystoneAt(keg.Position).ShouldBeNull(keg.Name);
         }
     }
 

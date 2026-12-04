@@ -24,5 +24,5 @@ scraps that read as stray pixels.
 ## Lights
 
 A `Glow` is a 2D light with a texture built from flat rings. It is off by day, and its range stops short of the
-background so that it does not paint bubbles on the sky. Flames, windows and waystones have one in the level
+background so that it does not paint bubbles on the sky. Flames and windows have one in the level
 scenes; the player, wisps and glowing projectiles carry theirs with them.

@@ -43,7 +43,7 @@ internal sealed class NightTests(Node testScene) : TestClass(testScene)
     [Test]
     public void LightsTheOutdoorLevels()
     {
-        foreach ((string name, int fewest) in new[] { ("Level", 11), ("Wilds", 9) })
+        foreach ((string name, int fewest) in new[] { ("Level", 10), ("Wilds", 8) })
         {
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             level.Glows.Count.ShouldBeGreaterThanOrEqualTo(fewest, name);

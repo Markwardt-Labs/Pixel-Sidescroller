@@ -54,15 +54,14 @@ internal sealed class MirefenTests(Node testScene) : TestClass(testScene)
         level.Free();
     }
 
-    /// <summary>It is a hostile marsh with bog, gas, water to fish, a waystone, someone to talk to and a way home.</summary>
+    /// <summary>It is a hostile marsh with bog, gas, water to fish, someone to talk to and a way home.</summary>
     [Test]
     public void IsAMarshWithBogAndGas()
     {
         (level.Marsh, level.Outdoors, level.Hostile, level.Cold).ShouldBe((true, true, true, false));
-        level.Door("East").Destination.ShouldBe(Location.Village);
+        level.Door("East").Destination.ShouldBe(Location.Boardwalk);
         level.Npcs.Select(npc => npc.Character).ShouldBe(["sedge"]);
         level.Fishing.Single().Waters.ShouldBe(Waters.Mire);
-        level.Waystones.Single().Id.ShouldBe("mirefen");
         level.Vents.Count().ShouldBe(7);
         level.BogAt(Pool.Position + new Vector2(Pool.Width / 2, 0)).ShouldBeTrue();
         level.BogAt(Pool.Position + new Vector2(Pool.Width / 2, -30)).ShouldBeFalse();

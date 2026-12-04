@@ -8,7 +8,7 @@ internal sealed partial class DialogueBox : Control
 {
     private readonly List<Button> replies = [];
     private readonly double charactersPerSecond = 70;
-    private readonly int replyCount = 4;
+    private readonly int replyCount = 5;
     private PanelContainer panel = null!;
     private Control frame = null!;
     private TextureRect face = null!;

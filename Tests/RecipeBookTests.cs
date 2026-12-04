@@ -23,14 +23,13 @@ internal sealed class RecipeBookTests(Node testScene) : TestClass(testScene)
         book.Items.Values.ShouldAllBe(item => item.Icon >= 0 && (item.Icon + 1) * 18 <= strip.X);
     }
 
-    /// <summary>Every potion can be brewed, each mixture is its own, fits the pot and has a clue if hidden.</summary>
+    /// <summary>Every potion can be brewed, each mixture is its own, and fits the pot.</summary>
     [Test]
     public void BrewsEveryPotion()
     {
         book.Brews.Select(brew => brew.Result).Order().ShouldBe(book.Items.Where(pair => pair.Value.Effect != PotionEffect.None).Select(pair => pair.Key).Order());
         book.Brews.Select(brew => string.Join(",", brew.Ingredients.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key}{pair.Value}"))).Distinct().Count().ShouldBe(book.Brews.Count);
         book.Brews.ShouldAllBe(brew => brew.Ingredients.Values.Sum() <= 3);
-        book.Brews.ShouldAllBe(brew => brew.Known || brew.Hint.Length > 0);
     }
 
     /// <summary>Every material that anything asks for can be gathered, fished for or taken from an enemy.</summary>

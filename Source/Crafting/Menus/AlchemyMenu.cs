@@ -22,7 +22,7 @@ internal sealed class AlchemyMenu(IWorkshop workshop, ISatchel satchel) : MenuBa
             .. Ingredients().Select(Ingredient),
             new MenuRow { Label = "Brew the mixture", Enabled = pot.Count > 0, Detail = "A mixture that makes nothing is lost.", Action = "Brew", Sound = Sound.Brew, Choose = Boil },
             new MenuRow { Label = "Empty the pot", Enabled = pot.Count > 0, Action = "Empty", Choose = Empty },
-            .. workshop.Book.Brews.Select(Recipe),
+            .. workshop.Book.Brews.Where(workshop.Knows).Select(Recipe),
             new MenuRow { Label = "Leave", Action = "Leave" },
         ];
 
@@ -33,7 +33,7 @@ internal sealed class AlchemyMenu(IWorkshop workshop, ISatchel satchel) : MenuBa
         base.Open();
     }
 
-    private IEnumerable<string> Ingredients() => workshop.Book.Items.Keys.Where(item => workshop.Book.Brews.Any(brew => brew.Ingredients.ContainsKey(item)));
+    private IEnumerable<string> Ingredients() => workshop.Book.Items.Keys.Where(item => satchel.Found(item) && workshop.Book.Brews.Any(brew => brew.Ingredients.ContainsKey(item)));
 
     private string Describe(IReadOnlyDictionary<string, int> mixture) => string.Join(", ", mixture.Select(pair => $"{workshop.Book.Items[pair.Key].Name} x{pair.Value}"));
 
@@ -60,11 +60,6 @@ internal sealed class AlchemyMenu(IWorkshop workshop, ISatchel satchel) : MenuBa
     private MenuRow Recipe(BrewRecipe recipe)
     {
         ItemInfo result = workshop.Book.Items[recipe.Result];
-        if (!workshop.Knows(recipe))
-        {
-            return new MenuRow { Label = "??? (undiscovered)", Enabled = false, Detail = $"Clue: {recipe.Hint}" };
-        }
-
         return new MenuRow
         {
             Label = $"Recipe: {result.Name}",

@@ -38,6 +38,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private int menus;
     private readonly List<Appearance> worn = [];
     private SharedGame? coop;
+    private DialogueLesson? lesson;
     private IPlayerCombat? moves;
 
     /// <summary>Loads a fresh game with the player's input under the test's control.</summary>
@@ -66,6 +67,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         worn.Clear();
         coop = null;
         moves = null;
+        lesson = null;
         await Open();
     }
 
@@ -176,7 +178,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.Charms = charms;
         BountyBoard bounties = new(satchel, charms);
         game.Bounties = bounties;
-        game.BountyMenu = new BountyMenu(bounties, charms);
+        game.BountyMenu = new BountyMenu(bounties);
         game.ForgeMenu = new ForgeMenu(workshop, satchel);
         game.AlchemyMenu = new AlchemyMenu(workshop, satchel);
         equipment = new Equipment(satchel);
@@ -191,12 +193,9 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Garden garden = new(satchel);
         game.Garden = garden;
         game.GardenMenu = new GardenMenu(garden, workshop, satchel);
-        Waystones waystones = new(satchel);
-        game.Waystones = waystones;
-        game.WaystoneMenu = new WaystoneMenu(waystones);
         Trials trials = new(satchel, charms);
         game.Trials = trials;
-        game.TrialMenu = new TrialMenu(trials, charms);
+        game.TrialMenu = new TrialMenu(trials);
         Bestiary bestiary = new(satchel);
         game.Bestiary = bestiary;
         game.BestiaryMenu = new BestiaryMenu(bestiary);
@@ -216,7 +215,8 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.FrostfellScene = Scene("Frostfell");
         game.MirefenScene = Scene("Mirefen");
         game.SpireScene = Scene("Spire");
-        game.Travel = new WorldTravel();
+        game.Wilderness = new WildernessBuilder(new WildernessPlanner(), new BlendedTiles());
+        game.VillageScene = Scene("Level");
         game.PitScene = Scene("Pit");
         exposure = new Exposure();
         game.Exposure = exposure;
@@ -802,9 +802,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         satchel.Complete("herbs");
         satchel.Track("bones", 0);
         ArmPlayer();
-        player.Position = level.Door("Wilds").Position;
-        await Frames(10);
-        await Use();
+        await Cross("Wilds");
         Enemy target = game.Level.Enemies.First(enemy => enemy.Kind == EnemyKind.Skeleton);
         foreach (Enemy enemy in game.Level.Enemies)
         {
@@ -834,6 +832,8 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         HudText("Level").ShouldBe("Level 2");
         Offered().ShouldBe("Level 2");
 
+        traits.Learn(Trait.Vigor);
+        traits.Learn(Trait.Warding);
         training = true;
         await Frames(1);
         training = false;
@@ -871,9 +871,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     public async Task EarnsExperienceFromTheFallen()
     {
         ArmPlayer();
-        player.Position = level.Door("Wilds").Position;
-        await Frames(10);
-        await Use();
+        await Cross("Wilds");
         Battlefield battlefield = game.GetNode<Battlefield>("Battlefield");
         Enemy target = game.Level.Enemies.First(enemy => enemy.Kind == EnemyKind.Skeleton);
 
@@ -1066,9 +1064,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         HudText("Quest0").ShouldBe("Bounty: Big game");
 
         ArmPlayer();
-        player.Position = level.Door("Wilds").Position;
-        await Frames(10);
-        await Use();
+        await Cross("Wilds");
         Battlefield battlefield = game.GetNode<Battlefield>("Battlefield");
         battlefield.Reward(battlefield.IndexOf(game.Level.Enemies.First(enemy => enemy.Kind == EnemyKind.Brute)));
         await Frames(3);
@@ -1088,9 +1084,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         satchel.Train(1_000);
         game.Charms!.Grant(Charm.Fang);
         game.Charms.Grant(Charm.Toadstone);
-        player.Position = level.Door("Wilds").Position;
-        await Frames(10);
-        await Use();
+        await Cross("Wilds");
         vitals.Damage(50);
         float before = vitals.Health;
         Battlefield battlefield = game.GetNode<Battlefield>("Battlefield");
@@ -1216,20 +1210,122 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         combat.Remaining(Cooldown.Lightning).ShouldBeGreaterThan(waiting - 0.2);
     }
 
-    /// <summary>The road east leads to the Wilds and back.</summary>
+    /// <summary>
+    /// The road out of the village leads into the wilderness, where one may turn back at once; the Wilds are reached
+    /// only from its far end, and the way home is back across it.
+    /// </summary>
     [Test]
-    public async Task TravelsToTheWildsAndBack()
+    public async Task CrossesTheWildernessOrTurnsBack()
     {
         player.Position = level.Door("Wilds").Position;
         await Frames(10);
+        Offered().ShouldBe("E: Take the road to the Wilds");
         await Use();
 
-        game.Level.Name.ToString().ShouldBe("Wilds");
-        game.Level.Hostile.ShouldBeTrue();
+        Level road = game.Level;
+        road.Name.ToString().ShouldBe("EastRoad");
+        (road.Outdoors, road.Hostile).ShouldBe((true, true));
         player.IsOnFloor().ShouldBeTrue();
+        player.Position.X.ShouldBe(road.Door("West").Position.X, 1);
+        game.GetNode<CanvasItem>("Background").Visible.ShouldBeTrue();
+        (road.Door("West").Prompt, road.Door("East").Prompt).ShouldBe(("Turn back to the village", "Go on to the Wilds"));
+        Offered().ShouldBe("E: Turn back to the village");
         await Use();
 
         game.Level.ShouldBeSameAs(level);
+        player.Position.X.ShouldBe(level.Door("Wilds").Position.X, 1);
+        satchel.Visited("Wilds").ShouldBeFalse();
+
+        await Cross("Wilds");
+        game.Level.Name.ToString().ShouldBe("Wilds");
+        game.Level.Hostile.ShouldBeTrue();
+        player.Position.X.ShouldBe(game.Level.Door("West").Position.X, 1);
+        player.IsOnFloor().ShouldBeTrue();
+        satchel.Visited("Wilds").ShouldBeTrue();
+        satchel.Visited("EastRoad").ShouldBeFalse();
+
+        await Use();
+        game.Level.ShouldBeSameAs(road);
+        player.Position.X.ShouldBe(road.Door("East").Position.X, 1);
+        (road.Door("West").Prompt, road.Door("East").Prompt).ShouldBe(("Go on to the village", "Turn back to the Wilds"));
+    }
+
+    /// <summary>A fall into water on the way is recovered from where it was, but a defeat drives back to where the crossing began.</summary>
+    [Test]
+    public async Task IsDrivenBackByADefeatInTheWilderness()
+    {
+        ArmPlayer();
+        await Cross("Wilds");
+        await Use();
+        Level road = game.Level;
+        Marker2D mark = road.GetNode("Checkpoints").GetChildren().OfType<Marker2D>().OrderByDescending(one => one.Position.X).ElementAt(1);
+        player.Position = mark.Position + new Vector2(-8, 0);
+        await Frames(10);
+        player.Position = new Vector2(player.Position.X, road.KillHeight + 10);
+        await Frames(30);
+        game.Level.ShouldBeSameAs(road);
+        player.Position.X.ShouldBe(mark.Position.X, 1);
+        kept.Clear();
+
+        player.Combat!.Receive(new Hit(10_000, HitKind.Heavy, player.Position.X + 20), true);
+        await Frames(200);
+
+        game.Level.Name.ToString().ShouldBe("Wilds");
+        player.Position.X.ShouldBe(game.Level.Door("West").Position.X, 2);
+        vitals.Health.ShouldBe(vitals.Max);
+        (kept[^1].Location, kept[^1].Origin).ShouldBe((Location.Wilds, null));
+    }
+
+    /// <summary>A game left part of the way across resumes there, still knowing which way is back.</summary>
+    [Test]
+    public async Task ResumesPartWayAcross()
+    {
+        SavedPoint by = new() { X = 140, Y = 358 };
+        await Reopen(new Campaign { Id = "older", Location = Location.FrostPass, Origin = Location.Frostfell, Position = by, Checkpoint = by });
+
+        game.Level.Name.ToString().ShouldBe("FrostPass");
+        player.Position.X.ShouldBe(140, 2);
+        (game.Level.Door("West").Prompt, game.Level.Door("East").Prompt).ShouldBe(("Turn back to Frostfell", "Go on to the village"));
+        kept.Clear();
+
+        pausing = true;
+        await Frames(2);
+
+        (kept[^1].Location, kept[^1].Origin).ShouldBe((Location.FrostPass, Location.Frostfell));
+    }
+
+    /// <summary>Part of the way over, the country is part one thing and part the other, in snow and far landscape alike.</summary>
+    [Test]
+    public async Task ShiftsFromOneCountryToTheNext()
+    {
+        Soundtrack music = new();
+        game.Soundtrack = music;
+        Ambience snow = game.GetNode<Ambience>("Snow");
+        CanvasItem white = game.GetNode<CanvasItem>("Background/Mountains/Snow");
+        CanvasItem green = game.GetNode<CanvasItem>("Background/Mountains/Sprite");
+        player.Position = level.Door("Frostfell").Position;
+        await Frames(10);
+        await Use();
+        Level pass = game.Level;
+        foreach (Enemy enemy in pass.Enemies.ToList())
+        {
+            enemy.Free();
+        }
+
+        (snow.Strength, white.Visible, green.Visible, music.Track).ShouldBe((0, false, true, MusicTrack.Village));
+        Color near = pass.Tint!.Color;
+
+        player.Position = new Vector2(pass.Size.X / 2f, 200);
+        await Frames(2);
+        snow.Strength.ShouldBeInRange(0.1f, 0.4f);
+        (white.Visible, green.Visible).ShouldBe((true, true));
+
+        player.Position = pass.Door("West").Position;
+        await Frames(10);
+        snow.Strength.ShouldBeGreaterThanOrEqualTo(0.44f);
+        game.GetNode<Ambience>("Rain").Strength.ShouldBe(0);
+        (white.Visible, green.Visible, music.Track).ShouldBe((true, false, MusicTrack.Frost));
+        pass.Tint!.Color.ShouldNotBe(near);
     }
 
     /// <summary>Night darkens the open sky and lights its lamps, spares what is indoors and hands back at dawn.</summary>
@@ -1301,32 +1397,6 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         bed.Frame.ShouldBe(0);
     }
 
-    /// <summary>A stone is attuned by touch, and travels to any other that has been, indoors or out.</summary>
-    [Test]
-    public async Task TravelsBetweenWaystones()
-    {
-        Waystone stone = level.Waystones.Single();
-        player.Position = stone.Position + new Vector2(0, -1);
-        await Frames(10);
-        Offered().ShouldBe("E: Attune the waystone");
-        satchel.Raise("way:cave");
-        await Use();
-        game.Waystones!.Attuned("village").ShouldBeTrue();
-        stone.Lit.ShouldBeTrue();
-        Offered().ShouldBe("E: Travel from the waystone");
-
-        await Use();
-        HudMenuTitle().ShouldBe("Waystone");
-        game.GetNode<Button>("Hud/Menu/Pane/Line0").EmitSignal(BaseButton.SignalName.Pressed);
-        await Frames(60);
-
-        game.Level.Name.ToString().ShouldBe("Cave");
-        player.Position.X.ShouldBe(game.Level.Waystones.Single().Position.X, 2);
-        player.IsOnFloor().ShouldBeTrue();
-        player.IsPhysicsProcessing().ShouldBeTrue();
-        Offered().ShouldBe("E: Travel from the waystone");
-    }
-
     /// <summary>The crypt door at the end of the Wilds leads down to the barrow and back, and each place has its music.</summary>
     [Test]
     public async Task GoesDownIntoTheBarrow()
@@ -1335,9 +1405,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.Soundtrack = music;
         await Frames(2);
         music.Track.ShouldBe(MusicTrack.Village);
-        player.Position = level.Door("Wilds").Position;
-        await Frames(10);
-        await Use();
+        await Cross("Wilds");
         music.Track.ShouldBe(MusicTrack.Wilds);
         Level wilds = game.Level;
 
@@ -1369,14 +1437,14 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.Position = level.Door("Mirefen").Position;
         await Frames(10);
         Offered().ShouldBe("E: Take the boardwalk to the Mirefen");
-        await Use();
+        await Cross("Mirefen");
 
         game.Level.Name.ToString().ShouldBe("Mirefen");
         player.IsOnFloor().ShouldBeTrue();
         music.Track.ShouldBe(MusicTrack.Fen);
         (reeds.Visible, game.GetNode<CanvasItem>("Background/Mountains/Sprite").Visible).ShouldBe((true, false));
 
-        await Use();
+        await Cross("East");
 
         game.Level.ShouldBeSameAs(level);
         player.Position.X.ShouldBe(level.Door("Mirefen").Position.X, 1);
@@ -1397,7 +1465,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.Position = level.Door("Frostfell").Position;
         await Frames(10);
         Offered().ShouldBe("E: Take the pass to Frostfell");
-        await Use();
+        await Cross("Frostfell");
 
         game.Level.Name.ToString().ShouldBe("Frostfell");
         player.IsOnFloor().ShouldBeTrue();
@@ -1407,7 +1475,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.GetNode<Ambience>("Fireflies").Strength.ShouldBe(0);
         (white.Visible, game.GetNode<CanvasItem>("Background/Mountains/Sprite").Visible).ShouldBe((true, false));
 
-        await Use();
+        await Cross("East");
 
         game.Level.ShouldBeSameAs(level);
         player.Position.X.ShouldBe(level.Door("Frostfell").Position.X, 1);
@@ -1499,9 +1567,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     public async Task WinsTheHeronPlumeFromOldGulper()
     {
         ArmPlayer();
-        player.Position = level.Door("Mirefen").Position;
-        await Frames(10);
-        await Use();
+        await Cross("Mirefen");
         game.Level.Name.ToString().ShouldBe("Mirefen");
 
         // Injection would give each its wits in the real game.
@@ -1527,9 +1593,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private async Task GoToBarrow()
     {
         ArmPlayer();
-        player.Position = level.Door("Wilds").Position;
-        await Frames(10);
-        await Use();
+        await Cross("Wilds");
         player.Position = game.Level.Door("Barrow").Position;
         await Frames(10);
         await Use();
@@ -1547,9 +1611,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private async Task GoToFrostfell()
     {
         ArmPlayer();
-        player.Position = level.Door("Frostfell").Position;
-        await Frames(10);
-        await Use();
+        await Cross("Frostfell");
         game.Level.Name.ToString().ShouldBe("Frostfell");
 
         // Injection would give each its wits in the real game.
@@ -1568,9 +1630,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Soundtrack music = new();
         game.Soundtrack = music;
         ArmPlayer();
-        player.Position = level.Door("Wilds").Position;
-        await Frames(10);
-        await Use();
+        await Cross("Wilds");
         player.Position = game.Level.Door("Barrow").Position;
         await Frames(10);
         await Use();
@@ -1598,7 +1658,8 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
 
         bar.Visible.ShouldBeFalse();
         music.Track.ShouldBe(MusicTrack.Barrow);
-        Offered().ShouldBe("The Barrow King has fallen. You take the crown");
+        Offered().ShouldBe("The Barrow King has fallen. You take the crown. Learned: Last Stand");
+        traits.Known(Trait.LastStand).ShouldBeTrue();
         satchel.Count("crystal").ShouldBe(2);
     }
 
@@ -1687,9 +1748,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Use();
         game.GetNode<Sprite2D>("WaitingMount").Visible.ShouldBeTrue();
         await PressRide();
-        player.Position = level.Door("Wilds").Position;
-        await Frames(10);
-        await Use();
+        await Cross("Wilds");
 
         game.Level.Name.ToString().ShouldBe("Wilds");
         mount.Mounted.ShouldBeTrue();
@@ -2035,7 +2094,10 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         ((Sprite2D)tabbed.FindChild("Picture", true, false)).Texture.ResourceName.ShouldBe("Staff");
     }
 
-    /// <summary>The map knows where the player is, how the places join and which waystones are attuned, and lets nobody set out from indoors.</summary>
+    /// <summary>
+    /// The map shows the areas discovered, which are those come to and all that join them, and within them only the
+    /// places that have been visited. Looking at it goes nowhere.
+    /// </summary>
     [Test]
     public async Task ShowsTheMap()
     {
@@ -2050,12 +2112,25 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(2);
 
         MapPage chart = (MapPage)tabbed.FindChild("MapPage", true, false);
-        ((Label)chart.FindChild("MapHeader", true, false)).Text.ShouldBe("0 of 7 waystones attuned.");
+        chart.FindChildren("*Plate", nameof(PanelContainer), true, false).Count.ShouldBe(4);
+        ((Label)chart.FindChild("VillageZones", true, false)).Text.ShouldBe("Cottage");
+        chart.FindChild("WildsZones", true, false).ShouldBeNull();
+        chart.Roads.ShouldBe([(Location.Village, Location.Wilds), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen)], true);
+
+        foreach (Location place in Enum.GetValues<Location>())
+        {
+            satchel.Visit(place.ToString());
+        }
+
+        await PressKey(down => leave = down);
+        await Frames(2);
+        await PressKey(down => screening = down);
+        tabbed.FindChild("MapTab", true, false).EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(2);
         chart.FindChildren("*Plate", nameof(PanelContainer), true, false).Count.ShouldBe(4);
         ((Label)chart.FindChild("VillageZones", true, false)).Text.ShouldBe("Cottage, Tavern, Pit, Cave, Windspire");
         ((Label)chart.FindChild("WildsZones", true, false)).Text.ShouldBe("The Barrow");
         chart.Roads.ShouldBe([(Location.Village, Location.Wilds), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen)], true);
-        ((Label)chart.FindChild("MapHint", true, false)).Text.ShouldBe("Step outside to travel");
         chart.Selected.ShouldBe(Location.Village);
 
         ((Button)chart.FindChild("WildsSpot", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
@@ -2065,54 +2140,146 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         ShownTab().ShouldBe(ScreenTab.Map);
     }
 
-    /// <summary>From under the open sky a landmark on the map is a journey there, by the door the road leads to.</summary>
+    /// <summary>A place goes on the map once it has been walked into, and stays there.</summary>
     [Test]
-    public async Task TravelsByTheWorldMap()
+    public async Task RemembersWhereItHasBeen()
     {
-        TabScreen tabbed = game.GetNode<TabScreen>("Hud/Tabs");
-        await PressKey(down => screening = down);
-        tabbed.FindChild("MapTab", true, false).EmitSignal(BaseButton.SignalName.Pressed);
-        await Frames(2);
-        MapPage chart = (MapPage)tabbed.FindChild("MapPage", true, false);
-        ((Label)chart.FindChild("MapHint", true, false)).Text.ShouldBeEmpty();
+        Enum.GetValues<Location>().Where(place => satchel.Visited(place.ToString())).ShouldBe([Location.Village]);
 
-        // The view opens on the area the player is in, with signs at its edge for those out of sight.
-        Control land = (Control)chart.FindChild("MapLand", true, false);
-        Vector2I opened = chart.View;
-        land.Position.ShouldBe(-(Vector2)opened);
-        ((Button)chart.FindChild("VillageSign", true, false)).Visible.ShouldBeFalse();
-        ((Button)chart.FindChild("WildsSign", true, false)).Text.ShouldBe("The Wilds →");
-        ((Button)chart.FindChild("FrostfellSign", true, false)).Visible.ShouldBeTrue();
-
-        await PressKey(down => lowering = down);
-        chart.Selected.ShouldBe(Location.Wilds);
-        chart.View.X.ShouldBeGreaterThan(opened.X);
-        await Frames(60);
-        land.Position.ShouldBe(-(Vector2)chart.View);
-        ((Button)chart.FindChild("WildsSign", true, false)).Visible.ShouldBeFalse();
-
-        // A sign turns the view to its area without setting out.
-        ((Button)chart.FindChild("VillageSign", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
+        player.Position = level.Door("Cottage").Position;
         await Frames(10);
-        chart.Selected.ShouldBe(Location.Village);
-        chart.View.ShouldBe(opened);
-        ShownTab().ShouldBe(ScreenTab.Map);
+        await Use();
 
-        await PressKey(down => lowering = down);
-        await PressKey(down => accepting = down);
-        await Frames(60);
+        Enum.GetValues<Location>().Where(place => satchel.Visited(place.ToString())).ShouldBe([Location.Village, Location.Cottage]);
+        kept[^1].Satchel.Visited.ShouldBe(["Village", "Cottage"]);
+    }
 
-        ShownTab().ShouldBeNull();
-        game.Level.Name.ToString().ShouldBe("Wilds");
-        player.IsOnFloor().ShouldBeTrue();
-        player.Position.X.ShouldBe(game.Level.Door("West").Position.X, 1);
+    /// <summary>A game saved before visits were kept still has the places its acquaintances show, and what joins them.</summary>
+    [Test]
+    public async Task RetracesAnOlderGame()
+    {
+        await Reopen(new Campaign { Id = "older", Met = ["miner"] });
 
-        await PressKey(down => screening = down);
-        ((Button)chart.FindChild("FrostfellSpot", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
-        await Frames(60);
+        Enum.GetValues<Location>().Where(place => satchel.Visited(place.ToString())).ShouldBe([Location.Village, Location.Cave], true);
+        Enum.GetValues<Location>().Where(place => satchel.Revealed(place.ToString())).ShouldBe([Location.Village, Location.Wilds, Location.Frostfell, Location.Mirefen], true);
+    }
 
-        game.Level.Name.ToString().ShouldBe("Frostfell");
-        player.Position.X.ShouldBe(game.Level.Door("East").Position.X, 1);
+    /// <summary>Coming to an area puts it on the map with those that join it, and no others.</summary>
+    [Test]
+    public async Task DiscoversWhatJoinsAnArea()
+    {
+        // As if the village had never been heard of, and the player were first come to the Wilds.
+        satchel.Restore(new SatchelState());
+
+        await Reopen(new Campaign { Id = "stranger", Location = Location.Wilds });
+
+        Enum.GetValues<Location>().Where(place => satchel.Revealed(place.ToString())).ShouldContain(Location.Wilds);
+        kept[^1].Satchel.Revealed.ShouldContain("Village");
+    }
+
+    /// <summary>A book teaches its trait to whoever reads it, and is not there to read again.</summary>
+    [Test]
+    public async Task LearnsATraitFromABook()
+    {
+        Tome tome = level.Tomes.Single(one => one.Trait == Trait.LoyalBeast);
+        player.Position = tome.Position + new Vector2(0, -2);
+        await Frames(20);
+        Offered().ShouldBe("E: Read the book");
+        traits.Known(Trait.LoyalBeast).ShouldBeFalse();
+
+        await Use();
+
+        traits.Known(Trait.LoyalBeast).ShouldBeTrue();
+        tome.Visible.ShouldBeFalse();
+        Offered().ShouldBe("Learned: Loyal Beast");
+        kept[^1].Satchel.Learned.ShouldBe(["LoyalBeast"]);
+    }
+
+    /// <summary>A trainer teaches what they know when asked, and does not offer it again.</summary>
+    [Test]
+    public async Task LearnsFromATrainer()
+    {
+        lesson = new DialogueLesson { Ask = "Teach me.", Lines = ["Watch."], Traits = [Trait.HeavyHands, Trait.ShieldArm] };
+        await Reopen(start);
+        Npc smith = level.GetNode<Npc>("Npcs/Blacksmith");
+        DialogueBox box = game.GetNode<DialogueBox>("Hud/Dialogue");
+        player.Position = smith.Position + new Vector2(24, 0);
+        await Frames(10);
+
+        await Use();
+        await Reply(box, 0);
+
+        // The lesson is given and talk comes back round to where it was asked for.
+        Button leaving = (Button)box.FindChild("Reply1", true, false);
+        InputEventMouseButton release = new() { ButtonIndex = MouseButton.Left, Pressed = false };
+        for (int i = 0; i < 20 && !leaving.Visible; i++)
+        {
+            ((Control)box.FindChild("Panel", true, false)).EmitSignal(Control.SignalName.GuiInput, release);
+            await Frames(2);
+        }
+
+        await Reply(box, 1);
+        await Finish(box);
+        await Frames(3);
+
+        Enum.GetValues<Trait>().Where(traits.Known).ShouldBe([Trait.HeavyHands, Trait.ShieldArm]);
+        Offered().ShouldBe("Learned: Heavy Hands, Shield Arm");
+        await Frames(150);
+
+        await Use();
+        Button reply = (Button)box.FindChild("Reply0", true, false);
+        for (int i = 0; i < 120 && !reply.Visible; i++)
+        {
+            await Frames(1);
+        }
+
+        reply.Text.ShouldContain("Goodbye.");
+    }
+
+    /// <summary>Winning the champion's trial teaches what no trainer does, and the long list of prizes fits the view.</summary>
+    [Test]
+    public async Task LearnsFromTheChampionsTrial()
+    {
+        satchel.Raise("trial:1");
+        satchel.Raise("trial:2");
+        ArmPlayer();
+        player.Position = level.Door("Tavern").Position;
+        await Frames(10);
+        await Use();
+        player.Position = game.Level.Door("Cellar").Position;
+        await Frames(10);
+        await Use();
+        foreach (Enemy enemy in game.Level.Enemies)
+        {
+            enemy.Brain = new EnemyBrain();
+        }
+
+        await Frames(5);
+        player.Position = game.Level.GetNode<Station>("Stations/Gong").Position;
+        await Frames(10);
+        await Use();
+        game.TrialMenu!.Select(2);
+        game.TrialMenu.Accept();
+        await PressKey(down => leave = down);
+        Battlefield battlefield = game.GetNode<Battlefield>("Battlefield");
+        for (int wave = 1; wave <= 4; wave++)
+        {
+            battlefield._PhysicsProcess(3.1);
+            await Frames(2);
+            foreach (Enemy enemy in game.Level.Enemies.Where(enemy => !enemy.Sleeping && enemy.Brain!.Alive).ToList())
+            {
+                enemy.Take(new Hit(10000, HitKind.Execution, 0));
+                battlefield.Reward(battlefield.IndexOf(enemy));
+            }
+
+            battlefield._PhysicsProcess(0.1);
+            await Frames(2);
+        }
+
+        game.Trials!.Wins(3).ShouldBe(1);
+        traits.Known(Trait.Paragon).ShouldBeTrue();
+        Offered().ShouldContain("the Paragon trait");
+        game.GetNode<PromptBanner>("Hud/Prompt").GetChild<Control>(0).Size.X.ShouldBeLessThan(600);
     }
 
     /// <summary>
@@ -2198,7 +2365,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(2);
 
         tabbed.Current.ShouldBe(ScreenTab.Bestiary);
-        game.BestiaryMenu!.Header.ShouldBe("1 of 23 known, 0 mastered.");
+        game.BestiaryMenu!.Rows.ShouldHaveSingleItem().Label.ShouldBe(game.Bestiary!.Entries.Single(entry => entry.Kind == EnemyKind.Skeleton).Name);
     }
 
     /// <summary>The cottage cauldron opens the alchemy menu.</summary>
@@ -2291,9 +2458,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     public async Task CollectsLoot()
     {
         ArmPlayer();
-        player.Position = level.Door("Wilds").Position;
-        await Frames(10);
-        await Use();
+        await Cross("Wilds");
         Enemy target = game.Level.Enemies.First();
         foreach (Enemy enemy in game.Level.Enemies)
         {
@@ -2372,7 +2537,8 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
             {
                 Name = id,
                 Start = "hello",
-                Nodes = new Dictionary<string, DialogueNode> { ["hello"] = new() { Lines = ["Hello."] } },
+                Nodes = new Dictionary<string, DialogueNode> { ["hello"] = new() { Lines = ["Hello."], Choices = id == "smith" && lesson is not null ? [new DialogueChoice { Text = "Goodbye." }] : [] } },
+                Lesson = id == "smith" ? lesson : null,
             }),
         };
 
@@ -2461,6 +2627,17 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         }
 
         await Frames(2);
+    }
+
+    // Out by a door of the area the player is in, across the wilderness and into the area at the far end.
+    private async Task Cross(string door)
+    {
+        player.Position = game.Level.Door(door).Position;
+        await Frames(10);
+        await Use();
+        player.Position = game.Level.Doors.Single(way => way.Prompt.StartsWith("Go on", StringComparison.Ordinal)).Position;
+        await Frames(10);
+        await Use();
     }
 
     private async Task Use()

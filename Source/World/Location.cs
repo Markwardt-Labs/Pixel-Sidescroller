@@ -32,4 +32,13 @@ internal enum Location
 
     /// <summary>The old bell tower above the village road, climbed floor by floor.</summary>
     Spire,
+
+    /// <summary>The wilderness between Frostfell and the village.</summary>
+    FrostPass,
+
+    /// <summary>The wilderness between the Mirefen and the village.</summary>
+    Boardwalk,
+
+    /// <summary>The wilderness between the village and the Wilds.</summary>
+    EastRoad,
 }

@@ -21,6 +21,9 @@ internal interface ISatchel
     /// <summary>Gets or sets the gear equipped, or null when nothing has ever been.</summary>
     Loadout? Equipped { get; set; }
 
+    /// <summary>Gets the traits discovered, whether or not they are trained.</summary>
+    IReadOnlyList<string> Learned { get; }
+
     /// <summary>Gets all the experience ever earned.</summary>
     int Experience { get; }
 
@@ -45,6 +48,33 @@ internal interface ISatchel
     /// <summary>Records a treasure chest as emptied.</summary>
     /// <param name="chest">The chest.</param>
     void Loot(string chest);
+
+    /// <summary>Records a trait as discovered.</summary>
+    /// <param name="trait">The trait.</param>
+    void Learn(string trait);
+
+    /// <summary>Gets whether a place has been visited.</summary>
+    /// <param name="place">The place.</param>
+    /// <returns>Whether it has.</returns>
+    bool Visited(string place);
+
+    /// <summary>Records a place as visited.</summary>
+    /// <param name="place">The place.</param>
+    void Visit(string place);
+
+    /// <summary>Gets whether an area has been put on the map.</summary>
+    /// <param name="area">The area.</param>
+    /// <returns>Whether it has.</returns>
+    bool Revealed(string area);
+
+    /// <summary>Puts an area on the map, whether or not it has been visited.</summary>
+    /// <param name="area">The area.</param>
+    void Reveal(string area);
+
+    /// <summary>Gets whether an item has ever been carried, even if none is now.</summary>
+    /// <param name="item">The item.</param>
+    /// <returns>Whether it has.</returns>
+    bool Found(string item);
 
     /// <summary>Gets how many of an item are carried.</summary>
     /// <param name="item">The item.</param>
@@ -210,6 +240,48 @@ internal sealed class Satchel : ISatchel
     }
 
     /// <inheritdoc />
+    public IReadOnlyList<string> Learned => state.Learned;
+
+    /// <inheritdoc />
+    public void Learn(string trait)
+    {
+        if (!state.Learned.Contains(trait))
+        {
+            state.Learned.Add(trait);
+            Revision++;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Revealed(string area) => state.Revealed.Contains(area);
+
+    /// <inheritdoc />
+    public void Reveal(string area)
+    {
+        if (!Revealed(area))
+        {
+            state.Revealed.Add(area);
+            Revision++;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Visited(string place) => state.Visited.Contains(place);
+
+    /// <inheritdoc />
+    public void Visit(string place)
+    {
+        if (!Visited(place))
+        {
+            state.Visited.Add(place);
+            Revision++;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Found(string item) => state.Items.ContainsKey(item);
+
+    /// <inheritdoc />
     public void Train(int experience)
     {
         state = state with { Experience = Math.Max(state.Experience + experience, 0) };
@@ -366,7 +438,7 @@ internal sealed class Satchel : ISatchel
 
     /// <inheritdoc />
     public SatchelState Snapshot()
-        => state with { Items = new(state.Items), Upgrades = new(state.Upgrades), Discovered = [.. state.Discovered], Quests = new(state.Quests), Completed = [.. state.Completed], Looted = [.. state.Looted], Worn = [.. state.Worn], Traits = [.. state.Traits], Garden = new(state.Garden) };
+        => state with { Items = new(state.Items), Upgrades = new(state.Upgrades), Discovered = [.. state.Discovered], Quests = new(state.Quests), Completed = [.. state.Completed], Looted = [.. state.Looted], Worn = [.. state.Worn], Traits = [.. state.Traits], Learned = [.. state.Learned], Visited = [.. state.Visited], Revealed = [.. state.Revealed], Garden = new(state.Garden) };
 
     /// <inheritdoc />
     public void Restore(SatchelState state)
@@ -385,6 +457,9 @@ internal sealed class Satchel : ISatchel
             Looted = [.. state.Looted ?? []],
             Worn = [.. state.Worn ?? []],
             Traits = [.. state.Traits ?? []],
+            Learned = [.. state.Learned ?? []],
+            Visited = [.. state.Visited ?? []],
+            Revealed = [.. state.Revealed ?? []],
             Equipped = state.Equipped,
             Garden = (state.Garden ?? new()).Where(pair => pair.Value?.Crop is not null && double.IsFinite(pair.Value.Grown)).ToDictionary(),
         };

@@ -8,13 +8,18 @@ internal sealed class TraitsPageTests(Node testScene) : TestClass(testScene)
     private TraitsPage page = null!;
     private List<Sound> heard = null!;
 
-    /// <summary>Shows the page to a ranger with points to spend.</summary>
+    /// <summary>Shows the page to a ranger with every trait discovered and points to spend.</summary>
     [Setup]
     public void Show()
     {
         satchel = new Satchel();
         satchel.Train(1_000_000);
         traits = new Traits(satchel, new Progression(satchel));
+        foreach (Trait trait in Enum.GetValues<Trait>())
+        {
+            traits.Learn(trait);
+        }
+
         Sounds sounds = new();
         heard = [];
         sounds.Played += heard.Add;
@@ -45,7 +50,7 @@ internal sealed class TraitsPageTests(Node testScene) : TestClass(testScene)
         page.Present(PlayStyle.Mage);
         (page.Path, page.Focus).ShouldBe((TraitPath.Wayfarer, TraitFocus.None));
         Find<Label>("TraitSubject").Text.ShouldBe("Wayfarer");
-        Find<Label>("TraitStanding").Text.ShouldBe("0 of 6 trained");
+        Find<Label>("TraitStanding").Text.ShouldBeEmpty();
         Find<Button>("TraitAct").Visible.ShouldBeFalse();
     }
 
@@ -111,7 +116,7 @@ internal sealed class TraitsPageTests(Node testScene) : TestClass(testScene)
         heard.ShouldBe([Sound.MenuSelect]);
         Find<Button>("TraitAct").Text.ShouldBe("Untrain");
         Find<Button>("RangerPath").Text.ShouldBe("Ranger (1)");
-        Find<Label>("TraitsHeader").Text.ShouldStartWith("21 of 22 trait points");
+        Find<Label>("TraitsHeader").Text.ShouldBe("21 trait points to spend.");
         page.Move(-1);
         page.Use();
         page.Move(1);
@@ -131,10 +136,10 @@ internal sealed class TraitsPageTests(Node testScene) : TestClass(testScene)
         Find<Button>("TraitAct").Disabled.ShouldBeTrue();
         traits.Points.ShouldBe(22);
 
-        satchel.Restore(new SatchelState());
+        satchel.Restore(new SatchelState { Learned = [.. Enum.GetNames<Trait>()] });
         Press("Node0");
         Find<Label>("TraitStatus").Text.ShouldBe("Not enough points");
-        Find<Label>("TraitsHeader").Text.ShouldBe("No trait points yet.");
+        Find<Label>("TraitsHeader").Text.ShouldBe("No trait points to spend.");
 
         satchel.Train(60);
         page.Watch();
@@ -154,6 +159,54 @@ internal sealed class TraitsPageTests(Node testScene) : TestClass(testScene)
         traits.Trained(Trait.Horsemanship).ShouldBeFalse();
         Find<Button>("Node3").EmitSignal(Control.SignalName.GuiInput, new InputEventMouseMotion());
         page.Selected.ShouldBe(Trait.SureSeat);
+    }
+
+    /// <summary>Only the paths and traits discovered are shown, and the keys move among them.</summary>
+    [Test]
+    public void ShowsOnlyWhatIsDiscovered()
+    {
+        satchel.Restore(new SatchelState { Experience = 1_000_000 });
+        page.Present(PlayStyle.Ranger);
+        (page.Stocked, page.Enter()).ShouldBe((false, false));
+        page.Move(1);
+        page.Focus.ShouldBe(TraitFocus.None);
+        Find<Label>("TraitsEmpty").Visible.ShouldBeTrue();
+        Enum.GetValues<TraitPath>().ShouldAllBe(path => !Find<Button>($"{path}Path").Visible);
+        Enumerable.Range(0, 6).ShouldAllBe(node => !Find<Button>($"Node{node}").Visible);
+        Find<Label>("TraitSubject").Visible.ShouldBeFalse();
+
+        traits.Learn(Trait.ManaWard);
+        traits.Learn(Trait.Horsemanship);
+        page.Present(PlayStyle.Ranger);
+
+        (page.Stocked, page.Path).ShouldBe((true, TraitPath.Mage));
+        Find<Label>("TraitsEmpty").Visible.ShouldBeFalse();
+        Enum.GetValues<TraitPath>().Where(path => Find<Button>($"{path}Path").Visible).ShouldBe([TraitPath.Mage, TraitPath.Rider]);
+        Find<Button>("RiderPath").Position.X.ShouldBeLessThan(180);
+        Enumerable.Range(0, 6).Where(node => Find<Button>($"Node{node}").Visible).ShouldBe([5]);
+        page.Move(1);
+        page.Move(1);
+        page.Selected.ShouldBe(Trait.ManaWard);
+        Find<Label>("TraitNeeds").Text.ShouldBe("Needs something not yet learned");
+        page.Change(-1);
+        page.Selected.ShouldBe(Trait.ManaWard);
+        page.Move(-1);
+        page.Focus.ShouldBe(TraitFocus.Paths);
+        page.Change(1);
+        page.Path.ShouldBe(TraitPath.Rider);
+        page.Change(1);
+        page.Path.ShouldBe(TraitPath.Mage);
+
+        traits.Learn(Trait.Wildfire);
+        traits.Learn(Trait.DeepWinter);
+        traits.Learn(Trait.ChainLightning);
+        page.Present(PlayStyle.Mage);
+        page.Move(1);
+        page.Move(1);
+        page.Move(-1);
+        page.Move(-1);
+        page.Selected.ShouldBe(Trait.ManaWard);
+        Find<Label>("TraitNeeds").Text.ShouldBe("Needs Chain Lightning and Deep Winter");
     }
 
     private T Find<T>(string name)

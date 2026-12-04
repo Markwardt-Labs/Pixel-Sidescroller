@@ -31,6 +31,12 @@ the tree, whose root is at the bottom, so there up climbs. Its own key goes stra
 the keys into the tree only when it moves over a trait, so one left resting there does not stop left and right
 turning tabs.
 
+## Only what is discovered
+
+A screen or station lists only what the player has come across: no unknown entries, clues or "of how many" totals,
+so nothing tells how much is left. The satchel remembers every item ever held, which is what makes a recipe,
+upgrade or crop known, along with the places visited and the areas discovered.
+
 ## What a tab shows
 
 `Game` hands the screen a `TabContent` on opening, so the screen holds no game rules and a test can give it
@@ -44,4 +50,4 @@ only what it needs.
   wears it and hands back the sheets for the character's picture and the preview, and saves when the screen closes.
 - Traits is a page of its own over `ITraits`, which it trains and untrains directly.
 - Map is the world map, which takes the whole view in place of the window, leaving strips for the tabs and the
-  keys. Up and down pick an area, and choosing one closes the screen and raises the journey to `Game`.
+  keys. Up and down turn the view from area to area; there is nothing to select.

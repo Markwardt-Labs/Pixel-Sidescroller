@@ -123,7 +123,7 @@ internal sealed class SpikeTests(Node testScene) : TestClass(testScene)
         level.Traps.First().State.ShouldBe(SpikeState.Up);
     }
 
-    /// <summary>Every set lies in a floor, clear of chests, doors and waystones.</summary>
+    /// <summary>Every set lies in a floor, clear of chests and doors.</summary>
     [Test]
     public void IsPlacedSensibly()
     {
@@ -135,7 +135,6 @@ internal sealed class SpikeTests(Node testScene) : TestClass(testScene)
             level.Covered(trap.Position + new Vector2(14, 4)).ShouldBeTrue(trap.Name);
             level.ChestAt(trap.Position).ShouldBeNull(trap.Name);
             level.DoorAt(trap.Position).ShouldBeNull(trap.Name);
-            level.WaystoneAt(trap.Position).ShouldBeNull(trap.Name);
         }
     }
 

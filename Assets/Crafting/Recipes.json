@@ -332,8 +332,7 @@
       "ingredients": {
         "crystal": 1,
         "moonflower": 1
-      },
-      "hint": "Something that hums in the cold, ground with a blue bloom."
+      }
     },
     {
       "result": "waterskin",
@@ -371,72 +370,63 @@
       "ingredients": {
         "glowfin": 1,
         "moonflower": 1
-      },
-      "hint": "A light from the lake and a bloom from the field."
+      }
     },
     {
       "result": "broth",
       "ingredients": {
         "eel": 1,
         "glowcap": 1
-      },
-      "hint": "Something that comes with the rain, and something that never sees it."
+      }
     },
     {
       "result": "strength",
       "ingredients": {
         "bone": 2,
         "redleaf": 1
-      },
-      "hint": "Twice something from the dead, once something red."
+      }
     },
     {
       "result": "stoneskin",
       "ingredients": {
         "iron": 1,
         "glowcap": 1
-      },
-      "hint": "What is hardest in the rock, softened by what grows in the dark."
+      }
     },
     {
       "result": "ironhide",
       "ingredients": {
         "chitin": 1,
         "glowcap": 1
-      },
-      "hint": "A beetle's coat, steeped in what lights its home."
+      }
     },
     {
       "result": "snare",
       "ingredients": {
         "silk": 1,
         "gel": 1
-      },
-      "hint": "What a weaver spins, made stickier by what hops."
+      }
     },
     {
       "result": "nightfall",
       "ingredients": {
         "ember": 1,
         "moonflower": 1
-      },
-      "hint": "A light that walks at night, shut up with a flower that opens then."
+      }
     },
     {
       "result": "veil",
       "ingredients": {
         "glowcap": 2,
         "moonflower": 1
-      },
-      "hint": "Two lights from below and one from above."
+      }
     },
     {
       "result": "firepot",
       "ingredients": {
         "crystal": 1,
         "bone": 1
-      },
-      "hint": "Something that hums, packed with something that is long past humming."
+      }
     }
   ],
   "upgrades": [

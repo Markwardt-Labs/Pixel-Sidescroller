@@ -92,7 +92,7 @@ internal sealed class GardenTests(Node testScene) : TestClass(testScene)
         restored.Planted("a")!.Grown.ShouldBe(40);
     }
 
-    /// <summary>The menu offers each crop that is carried, and closes once one is planted.</summary>
+    /// <summary>The menu offers each crop ever held, if one is carried to plant, and closes once one is planted.</summary>
     [Test]
     public async Task OffersWhatIsCarried()
     {
@@ -101,7 +101,10 @@ internal sealed class GardenTests(Node testScene) : TestClass(testScene)
         menu.Offer("a");
         menu.Open();
 
-        menu.Rows.Select(row => (row.Label, row.Enabled)).ShouldBe([("Plant redleaf", true), ("Plant moonflower", false), ("Plant glowcap", false), ("Close", true)]);
+        menu.Rows.Select(row => (row.Label, row.Enabled)).ShouldBe([("Plant redleaf", true), ("Close", true)]);
+        satchel.Add("glowcap");
+        satchel.Add("glowcap", -1);
+        menu.Rows.Select(row => (row.Label, row.Enabled)).ShouldBe([("Plant redleaf", true), ("Plant glowcap", false), ("Close", true)]);
         menu.Accept().ShouldBeFalse();
 
         garden.Growing("a")!.Item.ShouldBe("redleaf");

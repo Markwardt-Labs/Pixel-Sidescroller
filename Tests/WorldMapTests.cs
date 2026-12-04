@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller.Tests;
 
-/// <summary>The lie of the world map, how it is painted from its tiles and the rules of travelling across it.</summary>
+/// <summary>The lie of the world map and how it is painted from its tiles.</summary>
 internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
 {
     private readonly IsometricGrid grid = new();
@@ -50,7 +50,7 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
         geography.Sites.Select(site => site.Place).ShouldBe([Location.Frostfell, Location.Mirefen, Location.Village, Location.Wilds]);
         geography.SiteOf(Location.Village).Zones.Select(zone => zone.Place).ShouldBe([Location.Cottage, Location.Tavern, Location.Pit, Location.Cave, Location.Spire]);
         geography.SiteOf(Location.Wilds).Zones.Select(zone => zone.Place).ShouldBe([Location.Barrow]);
-        foreach (Location place in Enum.GetValues<Location>())
+        foreach (Location place in Enum.GetValues<Location>().Where(place => new AreaNetwork().RoadAt(place) is null))
         {
             Location area = place switch
             {
@@ -119,7 +119,11 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
     [Test]
     public void JoinsPlacesByRoad()
     {
-        IReadOnlyDictionary<Vector2I, MapRoad> laid = geography.Lay(roads);
+        // No path leads to a zone that has yet to be visited.
+        geography.Lay([], [Location.Village]).ShouldBeEmpty();
+        geography.Lay([], [Location.Village, Location.Cave]).Count.ShouldBeGreaterThan(0);
+
+        IReadOnlyDictionary<Vector2I, MapRoad> laid = geography.Lay(roads, Enum.GetValues<Location>());
 
         Queue<Vector2I> next = new([laid.Keys.First()]);
         HashSet<Vector2I> reached = [.. next];
@@ -150,7 +154,7 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ScattersTreesOutOfTheWay()
     {
-        IReadOnlyDictionary<Vector2I, MapRoad> laid = geography.Lay(roads);
+        IReadOnlyDictionary<Vector2I, MapRoad> laid = geography.Lay(roads, Enum.GetValues<Location>());
 
         IReadOnlyList<MapProp> props = geography.Scatter(laid);
 
@@ -180,26 +184,32 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
         WorldMapPainter painter = new(geography, grid, new MapNoise());
         MapArt art = new() { Ground = Sheet("Terrain"), Roads = Sheet("Roads"), Trees = Sheet("Trees"), Rocks = Sheet("Rocks"), Landmarks = Sheet("Landmarks") };
 
-        Image map = painter.Paint(art, roads);
+        Location[] all = Enum.GetValues<Location>();
+        Image map = painter.Paint(art, roads, all);
 
         map.GetSize().ShouldBe(geography.Size);
         byte[] pixels = map.GetData();
         Enumerable.Range(0, pixels.Length / 4).All(i => pixels[(i * 4) + 3] == 255).ShouldBeTrue();
-        painter.Paint(art, roads).GetData().ShouldBe(pixels);
-        painter.Paint(art, []).GetData().ShouldNotBe(pixels);
+        painter.Paint(art, roads, all).GetData().ShouldBe(pixels);
+        painter.Paint(art, [], all).GetData().ShouldNotBe(pixels);
+
+        // What has not been visited is not drawn, whether a whole area or one zone of it.
+        painter.Paint(art, roads, [Location.Village]).GetData().ShouldNotBe(pixels);
+        painter.Paint(art, roads, [.. all.Where(place => place != Location.Cave)]).GetData().ShouldNotBe(pixels);
 
         MapSite fen = geography.SiteOf(Location.Mirefen);
-        Image line = painter.Outline(art.Landmarks, fen, Colors.White);
+        Image line = painter.Outline(art.Landmarks, fen, all, Colors.White);
         Image landmark = art.Landmarks.GetRegion(painter.Cell(fen.Landmarks[0]));
         line.GetSize().ShouldBe(landmark.GetSize() + new Vector2I(4, 4));
         line.GetUsedRect().Size.ShouldBe(landmark.GetUsedRect().Size + new Vector2I(4, 4));
 
         // An area with zones apart from it is outlined all together.
         MapSite village = geography.SiteOf(Location.Village);
-        Image lines = painter.Outline(art.Landmarks, village, Colors.White);
+        Image lines = painter.Outline(art.Landmarks, village, all, Colors.White);
         lines.GetSize().ShouldBe(painter.Frame(village).Size + new Vector2I(4, 4));
-        Rect2I all = village.Landmarks.Select(one => one.Bounds).Aggregate((whole, next) => whole.Merge(next));
-        lines.GetUsedRect().ShouldBe(new Rect2I(all.Position - painter.Frame(village).Position, all.Size + new Vector2I(4, 4)));
+        Rect2I covered = village.Landmarks.Select(one => one.Bounds).Aggregate((whole, next) => whole.Merge(next));
+        lines.GetUsedRect().ShouldBe(new Rect2I(covered.Position - painter.Frame(village).Position, covered.Size + new Vector2I(4, 4)));
+        painter.Outline(art.Landmarks, village, [Location.Village], Colors.White).GetData().ShouldNotBe(lines.GetData());
     }
 
     /// <summary>
@@ -219,10 +229,8 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
             RockArt = Art("Rocks"),
             LandmarkArt = Art("Landmarks"),
         };
-        List<Location> asked = [];
-        page.TravelAsked += asked.Add;
         TestScene.AddChild(page);
-        page.Present(new MapState { Here = Location.Village, Places = [.. Enum.GetValues<Location>()], Ways = [(Location.Village, Location.Wilds)], Stones = [] });
+        page.Present(new MapState { Here = Location.Village, Places = [.. Enum.GetValues<Location>()], Ways = [(Location.Village, Location.Wilds)] });
         TextureRect picture = page.Find<TextureRect>("MapPicture");
         while (picture.Texture is null)
         {
@@ -247,7 +255,7 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
 
         page.View.ShouldBe(opened + new Vector2I(100, 40));
         page.Find<Control>("MapLand").Position.ShouldBe(-(Vector2)page.View);
-        asked.ShouldBeEmpty();
+        page.Selected.ShouldBe(Location.Village);
 
         // A press that hardly moves is a click.
         page._Input(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = new Vector2(300, 200) });
@@ -255,34 +263,23 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
         page._Input(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = new Vector2(302, 200) });
         spot.EmitSignal(BaseButton.SignalName.Pressed);
 
-        asked.ShouldBe([Location.Wilds]);
+        page.Selected.ShouldBe(Location.Wilds);
         page.Free();
     }
 
-    /// <summary>Journeys start outdoors and out of trouble, and end at the door the road would bring the traveller to.</summary>
+    /// <summary>Half way between two areas is a point of the road that joins them, the same either way round.</summary>
     [Test]
-    public void RulesOnJourneys()
+    public void FindsTheMiddleOfARoad()
     {
-        WorldTravel travel = new();
-        travel.Refusal(true, false).ShouldBeNull();
-        travel.Refusal(false, false).ShouldBe("Step outside to travel");
-        travel.Refusal(true, true).ShouldBe("Not while enemies are after you");
+        foreach ((Location from, Location to) in roads)
+        {
+            Vector2I middle = geography.Midway((from, to));
 
-        (Location From, Location To, string Door)[] ways =
-        [
-            (Location.Village, Location.Cave, "West"), (Location.Village, Location.Cave, "East"), (Location.Village, Location.Wilds, "West"),
-            (Location.Village, Location.Frostfell, "East"), (Location.Frostfell, Location.Village, "Frostfell"),
-            (Location.Village, Location.Mirefen, "East"), (Location.Mirefen, Location.Village, "Mirefen"),
-            (Location.Wilds, Location.Village, "Wilds"), (Location.Wilds, Location.Barrow, "Out"),
-        ];
-
-        travel.Entrance(Location.Village, Location.Wilds, ways).ShouldBe("West");
-        travel.Entrance(Location.Wilds, Location.Village, ways).ShouldBe("Wilds");
-        travel.Entrance(Location.Frostfell, Location.Barrow, ways).ShouldBe("Out");
-        travel.Entrance(Location.Wilds, Location.Mirefen, ways).ShouldBe("East");
-        travel.Entrance(Location.Wilds, Location.Cave, ways).ShouldBe("West");
-        travel.Entrance(Location.Village, Location.Village, ways).ShouldBeNull();
-        travel.Entrance(Location.Village, Location.Pit, ways).ShouldBeNull();
+            middle.ShouldBe(geography.Midway((to, from)));
+            geography.Lay([(from, to)], []).Keys.Min(cell => ((Vector2)(grid.ToMap(cell) - middle)).Length()).ShouldBeLessThan(40);
+            ((Vector2)(middle - geography.SiteOf(from).Foot)).Length().ShouldBeGreaterThan(100);
+            ((Vector2)(middle - geography.SiteOf(to).Foot)).Length().ShouldBeGreaterThan(100);
+        }
     }
 
     private IAsset<Texture2D> Art(string name)

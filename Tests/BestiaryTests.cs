@@ -74,21 +74,22 @@ internal sealed class BestiaryTests(Node testScene) : TestClass(testScene)
         set.With((EnemyKind)99, 2).ShouldBe(set);
     }
 
-    /// <summary>The page hides what has not been met and gives the advice only once it is studied.</summary>
+    /// <summary>The page lists only what has been met and gives the advice only once it is studied.</summary>
     [Test]
     public void ShowsWhatHasBeenLearned()
     {
         BestiaryMenu menu = new(bestiary);
         BestiaryEntry bat = bestiary.Entries.Single(entry => entry.Kind == EnemyKind.Bat);
-        int row = bestiary.Entries.ToList().IndexOf(bat);
+        int row = 0;
 
-        menu.Header.ShouldBe("0 of 23 known, 0 mastered.");
-        menu.Rows[row].Label.ShouldBe("???");
+        menu.Header.ShouldBeEmpty();
+        menu.Rows.ShouldBeEmpty();
 
         bestiary.Record(EnemyKind.Bat);
         menu.Rows[row].Label.ShouldBe("Great bat");
         menu.Rows[row].Detail.ShouldNotContain(bat.Weakness);
-        menu.Rows[row].Detail.ShouldContain("1 of 5 felled");
+        menu.Rows[row].Detail.ShouldBe(bat.Lore);
+        menu.Rows.Count.ShouldBe(1);
 
         for (int i = 1; i < 5; i++)
         {
@@ -106,6 +107,5 @@ internal sealed class BestiaryTests(Node testScene) : TestClass(testScene)
 
         menu.Rows[row].Value.ShouldBe("20 mastered");
         menu.Rows[row].Detail.ShouldContain("Mastered: you hurt it 16% more.");
-        menu.Header.ShouldBe("1 of 23 known, 1 mastered.");
     }
 }

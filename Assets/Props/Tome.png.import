@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cymfpruww3br6"
-path="res://.godot/imported/Waystone.png-8d2fbad0c5f9f31d007c2d2bab2d3bbe.ctex"
+uid="uid://b6cah16exrx07"
+path="res://.godot/imported/Tome.png-cdfffa005d36139373ae71893c004d9e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Props/Waystone.png"
-dest_files=["res://.godot/imported/Waystone.png-8d2fbad0c5f9f31d007c2d2bab2d3bbe.ctex"]
+source_file="res://Assets/Props/Tome.png"
+dest_files=["res://.godot/imported/Tome.png-cdfffa005d36139373ae71893c004d9e.ctex"]
 
 [params]
 

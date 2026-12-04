@@ -62,10 +62,9 @@ internal sealed class FrostfellTests(Node testScene) : TestClass(testScene)
         level.IceAt(new Vector2(2600, 358)).ShouldBeFalse();
         level.WarmthAt(new Vector2(2950, 358)).ShouldBeTrue();
         level.WarmthAt(new Vector2(2600, 358)).ShouldBeFalse();
-        level.Door("East").Destination.ShouldBe(Location.Village);
+        level.Door("East").Destination.ShouldBe(Location.FrostPass);
         level.Npcs.Select(npc => npc.Character).ShouldBe(["guide"]);
         level.Fishing.Single().Waters.ShouldBe(Waters.Ice);
-        level.Waystones.Single().Id.ShouldBe("frostfell");
     }
 
     /// <summary>Every creature stands on ground it can walk, and the dormant wolves are out of sight.</summary>

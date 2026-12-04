@@ -18,9 +18,6 @@ internal interface IBountyBoard
     /// <summary>Gets how many contracts have ever been claimed.</summary>
     int Claimed { get; }
 
-    /// <summary>Gets the next charm to be given and the number of claims that earns it, or null when all are given.</summary>
-    (Charm Charm, int At)? Next { get; }
-
     /// <summary>Takes a contract, if none is in hand.</summary>
     /// <param name="contract">The contract.</param>
     /// <returns>Whether it was taken.</returns>
@@ -77,9 +74,6 @@ internal sealed class BountyBoard(ISatchel satchel, ICharms charms) : IBountyBoa
 
     /// <inheritdoc />
     public int Claimed => satchel.Level(claims);
-
-    /// <inheritdoc />
-    public (Charm Charm, int At)? Next => milestones.Where(milestone => !charms.Owned(milestone.Charm)).Select(milestone => ((Charm Charm, int At)?)milestone).FirstOrDefault();
 
     /// <inheritdoc />
     public bool Take(Contract contract)

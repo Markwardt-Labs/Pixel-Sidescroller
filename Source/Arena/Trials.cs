@@ -63,6 +63,7 @@ internal sealed class Trials(ISatchel satchel, ICharms charms) : ITrials
             Experience = 450,
             Items = new Dictionary<string, int> { ["heartstone"] = 2 },
             Charm = Charm.Laurel,
+            Trait = Trait.Paragon,
         },
     ];
 

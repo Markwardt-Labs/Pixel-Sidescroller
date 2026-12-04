@@ -6,7 +6,6 @@
 [ext_resource type="Script" path="res://Source/World/Npc.cs" id="npc"]
 [ext_resource type="Script" path="res://Source/World/Door.cs" id="door"]
 [ext_resource type="Script" path="res://Source/World/TreasureChest.cs" id="chest_script"]
-[ext_resource type="Script" path="res://Source/Travel/Waystone.cs" id="waystone_script"]
 [ext_resource type="Script" path="res://Source/World/Glow.cs" id="glow"]
 [ext_resource type="Script" path="res://Source/World/Urn.cs" id="urn_script"]
 [ext_resource type="Script" path="res://Source/Hounds/Cache.cs" id="cache_script"]
@@ -42,11 +41,12 @@
 [ext_resource type="Texture2D" path="res://Assets/Enemies/Shieldbearer.png" id="shield"]
 [ext_resource type="Texture2D" path="res://Assets/Props/TreasureChest.png" id="chest"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Cache.png" id="cache"]
-[ext_resource type="Texture2D" path="res://Assets/Props/Waystone.png" id="waystone"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Urn.png" id="urn"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Spikes.png" id="spikes"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Springcap.png" id="spring"]
 [ext_resource type="TileSet" path="res://Assets/Terrain/Brick.tres" id="brick_tiles"]
+[ext_resource type="Script" path="res://Source/World/Tome.cs" id="tome_script"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Tome.png" id="tome_art"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_b8qnf"]
 atlas = ExtResource("17_sh1qf")
@@ -760,25 +760,17 @@ centered = false
 offset = Vector2(-20, -43)
 hframes = 2
 
-[node name="Waystones" type="Node2D" parent="."]
+[node name="Tomes" type="Node2D" parent="."]
 
-[node name="Stone" type="Marker2D" parent="Waystones"]
-position = Vector2(140, 1280)
-script = ExtResource("waystone_script")
-Id = "spire"
-Title = "Windspire foot"
+[node name="Mending" type="Node2D" parent="Tomes"]
+position = Vector2(625, 896)
+script = ExtResource("tome_script")
+Trait = 32
 
-[node name="Sprite" type="Sprite2D" parent="Waystones/Stone"]
-texture = ExtResource("waystone")
+[node name="Sprite" type="Sprite2D" parent="Tomes/Mending"]
+texture = ExtResource("tome_art")
 centered = false
-offset = Vector2(-16, -59)
-hframes = 5
-
-[node name="Glow" type="PointLight2D" parent="Waystones/Stone"]
-visible = false
-position = Vector2(0, -30)
-script = ExtResource("glow")
-Radius = 36.0
+offset = Vector2(-11, -21)
 
 [node name="Urns" type="Node2D" parent="."]
 

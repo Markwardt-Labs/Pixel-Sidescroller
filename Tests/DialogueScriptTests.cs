@@ -53,6 +53,28 @@ internal sealed class DialogueScriptTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A lesson can be asked for wherever talk opens, until everything in it has been learned.</summary>
+    [Test]
+    public void OffersALessonUntilItIsLearned()
+    {
+        List<DialogueSpeaker> trainers = [.. script.Characters.Values.Where(speaker => speaker.Lesson is not null)];
+        trainers.Count.ShouldBe(6);
+        foreach (DialogueSpeaker trainer in trainers)
+        {
+            DialogueLesson lesson = trainer.Lesson!;
+            DialogueSpeaker taught = trainer.Teaching(trait => trait != lesson.Traits[^1]);
+            foreach (string name in new[] { trainer.Start, trainer.Again!, "menu" })
+            {
+                DialogueChoice ask = taught.Nodes[name].Choices.Single(choice => choice.Teaches.Count > 0);
+                (ask.Text, ask.Teaches).ShouldBe((lesson.Ask, lesson.Traits));
+                taught.Nodes[name].Choices[^1].ShouldBe(trainer.Nodes[name].Choices[^1]);
+                taught.Nodes[ask.Goto!].Lines.ShouldBe(lesson.Lines);
+            }
+
+            trainer.Teaching(_ => true).ShouldBeSameAs(trainer);
+        }
+    }
+
     /// <summary>Lines and replies fit the conversation panel.</summary>
     [Test]
     public void FitsThePanel()
@@ -61,10 +83,11 @@ internal sealed class DialogueScriptTests(Node testScene) : TestClass(testScene)
         float twoLines = font.GetHeight(10) * 2;
         foreach ((string id, DialogueSpeaker speaker) in script.Characters)
         {
-            foreach (DialogueNode node in speaker.Nodes.Values)
+            // A lesson still to be had adds a reply of its own.
+            foreach (DialogueNode node in speaker.Teaching(_ => false).Nodes.Values)
             {
                 node.Lines.ShouldNotBeEmpty(id);
-                node.Choices.Count.ShouldBeLessThanOrEqualTo(4, id);
+                node.Choices.Count.ShouldBeLessThanOrEqualTo(speaker.Lesson is null ? 4 : 5, id);
                 foreach (string line in node.Lines)
                 {
                     font.GetMultilineStringSize(line, HorizontalAlignment.Left, 600, 10).Y.ShouldBeLessThanOrEqualTo(twoLines, line);

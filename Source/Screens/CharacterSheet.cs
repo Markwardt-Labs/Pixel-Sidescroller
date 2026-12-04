@@ -51,7 +51,7 @@ internal sealed class CharacterSheet(IVitals vitals, IProgression progression, I
     private StatGroup Worn()
     {
         List<StatLine> worn = [.. Enum.GetValues<Charm>().Where(charms.Worn).Select(charm => new StatLine { Label = charms.Info(charm).Name, Icon = charms.Info(charm).Icon })];
-        return new StatGroup { Heading = $"Charms ({worn.Count} of {charms.Slots})", Lines = worn.Count > 0 ? worn : [new StatLine { Label = "None worn" }] };
+        return new StatGroup { Heading = "Charms", Lines = worn.Count > 0 ? worn : [new StatLine { Label = "None worn" }] };
     }
 
     private StatGroup Effects()
@@ -82,11 +82,10 @@ internal sealed class CharacterSheet(IVitals vitals, IProgression progression, I
     }
 
     private StatGroup Gear()
-        => new()
-        {
-            Heading = "Forged gear",
-            Lines = [.. workshop.Book.Upgrades.Select(upgrade => new StatLine { Label = upgrade.Name, Value = $"{satchel.Level(upgrade.Id)} / {upgrade.Costs.Count}" })],
-        };
+    {
+        List<StatLine> forged = [.. workshop.Book.Upgrades.Where(upgrade => satchel.Level(upgrade.Id) > 0).Select(upgrade => new StatLine { Label = upgrade.Name, Value = $"level {satchel.Level(upgrade.Id)}" })];
+        return new StatGroup { Heading = "Forged gear", Lines = forged.Count > 0 ? forged : [new StatLine { Label = "None" }] };
+    }
 
     private string Change(float multiplier)
     {

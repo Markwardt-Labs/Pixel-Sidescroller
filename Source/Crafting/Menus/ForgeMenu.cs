@@ -10,12 +10,15 @@ internal sealed class ForgeMenu(IWorkshop workshop, ISatchel satchel) : MenuBase
     public override string Title => "The anvil";
 
     /// <inheritdoc />
-    public override IReadOnlyList<MenuRow> Rows => [.. workshop.Book.Upgrades.Select(Line), new MenuRow { Label = "Leave", Action = "Leave" }];
+    public override IReadOnlyList<MenuRow> Rows => [.. workshop.Book.Upgrades.Where(workshop.Knows).Select(Line), new MenuRow { Label = "Leave", Action = "Leave" }];
 
     private MenuRow Line(ForgeUpgrade upgrade)
     {
         int level = satchel.Level(upgrade.Id);
-        IReadOnlyDictionary<string, int>? cost = workshop.NextCost(upgrade);
+        IReadOnlyDictionary<string, int>? next = workshop.NextCost(upgrade);
+
+        // A level made of something never held is not yet to be seen.
+        IReadOnlyDictionary<string, int>? cost = next is not null && workshop.Seen(next) ? next : null;
         string change = upgrade.Stat switch
         {
             UpgradeStat.Armor or UpgradeStat.Barding => "less damage taken",
@@ -24,11 +27,11 @@ internal sealed class ForgeMenu(IWorkshop workshop, ISatchel satchel) : MenuBase
             UpgradeStat.Valor => "resolve gathered",
             _ => "more damage",
         };
-        string detail = $"{upgrade.Description}\n\nEach level: {Mathf.RoundToInt(upgrade.Step * 100)}% {change}." + (cost is null ? "\nAs good as it gets." : string.Empty);
+        string detail = $"{upgrade.Description}\n\nEach level: {Mathf.RoundToInt(upgrade.Step * 100)}% {change}." + (next is null ? "\nAs good as it gets." : string.Empty);
         return new MenuRow
         {
             Label = upgrade.Name,
-            Value = $"level {level} / {upgrade.Costs.Count}",
+            Value = $"level {level}",
             Icon = cost is null ? null : workshop.Book.Items[cost.Keys.First()].Icon,
             Enabled = cost is not null && satchel.Has(cost),
             Detail = detail,

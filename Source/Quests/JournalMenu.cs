@@ -10,17 +10,12 @@ internal sealed class JournalMenu(IQuestLog log, IWorkshop workshop) : MenuBase,
     public override string Title => "Journal";
 
     /// <inheritdoc />
-    public override string Header => $"{Done().Count} of {log.List.Quests.Count} quests finished.";
-
-    /// <inheritdoc />
     public override IReadOnlyList<MenuRow> Rows
         =>
         [
             .. log.Current().Select(Line),
-            .. Done().Select(Line),
+            .. log.List.Quests.Where(quest => log.State(quest) == QuestState.Done).Select(Line),
         ];
-
-    private IReadOnlyList<Quest> Done() => [.. log.List.Quests.Where(quest => log.State(quest) == QuestState.Done)];
 
     private MenuRow Line(Quest quest)
     {
@@ -31,6 +26,8 @@ internal sealed class JournalMenu(IQuestLog log, IWorkshop workshop) : MenuBase,
             QuestState.Ready => $"{quest.Report}.",
             _ => $"{quest.Goal}: {log.Progress(quest)} of {quest.Objective.Count}.",
         };
+        // What a quest pays is only told once it has paid.
+        string reward = state == QuestState.Done ? $"\n\nReward: {log.Describe(quest)}." : string.Empty;
         return new MenuRow
         {
             Label = quest.Name,
@@ -41,7 +38,7 @@ internal sealed class JournalMenu(IQuestLog log, IWorkshop workshop) : MenuBase,
                 _ => $"{log.Progress(quest)} / {quest.Objective.Count}",
             },
             Icon = quest.Objective.Kind == ObjectiveKind.Collect ? workshop.Book.Items[quest.Objective.Target].Icon : null,
-            Detail = $"{quest.Summary}\n\n{next}\n\nReward: {log.Describe(quest)}.",
+            Detail = $"{quest.Summary}\n\n{next}{reward}",
             Choose = () => string.Empty,
         };
     }

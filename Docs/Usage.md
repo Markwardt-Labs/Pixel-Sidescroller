@@ -12,8 +12,16 @@ Add a value to `Location`, a scene whose root has `Level.cs`, a key in `SceneKey
 `GameServices.Configure`, and a property for it on `Game` that is loaded in `_Ready`. Then add a `Door` in
 each of the two scenes, each naming the other as its destination. In `WorldGeography`, make a building, cave or the
 like a zone of the area it is in (with a landmark and a path to it if it stands apart), and only a major area cut off
-from the rest a site of its own. Add the words for being there in `MapPage`. Rooms are 360 pixels tall with their floor
+from the rest a site of its own. Rooms are 360 pixels tall with their floor
 collision at `y = 316`.
+
+## Connecting areas
+
+Add a `Location` for the wilderness at the end of the enum and a `Road` to `AreaNetwork`, naming the two areas, west
+and east, and the door in each that leads into it. Give those doors the wilderness as their destination, arriving
+at its door `West` from the western area and `East` from the eastern one. A new area also goes in the network's
+`Areas` and `Name`, among the scenes `Game.Generate` builds from, and in `WorldGeography`, with the bends of its
+road.
 
 ## Changing the world map
 
@@ -36,12 +44,6 @@ edges `m = c + 4r`, adding 1 for open above, 2 below, 4 left and 8 right.
 Add the message to `Source/Network/Protocol.proto` and a case for it in `Packet`'s `oneof`; the build
 generates the code. Choose its channel and delivery in `CoopSession`, handle it in `CoopSync` (both for the
 host passing it on and for whoever receives it), and raise the session's version.
-
-## Adding a waystone
-
-Add a `Marker2D` with `Waystone.cs` under a level's `Waystones` node, at the height of the props there, with its own
-`Id` and a `Title`, and a child `Sprite2D` named `Sprite` using `Assets/Props/Waystone.png` (5 `Hframes`, `Centered`
-off, offset `(-16, -60)`). Keep it out of enemies' sight and clear of anything else the use key works.
 
 ## Adding a buried cache
 
@@ -70,6 +72,12 @@ Add a `Node2D` under `Npcs` with the `Npc.cs` script, placed where the feet go, 
 `(-cell width / 2, -cell height)`. Set `PatrolDistance` to make it walk; the sheet must face right.
 Set `AnimatesWhileResting` for one that never holds still, like a bat.
 Set `Character` to a key of the dialogue file to let the player talk to it.
+
+## Placing books
+
+Add a `Node2D` with `Tome.cs` under a level's `Tomes` node, where the feet go, set its `Trait` and give it a
+`Sprite2D` child named `Sprite` with `Assets/Props/Tome.png`, `Centered` off and an offset of `(-11, -21)`. Keep it
+40 units or more from anything else the use key works. Each trait has one source, so move it from its old one.
 
 ## Placing enemies
 
@@ -119,14 +127,14 @@ sheets), the armless stance a bow is aimed from (`Body*Aim`), the greatsword, gr
 longsword's angles, with its smears) and the shields, the
 head of the walking farmer and dog (and the dog's coat), the sitting cat (all but its tail from one frame), the
 slime and the ember slime (from the slime), the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the stone golem, the flames and ice laid over enemies, the cobweb, the urns, the powder keg (from the barrel), the floor spikes, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
-board, the waystone, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`), the
+board, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`), the
 item icons from slime gel on (gear included), everything of Frostfell (the snowbound landscape, ground and growth, the frost wolf
 from the dire wolf, the Rime Troll from the brute, Torvald from the miner, and the snow imp, ice and rotten ledge),
 everything of the Mirefen (its landscape, ground and growth, bog water, gas and vents, the mire toad, Old Gulper, the
 drowned, and Sedge from Gran), everything of the Windspire (its brickwork, wall and contraptions, the tower seen from
 the village, its door and rope, the goblin sapper from the snow imp, the Brass Warden from the stone golem and Ansel
 from the miner),
-the hound that follows (from the village dog), the mound and hole of a buried cache and the art of each weapon put away (from its weapon sheet, with the slants of one on the back, or drawn as a
+the hound that follows (from the village dog), the mound and hole of a buried cache, the book on its stand and the art of each weapon put away (from its weapon sheet, with the slants of one on the back, or drawn as a
 scabbard).
 It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's
 spear and the wizard's staff held still, loose hairs and a stray bead cleared), the firebolt and the top of the hero staff's smear. It also keeps the
@@ -152,7 +160,7 @@ property on `Player`, its names in `CombatHud` and `Steed`, and a `Steed` in a p
 
 Edit `Assets/Crafting/Recipes.json`. An item has a name, description and `icon` (its frame in
 `Assets/Items/Icons.png`, 18 pixels each); give it an `effect` to make it usable, with `amount` or
-`seconds`. A brew lists up to three ingredients, and a `hint` unless `known`. An upgrade names its `stat`,
+`seconds`. A brew lists up to three ingredients, and is `known` if it needs no finding out. An upgrade names its `stat`,
 the share each level gives and the cost of each level. `drops` maps enemy kinds to what they leave.
 
 To place something to gather, add a `Node2D` with `Gatherable.cs` under a level's `Gather` node, where its
@@ -227,7 +235,8 @@ Add a `Node2D` with `Ambience.cs` before a level's `Terrain` and choose its `Kin
 
 Rename or add the value in `Trait`, keeping six to a path in tree order, give it its words in `Traits` and put what
 it does there (a plain factor) or where the move is resolved (asking `TraitSet.Has`). Saved games remember traits
-by name, and a renamed one simply returns its points. A new path also needs a value in `TraitPath`, its text and
+by name, and a renamed one is undiscovered again and returns its points. A new one needs a single source: a
+lesson, a book, a boss in `Traits` or a trial in `Trials`. A new path also needs a value in `TraitPath`, its text and
 room in `TraitsPage`, and `TraitSet` holds 64 traits at most.
 
 ## Adding a tab
@@ -323,6 +332,13 @@ A node's lines are shown one at a time. Under the last one come its `choices`; w
 conversation moves to `goto`, or ends when there is none. A choice without `goto` ends it too. `again`
 is optional and starts every conversation after the first. Keep a line within two rows of the panel and a
 node within four choices. Give an `Npc` the entry's key as its `Character`: every entry must be used.
+
+A trainer also has a `lesson`, whose reply is added to the opening, `again` and `menu` nodes before their last
+choice:
+
+```json
+"lesson": { "ask": "Teach me to row.", "lines": ["Watch the blade."], "traits": ["LongWind"] }
+```
 
 ## Writing quests
 

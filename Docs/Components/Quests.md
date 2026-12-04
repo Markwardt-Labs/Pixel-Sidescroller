@@ -25,6 +25,8 @@ away cannot lose it.
 
 ## Showing them
 
+The journal lists quests under way and finished, and tells a reward only once paid.
+
 An exclamation mark over a head is reserved for quests, so nothing else may use one there: a quest to give, or one
 under way that is after its wearer (`Sought` for a visit, `Hunted` for the enemies of a defeat still short of its
 count). Over a character, a gold `?` is a quest to report to them and a grey `?` one of theirs still under way.

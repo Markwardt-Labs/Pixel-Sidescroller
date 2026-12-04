@@ -17,7 +17,7 @@ internal sealed class GardenMenu(IGarden garden, IWorkshop workshop, ISatchel sa
     public override string Title => "Garden bed";
 
     /// <inheritdoc />
-    public override IReadOnlyList<MenuRow> Rows => [.. garden.Crops.Select(Seed), new MenuRow { Label = "Close", Action = "Close" }];
+    public override IReadOnlyList<MenuRow> Rows => [.. garden.Crops.Where(crop => satchel.Found(crop.Item)).Select(Seed), new MenuRow { Label = "Close", Action = "Close" }];
 
     /// <inheritdoc />
     public void Offer(string bed) => this.bed = bed;

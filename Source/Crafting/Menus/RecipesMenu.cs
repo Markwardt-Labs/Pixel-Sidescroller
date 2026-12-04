@@ -10,18 +10,10 @@ internal sealed class RecipesMenu(IWorkshop workshop, ISatchel satchel) : MenuBa
     public override string Title => "Recipes";
 
     /// <inheritdoc />
-    public override string Header => $"{workshop.Book.Brews.Count(workshop.Knows)} of {workshop.Book.Brews.Count} potions known.";
-
-    /// <inheritdoc />
-    public override IReadOnlyList<MenuRow> Rows => [.. workshop.Book.Brews.Select(Brew), .. workshop.Book.Upgrades.Select(Gear)];
+    public override IReadOnlyList<MenuRow> Rows => [.. workshop.Book.Brews.Where(workshop.Knows).Select(Brew), .. workshop.Book.Upgrades.Where(workshop.Knows).Select(Gear)];
 
     private MenuRow Brew(BrewRecipe recipe)
     {
-        if (!workshop.Knows(recipe))
-        {
-            return new MenuRow { Label = "??? (undiscovered)", Detail = $"Clue: {recipe.Hint}", Choose = () => string.Empty };
-        }
-
         ItemInfo result = workshop.Book.Items[recipe.Result];
         return new MenuRow
         {
@@ -36,13 +28,17 @@ internal sealed class RecipesMenu(IWorkshop workshop, ISatchel satchel) : MenuBa
 
     private MenuRow Gear(ForgeUpgrade upgrade)
     {
-        IReadOnlyDictionary<string, int>? cost = workshop.NextCost(upgrade);
+        IReadOnlyDictionary<string, int>? next = workshop.NextCost(upgrade);
+
+        // A level made of something never held is not yet to be seen.
+        IReadOnlyDictionary<string, int>? cost = next is not null && workshop.Seen(next) ? next : null;
+        string rest = next is null ? "\n\nAs good as it gets." : cost is null ? string.Empty : "\n\nThe next level takes:";
         return new MenuRow
         {
             Label = $"Forge: {upgrade.Name}",
-            Value = $"level {satchel.Level(upgrade.Id)} / {upgrade.Costs.Count}",
+            Value = $"level {satchel.Level(upgrade.Id)}",
             Icon = cost is null ? null : workshop.Book.Items[cost.Keys.First()].Icon,
-            Detail = upgrade.Description + (cost is null ? "\n\nAs good as it gets." : "\n\nThe next level takes:"),
+            Detail = upgrade.Description + rest,
             Needs = cost is null ? [] : Needs(workshop, satchel, cost),
             Choose = () => string.Empty,
         };
