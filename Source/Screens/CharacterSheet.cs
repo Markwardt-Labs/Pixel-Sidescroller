@@ -40,6 +40,7 @@ internal sealed class CharacterSheet(IVitals vitals, IProgression progression, I
             Lines =
             [
                 new StatLine { Label = "Weapon", Value = appearance.Weapon == Weapon.None ? "None" : Called(GearPiece.Of(appearance.Weapon)) },
+                new StatLine { Label = "Shield", Value = appearance.Shield == Shield.None ? "None" : Called(GearPiece.Of(appearance.Shield)) },
                 new StatLine { Label = "Outfit", Value = Called(GearPiece.Of(appearance.Outfit)) },
                 new StatLine { Label = "Hat", Value = appearance.Hat == Hat.None ? "None" : Called(GearPiece.Of(appearance.Hat)) },
                 new StatLine { Label = "Coins", Value = $"{satchel.Coins}" },

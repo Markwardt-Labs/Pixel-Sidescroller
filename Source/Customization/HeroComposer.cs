@@ -19,7 +19,10 @@ internal interface IHeroComposer
 /// the order they are drawn in. A scabbard hangs from the point of the belt that <see cref="HipAnchors"/> gives for the
 /// pose, and the art of a blade put away has a second row, for the poses where it trails. Facing right an armed figure
 /// is built from the body art with the weapon in the near hand, and a weapon on the back takes the row of its art that
-/// is slanted as far as the pose bends the back.
+/// is slanted as far as the pose bends the back. Where the other hand is engaged the body is drawn from the art posed
+/// for that, while every measurement is still taken from the plain art. A shield is held at the point
+/// <see cref="ShieldAnchors"/> gives, behind the figure facing right and in front of it facing left, and otherwise
+/// rides on the back.
 /// </remarks>
 internal sealed class HeroComposer(IPalette palette) : IHeroComposer
 {
@@ -44,7 +47,7 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         byte[] canvas = new byte[width * height * 4];
         HeroDepth[] depths = new HeroDepth[width * height];
         Color[] zones = Zones(appearance);
-        bool twoSided = appearance.Weapon != Weapon.None;
+        bool twoSided = appearance.Weapon != Weapon.None || appearance.Shield != Shield.None;
         for (int frame = 0; frame < PlayerSheet.Frames; frame++)
         {
             Figure(canvas, depths, width, appearance, layers, zones, frame, true);
@@ -54,7 +57,7 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             }
         }
 
-        // Empty-handed and with nothing at one hip, a figure is the same from either side.
+        // Empty-handed, with nothing on either arm or at one hip, a figure is the same from either side.
         if (!twoSided)
         {
             canvas.AsSpan(0, canvas.Length / 2).CopyTo(canvas.AsSpan(canvas.Length / 2));
@@ -68,7 +71,8 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
     {
         IReadOnlyList<FrameAnchor> anchors = Anchors(appearance.Outfit);
         bool onBack = appearance.Weapon.StowsOnBack;
-        FramePlan plan = PlayerSheet.Plan(frame, appearance.Weapon, near);
+        FramePlan plan = PlayerSheet.Plan(frame, appearance.Weapon, near, appearance.Shield != Shield.None);
+        PixelImage body = plan.Braced && layers.Braced is PixelImage braced ? braced : layers.Body;
         FrameAnchor anchor = anchors[plan.Pose];
         Rect2I cell = Cell(PlayerSheet.Facing(frame, near));
         Vector2I origin = cell.Position - new Vector2I(0, layers.Seat is null ? 0 : PlayerSheet.RiderRise);
@@ -91,12 +95,12 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         if (layers.Seat is PixelImage seat)
         {
             // A rider keeps the body above the waist; the legs are swapped for seated ones.
-            Put(layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist)), origin + shift, HeroDepth.Body, arms: true);
+            Put(body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist)), origin + shift, HeroDepth.Body, arms: true);
             Vector2I seated = origin + shift + new Vector2I(middle, waist) - PlayerSheet.SeatHip;
             Put(seat, new Rect2I(0, 0, seat.Width, seat.Height), seated, HeroDepth.Body);
 
             // A rider's near hand hangs below the waist, over the seated legs.
-            Put(layers.Body, pose, origin + shift, HeroDepth.NearArm, onlyNear: true);
+            Put(body, pose, origin + shift, HeroDepth.NearArm, onlyNear: true);
         }
         else if (plan.Pose != plan.Legs)
         {
@@ -113,8 +117,8 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
                 Trim(legs, from, to, cut + row, Vector2I.Zero);
             }
 
-            Put(layers.Body, new Rect2I(legs.Position + new Vector2I(0, cut + eased), new Vector2I(legs.Size.X, legs.Size.Y - cut - eased)), origin + new Vector2I(0, cut + eased), HeroDepth.Body, arms: true);
-            Put(layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist + (torso is null ? overlap : 0))), origin + shift, HeroDepth.Body, arms: true);
+            Put(body, new Rect2I(legs.Position + new Vector2I(0, cut + eased), new Vector2I(legs.Size.X, legs.Size.Y - cut - eased)), origin + new Vector2I(0, cut + eased), HeroDepth.Body, arms: true);
+            Put(body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist + (torso is null ? overlap : 0))), origin + shift, HeroDepth.Body, arms: true);
             for (int row = 0; torso is not null && row < overlap && waist + row < PlayerSheet.CellHeight; row++)
             {
                 (int from, int to) = Eased(torso.GetValueOrDefault(), row);
@@ -122,11 +126,11 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             }
 
             // A hand that hangs below the join is left whole.
-            Put(layers.Body, pose, origin + shift, HeroDepth.NearArm, onlyNear: true);
+            Put(body, pose, origin + shift, HeroDepth.NearArm, onlyNear: true);
         }
         else
         {
-            Put(layers.Body, pose, origin, HeroDepth.Body, arms: true);
+            Put(body, pose, origin, HeroDepth.Body, arms: true);
         }
 
         if (layers.Stow is PixelImage stowed)
@@ -147,6 +151,21 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             Put(stowed, source, origin + hung - (Vector2I.One * (PlayerSheet.StowCell / 2)), onBack || !near ? HeroDepth.FarGear : HeroDepth.NearGear);
         }
 
+        if (layers.Shield is PixelImage shield)
+        {
+            int cellSize = PlayerSheet.ShieldCell;
+            int lean = PlayerSheet.Lean(plan.Pose);
+
+            // On the arm its face is out facing left and its back is what shows facing right; slung, it sits high on the
+            // back with its rim showing past the shoulders.
+            Vector2I centre = plan.Braced
+                ? crown + ShieldAnchors.Hands[plan.Pose] + new Vector2I(near ? 5 : 1, 0)
+                : new Vector2I(((anchor.HeadX + middle) / 2) + shift.X - 8, crown.Y + 19) + slungShifts[lean];
+            int column = plan.Braced ? near ? 1 : 0 : 2 + lean;
+            HeroDepth depth = !plan.Braced ? HeroDepth.FarGear : near ? HeroDepth.FarShield : HeroDepth.NearShield;
+            Put(shield, new Rect2I(column * cellSize, 0, cellSize, cellSize), origin + centre - (Vector2I.One * (cellSize / 2)), depth);
+        }
+
         if (layers.Hair is PixelImage hair)
         {
             int cut = HairCut(appearance.Hat);
@@ -165,7 +184,7 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         // A hand on a weapon, put away or not, goes over it so that it wraps the grip.
         if (plan.Gripping)
         {
-            Put(layers.Body, pose, origin + shift, HeroDepth.Reach, onlyZone: handZone);
+            Put(body, pose, origin + shift, HeroDepth.Reach, onlyZone: handZone);
         }
 
         if (layers.Weapon is PixelImage weapon && plan.Held is int held)
@@ -180,7 +199,7 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             Put(weapon, WeaponFrame(held), hand, blade);
             if (fist is HeroDepth wrapped)
             {
-                Put(layers.Body, pose, origin + shift, wrapped, onlyZone: handZone);
+                Put(body, pose, origin + shift, wrapped, onlyZone: handZone);
             }
         }
 
@@ -194,7 +213,7 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         {
             first = Math.Max(first, 0);
             last = Math.Min(last, PlayerSheet.CellWidth - 1);
-            Put(layers.Body, new Rect2I(from.Position + new Vector2I(first, row), new Vector2I(last - first + 1, 1)), origin + moved + new Vector2I(first, row), HeroDepth.Body, arms: true);
+            Put(body, new Rect2I(from.Position + new Vector2I(first, row), new Vector2I(last - first + 1, 1)), origin + moved + new Vector2I(first, row), HeroDepth.Body, arms: true);
             foreach ((int beyond, int edge) in new[] { (first - 1, first), (last + 1, last) })
             {
                 if (beyond >= 0 && beyond < PlayerSheet.CellWidth && Opaque(layers.Body, from.Position + new Vector2I(beyond, row)) && Opaque(layers.Body, from.Position + new Vector2I(edge, row)))

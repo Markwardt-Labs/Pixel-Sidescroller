@@ -1,8 +1,8 @@
 # Customization
 
-`WardrobePage`, `Customizer`, `Appearance`, `Outfitter`, `HeroComposer`, `HeroDepth`, `Palette`, `BodyAnchors` and
-`HipAnchors`: choosing and drawing the player's look. The wardrobe chooses body, colors, skin and hair only; the
-weapon, outfit and hat of an `Appearance` are whatever is equipped.
+`WardrobePage`, `Customizer`, `Appearance`, `Outfitter`, `HeroComposer`, `HeroDepth`, `Palette`, `BodyAnchors`,
+`HipAnchors` and `ShieldAnchors`: choosing and drawing the player's look. The wardrobe chooses body, colors, skin and
+hair only; the weapon, shield, outfit and hat of an `Appearance` are whatever is equipped.
 
 ## Two figures
 
@@ -54,19 +54,42 @@ all but a few strikes, with it in the far hand, so:
 - Facing left, the drawn poses are used, except that `PlayerSheet.Plan` puts another cut of much the same shape in
   place of each strike drawn with the near arm.
 
-With empty hands, or the weapon put away, the drawn poses serve both ways.
+With empty hands and no shield, or the weapon put away, the drawn poses serve both ways.
+
+## The other hand
+
+A shield or a two-handed weapon needs the left arm somewhere else than where the drawn poses have it. `RightHand.Brace`
+in `Scripts/MakeSprites.cs` makes every pose again for each, in sheets of their own (`Body*Shield`, `Body*Grip`) laid
+out as the plain ones: the arm is taken off, the body filled in, and a new one drawn from the shoulder, in front of the
+body facing left and behind it facing right. Head and weapon hand stay as they were, so hair, hats, weapons and anchors
+serve all three.
+
+- The shield arm reaches to the point `ShieldAnchors` gives for the pose, which the script reads from the C# source, so
+  that arm and shield cannot disagree.
+- A gripping hand takes the haft behind the weapon hand, or ahead of it where that is out of reach. The great weapons
+  all take the longsword's angle in every frame, so one set of poses holds any of them.
+- Running, jumping, creeping, sprinting and lunging low, the drawn arm is thrown out or back and runs into the
+  shoulders where it cannot be taken off cleanly. It is left as drawn, with the shield on its hand, so a great weapon
+  is then held in one hand.
+
+`HeroComposer` draws from the posed sheet only while the weapon is out (`FramePlan.Braced`), and still measures the
+body from the plain one.
 
 ## Layer order
 
 Every part is drawn at a `HeroDepth`, and covers only what is farther than it, so the order parts are put on the canvas
 in makes no difference. The rule is where the part would be in space, seen from the viewer's side: a new part of a
 figure is given its place in that enum, never layered by drawing it at the right moment. From the farthest: a weapon
-passing behind the figure; the far arm; what is worn between that arm and the body; the body; what is worn on the near
-hip; hair and hat; the weapon held out by the far hand, and that hand wrapped round the grip; the near arm; the weapon
-in the near hand, and that hand wrapped round the grip.
+passing behind the figure; a shield on the far arm; the far arm; what is worn between that arm and the body; the body;
+what is worn on the near hip; hair and hat; the weapon held out by the far hand, and that hand wrapped round the grip;
+the near arm; a shield on it; the weapon in the near hand, and that hand wrapped round the grip.
+
+A shield on the arm therefore shows its back from behind the figure facing right, and its face in front of the figure
+facing left. Its art (`Shield*`) holds both pictures, and three of it slung, one for each lean of the back.
 
 Facing left, a weapon passes behind in the wound-up frames of a swing, throughout the run and throughout the sprint, as
-the far hand holds it and the legs and the near arm pass in front; otherwise it is drawn over the body it reaches past,
+the far hand holds it and the legs and the near arm pass in front (a great weapon stays in front on the move, where the
+other hand is on it); otherwise it is drawn over the body it reaches past,
 but still under the near arm. Facing right, it and its hand are in front of the near arm: a weapon is never behind the
 arm that holds it. A hat hides the rows of hair above its brim. Where that would leave
 the rest hanging in the air, as with a ponytail cut off from its tie, the hair image holds a second picture beside the
@@ -74,13 +97,14 @@ first, drawn for wearing under such a hat. The crown hides nothing and sits on t
 
 ## Weapons put away
 
-Axe, spear, hammer, staff and bow are slung on the back; sword and dagger hang in a scabbard at the hip, and the empty
-scabbard stays there while they are out. Each has its own art (`Stow*`) of two pictures side by side, put away and left
+Axe, spear, hammer, staff, bow and the great weapons are slung on the back; sword and dagger hang in a scabbard at the
+hip, and the empty scabbard stays there while they are out. A shield put away rides on the back too, over any weapon
+there. Each has its own art (`Stow*`) of two pictures side by side, put away and left
 behind. A weapon on the back is pinned to the spine from the pose's head position, and slants as the back bends
 (`PlayerSheet.Lean`): its art has a row upright, one tipped for walking and creeping, and one tipped much further for
 sprinting, which also sits higher and farther back to stay on the back and out of the legs. The script turns the upright
 picture for these, except for the spear and staff, whose thin shafts break up when turned: they take angles drawn in
-their weapon sheets. A belt does not stay put under the head: a
+their weapon sheets, and for the great weapons, which are drawn afresh at each angle. A belt does not stay put under the head: a
 body that leans, folds or squats carries it well back and up from where it is standing. So `HipAnchors` records, for
 every pose of every outfit, where the mouth of the scabbard sits, and whether it trails: the art of a hip weapon has a
 second row, nearly level, for crouched, bent and sprinting poses, where a scabbard hanging as it does standing would
@@ -103,11 +127,11 @@ whole.
 
 Two pictures are borrowed where a pose's own would not show. A dagger comes out point up, since trailing from its
 sheath it is wholly hidden. Where the hand ends up almost on the floor (slumping, finishing and one follow-through),
-axes, hammers, staffs and spears are held out level, or their heads would fall outside the frame.
+axes, hammers, staffs, spears and the great weapons are held out level, or their heads would fall outside the frame.
 
 All of that is in the sheet twice, for facing right and then for facing left, because mirroring a picture would
-carry the weapon to the other hand and the scabbard to the other hip; with empty hands and nothing at a hip the second
-half is a copy. Facing left is still drawn
+carry the weapon to the other hand and the scabbard to the other hip; with empty hands, no shield and nothing at a hip
+the second half is a copy. Facing left is still drawn
 mirrored, from the second half (`PlayerSheet.Facing`). Everything else, co-op reports included, counts frames
 without regard to the way faced.
 

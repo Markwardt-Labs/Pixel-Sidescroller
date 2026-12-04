@@ -29,4 +29,10 @@ internal readonly record struct FramePlan
     /// for that.
     /// </summary>
     public bool NearHanded { get; init; }
+
+    /// <summary>
+    /// Gets whether the other hand is engaged, with a shield on that arm or a hold on a two-handed weapon, which takes
+    /// the body art posed for that. Otherwise a shield rides on the back.
+    /// </summary>
+    public bool Braced { get; init; }
 }

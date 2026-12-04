@@ -1690,7 +1690,7 @@ internal sealed partial class Battlefield : Node2D
 
         // A warrior's blow carries the weight of a gallop, and a spear couched like a lance carries most.
         bool charging = actor.Mounted && actor.Style == PlayStyle.Warrior && Math.Abs(actor.Velocity.X) >= gallopImpact;
-        bool lance = charging && actor.Weapon == Weapon.Spear;
+        bool lance = charging && actor.Weapon is Weapon.Spear or Weapon.Halberd;
         foreach (Enemy enemy in Living.Where(enemy => enemy.Body.Intersects(swing)).ToList())
         {
             float damage = move.Damage;

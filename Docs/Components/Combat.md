@@ -87,7 +87,10 @@ over whoever is caught.
 
 A rider takes half damage, with the mount taking the rest. A block counts only against what the player faces. One raised within the parry window turns the blow aside
 and staggers a melee attacker. A later one costs stamina and lets a little damage through, and without the
-stamina the guard breaks. Being hit cancels the action under way and shields the player for a moment.
+stamina the guard breaks. A shield in hand improves all of that (`ShieldProfile`) and also takes a share off any blow
+from the front, which is what makes it worth carrying for the styles that cannot block; it does no more than that for
+them, since their second button is already a move. A shield alone counts as something to put away and take out, even
+with no weapon. Being hit cancels the action under way and shields the player for a moment.
 Neither an execution nor an art can be interrupted.
 
 ## Perfect dodges

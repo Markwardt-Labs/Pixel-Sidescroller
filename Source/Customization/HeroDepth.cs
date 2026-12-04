@@ -11,12 +11,15 @@ internal enum HeroDepth : byte
     /// <summary>A weapon passing behind the whole figure.</summary>
     Behind = 1,
 
+    /// <summary>A shield on the far arm, seen from behind, as it is held facing right.</summary>
+    FarShield,
+
     /// <summary>The arm on the far side.</summary>
     FarArm,
 
     /// <summary>
-    /// What is worn between the far arm and the body: a weapon on the back, or a scabbard on the far hip and the blade
-    /// coming out of it.
+    /// What is worn between the far arm and the body: a weapon or shield on the back, or a scabbard on the far hip and
+    /// the blade coming out of it.
     /// </summary>
     FarGear,
 
@@ -43,6 +46,9 @@ internal enum HeroDepth : byte
 
     /// <summary>The arm on the near side.</summary>
     NearArm,
+
+    /// <summary>A shield on the near arm, as it is held facing left, which hides the hand behind it.</summary>
+    NearShield,
 
     /// <summary>The weapon in the near hand, as it is held facing right.</summary>
     NearWeapon,

@@ -147,6 +147,9 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         Appearance chosen = new() { Body = BodyType.Feminine, Hat = Hat.Wizard, Hair = HairStyle.Bob, Outfit = Outfit.Robe, Weapon = Weapon.Axe };
 
         chosen.ToLook().ToAppearance().ShouldBe(chosen);
+        (chosen with { Shield = Shield.Kite }).ToLook().ToAppearance().Shield.ShouldBe(Shield.Kite);
+        new Look { Weapon = (int)Weapon.Halberd, Shield = (int)Shield.Kite }.ToAppearance().Shield.ShouldBe(Shield.None);
+        new Look { Shield = 90 }.ToAppearance().Shield.ShouldBe(Shield.None);
         new Look { Hat = 500, Skin = -1 }.ToAppearance().Hat.ShouldBe(new Appearance().Hat);
         new Look { Body = 7 }.ToAppearance().Body.ShouldBe(BodyType.Masculine);
         new Look { Outfit = (int)Outfit.Dress }.ToAppearance().Outfit.ShouldBe(Outfit.Tunic);

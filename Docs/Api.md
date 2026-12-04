@@ -13,8 +13,8 @@ a body using `IPlayerMotor` and picks its frame with `IPlayerAnimator`, `Npc` wa
 `Game` joins the current `Level` and the `Player`. A `Level` is any location, outdoors or in, and its
 `Door` markers lead to doors of other locations.
 
-The player's look is an `Appearance`. `WardrobePage` shows the choices held by `ICustomizer`; the weapon, outfit
-and hat come from `IEquipment`, which `IGearMenu` equips. `IOutfitter` turns an appearance into an animation sheet
+The player's look is an `Appearance`. `WardrobePage` shows the choices held by `ICustomizer`; the weapon, shield,
+outfit and hat come from `IEquipment`, which `IGearMenu` equips. `IOutfitter` turns an appearance into an animation sheet
 using `IHeroComposer`.
 
 A `Campaign` is everything saved of one playthrough. `ICampaignStore` keeps them, `MainMenu` puts the chosen

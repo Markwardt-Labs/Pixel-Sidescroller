@@ -80,7 +80,7 @@ internal sealed partial class Companion : Node2D
         if (State is not null && Outfitter is not null && wearing != (Appearance, (Weapon)State.Worn))
         {
             wearing = (Appearance, (Weapon)State.Worn);
-            Dress(Appearance with { Weapon = (Weapon)State.Worn });
+            Dress((Appearance with { Weapon = (Weapon)State.Worn }).Fitted());
         }
     }
 

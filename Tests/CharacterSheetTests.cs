@@ -36,7 +36,7 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
 
         summary.Title.ShouldBe("Level 1 mage");
         (summary.Points, summary.Health, summary.Max).ShouldBe((0, 100f, 100f));
-        Said(summary, "Carried").ShouldBe(["Weapon=Crystal staff", "Outfit=Tunic", "Hat=None", "Coins=0", "Mount=Horse"]);
+        Said(summary, "Carried").ShouldBe(["Weapon=Crystal staff", "Shield=None", "Outfit=Tunic", "Hat=None", "Coins=0", "Mount=Horse"]);
         Said(summary, "Charms (0 of 1)").ShouldBe(["None worn="]);
         Said(summary, "Effects").ShouldBe(["None="]);
         Said(summary, "In a fight").ShouldBe(["Melee damage=normal", "Arrow damage=normal", "Spell damage=normal", "Damage taken=normal"]);
@@ -79,7 +79,7 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
         CharacterSummary summary = sheet.Describe(equipment.Dress(new Appearance()));
 
         summary.Title.ShouldBe("Level 1 mage");
-        Said(summary, "Carried").Take(3).ShouldBe(["Weapon=Crystal staff", "Outfit=Mage's robe", "Hat=Wizard hat"]);
+        Said(summary, "Carried").Take(4).ShouldBe(["Weapon=Crystal staff", "Shield=None", "Outfit=Mage's robe", "Hat=Wizard hat"]);
         Said(summary, "In a fight")[2].ShouldBe($"Spell damage=+{Mathf.RoundToInt((equipment.Enhance(Boons.None).Spells - 1) * 100)}%");
         Said(summary, "In a fight").Skip(4).ShouldBe(["Spell cost=-20%", "Mana return=+35%"]);
     }
@@ -92,7 +92,7 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
         mount.Ride();
         mount.Take(10000);
 
-        Said(sheet.Describe(new Appearance()), "Carried")[4].ShouldBe("Mount=Dire wolf, back in 20s");
+        Said(sheet.Describe(new Appearance()), "Carried")[5].ShouldBe("Mount=Dire wolf, back in 20s");
     }
 
     /// <summary>The recipes list what each known potion and each upgrade takes, and only a clue for the rest.</summary>

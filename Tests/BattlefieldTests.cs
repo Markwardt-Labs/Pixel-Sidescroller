@@ -452,6 +452,25 @@ internal sealed class BattlefieldTests(Node testScene) : TestClass(testScene)
         target.Brain!.Health.ShouldBeLessThan(target.Brain.Stats.Health - 20);
     }
 
+    /// <summary>A halberd is couched as a spear is.</summary>
+    [Test]
+    public async Task ChargesWithAHalberd()
+    {
+        Enemy target = First();
+        player.Weapon = Weapon.Halberd;
+        await Saddle(MountKind.Horse, target, -190);
+        down.Add("sprint");
+        move = 1;
+        for (int i = 0; i < 90 && player.Position.X < target.Position.X - 82; i++)
+        {
+            await Frames(1);
+        }
+
+        await Tap("attack", 30);
+
+        target.Brain!.Health.ShouldBeLessThan(target.Brain.Stats.Health - 20);
+    }
+
     /// <summary>Arrows and fire bolts loosed from the saddle still strike enemies on the ground.</summary>
     [Test]
     public async Task ShootsFromTheSaddle()

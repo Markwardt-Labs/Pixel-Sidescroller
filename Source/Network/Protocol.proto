@@ -62,6 +62,7 @@ message Look {
   int32 hat = 7;
   int32 weapon = 8;
   int32 body = 9;
+  int32 shield = 10;
 }
 
 message Moved {

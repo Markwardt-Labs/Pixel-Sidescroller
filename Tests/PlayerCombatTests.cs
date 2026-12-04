@@ -187,6 +187,90 @@ internal sealed class PlayerCombatTests(Node testScene) : TestClass(testScene)
         vitals.Health.ShouldBe(90);
     }
 
+    /// <summary>Each larger shield blocks for less stamina and lets less through.</summary>
+    [Test]
+    public void BlocksBetterWithAShield()
+    {
+        (float Stamina, float Health) Block(Shield shield)
+        {
+            Rest();
+            Guard(0.6, shield);
+            combat.Receive(new Hit(20, HitKind.Light, 0), true).ShouldBe(HitOutcome.Blocked);
+            return (vitals.Stamina, vitals.Health);
+        }
+
+        (float Stamina, float Health)[] blocks = [Block(Shield.None), Block(Shield.Buckler), Block(Shield.Kite), Block(Shield.Tower)];
+
+        blocks.Select(block => block.Stamina).ShouldBe([70, 76, 80.5f, 86.5f], 0.01f);
+        blocks.Select(block => block.Health).ShouldBe([97, 98, 99, 100], 0.01f);
+    }
+
+    /// <summary>A buckler gives longer to parry in than a bare weapon does.</summary>
+    [Test]
+    public void ParriesLaterWithABuckler()
+    {
+        Guard(0.25);
+        combat.Receive(new Hit(20, HitKind.Light, 0), true).ShouldBe(HitOutcome.Blocked);
+
+        Rest();
+        Guard(0.25, Shield.Buckler);
+        combat.Receive(new Hit(20, HitKind.Light, 0), true).ShouldBe(HitOutcome.Parried);
+    }
+
+    /// <summary>A shield in hand softens a blow from the front without being raised, and does nothing for one from behind.</summary>
+    [Test]
+    public void SoftensBlowsFromTheFrontWithAShieldInHand()
+    {
+        float Hurt(PlayStyle style, bool facing, bool sheathed = false)
+        {
+            Rest();
+            combat.Restore(sheathed);
+            combat.Step(default, new CombatSituation(style, Weapon.Sword, true, Shield: Shield.Tower), step);
+            combat.Receive(new Hit(20, HitKind.Light, 0), facing).ShouldBe(HitOutcome.Hurt);
+            return 100 - vitals.Health;
+        }
+
+        Hurt(PlayStyle.Warrior, true).ShouldBe(17, 0.01f);
+        Hurt(PlayStyle.Rogue, true).ShouldBe(17, 0.01f);
+        Hurt(PlayStyle.Warrior, false).ShouldBe(20, 0.01f);
+        Hurt(PlayStyle.Warrior, true, sheathed: true).ShouldBe(20, 0.01f);
+    }
+
+    /// <summary>A shield on an otherwise empty-handed warrior can be put away, and is taken out to guard with.</summary>
+    [Test]
+    public void PutsAShieldAwayAndTakesItOutToGuard()
+    {
+        CombatSituation bare = new(PlayStyle.Warrior, Weapon.None, true, Shield: Shield.Kite);
+
+        combat.Step(new PlayerCommand { SheathePressed = true }, bare, step).Pose.Kind.ShouldBe(PoseKind.Sheathe);
+
+        combat.Restore(true);
+        combat.Step(new PlayerCommand { SecondaryHeld = true }, bare, step).Pose.Kind.ShouldBe(PoseKind.Unsheathe);
+    }
+
+    /// <summary>Two-handed weapons hit harder than their one-handed kin, and the halberd reaches furthest of all.</summary>
+    [Test]
+    public void HitsHarderWithBothHands()
+    {
+        CombatEvent Blow(Weapon weapon)
+        {
+            Rest();
+            CombatSituation standing = new(PlayStyle.Warrior, weapon, true);
+            List<CombatEvent> events = [.. combat.Step(new PlayerCommand(0, false, false, true), standing, step).Events];
+            for (int i = 0; i < 90; i++)
+            {
+                events.AddRange(combat.Step(default, standing, step).Events);
+            }
+
+            return events.Single();
+        }
+
+        Blow(Weapon.Greatsword).Damage.ShouldBeGreaterThan(Blow(Weapon.Sword).Damage);
+        Blow(Weapon.Greataxe).Damage.ShouldBeGreaterThan(Blow(Weapon.Hammer).Damage);
+        Blow(Weapon.Halberd).Damage.ShouldBeGreaterThan(Blow(Weapon.Spear).Damage);
+        Blow(Weapon.Halberd).Reach.ShouldBeGreaterThan(Blow(Weapon.Spear).Reach);
+    }
+
     /// <summary>A hit shields the player briefly; running out of health lays them down until reset.</summary>
     [Test]
     public void FallsWhenOutOfHealth()
@@ -474,11 +558,11 @@ internal sealed class PlayerCombatTests(Node testScene) : TestClass(testScene)
         return events;
     }
 
-    private void Guard(double seconds)
+    private void Guard(double seconds, Shield shield = Shield.None)
     {
         for (double t = 0; t <= seconds; t += step)
         {
-            Run(PlayStyle.Warrior, new PlayerCommand { SecondaryHeld = true });
+            combat.Step(new PlayerCommand { SecondaryHeld = true }, new CombatSituation(PlayStyle.Warrior, Weapon.Sword, true, Shield: shield), step);
         }
     }
 }

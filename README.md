@@ -123,7 +123,7 @@ The weapon you equip (under Gear) decides how you fight:
 
 | Weapon | Style |
 |--------|-------|
-| Longsword, battle axe, spear, war hammer, or bare hands | Warrior |
+| Longsword, battle axe, spear, war hammer, greatsword, great axe, halberd, or bare hands | Warrior |
 | Crystal staff | Mage |
 | Hunting bow | Ranger |
 | Dagger | Rogue |
@@ -172,14 +172,29 @@ Every style can dodge: F springs the way you are steering, or back if you are no
 for a moment. It costs stamina and needs a moment before the next. Slip through a blow or a shot for a **perfect
 dodge**: the stamina comes straight back, and an attack made within two seconds hits half as hard again.
 
-Your weapon is in your right hand whichever way you face. **G** puts it away and takes it out again. Large weapons
-(axe, spear, hammer, staff, bow) ride on your back, slanting with it as you walk and sprint, the sword and dagger in a
-scabbard on one hip, which is the far one when you face left. You can do it
+Your weapon is in your right hand whichever way you face, and a shield on your left arm. **G** puts them away and takes
+them out again. Large weapons (axe, spear, hammer, staff, bow and the two-handed ones) and shields ride on your back,
+slanting with it as you walk and sprint, the sword and dagger in a scabbard on one hip, which is the far one when you
+face left. You can do it
 standing, running, creeping, jumping or in the saddle, though not while sprinting. Attacking with the weapon
 away takes it out first and then strikes, and changing weapon puts one away before drawing the next. It
 is put away by itself while you talk or fish.
 
 A warrior's axes and hammers hit harder and slower than the sword, and spears reach further.
+
+**Two-handed weapons** are held in both hands and leave none for a shield. For their weight they outdo the one-handed
+ones: the greatsword cuts long and heavy, the great axe lands the most crushing blows of all, and the halberd reaches
+furthest. The hunting bow takes both hands too.
+
+**Shields** go beside any one-handed weapon, or an empty hand. While one is in hand, blows from the front hurt less
+without doing anything, and a warrior blocks better with it. Put away on your back, it does nothing.
+
+| Shield | Blocking (stamina cost, share of the blow that still hurts) | Parry window | Blows from the front |
+|--------|-----------------------------------------------------------|--------------|----------------------|
+| None | Full cost, 15% | 0.2s | Unchanged |
+| Buckler | 20% less, 10% | 0.3s | 5% less |
+| Kite shield | 35% less, 5% | 0.23s | 10% less |
+| Tower shield | 55% less, nothing | 0.2s | 15% less |
 
 Practise on the dummy by the smithy; it never hits back. Slimes, ember slimes, shellbacks and cave spiders haunt the cave, and the Wilds hold
 skeletons, bandit archers, spitting briars, a brute and a stone golem (another stands in the Barrow), and wisps at night. Frost
@@ -198,15 +213,21 @@ and color swatches can also be clicked. Your choices change looks only, and are 
 
 ## Gear
 
-Weapons, outfits and hats are things you own and equip. Press Tab (or B and then change tab) and take the Gear tab:
+Weapons, shields, outfits and hats are things you own and equip. Press Tab (or B and then change tab) and take the Gear tab:
 choose a piece to equip it, or choose an equipped one to take it off (the tunic stays on until another outfit
-replaces it). You can change wherever the screens open, in the saddle too. Every character starts with the longsword,
-crystal staff, hunting bow, dagger and tunic. A game saved before gear was owned keeps whatever it wore and held.
+replaces it). You can change wherever the screens open, in the saddle too. Equipping a two-handed weapon sets your
+shield aside, and it comes back with the next one-handed weapon. Every character starts with the longsword, crystal
+staff, hunting bow, dagger, buckler and tunic. A game saved before gear was owned keeps whatever it wore and held.
 
 | Gear | Effect | Where from |
 |------|--------|------------|
 | Battle axe, spear | Slower and harder, or a longer reach (and a lance from a galloping mount) | The stall, 35 coins |
-| War hammer | The hardest, slowest blows | The stall, 70 coins |
+| War hammer | The hardest, slowest one-handed blows | The stall, 70 coins |
+| Halberd | Two-handed: the longest reach, and a lance from a galloping mount | The stall, 80 coins |
+| Greatsword | Two-handed: long, heavy cuts | The stall, 90 coins |
+| Great axe | Two-handed: the most crushing, slowest blows | The stall, 100 coins |
+| Kite shield | See the shields under Playstyles | The stall, 75 coins |
+| Tower shield | See the shields under Playstyles | The stall, 130 coins |
 | Plate armor | You are hurt 20% less | The stall, 110 coins |
 | Mage's robe | Spells hurt 15% more, mana returns 35% faster | The stall, 110 coins |
 | Dress (feminine figure) | None | The stall, 30 coins |
@@ -218,7 +239,7 @@ crystal staff, hunting bow, dagger and tunic. A game saved before gear was owned
 | Crown | The Art meter fills 25% faster | Take it from the Barrow King |
 
 What gear does adds to forged upgrades, potions, charms and traits, and the Character tab shows the sum. Every
-hairstyle, hat and weapon goes with either body, as does every outfit but the dress: with the masculine one the
+hairstyle, hat, weapon and shield goes with either body, as does every outfit but the dress: with the masculine one the
 tunic is worn instead, and the dress goes back on with the feminine one.
 
 ## Fire and ice
@@ -625,7 +646,7 @@ Hold Shift to gallop (it uses the mount's wind, not your stamina) and ride throu
 In the saddle:
 
 - Warriors keep their combo, block and heavy strike with longer reach. A blow struck at the gallop is a
-  charge for 1.6 times the damage, or 2.2 times with a spear couched as a lance.
+  charge for 1.6 times the damage, or 2.2 times with a spear or halberd couched as a lance.
 - Mages and rangers cast and shoot without slowing down.
 - Rogues can slash, throw and use smoke, but cannot sneak or execute.
 - The mount takes half of every blow. A brute's heavy blow throws you (except from the boar), and a mount

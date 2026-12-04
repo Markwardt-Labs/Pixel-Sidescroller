@@ -1,6 +1,6 @@
 namespace Markwardt.PixelSidescroller.Tests;
 
-/// <summary>Checks the owning and equipping of weapons, outfits and hats.</summary>
+/// <summary>Checks the owning and equipping of weapons, shields, outfits and hats.</summary>
 internal sealed class EquipmentTests(Node testScene) : TestClass(testScene)
 {
     private Satchel satchel = null!;
@@ -14,11 +14,13 @@ internal sealed class EquipmentTests(Node testScene) : TestClass(testScene)
         equipment = new Equipment(satchel);
     }
 
-    /// <summary>A new character holds a sword, wears the tunic and owns a weapon for each way of fighting.</summary>
+    /// <summary>A new character holds a sword, wears the tunic and owns a weapon for each way of fighting and a buckler.</summary>
     [Test]
     public void StartsWithTheBasics()
     {
-        (equipment.Weapon, equipment.Outfit, equipment.Hat).ShouldBe((Weapon.Sword, Outfit.Tunic, Hat.None));
+        (equipment.Weapon, equipment.Shield, equipment.Outfit, equipment.Hat).ShouldBe((Weapon.Sword, Shield.None, Outfit.Tunic, Hat.None));
+        equipment.Owned(GearPiece.Of(Shield.Buckler)).ShouldBeTrue();
+        equipment.Owned(GearPiece.Of(Shield.Kite)).ShouldBeFalse();
         equipment.Pieces.Where(equipment.Owned).Where(piece => piece.Kind == GearKind.Weapon).Select(piece => ((Weapon)piece.Number).Style).ShouldBe(Enum.GetValues<PlayStyle>(), ignoreOrder: true);
         equipment.Enhance(Boons.None).ShouldBe(Boons.None);
     }
@@ -27,7 +29,72 @@ internal sealed class EquipmentTests(Node testScene) : TestClass(testScene)
     [Test]
     public void GivesEachWeaponItsStyle()
         => Enum.GetValues<Weapon>().Select(weapon => weapon.Style).ShouldBe(
-            [PlayStyle.Warrior, PlayStyle.Warrior, PlayStyle.Warrior, PlayStyle.Warrior, PlayStyle.Warrior, PlayStyle.Mage, PlayStyle.Rogue, PlayStyle.Ranger]);
+            [PlayStyle.Warrior, PlayStyle.Warrior, PlayStyle.Warrior, PlayStyle.Warrior, PlayStyle.Warrior, PlayStyle.Mage, PlayStyle.Rogue, PlayStyle.Ranger, PlayStyle.Warrior, PlayStyle.Warrior, PlayStyle.Warrior]);
+
+    /// <summary>The bow and the great weapons take both hands, and only the great ones are gripped by both.</summary>
+    [Test]
+    public void KnowsWhichWeaponsTakeBothHands()
+    {
+        Enum.GetValues<Weapon>().Where(weapon => weapon.TwoHanded).ShouldBe([Weapon.Bow, Weapon.Greatsword, Weapon.Greataxe, Weapon.Halberd]);
+        Enum.GetValues<Weapon>().Where(weapon => weapon.Gripped).ShouldBe([Weapon.Greatsword, Weapon.Greataxe, Weapon.Halberd]);
+    }
+
+    /// <summary>
+    /// A shield goes beside a one-handed weapon or an empty hand. A two-handed weapon sets it aside, and it comes back
+    /// with the next weapon that leaves a hand for it.
+    /// </summary>
+    [Test]
+    public void SetsAShieldAsideForATwoHandedWeapon()
+    {
+        GearPiece buckler = GearPiece.Of(Shield.Buckler);
+        equipment.Toggle(buckler).ShouldBeTrue();
+        equipment.Dress(new Appearance()).Shield.ShouldBe(Shield.Buckler);
+
+        equipment.Grant(GearPiece.Of(Weapon.Greatsword));
+        equipment.Toggle(GearPiece.Of(Weapon.Greatsword));
+
+        (equipment.Shield, equipment.SetAside, equipment.Fits(buckler), equipment.Toggle(buckler)).ShouldBe((Shield.None, Shield.Buckler, false, false));
+        equipment.Dress(new Appearance()).Shield.ShouldBe(Shield.None);
+
+        equipment.Toggle(GearPiece.Of(Weapon.Greatsword));
+
+        (equipment.Weapon, equipment.Shield, equipment.SetAside).ShouldBe((Weapon.None, Shield.Buckler, Shield.None));
+        equipment.Toggle(buckler).ShouldBeFalse();
+        equipment.Shield.ShouldBe(Shield.None);
+    }
+
+    /// <summary>The shield chosen is saved, and one that is not owned is not carried.</summary>
+    [Test]
+    public void SavesTheShield()
+    {
+        equipment.Grant(GearPiece.Of(Shield.Tower));
+        equipment.Toggle(GearPiece.Of(Shield.Tower));
+
+        Satchel loaded = new();
+        loaded.Restore(satchel.Snapshot());
+        new Equipment(loaded).Shield.ShouldBe(Shield.Tower);
+
+        loaded.Restore(satchel.Snapshot() with { Equipped = new Loadout { Shield = Shield.Kite } });
+        new Equipment(loaded).Shield.ShouldBe(Shield.None);
+    }
+
+    /// <summary>The gear tab says why a shield cannot be taken up, and that one has been set aside.</summary>
+    [Test]
+    public void ExplainsAShieldSetAside()
+    {
+        GearMenu menu = new(equipment);
+        equipment.Grant(GearPiece.Of(Weapon.Greataxe));
+        equipment.Toggle(GearPiece.Of(Shield.Buckler));
+        menu.Open();
+        menu.Select(menu.Rows.Select(row => row.Label).ToList().IndexOf("Great axe"));
+
+        menu.Accept().ShouldBeTrue();
+
+        menu.Status.ShouldBe("You equip the great axe, and set your shield aside.");
+        MenuRow shield = menu.Rows.Single(row => row.Label == "Buckler");
+        (shield.Value, shield.Action).ShouldBe(("set aside", string.Empty));
+        shield.Detail.ShouldContain("Both your hands are on the great axe.");
+    }
 
     /// <summary>Only what is owned can be equipped, and equipping again takes it off.</summary>
     [Test]
@@ -93,6 +160,7 @@ internal sealed class EquipmentTests(Node testScene) : TestClass(testScene)
         Wearing(GearPiece.Of(Hat.Straw)).StaminaHaste.ShouldBe(1.25f);
         Wearing(GearPiece.Of(Hat.Crown)).Valor.ShouldBe(1.25f);
         Wearing(GearPiece.Of(Weapon.Hammer)).ShouldBe(Boons.None);
+        Wearing(GearPiece.Of(Shield.Tower)).ShouldBe(Boons.None);
     }
 
     /// <summary>The effects add to what is already there, and an outfit's to a hat's.</summary>
@@ -195,12 +263,13 @@ internal sealed class EquipmentTests(Node testScene) : TestClass(testScene)
                 ("Crystal staff", "mage", "Equip"),
                 ("Dagger", "rogue", "Equip"),
                 ("Hunting bow", "ranger", "Equip"),
+                ("Buckler", "shield", "Equip"),
                 ("Tunic", "equipped", string.Empty),
                 ("Dress", "outfit", string.Empty),
             ]);
         menu.Header.ShouldBe("You fight as a warrior, for the weapon in your hand.");
         menu.Rows[1].Detail.ShouldContain("Fights as a mage.");
-        menu.Rows[5].Detail.ShouldContain("does not fit");
+        menu.Rows[6].Detail.ShouldContain("does not fit");
 
         menu.Select(1);
         menu.Accept().ShouldBeTrue();
@@ -212,6 +281,10 @@ internal sealed class EquipmentTests(Node testScene) : TestClass(testScene)
         menu.Header.ShouldBe("Bare handed, you fight as a warrior.");
 
         menu.Select(4);
+        menu.Accept();
+        menu.Status.ShouldBe("You equip the buckler.");
+
+        menu.Select(5);
         menu.Accept();
         menu.Status.ShouldBeEmpty();
     }

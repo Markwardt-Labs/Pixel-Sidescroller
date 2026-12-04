@@ -16,6 +16,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
             looks.AddRange(Enum.GetValues<HairStyle>().Select(hair => new Appearance { Body = body, Hair = hair }));
             looks.AddRange(Enum.GetValues<Hat>().Select(hat => new Appearance { Body = body, Hat = hat }));
             looks.AddRange(Enum.GetValues<Weapon>().Select(weapon => new Appearance { Body = body, Weapon = weapon }));
+            looks.AddRange(Enum.GetValues<Shield>().Select(shield => new Appearance { Body = body, Shield = shield }));
         }
 
         foreach (Appearance look in looks)
@@ -31,6 +32,63 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
                 Rect2I cell = new((frame % 6) * 128, (frame / 6) * 96, 128, 96);
                 using Image figure = image.GetRegion(cell);
                 figure.GetUsedRect().Size.Y.ShouldBeGreaterThan(24, look.ToString());
+            }
+        }
+    }
+
+    /// <summary>
+    /// Every body has a sheet with its other arm on a shield and one with it on a two-handed weapon. Both keep the head
+    /// and the weapon hand of the plain sheet, so that hair, hats and weapons sit as they do, and change the arm.
+    /// </summary>
+    [Test]
+    public void PosesTheOtherArmAroundTheSameHeadAndWeaponHand()
+    {
+        string[] worn = ["Tunic", "TunicFeminine", "Armor", "ArmorFeminine", "Robe", "RobeFeminine", "DressFeminine"];
+        foreach ((string name, IReadOnlyList<FrameAnchor> anchors) in Bodies.Where(body => worn.Contains(body.Name)))
+        {
+            using Image plain = GD.Load<Texture2D>($"res://Assets/Hero/Body{name}.png").GetImage();
+            foreach (string arm in new[] { "Shield", "Grip" })
+            {
+                using Image posed = GD.Load<Texture2D>($"res://Assets/Hero/Body{name}{arm}.png").GetImage();
+                posed.GetSize().ShouldBe(plain.GetSize());
+                for (int frame = 0; frame < Poses * 2; frame++)
+                {
+                    FrameAnchor anchor = anchors[frame % Poses];
+                    // But for the arm itself, where it reached up past the head.
+                    Vector2I crown = Corner(frame) + new Vector2I(anchor.HeadX - 4, anchor.HeadY - 1);
+                    Enumerable.Range(0, 6).SelectMany(y => Enumerable.Range(0, 9).Select(x => crown + new Vector2I(x, y)))
+                        .Where(at => !IsNear(plain.GetPixelv(at)) && !IsFar(plain.GetPixelv(at)))
+                        .ShouldAllBe(at => posed.GetPixelv(at) == plain.GetPixelv(at) || (posed.GetPixelv(at).A8 == 0 && plain.GetPixelv(at).A8 == 0), $"{name} {arm} head, frame {frame}");
+                    // Facing left the weapon hand is the far one, which the posed near arm may pass in front of.
+                    bool far = frame < Poses;
+                    Pixels().Select(at => Corner(frame) + at)
+                        .Where(at => IsHand(plain.GetPixelv(at)))
+                        .ShouldAllBe(at => IsHand(posed.GetPixelv(at)) || (far && IsNear(posed.GetPixelv(at))), $"{name} {arm} weapon hand, frame {frame}");
+                }
+
+                Rect2I standing = new(Vector2I.Zero, new Vector2I(PlayerSheet.CellWidth, PlayerSheet.CellHeight));
+                posed.GetRegion(standing).GetData().ShouldNotBe(plain.GetRegion(standing).GetData(), $"{name} {arm}");
+            }
+        }
+    }
+
+    /// <summary>A shield shows on the arm and on the back, and each way of facing, and so does a gripping hand.</summary>
+    [Test]
+    [Timeout(60000)]
+    public async Task ShowsShieldsAndTwoHandedGrips()
+    {
+        Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
+        using Image bare = (await outfitter.Dress(new Appearance())).GetImage();
+        foreach (Shield shield in Enum.GetValues<Shield>().Where(shield => shield != Shield.None))
+        {
+            using Image carried = (await outfitter.Dress(new Appearance { Shield = shield })).GetImage();
+            foreach (int frame in new[] { 0, PlayerSheet.Stowed, PlayerSheet.GuardWalkStart })
+            {
+                foreach (bool right in new[] { true, false })
+                {
+                    Rect2I cell = new(Corner(PlayerSheet.Facing(frame, right)), new Vector2I(PlayerSheet.CellWidth, PlayerSheet.CellHeight));
+                    carried.GetRegion(cell).GetData().ShouldNotBe(bare.GetRegion(cell).GetData(), $"{shield} frame {frame} right {right}");
+                }
             }
         }
     }

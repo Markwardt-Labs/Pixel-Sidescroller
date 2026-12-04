@@ -1865,6 +1865,7 @@ internal sealed partial class Game : Node2D
         // The weapon in hand says how the player fights, whether or not there is art yet to show it.
         Appearance worn = appearance;
         player.Weapon = worn.Weapon;
+        player.Shield = worn.Shield;
         player.Style = worn.Weapon.Style;
         if (Outfitter is null)
         {
@@ -2166,7 +2167,7 @@ internal sealed partial class Game : Node2D
             Outfit.Robe => BodyAnchors.Robe,
             _ => BodyAnchors.Dress,
         };
-        FrameAnchor anchor = anchors[PlayerSheet.Plan(player.Picture.Frame, appearance.Weapon, player.FacingRight).Pose];
+        FrameAnchor anchor = anchors[PlayerSheet.Plan(player.Picture.Frame, appearance.Weapon, player.FacingRight, appearance.Shield != Shield.None).Pose];
         float across = player.FacingRight ? anchor.HandX - PlayerSheet.Feet.X : PlayerSheet.Feet.X - 1 - anchor.HandX;
         return new Vector2(across, anchor.HandY - PlayerSheet.Feet.Y);
     }

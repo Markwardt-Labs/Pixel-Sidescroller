@@ -29,6 +29,9 @@ internal sealed record Appearance
 
     /// <summary>Gets the weapon in hand.</summary>
     public Weapon Weapon { get; init; } = Weapon.Sword;
+
+    /// <summary>Gets the shield carried.</summary>
+    public Shield Shield { get; init; } = Shield.None;
 }
 
 /// <summary>What appearance means in play.</summary>
@@ -36,10 +39,17 @@ internal static class AppearanceExtensions
 {
     extension(Appearance appearance)
     {
-        /// <summary>Gets the appearance with an outfit its figure can wear: the one chosen, or else the tunic.</summary>
+        /// <summary>
+        /// Gets the appearance as it can be: with an outfit its figure can wear, the one chosen or else the tunic, and
+        /// no shield beside a weapon that takes both hands.
+        /// </summary>
         /// <returns>The appearance.</returns>
         public Appearance Fitted()
-            => appearance.Outfit.Fits(appearance.Body) ? appearance : appearance with { Outfit = Outfit.Tunic };
+            => appearance with
+            {
+                Outfit = appearance.Outfit.Fits(appearance.Body) ? appearance.Outfit : Outfit.Tunic,
+                Shield = appearance.Weapon.TwoHanded ? Shield.None : appearance.Shield,
+            };
 
         /// <summary>Gets the appearance as sent to others.</summary>
         /// <returns>The message.</returns>
@@ -55,13 +65,14 @@ internal static class AppearanceExtensions
                 HairColor = (int)appearance.HairColor,
                 Hat = (int)appearance.Hat,
                 Weapon = (int)appearance.Weapon,
+                Shield = (int)appearance.Shield,
             };
     }
 
     extension(Look look)
     {
         /// <summary>
-        /// Gets the appearance another sent, with anything unknown left as at the start and an outfit the figure can wear.
+        /// Gets the appearance another sent, with anything unknown left as at the start, and fitted.
         /// </summary>
         /// <returns>The appearance.</returns>
         public Appearance ToAppearance()
@@ -78,6 +89,7 @@ internal static class AppearanceExtensions
                 HairColor = Known((HairColor)look.HairColor, start.HairColor),
                 Hat = Known((Hat)look.Hat, start.Hat),
                 Weapon = Known((Weapon)look.Weapon, start.Weapon),
+                Shield = Known((Shield)look.Shield, start.Shield),
             }.Fitted();
         }
     }

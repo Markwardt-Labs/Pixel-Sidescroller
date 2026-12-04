@@ -284,7 +284,39 @@ internal sealed class SheatheTests(Node testScene) : TestClass(testScene)
     /// <summary>Only the sword and dagger hang at the hip.</summary>
     [Test]
     public void SlingsLargeWeaponsOnTheBack()
-        => Enum.GetValues<Weapon>().Where(weapon => weapon.StowsOnBack).ShouldBe([Weapon.Axe, Weapon.Spear, Weapon.Hammer, Weapon.Staff, Weapon.Bow]);
+        => Enum.GetValues<Weapon>().Where(weapon => weapon.StowsOnBack)
+            .ShouldBe([Weapon.Axe, Weapon.Spear, Weapon.Hammer, Weapon.Staff, Weapon.Bow, Weapon.Greatsword, Weapon.Greataxe, Weapon.Halberd]);
+
+    /// <summary>The other hand is engaged with the weapon out, and not while it is away or on its way to or from there.</summary>
+    [Test]
+    public void EngagesTheOtherHandOnlyWithTheWeaponOut()
+    {
+        bool Braced(int frame) => PlayerSheet.Plan(frame, Weapon.Sword, true, true).Braced;
+
+        new[] { Braced(0), Braced(PlayerSheet.GuardWalkStart), Braced(PlayerSheet.AerialStart) }.ShouldBe([true, true, true]);
+        Braced(PlayerSheet.Stowed).ShouldBeFalse();
+        Enumerable.Range(0, PlayerSheet.SwitchSteps).Select(picture => Braced(PlayerSheet.Switching(PlayerSheet.SwitchStanding, picture))).ShouldBe([false, false, true]);
+    }
+
+    /// <summary>A shield alone makes a figure two-sided: facing right its hands are the other way about.</summary>
+    [Test]
+    public void TurnsAShieldedFigureEitherWay()
+    {
+        PlayerSheet.Plan(0, Weapon.None, true, true).NearHanded.ShouldBeTrue();
+        PlayerSheet.Plan(0, Weapon.None, true).NearHanded.ShouldBeFalse();
+        PlayerSheet.Plan(21, Weapon.None, false, true).Pose.ShouldNotBe(21);
+        PlayerSheet.Plan(21, Weapon.None, false).Pose.ShouldBe(21);
+    }
+
+    /// <summary>A haft held in both hands is not carried behind the body on the move.</summary>
+    [Test]
+    public void KeepsAGreatWeaponInFrontOnTheMove()
+    {
+        int running = PlayerSheet.RunRow * PlayerSheet.Columns;
+
+        PlayerSheet.Plan(running, Weapon.Spear, false).Behind.ShouldBeTrue();
+        PlayerSheet.Plan(running, Weapon.Halberd, false).Behind.ShouldBeFalse();
+    }
 
     private CombatStep Run(PlayerCommand command) => combat.Step(command, new CombatSituation(PlayStyle.Warrior, Weapon.Sword, true), step);
 

@@ -1146,6 +1146,29 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         kept[^1].Satchel.Equipped.ShouldBe(new Loadout { Outfit = Outfit.Robe, Hat = Hat.Wizard });
     }
 
+    /// <summary>A shield is carried when equipped, set aside for a two-handed weapon and taken up again after it.</summary>
+    [Test]
+    public async Task CarriesAShieldWhileAHandIsFree()
+    {
+        equipment.Grant(GearPiece.Of(Weapon.Greatsword));
+
+        Equip(GearPiece.Of(Shield.Buckler));
+        await Frames(5);
+
+        (player.Shield, worn[^1].Shield).ShouldBe((Shield.Buckler, Shield.Buckler));
+
+        Equip(GearPiece.Of(Weapon.Greatsword));
+        await Frames(5);
+
+        (player.Weapon, player.Shield, player.Style, worn[^1].Shield).ShouldBe((Weapon.Greatsword, Shield.None, PlayStyle.Warrior, Shield.None));
+
+        Equip(GearPiece.Of(Weapon.Sword));
+        await Frames(5);
+
+        player.Shield.ShouldBe(Shield.Buckler);
+        kept[^1].Satchel.Equipped!.Shield.ShouldBe(Shield.Buckler);
+    }
+
     /// <summary>The gear tab equips what is chosen from it.</summary>
     [Test]
     public async Task EquipsFromTheGearTab()
@@ -1169,7 +1192,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     public void StartsWithAWeaponForEachStyle()
         => equipment.Pieces.Where(equipment.Owned).ShouldBe(
             [
-                GearPiece.Of(Weapon.Sword), GearPiece.Of(Weapon.Staff), GearPiece.Of(Weapon.Dagger), GearPiece.Of(Weapon.Bow),
+                GearPiece.Of(Weapon.Sword), GearPiece.Of(Weapon.Staff), GearPiece.Of(Weapon.Dagger), GearPiece.Of(Weapon.Bow), GearPiece.Of(Shield.Buckler),
                 GearPiece.Of(Outfit.Tunic), GearPiece.Of(Hat.Straw),
             ]);
 

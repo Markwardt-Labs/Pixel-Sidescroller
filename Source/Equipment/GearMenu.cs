@@ -24,15 +24,17 @@ internal sealed class GearMenu(IEquipment equipment) : MenuBase, IGearMenu
         GearInfo info = equipment.Info(piece);
         bool fits = equipment.Fits(piece);
         bool on = equipment.Equipped(piece);
+        bool aside = piece == GearPiece.Of(equipment.SetAside);
         string action = !fits ? string.Empty : !on ? "Equip" : piece == GearPiece.Of(Outfit.Tunic) ? string.Empty : "Take off";
         string kind = piece.Kind == GearKind.Weapon ? Called(((Weapon)piece.Number).Style) : Called(piece.Kind);
         string note = piece.Kind == GearKind.Weapon ? $"\n\nFights as a {kind}."
             : fits ? string.Empty
+            : piece.Kind == GearKind.Shield ? $"\n\nBoth your hands are on the {Called(equipment.Info(GearPiece.Of(equipment.Weapon)))}."
             : "\n\nIt does not fit your figure.";
         return new MenuRow
         {
             Label = info.Name,
-            Value = on ? "equipped" : kind,
+            Value = on ? "equipped" : aside ? "set aside" : kind,
             Icon = info.Icon,
             Detail = info.Description + note,
             Action = action,
@@ -43,7 +45,14 @@ internal sealed class GearMenu(IEquipment equipment) : MenuBase, IGearMenu
                     return string.Empty;
                 }
 
-                return equipment.Toggle(piece) ? $"You equip the {Called(info)}." : $"You take off the {Called(info)}.";
+                if (!equipment.Toggle(piece))
+                {
+                    return $"You take off the {Called(info)}.";
+                }
+
+                return equipment.SetAside == Shield.None || piece.Kind != GearKind.Weapon
+                    ? $"You equip the {Called(info)}."
+                    : $"You equip the {Called(info)}, and set your shield aside.";
             },
         };
     }

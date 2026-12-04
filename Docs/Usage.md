@@ -113,7 +113,9 @@ and `Cold` for a pale light. Under an enemy, a child named `Glow` goes out when 
 sheet's first frame), the skeleton's flinch and fall, the shieldbearer (from the skeleton), the pit's backdrop,
 gong, cellar door and keeper (from the blacksmith), the head on every hero body pose (with `BodyAnchors`), the row
 of each hero body for running armed, walking behind a guard and striking in mid-air, the feminine hero bodies, the near and far arm marks on every hero body, every hero
-body pose again with the weapon in the near hand, the
+body pose again with the weapon in the near hand, every
+pose again with the other arm holding a shield and gripping a two-handed weapon (the `Body*Shield` and `Body*Grip`
+sheets), the greatsword, great axe and halberd (along the longsword's angles, with its smears) and the shields, the
 head of the walking farmer and dog (and the dog's coat), the sitting cat (all but its tail from one frame), the
 slime and the ember slime (from the slime), the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the stone golem, the flames and ice laid over enemies, the cobweb, the urns, the powder keg (from the barrel), the floor spikes, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
 board, the waystone, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`), the
@@ -257,21 +259,23 @@ names, so renaming a value resets saved appearances.
 
 ## Adding gear
 
-A hat, weapon or outfit also needs its `GearInfo` in `Equipment`: a name, what it does, a price if the stall sells
+A hat, weapon, shield or outfit also needs its `GearInfo` in `Equipment`: a name, what it does, a price if the stall sells
 it, and an icon, drawn into `Assets/Items/Icons.png` by `Armory` in `Scripts/MakeSprites.cs`. An effect is a factor
 added in `Equipment.Enhance`; one that no `Boons` property covers needs a new one, applied where `Game` hands the
-boons on. A weapon's style is `Weapon.Style`, and its damage, pace and reach a profile in `PlayerCombat`. Gear given
-for something done is granted by `Game`, as the crown is.
+boons on. A weapon's style is `Weapon.Style`, and its damage, pace and reach a profile in `PlayerCombat`, which also
+holds each shield's. Gear given for something done is granted by `Game`, as the crown is.
 
-## Adding a hairstyle, hat or weapon
+## Adding a hairstyle, hat, weapon or shield
 
-Draw it in `Assets/Hero/`, add its enum value (`HairStyle`, `Hat` or `Weapon`), a key in `TextureKeys`
+Draw it in `Assets/Hero/`, add its enum value (`HairStyle`, `Hat`, `Weapon` or `Shield`), a key in `TextureKeys`
 registered in `GameServices.Configure`, and its case in `Outfitter`. A hat that covers the head also needs
 a case in `HeroComposer.HairCut`. Hair and hats are 48x48, anchored at `PlayerSheet.PartAnchor`; try new hair under
 every hat, and if the cut leaves part of it floating, widen the image to 96x48 with the version worn under a hat on
 the right. Keep hair off the two columns in front of the eye from the eye down. A weapon also needs its put-away art made in `Scripts/MakeSprites.cs` (with a
 key and case like the weapon's own), slanted for walking and sprinting if it rides on the back, and its place, back or
-hip, in `Weapon.StowsOnBack`.
+hip, in `Weapon.StowsOnBack`. A two-handed one goes in `Weapon.Gripped`; drawn by `Greatweapons` in the script, it
+swings in step with the longsword and the gripping poses already fit it. A shield is a row of five 32x32 pictures (face,
+back, then slung for each lean), made by `Shields`.
 
 ## Adding an outfit
 
@@ -279,11 +283,12 @@ An outfit is a body sheet of the masculine figure, drawn with color markers and 
 head and hand position of each frame in `BodyAnchors`, followed by eighteen more entries of any value for the rows
 the script writes (armed run, guard walk, mid-air strikes), and where its belt holds a scabbard in each of the 78
 frames in `HipAnchors` (the armed run's are those of the run, the guard walk's that of the standing guard, and the
-script writes the last six). In `Scripts/MakeSprites.cs`, add its name to the bodies where heads are put on and where the
+script writes the last six). `ShieldAnchors` serves every outfit, so a new one's arms have to suit it. In `Scripts/MakeSprites.cs`, add its name to the bodies where heads are put on and where the
 feminine sheet is made, and describe its run to `Carrying` (where the body ends in each frame without the weapon arm,
 and which forearm to carry), and to `Arms` an outline of its near arm for each pose where something could cross it,
-with outlines of the far arm wherever filling from its hand misses it, and to `RightHand` its name and sleeve, then
-run it and check the figure facing both ways. Then add the `Outfit` value, a texture key for each of the two sheets, and their cases in `Outfitter` and
+with outlines of the far arm wherever filling from its hand misses it, and to `RightHand` its name and sleeve (for
+both `Make` and `Brace`), then
+run it and check the figure facing both ways, with a shield and with a two-handed weapon. Then add the `Outfit` value, a texture key for each sheet (plain, shield and grip, of each figure), and their cases in `Outfitter` and
 `HeroComposer`. An outfit for one figure only
 says so in `Outfit.Fits`, and needs a texture key for that figure's sheet alone; the script still draws a feminine
 sheet from the masculine drawing.

@@ -86,6 +86,12 @@ internal static class PlayerSheet
     /// <summary>Gets the width and height of a cell of the art of a weapon put away.</summary>
     public static int StowCell { get; } = 96;
 
+    /// <summary>
+    /// Gets the width and height of a picture of a shield. Its art is a row of them: its face, its back, then slung on
+    /// the back as upright as each <see cref="Lean"/>.
+    /// </summary>
+    public static int ShieldCell { get; } = 32;
+
     /// <summary>Gets the width and height of a frame of a weapon sheet.</summary>
     public static int WeaponCell { get; } = 96;
 
@@ -207,17 +213,20 @@ internal static class PlayerSheet
     /// <param name="weapon">The weapon in hand or put away, which decides how the figure runs and where it is stowed.</param>
     /// <param name="facingRight">
     /// The way the figure faces. The weapon stays in the right hand, which is the near one facing right and the far one
-    /// facing left.
+    /// facing left, and a shield in the left.
     /// </param>
+    /// <param name="shielded">Whether a shield is carried.</param>
     /// <returns>The plan.</returns>
-    public static FramePlan Plan(int frame, Weapon weapon, bool facingRight = true)
+    public static FramePlan Plan(int frame, Weapon weapon, bool facingRight = true, bool shielded = false)
     {
-        if (!facingRight && weapon != Weapon.None && LeftHandedStandIns.TryGetValue(frame, out int standIn))
+        // Bare hands with nothing on either arm are the same from either side.
+        bool sided = weapon != Weapon.None || shielded;
+        if (!facingRight && sided && LeftHandedStandIns.TryGetValue(frame, out int standIn))
         {
             frame = standIn;
         }
 
-        bool nearHanded = facingRight && weapon != Weapon.None;
+        bool nearHanded = facingRight && sided;
         if (frame < Stowed)
         {
             int row = frame / Columns;
@@ -226,9 +235,12 @@ internal static class PlayerSheet
             // Running armed has poses of its own, with the weapon held just as it is standing.
             bool carrying = row == RunRow && weapon != Weapon.None;
             int shown = carrying ? (CarryRow * Columns) + column : frame;
-            bool level = Low.Contains(frame) && weapon is Weapon.Axe or Weapon.Hammer or Weapon.Staff or Weapon.Spear;
+            bool level = Low.Contains(frame) && (weapon.Gripped || weapon is Weapon.Axe or Weapon.Hammer or Weapon.Staff or Weapon.Spear);
             int hold = carrying ? IdleRow * Columns : level ? LevelHeld : frame;
-            return new FramePlan { Pose = shown, Legs = shown, Held = hold, Behind = !facingRight && PassesBehind(row, column), NearHanded = nearHanded };
+
+            // A haft held in both hands stays in front on the move, where the other hand is on it.
+            bool behind = !facingRight && PassesBehind(row, column) && !(weapon.Gripped && (row == RunRow || row == SprintRow));
+            return new FramePlan { Pose = shown, Legs = shown, Held = hold, Behind = behind, NearHanded = nearHanded, Braced = true };
         }
 
         if (frame < SwitchStart)
@@ -240,7 +252,7 @@ internal static class PlayerSheet
         if (frame >= AerialStart)
         {
             int leaping = Of(AerialRow, frame - AerialStart);
-            return new FramePlan { Pose = leaping, Legs = leaping, Held = AerialHeld[frame - AerialStart], NearHanded = nearHanded };
+            return new FramePlan { Pose = leaping, Legs = leaping, Held = AerialHeld[frame - AerialStart], NearHanded = nearHanded, Braced = true };
         }
 
         if (frame >= GuardWalkStart)
@@ -248,7 +260,7 @@ internal static class PlayerSheet
             int walking = Of(GuardWalkRow, frame - GuardWalkStart);
 
             // The weapon stays exactly as the standing guard holds it.
-            return new FramePlan { Pose = walking, Legs = walking, Held = Of(GuardRow, 1), NearHanded = nearHanded };
+            return new FramePlan { Pose = walking, Legs = walking, Held = Of(GuardRow, 1), NearHanded = nearHanded, Braced = true };
         }
 
         bool onBack = weapon.StowsOnBack;
@@ -276,6 +288,7 @@ internal static class PlayerSheet
                 Gripping = step == 0,
                 Pulling = step == 1 && !onBack,
                 NearHanded = nearHanded,
+                Braced = step == 2,
             };
         }
 
@@ -295,6 +308,7 @@ internal static class PlayerSheet
             Gripping = !onBack && step == 0,
             Pulling = trails,
             NearHanded = nearHanded,
+            Braced = step == 2,
         };
     }
 

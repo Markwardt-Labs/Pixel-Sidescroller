@@ -11,4 +11,7 @@ internal enum GearKind
 
     /// <summary>Worn on the head.</summary>
     Hat,
+
+    /// <summary>Carried on the arm beside a weapon that needs only one hand.</summary>
+    Shield,
 }

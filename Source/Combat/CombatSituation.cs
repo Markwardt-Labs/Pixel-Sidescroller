@@ -10,4 +10,5 @@ namespace Markwardt.PixelSidescroller;
 /// <param name="Quick">How the item at hand is used, if there is one.</param>
 /// <param name="Traits">The traits that count just now.</param>
 /// <param name="SpellCost">What the mana a spell costs is multiplied by.</param>
-internal readonly record struct CombatSituation(PlayStyle Style, Weapon Weapon, bool OnFloor, bool Moving = false, bool CanExecute = false, bool Mounted = false, QuickKind Quick = QuickKind.None, TraitSet Traits = default, float SpellCost = 1);
+/// <param name="Shield">The shield carried beside the weapon.</param>
+internal readonly record struct CombatSituation(PlayStyle Style, Weapon Weapon, bool OnFloor, bool Moving = false, bool CanExecute = false, bool Mounted = false, QuickKind Quick = QuickKind.None, TraitSet Traits = default, float SpellCost = 1, Shield Shield = Shield.None);

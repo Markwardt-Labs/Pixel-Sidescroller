@@ -362,6 +362,70 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>
+    /// A shield in hand lies behind the body facing right, showing its back past it, and over the body and the near arm
+    /// facing left, showing its face.
+    /// </summary>
+    [Test]
+    public void LayersAShieldByTheSideItsArmIsOn()
+    {
+        FrameAnchor idle = BodyAnchors.Tunic[0];
+        Vector2I held = new Vector2I(idle.HeadX, idle.HeadY) + ShieldAnchors.Hands[0];
+        Color body = Color.Color8(9, 9, 9);
+        Color face = Color.Color8(200, 0, 0);
+        Color back = Color.Color8(0, 200, 0);
+        PixelImage figure = Sheet();
+        Put(figure, 0, held.X + 1, held.Y, body);
+        PixelImage shield = Shields();
+        int cell = PlayerSheet.ShieldCell;
+        int middle = cell / 2;
+        foreach (int across in new[] { -1, 0, 1 })
+        {
+            Set(shield, middle + across, middle, face);
+        }
+
+        // The back is held further forward than the face, so the same spot of the body is under its pictures' own columns.
+        foreach (int across in new[] { -4, -3 })
+        {
+            Set(shield, cell + middle + across, middle, back);
+        }
+
+        PixelImage result = new HeroComposer(palette).Compose(appearance with { Shield = Shield.Kite }, new HeroLayers { Body = figure, Shield = shield });
+
+        int right = PlayerSheet.Facing(0, true);
+        (Get(result, right, held.X + 1, held.Y), Get(result, right, held.X + 2, held.Y)).ShouldBe((body, back));
+        Get(result, PlayerSheet.Facing(0, false), held.X + 1, held.Y).ShouldBe(face);
+    }
+
+    /// <summary>
+    /// Where the other hand is engaged the body is drawn from the art posed for it; with the weapon away it is drawn
+    /// from the plain art, and the shield rides on the back, behind the body.
+    /// </summary>
+    [Test]
+    public void SwapsInTheEngagedArmAndSlingsTheShield()
+    {
+        Color plain = Color.Color8(9, 9, 9);
+        Color engaged = Color.Color8(90, 90, 90);
+        Color slung = Color.Color8(0, 0, 200);
+        PixelImage figure = Sheet();
+        Put(figure, 0, 10, 20, plain);
+        PixelImage posed = Sheet();
+        Put(posed, 0, 10, 20, engaged);
+        PixelImage shield = Shields();
+        Set(shield, (2 * PlayerSheet.ShieldCell) + (PlayerSheet.ShieldCell / 2), PlayerSheet.ShieldCell / 2, slung);
+        HeroLayers layers = new() { Body = figure, Braced = posed, Shield = shield };
+
+        PixelImage result = new HeroComposer(palette).Compose(appearance with { Shield = Shield.Buckler }, layers);
+
+        Get(result, 0, 10, 20).ShouldBe(engaged);
+        Get(result, PlayerSheet.Stowed, 10, 20).ShouldBe(plain);
+        FrameAnchor idle = BodyAnchors.Tunic[0];
+        Enumerable.Range(idle.HeadY, PlayerSheet.CellHeight - idle.HeadY)
+            .SelectMany(y => Enumerable.Range(0, idle.HeadX).Select(x => (X: x, Y: y)))
+            .Count(at => Get(result, PlayerSheet.Stowed, at.X, at.Y) == slung)
+            .ShouldBe(1);
+    }
+
     /// <summary>With empty hands and nothing at a hip, the figure is the same facing either way.</summary>
     [Test]
     public void RepeatsTheFramesWithEmptyHands()
@@ -419,6 +483,8 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         => (BodyAnchors.Tunic[pose].HeadX + HipAnchors.Tunic[pose].X, BodyAnchors.Tunic[pose].HeadY + HipAnchors.Tunic[pose].Y);
 
     private PixelImage Image(int width, int height) => new(width, height, new byte[width * height * 4]);
+
+    private PixelImage Shields() => Image(PlayerSheet.ShieldCell * 5, PlayerSheet.ShieldCell);
 
     private PixelImage Sheet() => Image(PlayerSheet.CellWidth * PlayerSheet.Columns, PlayerSheet.CellHeight * PlayerSheet.Rows);
 

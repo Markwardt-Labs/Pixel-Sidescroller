@@ -452,8 +452,13 @@ Fen.Make();
 Spire.Make();
 Valor.Make();
 Armory.Make();
+Greatweapons.Make();
+Shields.Make();
 Arms.Mark(columns);
 RightHand.Make(columns);
+
+// This comes after both hands' poses are made, since it poses the other arm of each.
+RightHand.Brace(columns);
 
 // The firebolt's leading face was flat where two pixels should round it off.
 Image bolt = Png.Read("Assets/Effects/Firebolt.png");
@@ -6919,6 +6924,301 @@ internal static class RightHand
         }
     }
 
+    // Running, jumping, creeping, sprinting and lunging low, the other arm is thrown out or back, and runs into the
+    // shoulders where it cannot be cleanly taken off: it stays as it is, with a shield on its hand.
+    private static bool Thrown(int pose) => Leaning(pose) || pose is (>= 9 and <= 17) or (>= 24 and <= 29) or 47 or 57;
+
+    // The other arm of every pose again, as it is with a shield on it and as it is on a two-handed weapon. Facing left
+    // it is the near arm, which is taken off, the body filled in where it was, and drawn anew from the shoulder; facing
+    // right it is the far one, which shows only past the body. The shield arm reaches to where ShieldAnchors says, the
+    // gripping one to a point of the haft behind the weapon hand, whichever way the weapon points in that pose.
+    public static void Brace(int columns)
+    {
+        string anchors = File.ReadAllText(Path.Combine("Source", "Customization", "BodyAnchors.cs"));
+        (int X, int Y)[] shields = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine("Source", "Customization", "ShieldAnchors.cs")), @"new\((-?\d+), (-?\d+)\)")
+            .Select(match => (int.Parse(match.Groups[1].Value), int.Parse(match.Groups[2].Value)))
+            .ToArray();
+        (double X, double Y)[] aims = Greatweapons.Aims();
+        int[] led = Arms.Led(columns).ToArray();
+        foreach (string outfit in new[] { "Tunic", "Armor", "Robe", "Dress" })
+        {
+            int start = anchors.IndexOf($"> {outfit} {{ get; }}", StringComparison.Ordinal);
+            string block = anchors[start..anchors.IndexOf("];", start, StringComparison.Ordinal)];
+            int[][] places = System.Text.RegularExpressions.Regex.Matches(block, @"new\((\d+), (\d+), (\d+), (\d+)\)")
+                .Select(match => match.Groups.Values.Skip(1).Select(group => int.Parse(group.Value)).ToArray())
+                .ToArray();
+            foreach (string build in new[] { "", "Feminine" })
+            {
+                // Only the feminine figure wears the dress.
+                if (outfit == "Dress" && build.Length == 0)
+                {
+                    continue;
+                }
+
+                Image body = Png.Read($"Assets/Hero/Body{outfit}{build}.png");
+                foreach (bool grip in new[] { false, true })
+                {
+                    Image sheet = new(body.Width, body.Height);
+                    for (int pose = 0; pose < Poses; pose++)
+                    {
+                        int[] place = places[pose];
+
+                        (int X, int Y) Reach((double X, double Y) shoulder)
+                            => grip ? Haft(place, aims[Held(pose)], shoulder) : Strap(place, shields[pose]);
+
+                        // Facing left, a strike drawn with the near arm is never shown: another stands in for it. Half
+                        // way through the armed run that arm crosses the chest, so the upper body of half a stride
+                        // earlier is carried on over the legs.
+                        Image far = Cell(body, columns, pose);
+                        if (Crossing(pose))
+                        {
+                            far = Carried(far, sheet, columns, place, places[pose - 3], pose - 3);
+                        }
+                        else if (!led.Contains(pose) && !Thrown(pose))
+                        {
+                            far = Engage(far, place, true, outfit, build.Length > 0, Reach);
+                        }
+
+                        Image near = Cell(body, columns, Poses + pose);
+                        if (!Thrown(pose))
+                        {
+                            near = Engage(near, place, false, outfit, build.Length > 0, Reach);
+                        }
+
+                        (int left, int top) = (pose % columns * 128, pose / columns * 96);
+                        sheet.Paste(far, left, top);
+                        sheet.Paste(near, left, (Poses / columns * 96) + top);
+                    }
+
+                    Png.Write($"Assets/Hero/Body{outfit}{build}{(grip ? "Grip" : "Shield")}.png", sheet);
+                }
+            }
+        }
+    }
+
+    // The pose whose weapon picture a pose is shown with, as PlayerSheet plans it for a two-handed weapon.
+    private static int Held(int pose)
+        => pose switch
+        {
+            35 or 47 or 57 => 45,
+            >= 72 => new[] { 43, 21, 22, 46, 56, 44 }[pose - 72],
+            >= 66 => 31,
+            >= 60 => 0,
+            _ => pose,
+        };
+
+    // One pose's upper body, arms and all, moved to sit under another's head, over that one's legs. The head stays that
+    // one's own, which hair and hats are fitted to.
+    private static Image Carried(Image legs, Image sheet, int columns, int[] under, int[] over, int upper)
+    {
+        Image from = Cell(sheet, columns, upper);
+        Image built = new(128, 96);
+        (int across, int down) = (under[0] - over[0], under[1] - over[1]);
+        int waist = under[1] + 26;
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                if (y >= waist)
+                {
+                    built.Set(x, y, Near(legs.Get(x, y)) ? 0 : legs.Get(x, y));
+                }
+                else if (Math.Abs(x - under[0]) <= 5 && y - under[1] is >= -2 and <= 6)
+                {
+                    built.Set(x, y, legs.Get(x, y));
+                }
+                else if (x - across is >= 0 and < 128 && y - down is >= 0 and < 96)
+                {
+                    built.Set(x, y, from.Get(x - across, y - down));
+                }
+
+                // So does the weapon hand, wherever the arm now in front does not hide it.
+                if (Zone(legs.Get(x, y)) == 4 && !Near(built.Get(x, y)))
+                {
+                    built.Set(x, y, legs.Get(x, y));
+                }
+            }
+        }
+
+        return built;
+    }
+
+    private static (int X, int Y) Strap(int[] place, (int X, int Y) from) => (place[0] + from.X, place[1] + from.Y);
+
+    // Behind the weapon hand for choice, else wherever along the haft the arm can reach.
+    private static (int X, int Y) Haft(int[] place, (double X, double Y) aim, (double X, double Y) shoulder)
+    {
+        (int X, int Y)[] holds = new[] { -7, -5, 6, -3, 4 }
+            .Select(along => ((int)Math.Round(place[2] + (aim.X * along)), (int)Math.Round(place[3] + (aim.Y * along))))
+            .ToArray();
+        (int X, int Y)[] within = holds.Where(at => Distance(shoulder, at) <= 15.5).ToArray();
+        return within.Length > 0 ? within[0] : holds.MinBy(at => Distance(shoulder, at));
+    }
+
+    // One pose with its other arm drawn to a point: the near one facing left, else the far one.
+    private static Image Engage(Image cell, int[] place, bool nearSide, string outfit, bool feminine, Func<(double X, double Y), (int X, int Y)> reach)
+    {
+        Dictionary<(int X, int Y), uint> arm = [];
+        Dictionary<(int X, int Y), uint> other = [];
+        Dictionary<(int X, int Y), uint> body = [];
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                uint pixel = cell.Get(x, y);
+                if (pixel >> 24 != 0)
+                {
+                    bool weaponHand = Zone(pixel) == 4;
+                    bool mine = !weaponHand && (nearSide ? Near(pixel) : Far(pixel));
+                    bool theirs = weaponHand || (nearSide ? Far(pixel) : Near(pixel));
+                    (mine ? arm : theirs ? other : body)[(x, y)] = pixel;
+                }
+            }
+        }
+
+        (int headX, int headY) = (place[0], place[1]);
+        (double X, double Y) shoulder = Shoulder(body, headX, headY, false);
+
+        // The far shoulder shows a little further forward than the near one.
+        if (!nearSide)
+        {
+            shoulder = (shoulder.X + 2, shoulder.Y);
+        }
+
+        (int X, int Y) hand = reach(shoulder);
+        Dictionary<(int X, int Y), uint> result = new(body);
+        Dictionary<(int X, int Y), uint> filled = arm.Count == 0 ? [] : Fill(body, arm, headY, (int)Math.Floor(shoulder.X) - 4);
+        foreach (((int X, int Y) at, uint pixel) in filled)
+        {
+            result[at] = pixel;
+        }
+
+        foreach (((int X, int Y) at, uint pixel) in other)
+        {
+            result[at] = pixel;
+        }
+
+        Dictionary<(int X, int Y), uint> drawn = Limb(shoulder, (hand.X, hand.Y), arm, outfit, feminine);
+        string[] fist = [".###.", "#332#", "#322#", "#221#", ".###."];
+        for (int row = 0; row < fist.Length; row++)
+        {
+            for (int column = 0; column < fist[row].Length; column++)
+            {
+                (int X, int Y) at = (hand.X + column - 2, hand.Y + row - 2);
+                if (fist[row][column] == '#')
+                {
+                    drawn[at] = Line;
+                }
+                else if (fist[row][column] != '.')
+                {
+                    // A gauntlet is plain steel, and a bare hand takes the skin's color.
+                    int level = fist[row][column] - '0';
+                    drawn[at] = outfit == "Armor"
+                        ? level switch { 3 => 0xFFB0B2BEu, 2 => 0xFF8C8E9Au, _ => 0xFF686A76u }
+                        : 0xFE2800FFu | ((uint)level << 8);
+                }
+            }
+        }
+
+        // The near arm lies over everything; the far one only shows where nothing else is.
+        foreach (((int X, int Y) at, uint pixel) in drawn)
+        {
+            if (nearSide || !result.ContainsKey(at))
+            {
+                result[at] = Marked(nearSide ? pixel : Shaded(pixel), nearSide);
+            }
+        }
+
+        if (nearSide)
+        {
+            // The shoulder keeps its own shape, which in armor is its plate.
+            double around = outfit == "Armor" ? 4.5 : 3;
+            foreach (((int X, int Y) at, uint pixel) in arm)
+            {
+                if (Distance(at, (shoulder.X, shoulder.Y - 1)) <= around && at.Y <= shoulder.Y + 1 && Zone(pixel) is not (1 or 4))
+                {
+                    result[at] = pixel;
+                }
+            }
+        }
+
+        // Outlines left with nothing inside them go.
+        (int X, int Y)[] lone = result.Where(pair => IsDark(pair.Value) && !Around(pair.Key).Any(next => result.TryGetValue(next, out uint beside) && !IsDark(beside)))
+            .Select(pair => pair.Key)
+            .Where(at => arm.Keys.Any(was => Math.Abs(was.X - at.X) <= 2 && Math.Abs(was.Y - at.Y) <= 2))
+            .ToArray();
+        foreach ((int X, int Y) at in lone)
+        {
+            result.Remove(at);
+        }
+
+        // Spurs left standing where the arm was, joined to the figure by one side or none, go too.
+        for (int pass = 0; pass < 3; pass++)
+        {
+            (int X, int Y)[] spurs = result.Keys
+                .Where(at => !drawn.ContainsKey(at) && !other.ContainsKey(at) && arm.Keys.Any(was => Math.Abs(was.X - at.X) <= 2 && Math.Abs(was.Y - at.Y) <= 2))
+                .Where(at => new[] { (at.X + 1, at.Y), (at.X - 1, at.Y), (at.X, at.Y + 1), (at.X, at.Y - 1) }.Count(result.ContainsKey) <= 1)
+                .ToArray();
+            foreach ((int X, int Y) at in spurs)
+            {
+                result.Remove(at);
+            }
+        }
+
+        // So do scraps cut off from the rest of the figure.
+        foreach (List<(int X, int Y)> scrap in Pieces(result).Where(piece => piece.Count < 14 && !piece.Any(other.ContainsKey)))
+        {
+            foreach ((int X, int Y) at in scrap)
+            {
+                result.Remove(at);
+            }
+        }
+
+        Image engaged = new(128, 96);
+        foreach (((int x, int y), uint pixel) in result)
+        {
+            if (x is >= 0 and < 128 && y is >= 0 and < 96)
+            {
+                engaged.Set(x, y, pixel);
+            }
+        }
+
+        // The face is left as it was: an arm raised past it reads as passing beyond, and hair and hats are fitted to it.
+        for (int y = headY - 2; y <= headY + 6; y++)
+        {
+            for (int x = headX - 4; x <= headX + 5; x++)
+            {
+                if (!arm.ContainsKey((x, y)))
+                {
+                    engaged.Set(x, y, cell.Get(x, y));
+                }
+            }
+        }
+
+        return engaged;
+    }
+
+    // The runs of pixels that touch one another, corners included.
+    private static IEnumerable<List<(int X, int Y)>> Pieces(Dictionary<(int X, int Y), uint> picture)
+    {
+        HashSet<(int X, int Y)> seen = [];
+        foreach ((int X, int Y) start in picture.Keys)
+        {
+            if (!seen.Add(start))
+            {
+                continue;
+            }
+
+            List<(int X, int Y)> piece = [start];
+            for (int at = 0; at < piece.Count; at++)
+            {
+                piece.AddRange(Around(piece[at]).Where(next => picture.ContainsKey(next) && seen.Add(next)).ToArray());
+            }
+
+            yield return piece;
+        }
+    }
+
     private static Image Cell(Image sheet, int columns, int pose) => sheet.Crop(pose % columns * 128, pose / columns * 96, 128, 96);
 
     // One pose's body above the waist, moved to sit under the other's head, over the other's legs.
@@ -7321,6 +7621,362 @@ internal static class RightHand
         uint Dim(int shift) => (uint)(((pixel >> shift) & 0xFF) * 0.75) << shift;
         return (pixel & 0xFF000000) | Dim(16) | Dim(8) | Dim(0);
     }
+}
+
+// The greatsword, great axe and halberd, drawn from scratch along the line the longsword takes in each of its frames, so
+// that they swing in step with it, with its smears flung out as far as they are longer.
+internal static class Greatweapons
+{
+    private static readonly uint Edge = 0xFF0F080A;
+
+    private static readonly uint[] Smear = [0xFFF4F8FF, 0xFFBCCCE8];
+
+    // How far a weapon on the back points up from level, toward its far end, for each lean of the back.
+    private static readonly (string Name, int Reach, double From, double To, int[] Slung)[] Weapons =
+    [
+        ("Greatsword", 36, -13, 36, [-55, -73, -105]),
+        ("Greataxe", 31, -15, 31, [128, 110, 78]),
+        ("Halberd", 42, -20, 42, [128, 110, 78]),
+    ];
+
+    // The way the blade points in each frame of the longsword: from the grip to the farthest of its outline.
+    public static (double X, double Y)[] Aims()
+    {
+        Image sword = Png.Read("Assets/Hero/WeaponSword.png");
+        (double X, double Y)[] aims = new (double, double)[sword.Height / 96 * 6];
+        for (int frame = 0; frame < aims.Length; frame++)
+        {
+            (int X, int Y) far = (48, 48);
+            for (int y = 0; y < 96; y++)
+            {
+                for (int x = 0; x < 96; x++)
+                {
+                    uint pixel = sword.Get((frame % 6 * 96) + x, (frame / 6 * 96) + y);
+                    bool dark = pixel >> 24 != 0 && ((pixel >> 16) & 0xFF) < 45 && ((pixel >> 8) & 0xFF) < 45 && (pixel & 0xFF) < 45;
+                    if (dark && Squared(x, y) > Squared(far.X, far.Y))
+                    {
+                        far = (x, y);
+                    }
+                }
+            }
+
+            double length = Math.Sqrt(Squared(far.X, far.Y));
+            aims[frame] = length == 0 ? (1, 0) : ((far.X - 48) / length, (far.Y - 48) / length);
+        }
+
+        return aims;
+    }
+
+    public static void Make()
+    {
+        Image sword = Png.Read("Assets/Hero/WeaponSword.png");
+        (double X, double Y)[] aims = Aims();
+        foreach ((string name, int reach, double from, double to, int[] slung) in Weapons)
+        {
+            Image sheet = new(sword.Width, sword.Height);
+            for (int frame = 0; frame < aims.Length; frame++)
+            {
+                (int left, int top) = (frame % 6 * 96, frame / 6 * 96);
+                Image cell = Flung(sword.Crop(left, top, 96, 96), reach / 26.0);
+                Lay(cell, name, aims[frame], 0);
+                sheet.Paste(cell, left, top);
+            }
+
+            Png.Write($"Assets/Hero/Weapon{name}.png", sheet);
+
+            // Nothing of a weapon this size stays behind when it is taken out, so the second cell of each row is empty.
+            Image stow = new(192, 96 * slung.Length);
+            for (int lean = 0; lean < slung.Length; lean++)
+            {
+                (double sine, double cosine) = Math.SinCos(slung[lean] * Math.PI / 180);
+                Image cell = new(96, 96);
+                Lay(cell, name, (cosine, -sine), (from + to) / 2);
+                stow.Paste(cell, 0, 96 * lean);
+            }
+
+            Png.Write($"Assets/Hero/Stow{name}.png", stow);
+        }
+    }
+
+    private static int Squared(int x, int y) => ((x - 48) * (x - 48)) + ((y - 48) * (y - 48));
+
+    // The smears of a frame, scaled out from the grip as far as the cell allows.
+    private static Image Flung(Image frame, double scale)
+    {
+        double farthest = 0;
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 96; x++)
+            {
+                if (Smear.Contains(frame.Get(x, y)))
+                {
+                    farthest = Math.Max(farthest, Math.Sqrt(Squared(x, y)));
+                }
+            }
+        }
+
+        Image flung = new(96, 96);
+        double by = farthest == 0 ? 1 : Math.Max(1, Math.Min(scale, 46 / farthest));
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 96; x++)
+            {
+                int fromX = (int)Math.Round(48 + ((x - 48) / by));
+                int fromY = (int)Math.Round(48 + ((y - 48) / by));
+                if (fromX is >= 0 and < 96 && fromY is >= 0 and < 96 && Smear.Contains(frame.Get(fromX, fromY)))
+                {
+                    flung.Set(x, y, frame.Get(fromX, fromY));
+                }
+            }
+        }
+
+        return flung;
+    }
+
+    // A weapon laid along a direction, with the point so far along it at the middle of the cell, and outlined.
+    private static void Lay(Image cell, string name, (double X, double Y) aim, double middle)
+    {
+        Image layer = new(96, 96);
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 96; x++)
+            {
+                // How far along the weapon toward its far end, and how far to the side its edge leads with.
+                double along = ((x - 48) * aim.X) + ((y - 48) * aim.Y) + middle;
+                double aside = ((y - 48) * aim.X) - ((x - 48) * aim.Y);
+                uint color = name switch
+                {
+                    "Greatsword" => Greatsword(along, aside),
+                    "Greataxe" => Greataxe(along, aside),
+                    _ => Halberd(along, aside),
+                };
+                layer.Set(x, y, color);
+            }
+        }
+
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 96; x++)
+            {
+                if (layer.Alpha(x, y) > 0)
+                {
+                    cell.Set(x, y, layer.Get(x, y));
+                }
+                else if (layer.Alpha(x - 1, y) > 0 || layer.Alpha(x + 1, y) > 0 || layer.Alpha(x, y - 1) > 0 || layer.Alpha(x, y + 1) > 0)
+                {
+                    cell.Set(x, y, Edge);
+                }
+            }
+        }
+    }
+
+    private static uint Greatsword(double along, double aside)
+    {
+        double wide = Math.Abs(aside);
+        if (along >= -13 && along < -9.5 && wide <= 1.6)
+        {
+            return aside < 0 ? 0xFFF6D66E : 0xFFB08A30;
+        }
+
+        if (along >= -9.5 && along < 3.5 && wide <= 0.9)
+        {
+            return ((int)Math.Floor(along / 2) & 1) == 0 ? 0xFF6A3222 : 0xFF3E1C15;
+        }
+
+        if (along >= 3.5 && along < 6 && wide <= 4.4)
+        {
+            return aside < -1 ? 0xFFF6D66E : aside > 1 ? 0xFF855A18 : 0xFFD6A834;
+        }
+
+        double half = along > 30 ? 1.7 * (36 - along) / 6 : 1.7;
+        return along >= 6 && along <= 36 && wide <= half + 0.1
+            ? aside < -0.6 ? 0xFFF4F8F8 : aside > 0.6 ? 0xFF65708A : 0xFFBCC8D6
+            : 0u;
+    }
+
+    private static uint Wood(double aside) => aside < 0 ? 0xFFA05227 : 0xFF6A301B;
+
+    private static uint Greataxe(double along, double aside)
+    {
+        double wide = Math.Abs(aside);
+
+        // Two crescent blades, back to back, each broadest at its cutting edge.
+        double off = along - 22;
+        double reach = 7.2 - (off * off / 18);
+        if (wide > 0.9 && wide <= reach && Math.Abs(off) <= 1.8 + (wide * 0.55))
+        {
+            return wide > reach - 1.5 ? 0xFFE8EEF4 : off < 0 ? 0xFF8C96A6 : 0xFF636A7A;
+        }
+
+        if (along >= 18.5 && along <= 25.5 && wide <= 1.5)
+        {
+            return 0xFF474E61;
+        }
+
+        if (along > 25.5 && along <= 31 && wide <= (31 - along) * 0.3)
+        {
+            return 0xFFBCC8D6;
+        }
+
+        if (along >= -15 && along < -12 && wide <= 1.4)
+        {
+            return 0xFF8C96A6;
+        }
+
+        return along >= -12 && along < 25.5 && wide <= 0.9 ? Wood(aside) : 0u;
+    }
+
+    private static uint Halberd(double along, double aside)
+    {
+        double wide = Math.Abs(aside);
+
+        // The axe blade to one side, flaring as it goes out, and a hook curving back from the other.
+        if (aside > 0.9 && aside <= 5.8 && along >= 23.5 - (aside * 0.8) && along <= 27.5 + (aside * 0.3))
+        {
+            return aside > 4.2 ? 0xFFE8EEF4 : along < 25 ? 0xFF636A7A : 0xFF8C96A6;
+        }
+
+        if (aside < -0.9 && aside >= -4.6 && along >= 25.5 + (aside * 0.7) && along <= 28 + (aside * 0.35))
+        {
+            return 0xFFBCC8D6;
+        }
+
+        double half = along > 36 ? 1.8 * (42 - along) / 6 : 1.8;
+        if (along > 29 && along <= 42 && wide <= half + 0.1)
+        {
+            return aside < 0 ? 0xFFF4F8F8 : 0xFF8C96A6;
+        }
+
+        if (along >= 20 && along <= 29 && wide <= 1.3)
+        {
+            return 0xFF474E61;
+        }
+
+        if (along >= 16.5 && along < 20 && aside > 0.9 && aside <= 3.4 - ((along - 18) * 0.5))
+        {
+            return aside > 2 ? 0xFF7C1C26 : 0xFFB4303A;
+        }
+
+        if (along >= -20 && along < -17 && wide <= (along + 20.5) * 0.5)
+        {
+            return 0xFF8C96A6;
+        }
+
+        return along >= -17 && along < 20 && wide <= 0.9 ? Wood(aside) : 0u;
+    }
+}
+
+// The shields: a row of pictures each, of the face, the back, then slung on the back as upright as each lean of it.
+internal static class Shields
+{
+    private static readonly uint Edge = 0xFF0F080A;
+
+    // How far forward the top of a slung shield tips, in degrees.
+    private static readonly int[] Leans = [0, 18, 50];
+
+    public static void Make()
+    {
+        foreach ((string name, double half, double height) in new[] { ("Buckler", 4.6, 5.6), ("Kite", 4.8, 9.4), ("Tower", 5.4, 11.4) })
+        {
+            Image sheet = new(32 * (2 + Leans.Length), 32);
+            sheet.Paste(Picture(name, half, height, 1, 0, true), 0, 0);
+            sheet.Paste(Picture(name, half, height, 1, 0, false), 32, 0);
+            for (int lean = 0; lean < Leans.Length; lean++)
+            {
+                // Strapped flat to the back it is seen nearly edge on.
+                sheet.Paste(Picture(name, half, height, 0.75, Leans[lean], true), 32 * (2 + lean), 0);
+            }
+
+            Png.Write($"Assets/Hero/Shield{name}.png", sheet);
+        }
+    }
+
+    private static Image Picture(string name, double half, double height, double narrowed, int degrees, bool face)
+    {
+        (double sine, double cosine) = Math.SinCos(degrees * Math.PI / 180);
+        Image layer = new(32, 32);
+        for (int y = 0; y < 32; y++)
+        {
+            for (int x = 0; x < 32; x++)
+            {
+                (double fromX, double fromY) = (x - 16, y - 16);
+                double across = ((cosine * fromX) + (sine * fromY)) / narrowed;
+                double down = (cosine * fromY) - (sine * fromX);
+                double wide = Width(name, half, height, down);
+                if (Math.Abs(across) <= wide)
+                {
+                    bool rim = Math.Abs(across) > wide - 1.3 || Math.Abs(across) > Width(name, half, height, down - 1.3) || Math.Abs(across) > Width(name, half, height, down + 1.3);
+                    layer.Set(x, y, rim ? across < 0 ? 0xFFC8D0DC : 0xFF737C8E : face ? Face(name, across, down) : Back(across, down));
+                }
+            }
+        }
+
+        Image lined = layer.Crop(0, 0, 32, 32);
+        for (int y = 0; y < 32; y++)
+        {
+            for (int x = 0; x < 32; x++)
+            {
+                if (layer.Alpha(x, y) == 0 && (layer.Alpha(x - 1, y) > 0 || layer.Alpha(x + 1, y) > 0 || layer.Alpha(x, y - 1) > 0 || layer.Alpha(x, y + 1) > 0))
+                {
+                    lined.Set(x, y, Edge);
+                }
+            }
+        }
+
+        return lined;
+    }
+
+    // Half the breadth of a shield so far below its middle, or less than nothing past either end.
+    private static double Width(string name, double half, double height, double down)
+    {
+        if (Math.Abs(down) > height)
+        {
+            return -1;
+        }
+
+        double part = down / height;
+        return name switch
+        {
+            "Buckler" => half * Math.Sqrt(1 - (part * part)),
+            "Kite" => part < -0.65 ? half - ((-0.65 - part) * height * 0.7) : part < 0 ? half : half * (1 - (part * 0.88)),
+            _ => Math.Abs(part) > 0.84 ? half - 1.2 : half,
+        };
+    }
+
+    private static uint Face(string name, double across, double down)
+    {
+        bool lit = across < 0;
+        bool boss = (across * across) + (down * down) <= 3.5;
+        switch (name)
+        {
+            case "Buckler":
+                if (boss)
+                {
+                    return across + down < 0 ? 0xFFE8EEF4 : 0xFF636A7A;
+                }
+
+                return ((int)Math.Floor((across + 8) / 2) & 1) == 0 ? lit ? 0xFFB0713A : 0xFF8A4A24 : lit ? 0xFF8A4A24 : 0xFF6A301B;
+            case "Kite":
+                return Math.Abs(across) <= 0.9 || Math.Abs(down + 2.5) <= 0.9
+                    ? lit ? 0xFFF6D66E : 0xFFB08A30
+                    : lit ? 0xFFB4303A : 0xFF7C1C26;
+            default:
+                if (boss)
+                {
+                    return across + down < 0 ? 0xFFF6D66E : 0xFF855A18;
+                }
+
+                return Math.Abs(Math.Abs(down) - 5.5) <= 0.8
+                    ? lit ? 0xFF8C96A6 : 0xFF636A7A
+                    : lit ? 0xFF3E6EA8 : 0xFF274470;
+        }
+    }
+
+    // Boards, with the straps the arm goes through.
+    private static uint Back(double across, double down)
+        => Math.Abs(down) <= 0.8 || Math.Abs(down - 3.5) <= 0.6
+            ? 0xFF2E1A12
+            : ((int)Math.Floor((across + 8) / 2) & 1) == 0 ? 0xFF6A3A22 : 0xFF552B1B;
 }
 
 internal static class Repairs
@@ -10234,12 +10890,12 @@ internal static class Valor
 
 internal static class Armory
 {
-    // Weapons, outfits and hats, after the champion's crest in the sheet, in the order the equipment lists them.
+    // Weapons, outfits, hats and shields, after the champion's crest in the sheet, in the order they were added.
     public static void Make()
     {
         string path = "Assets/Items/Icons.png";
         Image old = Png.Read(path);
-        Image sheet = new(77 * 18, 18);
+        Image sheet = new(83 * 18, 18);
         sheet.Paste(old.Crop(0, 0, 60 * 18, 18), 0, 0);
         Dictionary<char, uint> colors = new()
         {
@@ -10606,6 +11262,132 @@ internal static class Armory
                 "..................",
                 "..................",
                 "..................",
+                "..................",
+            ],
+            // Greatsword
+            [
+                "...............##.",
+                "..............#ww#",
+                ".............#wwt#",
+                "............#wwtt#",
+                "...........#wwtt#.",
+                "..........#wwtt#..",
+                ".........#wwtt#...",
+                "..##....#wwtt#....",
+                ".#gY#..#wwtt#.....",
+                ".#dgY##wwtt#......",
+                "..##gYwwtt#.......",
+                "....#gYtt#........",
+                "....#ngY#.........",
+                "...#on#gY#........",
+                "..#on#.#gY#.......",
+                ".#on#...#gd#......",
+                "#Yg#.....##.......",
+                "#gd#..............",
+            ],
+            // Great axe
+            [
+                "..................",
+                "......##.....#....",
+                ".....#ws#...#s#...",
+                "....#wsst#.#on#...",
+                "...#wssstt#on#....",
+                "...#wsssttkn#.....",
+                "...#wsstkkk##.....",
+                "....##tkokkst#....",
+                "......#kkkssst#...",
+                "......#onkssstt#..",
+                ".....#on##sssttk#.",
+                "....#on#..#sttk#..",
+                "...#on#....#tk#...",
+                "..#on#......##....",
+                ".#on#.............",
+                "#sk#..............",
+                ".##...............",
+                "..................",
+            ],
+            // Halberd
+            [
+                "...............##.",
+                "..............#ws#",
+                ".............#wst#",
+                "........##..#wst#.",
+                ".......#ws##kst#..",
+                ".......#wsskkk##..",
+                "......#wsstkokt#..",
+                "......#wsttok##t#.",
+                ".......###on#..##.",
+                "........#PRn#.....",
+                ".......#onr#......",
+                "......#on##.......",
+                ".....#on#.........",
+                "....#on#..........",
+                "...#on#...........",
+                "..#on#............",
+                ".#sk#.............",
+                "..##..............",
+            ],
+            // Buckler
+            [
+                "..................",
+                "..................",
+                "......######......",
+                "....##wsssst##....",
+                "...#wsoonnnnkk#...",
+                "..#wsoonoonnonk#..",
+                "..#soonwwsonnnk#..",
+                ".#wsoowwsttonnkk#.",
+                ".#soonwsttkonnnk#.",
+                ".#soonsttkkonnnk#.",
+                ".#tsoonkkkonnnkk#.",
+                "..#tonnoonnnnnk#..",
+                "..#ttnnoonnnnkk#..",
+                "...#ktnnnnnnkk#...",
+                "....##tkkkkk##....",
+                "......######......",
+                "..................",
+                "..................",
+            ],
+            // Kite shield
+            [
+                "..................",
+                "...############...",
+                "..#wssssssssstt#..",
+                "..#sPPPPYgRRRrk#..",
+                "..#sPPPPYgRRRrk#..",
+                "..#sYYYYYggggdk#..",
+                "..#sggggYgddddk#..",
+                "..#sRRRRYgrrrrk#..",
+                "..#sRRRRYgrrrrk#..",
+                "...#sRRRYgrrrk#...",
+                "...#sRRRYgrrrk#...",
+                "....#sRRYgrrk#....",
+                "....#tsRYgrkk#....",
+                ".....#tsYgkk#.....",
+                "......#tsdk#......",
+                ".......#tk#.......",
+                "........##........",
+                "..................",
+            ],
+            // Tower shield
+            [
+                "....##########....",
+                "...#wsssssssst#...",
+                "..#wsBBBBbbbbkk#..",
+                "..#sBBBBBbbbbuk#..",
+                "..#swwsssttttkk#..",
+                "..#sBBBBBbbbbuk#..",
+                "..#sBBB#YY#bbuk#..",
+                "..#sBB#YYgg#buk#..",
+                "..#sBB#Yggd#buk#..",
+                "..#sBB#ggdd#buk#..",
+                "..#sBBB#dd#bbuk#..",
+                "..#swwsssttttkk#..",
+                "..#sBBBBbbbbuuk#..",
+                "..#sBBBbbbbuuuk#..",
+                "..#tsbbbbuuuukk#..",
+                "...#ttkkkkkkkk#...",
+                "....##########....",
                 "..................",
             ],
         ];

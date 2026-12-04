@@ -143,6 +143,9 @@ internal sealed partial class Player : CharacterBody2D
     /// <summary>Gets or sets the weapon equipped.</summary>
     public Weapon Weapon { get; set; } = Weapon.Sword;
 
+    /// <summary>Gets or sets the shield carried.</summary>
+    public Shield Shield { get; set; }
+
     /// <summary>Gets the weapon being shown, which lags behind the one equipped while one is changed for another.</summary>
     public Weapon Shown { get; private set; } = Weapon.Sword;
 
@@ -254,7 +257,7 @@ internal sealed partial class Player : CharacterBody2D
         }
 
         bool mounted = Mounted;
-        CombatStep? step = Combat?.Step(command, new CombatSituation(Style, Weapon, IsOnFloor(), Math.Abs(Velocity.X) > 20, CanExecute, mounted, Quick, Traits, SpellCost), delta);
+        CombatStep? step = Combat?.Step(command, new CombatSituation(Style, Weapon, IsOnFloor(), Math.Abs(Velocity.X) > 20, CanExecute, mounted, Quick, Traits, SpellCost, Shield), delta);
         events.AddRange(step?.Events ?? []);
         Pose = (step?.Pose ?? default) with { Mounted = mounted, Stowed = Combat?.Sheathed == true, FacingLeft = !Motor.FacingRight };
         Movement? movement = step?.Movement;

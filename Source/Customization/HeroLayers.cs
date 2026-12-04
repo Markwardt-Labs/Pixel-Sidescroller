@@ -6,6 +6,15 @@ internal sealed record HeroLayers
     /// <summary>Gets the outfit's animation sheet.</summary>
     public required PixelImage Body { get; init; }
 
+    /// <summary>
+    /// Gets the outfit's sheet with the other arm engaged, by a shield or a two-handed weapon, laid out as
+    /// <see cref="Body"/> is. Null when that arm is free.
+    /// </summary>
+    public PixelImage? Braced { get; init; }
+
+    /// <summary>Gets the shield's art, or null without one.</summary>
+    public PixelImage? Shield { get; init; }
+
     /// <summary>Gets the hairstyle, or null when bald.</summary>
     public PixelImage? Hair { get; init; }
 

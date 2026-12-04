@@ -151,6 +151,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     private bool? wanted;
     private bool redraw;
     private TraitSet traits;
+    private Shield shield;
     private CombatEvent? more;
     private int repeats;
     private double spacing;
@@ -208,6 +209,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     {
         events.Clear();
         traits = situation.Traits;
+        shield = situation.Shield;
         Tick(delta);
 
         if (reaction != PoseKind.None)
@@ -256,9 +258,11 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             return HitOutcome.Ignored;
         }
 
+        // A shield counts only while it is in hand: put away, it rides on the back.
+        ShieldProfile carried = Cover(Sheathed ? Shield.None : shield);
         if (action == PoseKind.Guard && facing)
         {
-            if (guarding <= (traits.Has(Trait.KeenGuard) ? keenParryWindow : parryWindow))
+            if (guarding <= (traits.Has(Trait.KeenGuard) ? keenParryWindow : parryWindow) + carried.Parry)
             {
                 shieldLeft = 0.3;
                 riposte = traits.Has(Trait.KeenGuard) ? riposteFor : riposte;
@@ -266,10 +270,10 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
                 return HitOutcome.Parried;
             }
 
-            float cost = hit.Damage * 1.5f * (traits.Has(Trait.ShieldArm) ? shieldArmCost : 1);
+            float cost = hit.Damage * 1.5f * carried.Cost * (traits.Has(Trait.ShieldArm) ? shieldArmCost : 1);
             bool broken = vitals.Stamina < cost;
             vitals.DrainStamina(cost);
-            vitals.Damage(hit.Damage * (broken ? 0.5f : 0.15f));
+            vitals.Damage(hit.Damage * (broken ? 0.5f : carried.Through));
             if (vitals.Health <= 0)
             {
                 return Defeat();
@@ -280,7 +284,7 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             return broken ? HitOutcome.GuardBroken : HitOutcome.Blocked;
         }
 
-        float harm = hit.Damage;
+        float harm = hit.Damage * (facing ? carried.Front : 1);
         if (traits.Has(Trait.ManaWard))
         {
             float soaked = Math.Min(harm * manaWardShare, vitals.Mana);
@@ -544,7 +548,8 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
     }
 
     // Bare hands have nothing to put away or take out.
-    private bool Armed(CombatSituation situation) => situation.Style != PlayStyle.Warrior || situation.Weapon != Weapon.None;
+    private bool Armed(CombatSituation situation)
+        => situation.Style != PlayStyle.Warrior || situation.Weapon != Weapon.None || situation.Shield != Shield.None;
 
     private void Obey(bool away)
     {
@@ -992,6 +997,18 @@ internal sealed class PlayerCombat(IVitals vitals) : IPlayerCombat
             Weapon.Hammer => new WeaponProfile(1.55f, 1.4f, 38),
             Weapon.Staff => new WeaponProfile(0.85f, 1, 46),
             Weapon.Dagger => new WeaponProfile(0.7f, 0.75f, 28),
+            Weapon.Greatsword => new WeaponProfile(1.5f, 1.25f, 50),
+            Weapon.Greataxe => new WeaponProfile(1.85f, 1.5f, 44),
+            Weapon.Halberd => new WeaponProfile(1.35f, 1.3f, 62),
             _ => new WeaponProfile(0.5f, 0.7f, 22),
+        };
+
+    private ShieldProfile Cover(Shield carried)
+        => carried switch
+        {
+            Shield.Buckler => new ShieldProfile(0.8f, 0.1f, 0.1, 0.95f),
+            Shield.Kite => new ShieldProfile(0.65f, 0.05f, 0.03, 0.9f),
+            Shield.Tower => new ShieldProfile(0.45f, 0, 0, 0.85f),
+            _ => new ShieldProfile(1, 0.15f, 0, 1),
         };
 }
