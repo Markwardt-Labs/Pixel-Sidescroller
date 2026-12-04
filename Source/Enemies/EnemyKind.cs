@@ -56,4 +56,7 @@ internal enum EnemyKind
 
     /// <summary>The boss of the pass: a troll in a coat of ice that blades glance off until fire melts it.</summary>
     Troll,
+
+    /// <summary>A skeleton behind a shield, which blows from the front glance off until a heavy one breaks its guard.</summary>
+    Shieldbearer,
 }

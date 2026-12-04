@@ -23,4 +23,7 @@ internal enum Location
 
     /// <summary>The snowbound pass west of the village, where the cold itself is an enemy.</summary>
     Frostfell,
+
+    /// <summary>The fighting pit in the cellar under the tavern, where trials are held.</summary>
+    Pit,
 }

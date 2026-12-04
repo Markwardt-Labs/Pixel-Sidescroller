@@ -30,6 +30,9 @@ internal interface IEnemyBrain
     /// <summary>Gets whether it is reeling or frozen, which opens it to execution.</summary>
     bool Helpless { get; }
 
+    /// <summary>Gets whether it holds a shield up in front of itself.</summary>
+    bool Guarding { get; }
+
     /// <summary>Gets whether it still stands.</summary>
     bool Alive { get; }
 
@@ -143,6 +146,8 @@ internal sealed class EnemyBrain : IEnemyBrain
     private readonly float biteReach = 34;
     private readonly float turnedAside = 0.15f;
     private readonly double turnTime = 0.8;
+    private readonly double shieldTurnTime = 0.45;
+    private readonly float blocked = 0.1f;
     private readonly double upturnedFor = 3;
     private readonly double flailRate = 7;
     private readonly float springFrom = 22;
@@ -238,6 +243,9 @@ internal sealed class EnemyBrain : IEnemyBrain
     public bool Helpless => kind != EnemyKind.Dummy && State is EnemyState.Staggered or EnemyState.Frozen or EnemyState.Snared;
 
     /// <inheritdoc />
+    public bool Guarding => kind == EnemyKind.Shieldbearer && Alive && !Helpless && State != EnemyState.Recover;
+
+    /// <inheritdoc />
     public bool Alive => State != EnemyState.Dead;
 
     /// <inheritdoc />
@@ -290,6 +298,7 @@ internal sealed class EnemyBrain : IEnemyBrain
             EnemyKind.FrostWolf => new EnemyStats(46, 11, 92, 28, 0.45, 0.9, 220, Pounces: true, ColdBorn: true),
             EnemyKind.Imp => new EnemyStats(28, 6, 64, 190, 0.7, 1.3, 220, Ranged: true, ColdBorn: true),
             EnemyKind.Troll => new EnemyStats(460, 24, 36, 52, 0.85, 1, 300, Sturdy: true, Boss: true, ColdBorn: true),
+            EnemyKind.Shieldbearer => new EnemyStats(80, 15, 38, 40, 0.65, 1.1, 180),
             _ => new EnemyStats(1000, 0, 0, 0, 0, 0, 0, Sturdy: true),
         };
         Health = Stats.Health;
@@ -466,6 +475,12 @@ internal sealed class EnemyBrain : IEnemyBrain
             {
                 return hit with { Damage = hit.Damage * iceAside, Knockback = 0, Glanced = true };
             }
+        }
+
+        // A shield only covers the front, and is swung wide while its owner follows a blow through.
+        if (Guarding && hit.Kind is HitKind.Light or HitKind.Finisher or HitKind.Arrow && (hit.FromX >= X) == FacingRight)
+        {
+            return hit with { Damage = hit.Damage * blocked, Knockback = 0, Glanced = true };
         }
 
         // A shellback's armour is in front; a golem is stone all round.
@@ -922,10 +937,10 @@ internal sealed class EnemyBrain : IEnemyBrain
     // A shellback is slow to turn about, which is the chance to get behind it.
     private bool Turn(bool right, double delta)
     {
-        if (kind == EnemyKind.Shellback && right != FacingRight)
+        if (kind is EnemyKind.Shellback or EnemyKind.Shieldbearer && right != FacingRight)
         {
             turning += delta;
-            if (turning < turnTime)
+            if (turning < (kind == EnemyKind.Shellback ? turnTime : shieldTurnTime))
             {
                 return false;
             }

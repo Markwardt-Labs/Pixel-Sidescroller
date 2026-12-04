@@ -31,7 +31,7 @@ while someone is there to see it.
 A player's state carries the frame they are showing and, apart from their style, the style whose weapon they
 show: the two differ while one weapon is being put away for another, and others dress them by the second. It also
 carries the oil on their weapons, since the simulator resolves their blows, and whether a hound is at their
-heels. A thrown water flask is carried out by the simulator like any other move.
+heels, and how well they know each enemy, which the simulator needs for the same reason. A thrown water flask is carried out by the simulator like any other move.
 
 ## Who decides what
 
@@ -49,7 +49,8 @@ level (as are loose rocks and powder kegs), plants and pots by name, so players 
 ## What is shared
 
 The fight, where everyone is, what has been picked, which pots are broken, the powder kegs and the floor spikes' time are shared; rain and night fall for all by the clock, and a
-companion's fishing line is not shown. Coins, loot, experience and quest and bounty
+companion's fishing line is not shown. A trial in the pit is run by its simulator: its stage travels with
+the world, so whoever takes over carries it on, and striking the gong while mirroring asks the simulator to. Coins, loot, experience and quest and bounty
 credit for a kill go to every player in the level, so nobody competes for them; what a pot held goes to whoever
 broke it. Chests, satchel, coins, upgrades,
 traits, charms, quests, bounties, talks, shops, garden beds and buried caches are each player's own.

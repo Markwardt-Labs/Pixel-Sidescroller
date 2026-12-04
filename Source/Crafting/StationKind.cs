@@ -14,4 +14,7 @@ internal enum StationKind
 
     /// <summary>Where hunting contracts are taken and claimed.</summary>
     Board,
+
+    /// <summary>The gong that starts a trial.</summary>
+    Gong,
 }

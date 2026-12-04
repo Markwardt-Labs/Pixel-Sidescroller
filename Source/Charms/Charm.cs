@@ -23,4 +23,7 @@ internal enum Charm
 
     /// <summary>Keeps the cold from taking hold, and gives sure footing on ice.</summary>
     Winter,
+
+    /// <summary>Softens the harm done to whoever wears it.</summary>
+    Laurel,
 }

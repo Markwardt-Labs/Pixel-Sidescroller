@@ -92,6 +92,9 @@ internal sealed partial class Game : Node2D
     private string fishingWord = string.Empty;
     private double fishingWordLeft;
     private float promptTop;
+    private readonly double prizeSeconds = 5;
+    private TrialState trialSeen;
+    private Location trialPlace;
 
     /// <summary>Gets or sets the cottage's scene.</summary>
     [Inject(SceneKeys.Cottage)]
@@ -108,6 +111,10 @@ internal sealed partial class Game : Node2D
     /// <summary>Gets or sets the snowbound pass's scene.</summary>
     [Inject(SceneKeys.Frostfell)]
     public IAsset<PackedScene>? FrostfellScene { get; set; }
+
+    /// <summary>Gets or sets the pit under the tavern.</summary>
+    [Inject(SceneKeys.Pit)]
+    public IAsset<PackedScene>? PitScene { get; set; }
 
     /// <summary>Gets or sets how the cold works into the player. Without it nowhere is cold.</summary>
     [Inject]
@@ -257,6 +264,22 @@ internal sealed partial class Game : Node2D
     [Inject]
     public IGardenMenu? GardenMenu { get; set; }
 
+    /// <summary>Gets or sets the pit's trials and the record at them.</summary>
+    [Inject]
+    public ITrials? Trials { get; set; }
+
+    /// <summary>Gets or sets the menu of the pit's gong.</summary>
+    [Inject]
+    public ITrialMenu? TrialMenu { get; set; }
+
+    /// <summary>Gets or sets the record of what has been felled.</summary>
+    [Inject]
+    public IBestiary? Bestiary { get; set; }
+
+    /// <summary>Gets or sets the page that lists it.</summary>
+    [Inject]
+    public IBestiaryMenu? BestiaryMenu { get; set; }
+
     /// <summary>Gets or sets which waystones have been attuned.</summary>
     [Inject]
     public IWaystones? Waystones { get; set; }
@@ -393,6 +416,11 @@ internal sealed partial class Game : Node2D
             WaystoneMenu.Chosen += OnWayChosen;
         }
 
+        if (TrialMenu is not null)
+        {
+            TrialMenu.Chosen += OnTrialChosen;
+        }
+
         battlefield.Enter(level, player);
         sync = GetNode<CoopSync>("Coop");
         sync.Bind(player, battlefield, location => levels.GetValueOrDefault(location));
@@ -453,6 +481,7 @@ internal sealed partial class Game : Node2D
         await Load(Location.Wilds, WildsScene);
         await Load(Location.Barrow, BarrowScene);
         await Load(Location.Frostfell, FrostfellScene);
+        await Load(Location.Pit, PitScene);
         if (campaign is null || !IsInstanceValid(this) || !IsInsideTree())
         {
             return;
@@ -514,6 +543,7 @@ internal sealed partial class Game : Node2D
         ShowNight();
         hud.Refresh(style, Mount);
         ShowBoss();
+        ShowTrial();
         ShowMounts(delta);
         ShowProgress(screened);
         ShowBelt();
@@ -753,7 +783,7 @@ internal sealed partial class Game : Node2D
 
         if (Soundtrack is not null)
         {
-            Soundtrack.Track = battlefield.Boss is not null ? MusicTrack.Boss : location switch
+            Soundtrack.Track = battlefield.Boss is not null ? MusicTrack.Boss : battlefield.Trial.Running ? MusicTrack.Pit : location switch
             {
                 Location.Village => MusicTrack.Village,
                 Location.Cave => MusicTrack.Cave,
@@ -762,6 +792,67 @@ internal sealed partial class Game : Node2D
                 Location.Frostfell => MusicTrack.Frost,
                 _ => MusicTrack.Indoors,
             };
+        }
+    }
+
+    private void OnTrialChosen(int tier) => battlefield.StartTrial(tier);
+
+    // Says how the trial in the pit goes, and pays out when it is won.
+    private void ShowTrial()
+    {
+        TrialState now = battlefield.Trial;
+        TrialState before = location == trialPlace ? trialSeen : default;
+        trialSeen = now;
+        trialPlace = location;
+        string name = Trials?.All.FirstOrDefault(trial => trial.Tier == now.Tier)?.Name ?? string.Empty;
+        if (now.Running)
+        {
+            int seconds = (int)now.Seconds;
+            string wave = now.Stage == TrialStage.Gathering ? $"Wave {now.Wave + 1} of {now.Waves} is coming" : $"Wave {now.Wave} of {now.Waves}";
+            hud.ShowTrial(name, $"{wave}   {seconds / 60}:{seconds % 60:00}");
+        }
+        else
+        {
+            hud.ShowTrial(null);
+        }
+
+        if (!before.Running)
+        {
+            return;
+        }
+
+        if (now.Stage == TrialStage.Fighting && (before.Stage != TrialStage.Fighting || before.Wave != now.Wave))
+        {
+            battlefield.Announce(player.Position + new Vector2(0, -24), $"WAVE {now.Wave}", bountyColor);
+        }
+
+        if (now.Stage == TrialStage.Won && Trials?.Win(now.Tier, now.Seconds) is TrialReward reward)
+        {
+            Sounds?.Play(Sound.Victory);
+            battlefield.Announce(player.Position + new Vector2(0, -40), "TRIAL WON", bountyColor);
+            string record = reward.Fastest && !reward.First ? ", your quickest yet" : string.Empty;
+            List<string> prizes = [$"{reward.Coins} coins", $"{reward.Experience} XP"];
+            foreach ((string item, int amount) in reward.Items)
+            {
+                if (Workshop?.Book.Items.TryGetValue(item, out ItemInfo? info) == true)
+                {
+                    prizes.Add($"{amount} {info!.Name}");
+                }
+            }
+
+            if (reward.Charm is Charm charm && Charms is not null)
+            {
+                prizes.Add($"the {Charms.Info(charm).Name}");
+            }
+
+            Notice($"{name} won{record}: {string.Join(", ", prizes)}");
+
+            // There is more to read than usual.
+            noticeLeft = prizeSeconds;
+        }
+        else if (now.Stage == TrialStage.Idle)
+        {
+            Notice("The trial is over");
         }
     }
 
@@ -1067,7 +1158,8 @@ internal sealed partial class Game : Node2D
         string? hand = Workshop.Hand;
         player.Quick = Workshop.HandKind;
         Boons boons = Traits?.Enhance(Workshop.Boons, player.Style) ?? Workshop.Boons;
-        battlefield.Boons = Charms?.Enhance(boons, Vitals is null ? 1 : Vitals.Health / Vitals.Max) ?? boons;
+        boons = Charms?.Enhance(boons, Vitals is null ? 1 : Vitals.Health / Vitals.Max) ?? boons;
+        battlefield.Boons = boons with { Mastery = Bestiary?.Mastery ?? default };
         player.Traits = battlefield.Boons.Traits;
         if (Vitals is not null)
         {
@@ -1391,6 +1483,7 @@ internal sealed partial class Game : Node2D
             Journal = JournalMenu,
             Recipes = RecipesMenu,
             Map = Chart(),
+            Bestiary = BestiaryMenu,
         };
     }
 
@@ -1488,6 +1581,12 @@ internal sealed partial class Game : Node2D
         if (Bounties?.Record(enemy.Kind) == true)
         {
             OnFilled();
+        }
+
+        if (Bestiary?.Record(enemy.Kind) is int rank && Bestiary.Entries.First(entry => entry.Kind == enemy.Kind) is BestiaryEntry known)
+        {
+            Sounds?.Play(Sound.QuestReady);
+            Notice($"{known.Name} {(rank < MasterySet.Highest ? "studied" : "mastered")}: you hurt it more now");
         }
 
         // The fallen do not drink.
@@ -1606,6 +1705,11 @@ internal sealed partial class Game : Node2D
         if (WaystoneMenu is not null)
         {
             WaystoneMenu.Chosen -= OnWayChosen;
+        }
+
+        if (TrialMenu is not null)
+        {
+            TrialMenu.Chosen -= OnTrialChosen;
         }
 
         if (campaign is not null)
@@ -1737,7 +1841,8 @@ internal sealed partial class Game : Node2D
             return;
         }
 
-        if (standing && level.StationAt(player.Position) is Station station && MenuFor(station) is IMenu menu)
+        // The gong is not to be struck while a trial is still being fought.
+        if (standing && level.StationAt(player.Position) is Station station && (station.Kind != StationKind.Gong || battlefield.CanTrial) && MenuFor(station) is IMenu menu)
         {
             OfferStation(station, menu);
             return;
@@ -1818,6 +1923,7 @@ internal sealed partial class Game : Node2D
             StationKind.Anvil => ForgeMenu,
             StationKind.Cauldron => AlchemyMenu,
             StationKind.Board => BountyMenu,
+            StationKind.Gong => TrialMenu,
             _ => ShopMenu,
         };
 

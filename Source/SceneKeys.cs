@@ -26,4 +26,7 @@ internal static class SceneKeys
 
     /// <summary>The snowbound pass west of the village.</summary>
     internal const string Frostfell = nameof(Frostfell);
+
+    /// <summary>The fighting pit under the tavern.</summary>
+    internal const string Pit = nameof(Pit);
 }

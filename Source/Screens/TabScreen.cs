@@ -230,6 +230,7 @@ internal sealed partial class TabScreen : Control
             ScreenTab.Inventory => content.Inventory,
             ScreenTab.Journal => content.Journal,
             ScreenTab.Recipes => content.Recipes,
+            ScreenTab.Bestiary => content.Bestiary,
             _ => null,
         };
 
@@ -406,8 +407,8 @@ internal sealed partial class TabScreen : Control
         this.Add(new PanelContainer { ThemeTypeVariation = "Frame", Position = new Vector2(40, 20), Size = new Vector2(560, 320) });
         foreach (ScreenTab tab in Enum.GetValues<ScreenTab>())
         {
-            Button button = this.Add(new Button { Name = $"{tab}Tab", Text = tab.ToString(), Position = new Vector2(52 + ((int)tab * 73), 27), FocusMode = FocusModeEnum.None });
-            button.Size = new Vector2(71, 18);
+            Button button = this.Add(new Button { Name = $"{tab}Tab", Text = tab.ToString(), Position = new Vector2(52 + ((int)tab * 64), 27), FocusMode = FocusModeEnum.None });
+            button.Size = new Vector2(62, 18);
             button.Pressed += () => Turn(tab);
             tabs.Add(button);
         }

@@ -23,4 +23,7 @@ internal enum ScreenTab
 
     /// <summary>The places and how they join.</summary>
     Map,
+
+    /// <summary>What has been felled, and what is known of it.</summary>
+    Bestiary,
 }

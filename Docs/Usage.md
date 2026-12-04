@@ -71,7 +71,14 @@ to hang from. Set `Dormant` to keep one out of sight until a boss calls, or `Noc
 keep it away until night. Enemies walk only
 flat ground, so a one-tile step is enough to keep one to its own stretch; `WardedWestOf` or `WardedEastOf` stops
 one being attacked from beyond such a step. A kind with `Boss` in its stats gets the boss
-bar, music, enrage and call; give it a `Title` in `Enemy`.
+bar, music, enrage and call; give it a `Title` in `Enemy`. A new kind also needs its worth in `Progression` and an
+entry in `Bestiary`.
+
+## Changing a trial
+
+A challenger is an enemy of the pit with `Dormant` set and a `Trial` and `Wave`, both from 1; number a trial's waves
+without gaps. Keep bosses that call out of trials. Names, pay and prizes are in `Trials.All`. A new trial needs
+only its entry there and challengers numbered with its tier.
 
 ## Placing urns, loose rock, springcaps and traps
 
@@ -90,7 +97,8 @@ and `Cold` for a pale light. Under an enemy, a child named `Glow` goes out when 
 ## Redrawing generated frames
 
 `Scripts/MakeSprites.cs` writes some of the art: the stand and walk rows of enemy and mount sheets (from each
-sheet's first frame), the skeleton's flinch and fall, the head on every hero body pose (with `BodyAnchors`), the row
+sheet's first frame), the skeleton's flinch and fall, the shieldbearer (from the skeleton), the pit's backdrop,
+gong, cellar door and keeper (from the blacksmith), the head on every hero body pose (with `BodyAnchors`), the row
 of each hero body for running armed, walking behind a guard and striking in mid-air, the feminine hero bodies, the near and far arm marks on every hero body, the
 head of the walking farmer and dog (and the dog's coat), the sitting cat (all but its tail from one frame), the
 slime and the ember slime (from the slime), the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the stone golem, the flames and ice laid over enemies, the cobweb, the urns, the powder keg (from the barrel), the floor spikes, the dripstone, the springcap, the mimic (from the treasure chest), the bounty

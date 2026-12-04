@@ -113,6 +113,7 @@ internal sealed partial class Companion : Node2D
             Executing = state.Executing,
             Body = new Rect2(target.X - (width / 2), target.Y - height, width, height),
             Traits = new TraitSet(state.Traits),
+            Mastery = new MasterySet(state.Mastery),
             Coating = Enum.IsDefined((Coating)state.Coating) ? (Coating)state.Coating : Coating.None,
             Melee = Sane(state.Melee, 5),
             Arrows = Sane(state.Arrows, 5),

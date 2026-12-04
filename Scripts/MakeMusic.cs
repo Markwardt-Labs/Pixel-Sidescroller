@@ -364,3 +364,40 @@ for (int bar = 0; bar < 8; bar++)
 Melody(0, "F#5:3 E5:1 D5:2 B4:2 -:1 D5:1 G5:2 F#5:3 -:1 E5:2 G5:1 B5:1 A5:2 G5:2 F#5:3 C#5:1 A#4:2 -:2", (at, length, note) => Flute(at, length, note, 0.14));
 Wind(0.9, 3);
 Save("Frost", 0.5);
+
+// The pit: drums and low brass in D, driven hard, with a call that answers itself.
+Begin(126, 32);
+string[][] ring = [["D2", "D3", "F3", "A3"], ["D2", "D3", "F3", "A3"], ["C2", "C3", "E3", "G3"], ["D2", "D3", "F3", "A3"], ["A#1", "A#2", "D3", "F3"], ["C2", "C3", "E3", "G3"], ["D2", "D3", "F3", "A3"], ["A1", "A2", "C#3", "E3"]];
+for (int bar = 0; bar < 8; bar++)
+{
+    string[] chord = ring[bar];
+    for (int step = 0; step < 8; step++)
+    {
+        Bass((bar * 4) + (step * 0.5), 0.5, chord[step is 3 or 7 ? 1 : 0], step % 4 == 0 ? 0.24 : 0.15);
+    }
+
+    Kick(bar * 4, 0.5);
+    Kick((bar * 4) + 0.75, 0.25);
+    Kick((bar * 4) + 2, 0.45);
+    Tom((bar * 4) + 1, 0.3);
+    Tom((bar * 4) + 1.5, 0.2);
+    Tom((bar * 4) + 3, 0.34);
+    Tom((bar * 4) + 3.5, 0.26);
+    Snare((bar * 4) + 3.75, 0.2);
+    for (int step = 0; step < 8; step++)
+    {
+        Hat((bar * 4) + (step * 0.5), step % 2 == 0 ? 0.07 : 0.045);
+    }
+
+    if (bar % 2 == 0)
+    {
+        foreach (string note in chord.Skip(1))
+        {
+            Brass(bar * 4, 0.75, note, 0.08);
+        }
+    }
+}
+
+Melody(0, "D4:0.5 D4:0.5 F4:1 A4:2 -:4 C4:0.5 C4:0.5 E4:1 G4:2 -:1 F4:0.5 E4:0.5 D4:2 A#3:0.5 D4:0.5 F4:1 A#4:2 C5:1.5 A#4:0.5 G4:2 A4:1.5 F4:0.5 D4:2 E4:1 C#4:1 A3:2", (at, length, note) => Brass(at, length, note, 0.17));
+Save("Pit", 0.55);
+

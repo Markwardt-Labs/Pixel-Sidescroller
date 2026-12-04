@@ -41,4 +41,7 @@ internal sealed record Boons
 
     /// <summary>Gets the traits that count just now, for what changes how a move works rather than how much it does.</summary>
     public TraitSet Traits { get; init; }
+
+    /// <summary>Gets how well each enemy is known, which makes blows against it count for more.</summary>
+    public MasterySet Mastery { get; init; }
 }

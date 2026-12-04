@@ -3,7 +3,7 @@ namespace Markwardt.PixelSidescroller.Tests;
 /// <summary>Checks the game's real quest file against the rest of the game.</summary>
 internal sealed class QuestDataTests(Node testScene) : TestClass(testScene)
 {
-    private readonly string[] scenes = ["Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow", "Frostfell"];
+    private readonly string[] scenes = ["Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow", "Frostfell", "Pit"];
     private readonly List<string> characters = [];
     private readonly HashSet<string> gatherable = [];
     private QuestList list = null!;

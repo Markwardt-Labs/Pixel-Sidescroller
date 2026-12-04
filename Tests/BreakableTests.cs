@@ -221,7 +221,7 @@ internal sealed class BreakableTests(Node testScene) : TestClass(testScene)
     public async Task IsPlacedSensibly()
     {
         CraftingBook book = await Books.Load();
-        foreach (string name in new[] { "Wilds", "Cave", "Barrow", "Frostfell" })
+        foreach (string name in new[] { "Wilds", "Cave", "Barrow", "Frostfell", "Pit" })
         {
             Level place = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             List<string> names = [.. place.Urns.Select(urn => (string)urn.Name), .. place.Gatherables.Select(plant => (string)plant.Name)];

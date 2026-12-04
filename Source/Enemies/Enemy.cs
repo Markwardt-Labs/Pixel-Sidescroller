@@ -36,6 +36,14 @@ internal sealed partial class Enemy : Node2D
     [Export]
     public bool Dormant { get; set; }
 
+    /// <summary>Gets or sets which of the pit's trials it fights in; 0 for none.</summary>
+    [Export]
+    public int Trial { get; set; }
+
+    /// <summary>Gets or sets which wave of its trial it comes out with, from 1.</summary>
+    [Export]
+    public int Wave { get; set; }
+
     /// <summary>Gets or sets whether it is only about after dark.</summary>
     [Export]
     public bool Nocturnal { get; set; }
@@ -90,7 +98,7 @@ internal sealed partial class Enemy : Node2D
             EnemyKind.Shellback or EnemyKind.Spider => 20,
             EnemyKind.Mimic => 19,
             EnemyKind.Slime or EnemyKind.EmberSlime => 18,
-            EnemyKind.Skeleton or EnemyKind.Bandit => 15,
+            EnemyKind.Skeleton or EnemyKind.Bandit or EnemyKind.Shieldbearer => 15,
             EnemyKind.Imp => 14,
             _ => 12,
         };

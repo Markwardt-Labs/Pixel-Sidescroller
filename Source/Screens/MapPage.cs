@@ -12,6 +12,7 @@ internal sealed partial class MapPage : Control
         [Location.Wilds] = ("The Wilds", new Vector2(490, 178)),
         [Location.Barrow] = ("The Barrow", new Vector2(490, 252)),
         [Location.Frostfell] = ("Frostfell", new Vector2(130, 178)),
+        [Location.Pit] = ("The Pit", new Vector2(490, 108)),
     };
     private readonly Vector2 box = new(112, 36);
     private MapState? state;
@@ -124,6 +125,7 @@ internal sealed partial class MapPage : Control
             Location.Cave => "the cave",
             Location.Wilds => "the Wilds",
             Location.Frostfell => "Frostfell",
+            Location.Pit => "the pit",
             _ => "the Barrow",
         };
 }

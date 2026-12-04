@@ -23,6 +23,12 @@ internal sealed partial class Level : Node2D
     /// <summary>Gets the enemies and practice targets placed here.</summary>
     public IEnumerable<Enemy> Enemies => GetNodeOrNull("Enemies")?.GetChildren().OfType<Enemy>() ?? [];
 
+    /// <summary>Gets how many waves a trial held here has.</summary>
+    /// <param name="tier">The trial.</param>
+    /// <returns>The count, 0 when it is not held here.</returns>
+    public int Waves(int tier)
+        => Enemies.Where(enemy => tier > 0 && enemy.Trial == tier).Select(enemy => enemy.Wave).DefaultIfEmpty(0).Max();
+
     /// <summary>Gets the villagers and animals here.</summary>
     public IEnumerable<Npc> Npcs => GetNodeOrNull("Npcs")?.GetChildren().OfType<Npc>() ?? [];
 

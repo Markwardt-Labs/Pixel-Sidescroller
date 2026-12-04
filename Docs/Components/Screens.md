@@ -1,11 +1,11 @@
 # Screens
 
 `TabScreen`, `ScreenTab`, `TabContent`, `CharacterPage`, `CharacterSheet`, `WardrobePage`, `MapPage`, `MapState`,
-`TraitsPage` (described with progression), `RecipesMenu`, `MenuPane` and the screen parts of `Game`.
+`TraitsPage` (described with progression), `RecipesMenu`, `BestiaryMenu` (described with the bestiary), `MenuPane` and the screen parts of `Game`.
 
 ## Two kinds of menu
 
-The tabbed screens are about the character: Character, Wardrobe, Inventory, Traits, Journal, Recipes and Map. The pause
+The tabbed screens are about the character: Character, Wardrobe, Inventory, Traits, Journal, Recipes, Map and Bestiary. The pause
 menu is about the game (controls, display, volumes, multiplayer, leaving), so neither lists the other's choices.
 A station keeps its own window, as what it offers depends on where the player stands.
 

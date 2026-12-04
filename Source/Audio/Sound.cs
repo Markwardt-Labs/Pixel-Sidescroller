@@ -131,4 +131,7 @@ internal enum Sound
 
     /// <summary>Ice giving way.</summary>
     Crack,
+
+    /// <summary>The pit's gong struck.</summary>
+    Gong,
 }

@@ -36,6 +36,9 @@ internal sealed partial class Projectile : Node2D
     /// <summary>Gets or sets the sender's traits as they were on sending it.</summary>
     public TraitSet Traits { get; set; }
 
+    /// <summary>Gets or sets how well whoever loosed it knows each enemy.</summary>
+    public MasterySet Mastery { get; set; }
+
     /// <summary>Gets or sets how many more it can pass through.</summary>
     public int Pierce { get; set; }
 

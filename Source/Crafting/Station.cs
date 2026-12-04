@@ -14,6 +14,7 @@ internal sealed partial class Station : Marker2D
             StationKind.Anvil => "Forge at the anvil",
             StationKind.Cauldron => "Brew at the cauldron",
             StationKind.Board => "Read the bounty board",
+            StationKind.Gong => "Sound the trial gong",
             _ => "Trade at the stall",
         };
 

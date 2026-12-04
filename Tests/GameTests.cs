@@ -190,6 +190,13 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Waystones waystones = new(satchel);
         game.Waystones = waystones;
         game.WaystoneMenu = new WaystoneMenu(waystones);
+        Trials trials = new(satchel, charms);
+        game.Trials = trials;
+        game.TrialMenu = new TrialMenu(trials, charms);
+        Bestiary bestiary = new(satchel);
+        game.Bestiary = bestiary;
+        game.BestiaryMenu = new BestiaryMenu(bestiary);
+        game.GetNode<Battlefield>("Battlefield").Gauntlet = new Gauntlet();
         Mock<IInput> cycle = new Mock<IInput>();
         cycle.Setup(i => i.IsJustPressed()).Returns(() => next);
         game.NextItem = cycle.Object;
@@ -203,6 +210,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.WildsScene = Scene("Wilds");
         game.BarrowScene = Scene("Barrow");
         game.FrostfellScene = Scene("Frostfell");
+        game.PitScene = Scene("Pit");
         exposure = new Exposure();
         game.Exposure = exposure;
         Mock<IInput> choose = new Mock<IInput>();
@@ -1869,8 +1877,95 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
             [
                 (Location.Village, Location.Cottage), (Location.Village, Location.Tavern), (Location.Village, Location.Cave),
                 (Location.Village, Location.Wilds), (Location.Wilds, Location.Barrow), (Location.Village, Location.Frostfell),
+                (Location.Tavern, Location.Pit),
             ],
             true);
+    }
+
+    /// <summary>
+    /// The gong under the tavern starts a trial, which is shown as it goes, records what falls and pays when it is won.
+    /// </summary>
+    [Test]
+    public async Task HoldsATrialUnderTheTavern()
+    {
+        Soundtrack music = new();
+        game.Soundtrack = music;
+        ArmPlayer();
+        player.Position = level.Door("Tavern").Position;
+        await Frames(10);
+        await Use();
+        player.Position = game.Level.Door("Cellar").Position;
+        await Frames(10);
+        Offered().ShouldBe("E: Go down to the fighting pit");
+        await Use();
+        game.Level.Name.ToString().ShouldBe("Pit");
+
+        // Injection would give each its wits in the real game.
+        foreach (Enemy enemy in game.Level.Enemies)
+        {
+            enemy.Brain = new EnemyBrain();
+        }
+
+        await Frames(5);
+        player.Position = game.Level.GetNode<Station>("Stations/Gong").Position;
+        await Frames(10);
+        Offered().ShouldBe("E: Sound the trial gong");
+        await Use();
+        HudMenuTitle().ShouldBe("The trial gong");
+        game.TrialMenu!.Accept();
+        await PressKey(down => leave = down);
+        Battlefield battlefield = game.GetNode<Battlefield>("Battlefield");
+        Label name = (Label)game.GetNode("Hud/Combat").FindChild("TrialName", true, false);
+        (name.IsVisibleInTree(), name.Text, music.Track).ShouldBe((true, "Initiate's trial", MusicTrack.Pit));
+        game.GetNode<PromptBanner>("Hud/Prompt").Visible.ShouldBeFalse();
+        int coins = satchel.Coins;
+        int draughts = satchel.Count("healing");
+
+        for (int wave = 1; wave <= 3; wave++)
+        {
+            battlefield._PhysicsProcess(3.1);
+            await Frames(2);
+            HudText("TrialWave").ShouldStartWith($"Wave {wave} of 3");
+            foreach (Enemy enemy in game.Level.Enemies.Where(enemy => !enemy.Sleeping && enemy.Brain!.Alive).ToList())
+            {
+                enemy.Take(new Hit(10000, HitKind.Execution, 0));
+                battlefield.Reward(battlefield.IndexOf(enemy));
+            }
+
+            battlefield._PhysicsProcess(0.1);
+            await Frames(2);
+        }
+
+        name.IsVisibleInTree().ShouldBeFalse();
+        game.Trials!.Wins(1).ShouldBe(1);
+        game.Trials.Unlocked(2).ShouldBeTrue();
+        satchel.Coins.ShouldBeGreaterThanOrEqualTo(coins + 60);
+        satchel.Count("healing").ShouldBe(draughts + 3);
+        music.Track.ShouldBe(MusicTrack.Indoors);
+        (game.Bestiary!.Slain(EnemyKind.Slime), game.Bestiary.Slain(EnemyKind.Skeleton), game.Bestiary.Slain(EnemyKind.Bat)).ShouldBe((2, 2, 2));
+    }
+
+    /// <summary>What is felled often enough is hurt more, and the bestiary tab says what is known.</summary>
+    [Test]
+    public async Task LearnsFromWhatFalls()
+    {
+        Battlefield battlefield = game.GetNode<Battlefield>("Battlefield");
+        for (int i = 0; i < 5; i++)
+        {
+            game.Bestiary!.Record(EnemyKind.Skeleton);
+        }
+
+        await Frames(2);
+        battlefield.Boons.Mastery.Rank(EnemyKind.Skeleton).ShouldBe(1);
+        battlefield.Local().Mastery.ShouldBe(battlefield.Boons.Mastery);
+
+        TabScreen tabbed = game.GetNode<TabScreen>("Hud/Tabs");
+        await PressKey(down => screening = down);
+        tabbed.FindChild("BestiaryTab", true, false).EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(2);
+
+        tabbed.Current.ShouldBe(ScreenTab.Bestiary);
+        game.BestiaryMenu!.Header.ShouldBe("1 of 18 known, 0 mastered.");
     }
 
     /// <summary>The cottage cauldron opens the alchemy menu.</summary>

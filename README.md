@@ -11,12 +11,12 @@ Choose the adventurer's body (masculine or feminine), outfit, colors, skin, hair
 animals you meet, ride a horse, dire wolf or war boar, and take the road east to the Wilds to fight as a
 warrior, mage, ranger or rogue, on foot or from the saddle. Beyond the ruins lies a barrow, with great bats
 and a dead king to unseat, and west of the village a snowbound pass, Frostfell, where the cold is as much an enemy
-as the troll at its head. Gain levels and train traits, gather materials, forge better gear and brew
+as the troll at its head. Under the tavern is a fighting pit, where trials come in waves. Gain levels and train traits, gather materials, forge better gear and brew
 potions, grow herbs, wear charms, fish the streams and the cave lake, trade at the village stall, hunt for treasure, take
 bounties and run errands for the people you meet, by day or night, in sun or rain, alone or with up to three
 friends joining over the network. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). Most of the art was made with an AI image generator and then
-reduced to a true pixel grid, Frostfell's was drawn or recolored from it by script, and the sound effects and music are synthesized by scripts. The interface is drawn at the screen's own resolution, in the Cinzel and
+reduced to a true pixel grid, Frostfell's and the pit's were drawn or recolored from it by script, and the sound effects and music are synthesized by scripts. The interface is drawn at the screen's own resolution, in the Cinzel and
 Alegreya Sans fonts.
 
 ## Main menu and saving
@@ -102,6 +102,7 @@ Tab opens the character screens, one tab each:
 | Journal | Every quest |
 | Recipes | The potions you know, clues to the rest, and what the next forging costs |
 | Map | How the places join, where you are and which waystones are attuned |
+| Bestiary | What you have felled, what you know of it and what that is worth |
 
 A / D or Left / Right (or a click) change tab, W / S or Up / Down choose a line, E or Enter select, and Tab or Esc
 close. C, B, T, J and M go straight to the wardrobe, inventory, traits, journal and map. The screens open while
@@ -157,7 +158,7 @@ slower, spears reach further). The other styles carry their own staff, bow or da
 
 Practise on the dummy by the smithy; it never hits back. Slimes, ember slimes, shellbacks and cave spiders haunt the cave, and the Wilds hold
 skeletons, bandit archers, spitting briars, a brute and a stone golem (another stands in the Barrow), and wisps at night. Frost
-wolves, snow imps and the Rime Troll hold Frostfell. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
+wolves, snow imps and the Rime Troll hold Frostfell. A shieldbearer stands guard in the Wilds and another in the Barrow. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
 without enemies restores your health, stamina and mana.
 
 In a conversation, E, Enter or Space finish the line and then continue, W / S or Up / Down pick a reply, and
@@ -259,6 +260,12 @@ A shellback's shell turns blades and arrows that strike it from in front. Get be
 and slower still just after it lunges), burn or freeze it, or hit it hard: a heavy blow, lightning or a parry
 throws it on its back, soft side up, until it can right itself.
 
+## Shieldbearers
+
+A shieldbearer's shield turns blades and arrows from the side it faces. Get behind it (it is slow to bring the
+shield round), break the guard with a heavy blow, use fire, frost or lightning, or strike while it follows its own
+swing through.
+
 ## Pots, loose rock, springcaps and traps
 
 - **Urns** stand in the Wilds, the cave and the Barrow. Break one with a blade, an arrow, a burst or your mount for
@@ -299,6 +306,7 @@ wear one at first and two from level 5.
 | Last Ember | Below half health you hit 25% harder | Your fifth bounty |
 | Royal Jelly | You heal 1 health every second | The Slime Queen |
 | Winter Heart | The cold cannot take you, and you keep your feet on ice | The Rime Troll |
+| Victor's Laurel | Whatever strikes you does a sixth less harm | Your first win of the champion's trial |
 
 ## Bounties
 
@@ -318,7 +326,36 @@ at a time, fell what it asks for, and return to claim its coins and experience. 
 | Live coals | 2 ember slimes |
 | Wolf pack | 4 frost wolves |
 | Snowball fight | 3 snow imps |
+| Shield wall | 2 shieldbearers |
 | Big game | The brute |
+
+## The fighting pit
+
+Steps beside the tavern door lead down to the pit, kept by Brannoch. Press E at the gong and choose a trial. Its
+challengers come in waves with a short breath between, and the wave and time are shown at the top of the view. The
+powder kegs on the sand are as dangerous to them as to you. Alone, falling or leaving loses the trial; in a shared
+game it goes on while anyone is still in the pit.
+
+| Trial | Waves | First win |
+|-------|-------|-----------|
+| Initiate's | 3 | 60 coins, 120 XP, 3 healing draughts |
+| Veteran's | 4 | 130 coins, 260 XP, 4 iron ore, 2 crystal shards |
+| Champion's | 4 | 220 coins, 450 XP, 2 heartstones, Victor's Laurel |
+
+Each is opened by winning the one before. Winning again pays a quarter of the coins and experience, and your
+quickest time is kept. What falls in the pit counts like anything felled elsewhere. In a shared game, everyone in
+the pit fights the same trial and each is paid for their own record.
+
+## Bestiary
+
+The Bestiary tab names each enemy once you have felled one. Fell enough and you **study** it, which tells you how to
+beat it and has your blows, arrows and spells hurt it 8% more; fell more and you **master** it, for 16% more.
+
+| Enemy | Studied | Mastered |
+|-------|---------|----------|
+| Most | 5 | 20 |
+| Shieldbearer, brute, stone golem, mimic | 3 | 10 |
+| Bosses | 1 | 3 |
 
 ## Fishing
 
@@ -406,13 +443,15 @@ Journal tab (J) lists every quest. Quests are saved with your game.
 | Farmer, smith, hill and forest guards | Outdoors |
 | Innkeeper, miner, wizard | Tavern, cave and the wizard's camp |
 | Torvald the Guide | The camp in Frostfell (the hill guard sends you) |
+| Brannoch the Pitmaster | The pit under the tavern |
 | Village cat, Lark the bard | The village and the tavern: both are after fish |
 
 The forest guard has further errands once their first one is done, and so has the miner: slimes in the cave, then
 the spiders there and then the Slime Queen, and the bats of the Barrow. The wizard, once helped, has a use for
 grave relics, and the smith, once his word is carried, for a heartstone. Gran Elsbeth wants ember jelly for her stove
 once she has her pot, and the farmer, once the fence is mended, has a friend for you. Torvald wants the wolves
-thinned, then three frost pelts (for which they line your coat) and the troll gone.
+thinned, then three frost pelts (for which they line your coat) and the troll gone. Brannoch wants shieldbearers
+beaten, then old bones.
 
 ## Biscuit and buried caches
 
@@ -510,8 +549,8 @@ each. A mixture that makes nothing is lost.
 | Hearth cider (frostbloom and redleaf) | The cold cannot gain on you for 120 seconds |
 
 Using a potion takes a moment and then a second before the next. You start with two healing draughts. The
-satchel, coins, opened chests, upgrades, discovered recipes, quests, bounties, charms, experience and traits are
-kept through defeat.
+satchel, coins, opened chests, upgrades, discovered recipes, quests, bounties, charms, experience, traits, the
+bestiary and trial records are kept through defeat.
 
 ## Coins, trade and treasure
 

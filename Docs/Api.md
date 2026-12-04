@@ -43,6 +43,10 @@ and lights each level's `Glow`s.
 `ICharms` says what the worn relics add, and `IBountyBoard` holds the repeatable hunting contracts, which
 `BountyMenu` shows at a `Board` station.
 
+`IGauntlet` runs a trial's waves inside `Battlefield`, `ITrials` keeps the records and pays for wins, and
+`TrialMenu` shows them at a `Gong` station. `IBestiary` records what falls and sums it as a `MasterySet`, which
+`BestiaryMenu` lists on its tab.
+
 `IGarden` holds what the satchel's garden beds grow, `GardenBed` marks one in a level and `GardenMenu` plants it.
 
 `IWaystones` records which `Waystone`s are attuned, and `WaystoneMenu` offers the others; `Game` does the travelling.
@@ -102,7 +106,8 @@ sprites to hide in, a `Mounts` node of `Steed`s, a `Gather` node of `Gatherable`
 of `Station`s, a `Garden` node of `GardenBed`s, a `Chests` node of `TreasureChest`s, a `Caches` node of `Cache`s, a
 `Fishing` node of `FishingSpot`s and an `Ambience`. A `Shelters` node of `ReferenceRect`s keeps rain from under roofs.
 It may also have `Urns`, `Dripstones`, `Springs`, `Kegs` and `Traps` nodes of the scenery that answers back, an `Ice`
-node of `IcePatch`es, a `Hearths` node of markers to warm by and a `Crumbles` node of `Crumble`s. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
+node of `IcePatch`es, a `Hearths` node of markers to warm by and a `Crumbles` node of `Crumble`s. Enemies with a
+`Trial` and `Wave` set are a trial's challengers. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
 marker. Doors and markers sit on the ground, because they are where the player's feet are placed. A level
 must cover the 640x360 view. `Glow` nodes anywhere in it light up after dark, and a `CanvasModulate` named
 `Dusk` is a tint of its own, which night takes over from.

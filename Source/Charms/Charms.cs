@@ -62,6 +62,7 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
     private readonly float leech = 8;
     private readonly float mending = 1;
     private readonly float ember = 1.25f;
+    private readonly float laurel = 0.85f;
     private readonly float pull = 3;
     private readonly Dictionary<Charm, CharmInfo> infos = new()
     {
@@ -72,6 +73,7 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
         [Charm.Ember] = new() { Name = "Last Ember", Description = "Below half health, blows, arrows and spells hurt 25% more.", Icon = 22 },
         [Charm.Jelly] = new() { Name = "Royal Jelly", Description = "Wounds slowly close: 1 health every second.", Icon = 39 },
         [Charm.Winter] = new() { Name = "Winter Heart", Description = "The cold cannot take you, and your feet hold on ice.", Icon = 50 },
+        [Charm.Laurel] = new() { Name = "Victor's Laurel", Description = "Whatever strikes you does a sixth less harm.", Icon = 51 },
     };
 
     /// <inheritdoc />
@@ -147,6 +149,7 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
             CoinPull = Worn(Charm.Lodestone) ? pull : 1,
             PoisonProof = Worn(Charm.Toadstone),
             SureFooted = Worn(Charm.Winter),
+            Taken = boons.Taken * (Worn(Charm.Laurel) ? laurel : 1),
         };
     }
 

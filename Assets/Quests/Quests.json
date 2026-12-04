@@ -502,6 +502,47 @@
         "Take this. It's what the guild owed whoever opened the road."
       ],
       "reward": { "coins": 120, "items": { "healing": 2, "strength": 1 } }
+    },
+    {
+      "id": "shields",
+      "name": "Round the shield",
+      "giver": "pit_master",
+      "objective": { "kind": "Defeat", "target": "Shieldbearer", "count": 2 },
+      "summary": "Brannoch wants to see two shieldbearers beaten. The old guard stands in the Wilds and the Barrow, and in the pit's harder trials.",
+      "goal": "Shieldbearers",
+      "report": "Report to Brannoch",
+      "offer": [
+        "Anyone can hit what stands still and takes it. Show me you can beat a shield.",
+        "Two of the old guard. There's one in the Wilds and one in the Barrow, or so the screaming tells me."
+      ],
+      "accept": "Two shields. Done.",
+      "accepted": ["Behind them, through them, or after they swing. Your choice."],
+      "waiting": ["Two shieldbearers. If you're only hearing 'tink', you're doing it wrong."],
+      "thanks": [
+        "Round them, were you? Good. Here: something for the bruises and something for the pocket."
+      ],
+      "reward": { "coins": 50, "items": { "healing": 2, "strength": 1 } }
+    },
+    {
+      "id": "stock",
+      "name": "Fresh stock",
+      "giver": "pit_master",
+      "after": "shields",
+      "objective": { "kind": "Collect", "target": "bone", "count": 6 },
+      "summary": "Brannoch needs six old bones to mend the pit's rattling opponents.",
+      "goal": "Old bones",
+      "report": "Take them to Brannoch",
+      "offer": [
+        "My skeletons don't grow on trees. They come apart nightly and I lose bits.",
+        "Six good bones and I'll see you right. Don't ask which bones."
+      ],
+      "accept": "I won't ask.",
+      "accepted": ["Long ones, if you can get them."],
+      "waiting": ["Six bones. I've a lad out there with one leg and a bad attitude."],
+      "thanks": [
+        "Lovely. He'll be hopping mad, only on two feet this time."
+      ],
+      "reward": { "coins": 35, "items": { "iron": 3 } }
     }
   ]
 }

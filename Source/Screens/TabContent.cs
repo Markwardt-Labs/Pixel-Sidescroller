@@ -30,6 +30,9 @@ internal sealed record TabContent
     /// <summary>Gets the list of recipes.</summary>
     public IMenu? Recipes { get; init; }
 
+    /// <summary>Gets the list of what has been felled.</summary>
+    public IMenu? Bestiary { get; init; }
+
     /// <summary>Gets what is drawn on the map.</summary>
     public MapState? Map { get; init; }
 }

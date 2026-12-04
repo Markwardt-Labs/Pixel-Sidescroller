@@ -36,6 +36,12 @@ Anything that stirs or strikes it brings it down, and it climbs again only once 
 Its sheet has a fifth row for hanging head down, and its thread is drawn up to the rock. Its speed and the rate of
 its walk are matched so that planted feet do not slide.
 
+## Shields
+
+A shieldbearer's guard is a rule of how it meets a hit, not a state of its own: it holds whenever the blow comes
+from the side it faces and it is neither helpless nor recovering from its own attack. Its sheet shows the same:
+the shield is drawn in front while it guards and behind it as it follows through.
+
 ## Nocturnal enemies
 
 A `Nocturnal` enemy sleeps by day. The level's simulator brings it out when night is half come on and sends it

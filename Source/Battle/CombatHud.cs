@@ -24,6 +24,9 @@ internal sealed partial class CombatHud : Control
     private KeyHint points = null!;
     private PanelContainer bossPanel = null!;
     private Label bossName = null!;
+    private PanelContainer trialPanel = null!;
+    private Label trialName = null!;
+    private Label trialWave = null!;
     private PanelContainer pursePanel = null!;
     private TextureRect purseIcon = null!;
     private Label purse = null!;
@@ -65,6 +68,7 @@ internal sealed partial class CombatHud : Control
         BuildStyles();
         BuildBelt();
         BuildBoss();
+        BuildTrial();
         if (IconArt is not null)
         {
             icons = await IconArt.Load();
@@ -97,6 +101,19 @@ internal sealed partial class CombatHud : Control
         {
             bossName.Text = name;
             bossHealth.Measure(health, max);
+        }
+    }
+
+    /// <summary>Shows how a trial in the pit goes, or hides it.</summary>
+    /// <param name="name">What the trial is called, or null when none is on.</param>
+    /// <param name="wave">Which wave it is at.</param>
+    public void ShowTrial(string? name, string wave = "")
+    {
+        trialPanel.Visible = name is not null;
+        if (name is not null)
+        {
+            trialName.Text = name;
+            trialWave.Text = wave;
         }
     }
 
@@ -371,6 +388,15 @@ internal sealed partial class CombatHud : Control
         bossName = stack.Add(new Label { Name = "BossName", ThemeTypeVariation = "Strong", HorizontalAlignment = HorizontalAlignment.Center });
         bossName.AddThemeColorOverride("font_color", bossName.GetThemeColor("gold", "Palette"));
         stack.AddChild(bossHealth);
+    }
+
+    private void BuildTrial()
+    {
+        trialPanel = this.Add(new PanelContainer { Name = "Trial", ThemeTypeVariation = "Glass", Position = new Vector2(232, 8), Size = new Vector2(176, 28), MouseFilter = MouseFilterEnum.Ignore, Visible = false });
+        VBoxContainer stack = Stack(trialPanel);
+        trialName = stack.Add(new Label { Name = "TrialName", ThemeTypeVariation = "Strong", HorizontalAlignment = HorizontalAlignment.Center });
+        trialName.AddThemeColorOverride("font_color", trialName.GetThemeColor("gold", "Palette"));
+        trialWave = stack.Add(new Label { Name = "TrialWave", HorizontalAlignment = HorizontalAlignment.Center });
     }
 
     private PanelContainer Glass() => new() { ThemeTypeVariation = "Glass", MouseFilter = MouseFilterEnum.Ignore };

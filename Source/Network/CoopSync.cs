@@ -288,6 +288,7 @@ internal sealed partial class CoopSync : Node2D
             Melee = local.Melee,
             Arrows = local.Arrows,
             Spells = local.Spells,
+            Mastery = local.Mastery.Bits,
             TrampleDamage = local.TrampleDamage,
             TrampleHit = (int)local.TrampleHit,
         };

@@ -63,6 +63,9 @@ internal sealed record Fighter
     /// <summary>Gets the factor on their spells' damage.</summary>
     public float Spells { get; init; } = 1;
 
+    /// <summary>Gets how well they know each enemy.</summary>
+    public MasterySet Mastery { get; init; }
+
     /// <summary>Gets what their mount does to whoever it rides down.</summary>
     public float TrampleDamage { get; init; }
 

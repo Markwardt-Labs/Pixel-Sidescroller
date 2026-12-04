@@ -1,5 +1,6 @@
 [gd_scene format=4]
 
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Shieldbearer.png" id="shield_art"]
 [ext_resource type="Script" path="res://Source/Crafting/Gatherable.cs" id="gather_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Redleaf.png" id="craft_Redleaf"]
 [ext_resource type="Texture2D" path="res://Assets/Props/LogPile.png" id="craft_LogPile"]
@@ -961,6 +962,21 @@ centered = false
 offset = Vector2(-48, -96)
 hframes = 6
 vframes = 4
+
+[node name="Shieldbearer" type="Node2D" parent="Enemies"]
+position = Vector2(1264, 358)
+script = ExtResource("18_gvnmn")
+Kind = 18
+PatrolRange = 40.0
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/Shieldbearer"]
+texture = ExtResource("shield_art")
+centered = false
+offset = Vector2(-48, -80)
+hframes = 6
+vframes = 4
+flip_h = true
 
 [node name="Caches" type="Node2D" parent="."]
 

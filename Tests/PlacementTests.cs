@@ -97,7 +97,7 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
     [Test]
     public void PostsEveryEnemyWithRoomToStand()
     {
-        foreach (string name in new[] { "Level", "Wilds", "Cave", "Barrow", "Frostfell" })
+        foreach (string name in new[] { "Level", "Wilds", "Cave", "Barrow", "Frostfell", "Pit" })
         {
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             foreach (Enemy enemy in level.Enemies)

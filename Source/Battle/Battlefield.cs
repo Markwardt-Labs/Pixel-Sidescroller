@@ -17,7 +17,7 @@ internal sealed partial class Battlefield : Node2D
     private readonly float coinReach = 72;
     private readonly float fetchReach = 80;
     private Texture2D? coinSheet;
-    private readonly List<(double Wait, Vector2 From, float Drift, float Damage, int Owner, float Ward, Coating Coating)> raining = [];
+    private readonly List<(double Wait, Vector2 From, float Drift, float Damage, int Owner, float Ward, Coating Coating, MasterySet Mastery)> raining = [];
     private readonly Dictionary<ProjectileKind, Texture2D> art = new();
     private readonly Dictionary<ProjectileKind, Image> shafts = new();
     private readonly Dictionary<(Enemy Enemy, int Rider), double> trampled = new();
@@ -146,6 +146,19 @@ internal sealed partial class Battlefield : Node2D
     [Inject]
     public IPerception? Perception { get; set; }
 
+    /// <summary>Gets or sets the rules of the pit's trials; null where none are held.</summary>
+    [Inject]
+    public IGauntlet? Gauntlet { get; set; }
+
+    /// <summary>Gets where the trial under way stands.</summary>
+    public TrialState Trial => Gauntlet?.State ?? default;
+
+    /// <summary>Gets whether a trial could be started here now.</summary>
+    public bool CanTrial
+        => Gauntlet is not null && !Trial.Running && level is not null
+            && level.Enemies.Any(enemy => enemy.Trial > 0)
+            && !level.Enemies.Any(enemy => enemy.Trial > 0 && enemy.Started && !enemy.Sleeping && enemy.Brain!.Alive);
+
     /// <summary>Gets or sets where sound effects are asked for.</summary>
     [Inject]
     public ISounds? Sounds { get; set; }
@@ -241,6 +254,12 @@ internal sealed partial class Battlefield : Node2D
         }
 
         coins.Clear();
+        // A trial belongs to the place it is held, and is not carried out of it.
+        if (this.level != level)
+        {
+            Gauntlet?.Reset();
+        }
+
         this.level = level;
         this.player = player;
         foreach ((Sprite2D figure, _) in echoes)
@@ -272,6 +291,7 @@ internal sealed partial class Battlefield : Node2D
 
         effects.Clear();
         ClearAir();
+        Gauntlet?.Reset();
         trampled.Clear();
         doomed.Clear();
         gored.Clear();
@@ -402,6 +422,7 @@ internal sealed partial class Battlefield : Node2D
             Melee = Boons.Melee,
             Arrows = Boons.Arrows,
             Spells = Boons.Spells,
+            Mastery = Boons.Mastery,
             TrampleDamage = mount?.Stats.TrampleDamage ?? 0,
             TrampleHit = mount?.Stats.TrampleHit ?? HitKind.Light,
         };
@@ -437,6 +458,9 @@ internal sealed partial class Battlefield : Node2D
                 break;
             case Deed.WhatOneofCase.Water:
                 Water(actor);
+                break;
+            case Deed.WhatOneofCase.Trial:
+                StartTrial(deed.Trial);
                 break;
             case Deed.WhatOneofCase.Vanish:
                 Unseen(actor);
@@ -517,6 +541,11 @@ internal sealed partial class Battlefield : Node2D
         world.Drips.AddRange(level.Dripstones.Select((drip, i) => new DripUpdate { Index = i, State = (int)drip.State, Drop = drip.Drop }));
         world.Kegs.AddRange(level.Kegs.Select((keg, i) => new KegUpdate { Index = i, State = (int)keg.State, Remaining = (float)keg.Remaining }));
         world.TrapClock = (float)trapClock;
+        world.TrialTier = Trial.Tier;
+        world.TrialWave = Trial.Wave;
+        world.TrialWaves = Trial.Waves;
+        world.TrialStage = (int)Trial.Stage;
+        world.TrialSeconds = (float)Trial.Seconds;
 
         return world;
     }
@@ -558,6 +587,11 @@ internal sealed partial class Battlefield : Node2D
         if (float.IsFinite(world.TrapClock) && world.TrapClock >= 0)
         {
             trapClock = world.TrapClock;
+        }
+
+        if (Enum.IsDefined((TrialStage)world.TrialStage) && float.IsFinite(world.TrialSeconds))
+        {
+            Gauntlet?.Adopt(new TrialState(world.TrialTier, world.TrialWave, world.TrialWaves, (TrialStage)world.TrialStage, world.TrialSeconds));
         }
 
         HashSet<int> aloft = [];
@@ -694,10 +728,37 @@ internal sealed partial class Battlefield : Node2D
             }
         }
 
+        Referee(fighters, delta);
         AdvanceEnemies(fighters, delta);
         Gore(fighters);
         Rain(delta);
         AdvanceProjectiles(fighters, delta);
+    }
+
+    // Lets out each wave as it comes due, and sees when it has all fallen.
+    private void Referee(IReadOnlyList<Fighter> fighters, double delta)
+    {
+        if (Gauntlet is null || !Gauntlet.State.Running)
+        {
+            return;
+        }
+
+        TrialState state = Gauntlet.State;
+        bool cleared = !level!.Enemies.Any(enemy => enemy.Trial == state.Tier && enemy.Wave == state.Wave && (enemy.Sleeping || enemy.Brain!.Alive));
+        if (!Gauntlet.Step(cleared, delta) || Gauntlet.State.Stage != TrialStage.Fighting)
+        {
+            return;
+        }
+
+        float toward = fighters.FirstOrDefault(fighter => !fighter.Down && !fighter.Away)?.Position.X ?? fighters[0].Position.X;
+        foreach (Enemy enemy in level.Enemies.Where(enemy => enemy.Trial == state.Tier && enemy.Wave == Gauntlet.State.Wave).ToList())
+        {
+            enemy.Wake(toward);
+            Display(EffectKind.Poof, enemy.Position + new Vector2(0, -18), new Color(0.86f, 0.74f, 0.52f));
+            Display(EffectKind.Dust, enemy.Position);
+        }
+
+        Noise(Sound.Roar);
     }
 
     private void ClearAir()
@@ -801,6 +862,38 @@ internal sealed partial class Battlefield : Node2D
     public bool CanSummon => Waiting is not null;
 
     private Enemy? Waiting => level?.Enemies.FirstOrDefault(enemy => enemy.Kind == EnemyKind.SlimeQueen && enemy.Started && enemy.Sleeping && enemy.Brain!.Alive);
+
+    /// <summary>Strikes the gong for a trial, or asks the simulating player to.</summary>
+    /// <param name="tier">The trial.</param>
+    public void StartTrial(int tier)
+    {
+        if (!CanTrial || level!.Waves(tier) <= 0)
+        {
+            return;
+        }
+
+        if (Mirrored)
+        {
+            Asked?.Invoke(new Deed { Trial = tier });
+            return;
+        }
+
+        // The last trial's fallen are cleared away, and the pit is made ready.
+        ClearAir();
+        foreach (Enemy enemy in level.Enemies.Where(enemy => enemy.Trial > 0))
+        {
+            enemy.Revive(level);
+        }
+
+        foreach (Keg keg in level.Kegs)
+        {
+            keg.Restore();
+        }
+
+        Gauntlet!.Begin(tier, level.Waves(tier));
+        Noise(Sound.Gong);
+        Jolt(2, 0.4);
+    }
 
     /// <summary>Calls up the boss that waits here, or asks the simulating player to.</summary>
     public void Summon()
@@ -988,7 +1081,7 @@ internal sealed partial class Battlefield : Node2D
                 Noise(Sound.Frost);
                 foreach (Enemy enemy in Living.Where(enemy => Math.Abs(enemy.Position.X - feet.X) <= move.Reach && Math.Abs(enemy.Position.Y - feet.Y) <= 60).ToList())
                 {
-                    Wound(enemy, new Hit(move.Damage * actor.Spells, HitKind.Frost, feet.X), feet.X);
+                    Wound(enemy, new Hit(move.Damage * actor.Spells, HitKind.Frost, feet.X), feet.X, actor.Mastery);
                 }
 
                 foreach (Urn urn in level!.Urns.Where(urn => Math.Abs(urn.Position.X - feet.X) <= move.Reach && Math.Abs(urn.Position.Y - feet.Y) <= 60).ToList())
@@ -1014,11 +1107,11 @@ internal sealed partial class Battlefield : Node2D
                 if (struck is not null)
                 {
                     bool wet = struck.Brain!.Wet;
-                    Wound(struck, new Hit(move.Damage * actor.Spells, HitKind.Lightning, feet.X), feet.X);
-                    Enemy? leapt = actor.Traits.Has(Trait.ChainLightning) ? Leap(struck, move.Damage * actor.Spells * 0.5f, feet.X) : null;
+                    Wound(struck, new Hit(move.Damage * actor.Spells, HitKind.Lightning, feet.X), feet.X, actor.Mastery);
+                    Enemy? leapt = actor.Traits.Has(Trait.ChainLightning) ? Leap(struck, move.Damage * actor.Spells * 0.5f, feet.X, actor.Mastery) : null;
                     if (wet)
                     {
-                        Conduct(struck, leapt, move.Damage * actor.Spells * conducted, feet.X);
+                        Conduct(struck, leapt, move.Damage * actor.Spells * conducted, feet.X, actor.Mastery);
                     }
                 }
 
@@ -1076,23 +1169,23 @@ internal sealed partial class Battlefield : Node2D
     }
 
     // Water carries lightning on to everyone else who is wet and near.
-    private void Conduct(Enemy from, Enemy? leapt, float damage, float ward)
+    private void Conduct(Enemy from, Enemy? leapt, float damage, float ward, MasterySet mastery)
     {
         foreach (Enemy near in Living.Where(enemy => enemy != from && enemy != leapt && enemy.Brain!.Wet && enemy.Position.DistanceTo(from.Position) <= chainReach).ToList())
         {
             Display(EffectKind.Lightning, near.Position);
-            Wound(near, new Hit(damage, HitKind.Lightning, from.Position.X), ward);
+            Wound(near, new Hit(damage, HitKind.Lightning, from.Position.X), ward, mastery);
         }
     }
 
     // Lightning that chains goes on from whoever it struck to the nearest other.
-    private Enemy? Leap(Enemy from, float damage, float ward)
+    private Enemy? Leap(Enemy from, float damage, float ward, MasterySet mastery)
     {
         Enemy? next = Living.Where(enemy => enemy != from && enemy.Position.DistanceTo(from.Position) <= chainReach).MinBy(enemy => enemy.Position.DistanceTo(from.Position));
         if (next is not null)
         {
             Display(EffectKind.Lightning, next.Position);
-            Wound(next, new Hit(damage, HitKind.Lightning, ward), ward);
+            Wound(next, new Hit(damage, HitKind.Lightning, ward), ward, mastery);
         }
 
         return next;
@@ -1106,7 +1199,7 @@ internal sealed partial class Battlefield : Node2D
         Noise(Sound.HeavySwing);
         foreach (Enemy enemy in struck)
         {
-            Wound(enemy, new Hit(move.Damage, move.Hit, feet.X, 18), feet.X);
+            Wound(enemy, new Hit(move.Damage, move.Hit, feet.X, 18), feet.X, actor.Mastery);
         }
 
         Reach(front, actor);
@@ -1151,7 +1244,7 @@ internal sealed partial class Battlefield : Node2D
             {
                 trampled[(enemy, rider.Id)] = 1;
                 Tell(Over(enemy, 28), "TRAMPLED", new Color(1, 0.75f, 0.4f));
-                Wound(enemy, new Hit(rider.TrampleDamage * (rider.Traits.Has(Trait.ThunderCharge) ? 1.5f : 1), rider.TrampleHit, feet.X, 22), feet.X);
+                Wound(enemy, new Hit(rider.TrampleDamage * (rider.Traits.Has(Trait.ThunderCharge) ? 1.5f : 1), rider.TrampleHit, feet.X, 22), feet.X, rider.Mastery);
                 Noise(Sound.HeavyHit);
                 Weigh(rider, 0, 2);
             }
@@ -1205,7 +1298,7 @@ internal sealed partial class Battlefield : Node2D
             }
 
             float knockback = kind switch { HitKind.Heavy => 22, HitKind.Finisher => 14, _ => 5 };
-            Wound(enemy, new Hit(damage, kind, feet.X, knockback, Coating: actor.Coating), feet.X);
+            Wound(enemy, new Hit(damage, kind, feet.X, knockback, Coating: actor.Coating), feet.X, actor.Mastery);
             heavy |= kind == HitKind.Heavy;
             landed = true;
         }
@@ -1238,7 +1331,7 @@ internal sealed partial class Battlefield : Node2D
         }
     }
 
-    private void Wound(Enemy enemy, Hit hit, float from)
+    private void Wound(Enemy enemy, Hit hit, float from, MasterySet mastery = default)
     {
         // Judged by where the player stands, so that nothing sent from safety counts.
         if (enemy.Warded(from))
@@ -1257,7 +1350,8 @@ internal sealed partial class Battlefield : Node2D
             }
         }
 
-        hit = enemy.Brain!.Meet(hit);
+        // What is well known is hurt more by whoever knows it.
+        hit = enemy.Brain!.Meet(hit with { Damage = hit.Damage * mastery.Share(enemy.Kind) });
 
         // Turned away altogether, it is not even a blow to count.
         bool nothing = hit.Glanced && hit.Damage <= 0;
@@ -1282,6 +1376,11 @@ internal sealed partial class Battlefield : Node2D
         if (hidden && !enemy.Brain.Disguised)
         {
             Unmask(enemy);
+        }
+
+        if (!died && upright && enemy.Kind == EnemyKind.Shieldbearer && enemy.Brain.State == EnemyState.Staggered)
+        {
+            Tell(Over(enemy, 14), "GUARD BROKEN", new Color(1, 0.8f, 0.3f));
         }
 
         if (!died && upright && enemy.Kind == EnemyKind.Shellback && enemy.Brain.State == EnemyState.Staggered)
@@ -1336,7 +1435,7 @@ internal sealed partial class Battlefield : Node2D
         {
             Color scraps = enemy.Kind switch
             {
-                EnemyKind.Skeleton => new Color(0.92f, 0.89f, 0.78f),
+                EnemyKind.Skeleton or EnemyKind.Shieldbearer => new Color(0.92f, 0.89f, 0.78f),
                 EnemyKind.Bat => new Color(0.55f, 0.35f, 0.65f),
                 EnemyKind.BarrowKing => new Color(0.95f, 0.75f, 0.3f),
                 EnemyKind.Slime => new Color(0.44f, 0.82f, 0.35f),
@@ -1496,7 +1595,7 @@ internal sealed partial class Battlefield : Node2D
         {
             // A fixed scatter, so that a volley covers its ground evenly.
             float x = ((i * 37) % 121) - 60;
-            raining.Add((0.45 + (i * 0.06), ground + new Vector2(x - (24 * Direction(actor)), -230 - ((i * 11) % 30)), 52 * Direction(actor), move.Damage, actor.Id, actor.Position.X, actor.Coating));
+            raining.Add((0.45 + (i * 0.06), ground + new Vector2(x - (24 * Direction(actor)), -230 - ((i * 11) % 30)), 52 * Direction(actor), move.Damage, actor.Id, actor.Position.X, actor.Coating, actor.Mastery));
         }
     }
 
@@ -1504,16 +1603,18 @@ internal sealed partial class Battlefield : Node2D
     {
         for (int i = raining.Count - 1; i >= 0; i--)
         {
-            (double wait, Vector2 from, float drift, float damage, int owner, float ward, Coating coating) = raining[i];
+            (double wait, Vector2 from, float drift, float damage, int owner, float ward, Coating coating, MasterySet mastery) = raining[i];
             wait -= delta;
             if (wait > 0)
             {
-                raining[i] = (wait, from, drift, damage, owner, ward, coating);
+                raining[i] = (wait, from, drift, damage, owner, ward, coating, mastery);
                 continue;
             }
 
             raining.RemoveAt(i);
-            Launch(ProjectileKind.Arrow, from, new Vector2(drift, 480), 300, damage, owner, ward).Coating = coating;
+            Projectile fallen = Launch(ProjectileKind.Arrow, from, new Vector2(drift, 480), 300, damage, owner, ward);
+            fallen.Coating = coating;
+            fallen.Mastery = mastery;
         }
     }
 
@@ -1521,6 +1622,7 @@ internal sealed partial class Battlefield : Node2D
     {
         Projectile projectile = Launch(kind, from, velocity, fall, damage, actor.Id, actor.Position.X);
         projectile.Traits = actor.Traits;
+        projectile.Mastery = actor.Mastery;
 
         // Oil is for edges and arrowheads: what else is thrown or cast carries none.
         projectile.Coating = kind == ProjectileKind.Arrow ? actor.Coating : Coating.None;
@@ -1711,7 +1813,7 @@ internal sealed partial class Battlefield : Node2D
                 Display(EffectKind.Burst, point + new Vector2(-18, -6));
                 foreach (Enemy enemy in Living.Where(enemy => enemy.Body.Grow(30).HasPoint(point)).ToList())
                 {
-                    Wound(enemy, new Hit(projectile.Damage, HitKind.Fire, point.X - Math.Sign(projectile.Velocity.X), 12), from);
+                    Wound(enemy, new Hit(projectile.Damage, HitKind.Fire, point.X - Math.Sign(projectile.Velocity.X), 12), from, projectile.Mastery);
                 }
 
                 Burst(point, 30, projectile.Shooter, from);
@@ -1775,7 +1877,7 @@ internal sealed partial class Battlefield : Node2D
                 float blaze = projectile.Traits.Has(Trait.Wildfire) ? 44 : 18;
                 foreach (Enemy enemy in Living.Where(enemy => enemy == target || enemy.Body.Grow(blaze).HasPoint(point)).ToList())
                 {
-                    Wound(enemy, new Hit(projectile.Damage, HitKind.Fire, point.X - Math.Sign(projectile.Velocity.X), 6), from);
+                    Wound(enemy, new Hit(projectile.Damage, HitKind.Fire, point.X - Math.Sign(projectile.Velocity.X), 6), from, projectile.Mastery);
                 }
 
                 Burst(point, blaze, projectile.Shooter, from);
@@ -1785,7 +1887,7 @@ internal sealed partial class Battlefield : Node2D
                 Display(EffectKind.Spark, point);
                 if (target is not null)
                 {
-                    Wound(target, new Hit(projectile.Damage, HitKind.Heavy, point.X - Math.Sign(projectile.Velocity.X)), from);
+                    Wound(target, new Hit(projectile.Damage, HitKind.Heavy, point.X - Math.Sign(projectile.Velocity.X)), from, projectile.Mastery);
                 }
 
                 break;
@@ -1807,7 +1909,7 @@ internal sealed partial class Battlefield : Node2D
     {
         Noise(Sound.ArrowHit);
         float damage = arrow.Damage * (target.Brain!.Unaware ? 1.5f : 1);
-        Wound(target, new Hit(damage, HitKind.Arrow, point.X - Math.Sign(arrow.Velocity.X), 4, Coating: arrow.Coating), from);
+        Wound(target, new Hit(damage, HitKind.Arrow, point.X - Math.Sign(arrow.Velocity.X), 4, Coating: arrow.Coating), from, arrow.Mastery);
     }
 
     // What a swing reaches besides whoever is in its way.
@@ -2211,7 +2313,7 @@ internal sealed partial class Battlefield : Node2D
         Jolt(2, 0.4);
         string cry = caller.Kind switch { EnemyKind.SlimeQueen => "COME, MY DARLINGS!", EnemyKind.Troll => "TO ME, WHITE ONES!", _ => "RISE, MY BROOD!" };
         Tell(Over(caller, 28), cry, new Color(0.5f, 1, 0.9f));
-        foreach (Enemy sleeper in level!.Enemies.Where(enemy => enemy.Sleeping && enemy.Dormant).ToList())
+        foreach (Enemy sleeper in level!.Enemies.Where(enemy => enemy.Sleeping && enemy.Dormant && enemy.Trial == 0).ToList())
         {
             sleeper.Wake(target.Position.X);
             howled.Add(sleeper);

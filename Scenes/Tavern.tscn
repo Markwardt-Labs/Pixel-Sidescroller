@@ -13,6 +13,7 @@
 [ext_resource type="Texture2D" path="res://Assets/Characters/TavernKeeper.png" id="11_pxxtg"]
 [ext_resource type="Texture2D" path="res://Assets/Props/BarCounter.png" id="12_yyhjf"]
 [ext_resource type="Script" path="res://Source/World/Door.cs" id="13_0p7m0"]
+[ext_resource type="Texture2D" path="res://Assets/Props/CellarDoor.png" id="cellar"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_k3wqm"]
 size = Vector2(1024, 44)
@@ -39,6 +40,12 @@ position = Vector2(40, 301)
 texture = ExtResource("3_6ptpq")
 centered = false
 offset = Vector2(-22, -66)
+
+[node name="Cellar" type="Sprite2D" parent="Furniture"]
+position = Vector2(128, 304)
+texture = ExtResource("cellar")
+centered = false
+offset = Vector2(-22, -62)
 
 [node name="Barrels" type="Sprite2D" parent="Furniture" unique_id=1265399100]
 position = Vector2(934, 304)
@@ -154,6 +161,13 @@ position = Vector2(40, 316)
 script = ExtResource("13_0p7m0")
 DestinationDoor = "Tavern"
 Prompt = "Leave the tavern"
+
+[node name="Cellar" type="Marker2D" parent="Doors"]
+position = Vector2(128, 316)
+script = ExtResource("13_0p7m0")
+Destination = 7
+DestinationDoor = "Exit"
+Prompt = "Go down to the fighting pit"
 
 [node name="Walls" type="StaticBody2D" parent="." unique_id=1374448320]
 

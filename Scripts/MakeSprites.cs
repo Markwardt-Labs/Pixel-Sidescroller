@@ -40,6 +40,9 @@ using System.IO.Compression;
 // silvered), the Rime Troll (the brute recolored) and the guide (the miner in furs), and the snow imp, the strip of ice and
 // the rotten ledge drawn from scratch.
 //
+// The pit: the shieldbearer (the skeleton given a cap and a shield), the keeper (the blacksmith gone grey) and the
+// backdrop, gong and cellar door drawn from scratch, with the Victor's Laurel's icon.
+//
 // Skeleton: being hurt and sinking are posed from the standing frame, so that the sword stays in the same hand.
 //
 // Weapons put away: the sword's and dagger's scabbards are drawn from scratch, and the large weapons slung on the
@@ -397,6 +400,7 @@ Stowage.Slung("Assets/Hero/StowBow.png", "Assets/Hero/WeaponBow.png", 4, 0, true
 
 // This comes after the bodies are final, since the marks go on their pixels.
 Frost.Make();
+Pit.Make();
 Arms.Mark(columns);
 
 // The firebolt's leading face was flat where two pixels should round it off.
@@ -3992,11 +3996,38 @@ internal static class Drawn
         return cell;
     }
 
+    // A victor's wreath, open at the top and tied at the foot.
+    private static void Laurel(Image sheet, int left)
+        => Stamp(
+            sheet,
+            left,
+            new() { ['#'] = Line, ['g'] = 0xFF4F7A2C, ['l'] = 0xFF84B040, ['s'] = 0xFFBFDA6A, ['y'] = 0xFFE9BE4A, ['o'] = 0xFF9A7222 },
+            [
+                "..................",
+                "....##......##....",
+                "...#sl#....#ls#...",
+                "...#lg#....#gl#...",
+                "..##g##....##g##..",
+                ".#sl#g#....#g#ls#.",
+                ".#lgg#......#ggl#.",
+                "..###g#....#g###..",
+                ".#sl#g#....#g#ls#.",
+                ".#lgg#......#ggl#.",
+                "..###g#....#g###..",
+                "...#sl##..##ls#...",
+                "...#lggg##gggl#...",
+                "....###gyyg###....",
+                "......#yooy#......",
+                ".....#yo##oy#.....",
+                ".....##....##.....",
+                "..................",
+            ]);
+
     // Slime gel, the antidote, the five charms and what comes out of the water go after the icons already there.
     public static void Icons(string path)
     {
         Image old = Png.Read(path);
-        Image sheet = new(51 * 18, 18);
+        Image sheet = new(52 * 18, 18);
         sheet.Paste(old.Crop(0, 0, 16 * 18, 18), 0, 0);
         Charms(sheet, 18 * 18);
         Catches(sheet, 23 * 18);
@@ -4008,6 +4039,7 @@ internal static class Drawn
         Oils(sheet, 40 * 18);
         Heartstone(sheet, 42 * 18);
         Winter(sheet, 45 * 18);
+        Laurel(sheet, 51 * 18);
         Dictionary<char, uint> colors = new() { ['#'] = Line, ['d'] = Deep, ['g'] = Body, ['l'] = Light, ['s'] = Shine, ['c'] = 0xFF8A5A2E, ['k'] = 0xFFB9D6DE, ['t'] = 0xFF2FC1B0, ['u'] = 0xFF15796F, ['w'] = 0xFFF4FFFF };
         Stamp(
             sheet,
@@ -5486,6 +5518,599 @@ internal static class Drawn
         Open,
         Shut,
         Bite,
+    }
+}
+
+// The fighting pit's art: the shieldbearer from the skeleton, the pit's backdrop, its gong, the cellar door that leads
+// down to it and its keeper from the blacksmith.
+internal static class Pit
+{
+    private static readonly uint Line = 0xFF0C0A10;
+
+    private static readonly uint[] Iron = [0xFF0C0A10, 0xFF262A33, 0xFF3D434F, 0xFF5A616D, 0xFF7E858F, 0xFFAAB0B6];
+
+    private static readonly uint[] Crimson = [0xFF0C0A10, 0xFF3A1216, 0xFF58191C, 0xFF7C2524, 0xFF9E3A2E];
+
+    private static readonly uint[] Bronze = [0xFF140C06, 0xFF4A2C12, 0xFF74481A, 0xFFA06C24, 0xFFCC9A3A, 0xFFEFD078];
+
+    private static readonly uint[] Stone = [0xFF0E0C12, 0xFF1B1820, 0xFF27232D, 0xFF332E39, 0xFF423C47, 0xFF554E59];
+
+    private static readonly uint[] Timber = [0xFF120A06, 0xFF2A180E, 0xFF442816, 0xFF5E3A1F, 0xFF7A4E2A];
+
+    private static readonly uint[] Sand = [0xFF2E2014, 0xFF4C3722, 0xFF644A2F, 0xFF7A5D3C, 0xFF8F714A, 0xFFA8895C];
+
+    public static void Make()
+    {
+        Shieldbearer();
+        Backdrop();
+        Gong();
+        Cellar();
+        Keeper();
+    }
+
+    private static void Put(Image image, int x, int y, uint pixel)
+    {
+        if (x >= 0 && y >= 0 && x < image.Width && y < image.Height)
+        {
+            image.Set(x, y, pixel);
+        }
+    }
+
+    private static void Fill(Image image, int left, int top, int width, int height, uint pixel)
+    {
+        for (int y = top; y < top + height; y++)
+        {
+            for (int x = left; x < left + width; x++)
+            {
+                Put(image, x, y, pixel);
+            }
+        }
+    }
+
+    // A fixed scatter, so that the same pixels come out every time.
+    private static int Grain(int x, int y)
+    {
+        unchecked
+        {
+            uint mixed = (uint)((x * 374761393) + (y * 668265263));
+            mixed = (mixed ^ (mixed >> 13)) * 1274126177;
+            return (int)((mixed ^ (mixed >> 16)) % 100);
+        }
+    }
+
+    private static (int Red, int Green, int Blue) Split(uint pixel) => ((int)((pixel >> 16) & 0xFF), (int)((pixel >> 8) & 0xFF), (int)(pixel & 0xFF));
+
+    private static bool Bone(uint pixel)
+    {
+        (int red, int green, int blue) = Split(pixel);
+        return (pixel >> 24) != 0 && red > 135 && green > 118 && blue > 85;
+    }
+
+    // The skeleton, with a red cloth, an iron cap and a kite shield on the arm it leads with.
+    private static void Shieldbearer()
+    {
+        Image skeleton = Png.Read("Assets/Enemies/Skeleton.png");
+        Image sheet = new(skeleton.Width, skeleton.Height);
+
+        // Where the shield's middle is in each frame, and whether it is swung behind the body.
+        (int X, int Y, bool Behind)[][] held =
+        [
+            [.. Enumerable.Repeat((61, 55, false), 6)],
+            [.. Enumerable.Repeat((61, 55, false), 6)],
+            [(61, 55, false), (66, 52, false), (65, 49, false), (28, 54, true), (30, 58, true), (37, 56, true)],
+            [(56, 54, false), (63, 62, false), (66, 66, false), (0, 0, false), (0, 0, false), (0, 0, false)],
+        ];
+        for (int row = 0; row < 4; row++)
+        {
+            for (int column = 0; column < 6; column++)
+            {
+                Image frame = skeleton.Crop(column * 96, row * 80, 96, 80);
+                int top = Enumerable.Range(0, 80).FirstOrDefault(y => Enumerable.Range(44, 20).Any(x => Bone(frame.Get(x, y))), 31);
+                bool fallen = row == 3 && column >= 3;
+                (int Left, int Right, int Top) skull = Skull(frame);
+                Image body = Dress(frame, fallen ? (0, 0) : (skull.Left, skull.Top + 27));
+                if (!fallen)
+                {
+                    Cap(body, skull);
+                }
+
+                Image cell = new(96, 80);
+                (int x, int y, bool behind) = held[row][column];
+
+                // The shield breathes and strides with the head.
+                if (row < 2)
+                {
+                    y += top - 31;
+                }
+
+                if (fallen)
+                {
+                    cell.Paste(body, 0, 0);
+                    Dropped(cell, 74, 75);
+                }
+                else if (behind)
+                {
+                    Shield(cell, x, y);
+                    Over(cell, body);
+                }
+                else
+                {
+                    cell.Paste(body, 0, 0);
+                    Shield(cell, x, y);
+                }
+
+                sheet.Paste(cell, column * 96, row * 80);
+            }
+        }
+
+        Png.Write("Assets/Enemies/Shieldbearer.png", sheet);
+    }
+
+    private static void Over(Image under, Image over)
+    {
+        for (int y = 0; y < over.Height; y++)
+        {
+            for (int x = 0; x < over.Width; x++)
+            {
+                if (over.Alpha(x, y) != 0)
+                {
+                    under.Set(x, y, over.Get(x, y));
+                }
+            }
+        }
+    }
+
+    // The cloth about the hips is dyed red, and the rest of what was leather and rust is turned to iron.
+    private static Image Dress(Image frame, (int X, int Y) hips)
+    {
+        Image result = new(frame.Width, frame.Height);
+        for (int y = 0; y < frame.Height; y++)
+        {
+            for (int x = 0; x < frame.Width; x++)
+            {
+                uint pixel = frame.Get(x, y);
+                (int red, int green, int blue) = Split(pixel);
+                if ((pixel >> 24) != 0 && !Bone(pixel))
+                {
+                    int light = (red + green + blue) / 3;
+                    if (light > 34 && red - blue > 26 && red - green > 18 && Math.Abs(x - hips.X) <= 8 && Math.Abs(y - hips.Y) <= 7)
+                    {
+                        pixel = Crimson[light < 52 ? 1 : light < 68 ? 2 : light < 90 ? 3 : 4];
+                    }
+                    else if (light > 40 && red - blue > 8)
+                    {
+                        pixel = Iron[light < 58 ? 2 : light < 84 ? 3 : light < 112 ? 4 : 5];
+                    }
+                }
+
+                result.Set(x, y, pixel);
+            }
+        }
+
+        return result;
+    }
+
+    // The skull is the highest broad patch of bone.
+    private static (int Left, int Right, int Top) Skull(Image frame)
+    {
+        for (int y = 0; y < frame.Height - 4; y++)
+        {
+            List<int> row = [.. Enumerable.Range(0, frame.Width).Where(x => Bone(frame.Get(x, y)))];
+            foreach (int left in row)
+            {
+                int wide = Enumerable.Range(left, 12).TakeWhile(x => x < frame.Width && Bone(frame.Get(x, y))).Count();
+                if (wide >= 4)
+                {
+                    List<int> under = [.. Enumerable.Range(left - 4, 14).Where(x => x >= 0 && x < frame.Width && Bone(frame.Get(x, y + 3)))];
+                    if (under.Count >= 6)
+                    {
+                        return (under.Min(), under.Max(), y);
+                    }
+                }
+            }
+        }
+
+        return (49, 59, 31);
+    }
+
+    private static void Cap(Image image, (int Left, int Right, int Top) skull)
+    {
+        (int left, int right, int top) = skull;
+        right = Math.Min(right, left + 10);
+        int wide = right - left + 1;
+        for (int y = -2; y <= 3; y++)
+        {
+            int inset = y switch { -2 => 3, -1 => 1, 0 => 0, _ => 0 };
+            int from = left + inset - (y == 3 ? 1 : 0);
+            int to = left + wide - 1 - inset + (y == 3 ? 1 : 0);
+            for (int x = from; x <= to; x++)
+            {
+                bool edge = x == from || x == to || y == -2;
+                uint pixel = edge ? Line : y == 3 ? Iron[2] : x < from + 3 ? Iron[3] : y < 1 ? Iron[5] : Iron[4];
+                Put(image, x, top + y, pixel);
+            }
+        }
+
+        // A nose guard comes down between the eyes.
+        Fill(image, right - 3, top + 4, 1, 3, Iron[3]);
+    }
+
+    private static void Shield(Image image, int middle, int heart)
+    {
+        // Half widths down a kite shield, from its rounded head to its point.
+        int[] half = [3, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 5, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0];
+        int top = heart - (half.Length / 2);
+        for (int i = 0; i < half.Length; i++)
+        {
+            for (int x = -half[i]; x <= half[i]; x++)
+            {
+                bool outline = Math.Abs(x) == half[i] || i == 0 || i == half.Length - 1 || (i == 1 && Math.Abs(x) > half[0]);
+                bool rim = !outline && (Math.Abs(x) == half[i] - 1 || i == 1 || (i > 0 && Math.Abs(x) >= half[Math.Min(i + 1, half.Length - 1)]));
+                uint pixel = outline ? Line
+                    : rim ? Iron[x < 0 ? 3 : 4]
+                    : Math.Abs(x) <= 0 || i == 9 ? Bronze[x < 0 ? 3 : 4]
+                    : Crimson[x < 0 ? 2 : 3];
+                Put(image, middle + x, top + i, pixel);
+            }
+        }
+
+        // The boss over where the arms of the cross meet.
+        Fill(image, middle - 2, top + 8, 5, 3, Iron[3]);
+        Fill(image, middle - 1, top + 7, 3, 5, Iron[3]);
+        Fill(image, middle - 1, top + 8, 2, 2, Iron[5]);
+        Put(image, middle - 4, top + 3, Crimson[4]);
+        Put(image, middle - 3, top + 4, Crimson[1]);
+        Put(image, middle + 3, top + 14, Crimson[1]);
+    }
+
+    // Let fall, it lies on its back on the ground.
+    private static void Dropped(Image image, int middle, int bottom)
+    {
+        int[] half = [6, 10, 12, 11, 7];
+        int top = bottom - half.Length + 1;
+        for (int i = 0; i < half.Length; i++)
+        {
+            for (int x = -half[i]; x <= half[i]; x++)
+            {
+                bool outline = Math.Abs(x) >= half[i] - (i == 0 ? 0 : 1) || i == 0 || i == half.Length - 1;
+                uint pixel = outline ? Line : i == 1 ? Iron[4] : Math.Abs(x) < 2 ? Iron[3] : Crimson[x < 0 ? 2 : 3];
+                Put(image, middle + x, top + i, pixel);
+            }
+        }
+    }
+
+    // A vault of dressed stone, a gallery of onlookers behind a rail, two barred gates and a floor of sand.
+    private static void Backdrop()
+    {
+        Image room = new(960, 360);
+        Masonry(room, 0, 0, 960, 120, 1, 24, 12);
+        Masonry(room, 0, 120, 960, 180, 2, 32, 16);
+
+        // Beams hold the vault up.
+        Fill(room, 0, 116, 960, 10, Timber[2]);
+        Fill(room, 0, 116, 960, 1, Line);
+        Fill(room, 0, 117, 960, 2, Timber[3]);
+        Fill(room, 0, 125, 960, 1, Line);
+        for (int x = 64; x < 960; x += 208)
+        {
+            Fill(room, x, 0, 14, 116, Timber[1]);
+            Fill(room, x + 2, 0, 3, 116, Timber[2]);
+            Fill(room, x - 1, 0, 1, 116, Line);
+            Fill(room, x + 14, 0, 1, 116, Line);
+            for (int i = 0; i < 22; i++)
+            {
+                Fill(room, x - 1 - i, 94 + i, 4, 1, Timber[1]);
+                Fill(room, x + 11 + i, 94 + i, 4, 1, Timber[1]);
+            }
+        }
+
+        // Onlookers crowd the arches above the floor.
+        int seat = 0;
+        for (int left = 132; left < 900; left += 112)
+        {
+            Arch(room, left, 138, 88, 62);
+            for (int x = left + 12; x < left + 80; x += 17)
+            {
+                Onlooker(room, x + (Grain(x, 3) % 5) - 2, 199 + (Grain(x, 7) % 3), seat++);
+            }
+        }
+
+        // The rail they lean on.
+        Fill(room, 118, 196, 820, 6, Timber[3]);
+        Fill(room, 118, 196, 820, 1, Timber[4]);
+        Fill(room, 118, 195, 820, 1, Line);
+        Fill(room, 118, 202, 820, 1, Line);
+        for (int x = 124; x < 938; x += 14)
+        {
+            Fill(room, x, 203, 4, 14, Timber[2]);
+            Fill(room, x, 203, 1, 14, Timber[3]);
+            Fill(room, x - 1, 203, 1, 14, Line);
+            Fill(room, x + 4, 203, 1, 14, Line);
+        }
+
+        Fill(room, 118, 217, 820, 5, Timber[1]);
+        Fill(room, 118, 217, 820, 1, Line);
+        Fill(room, 118, 222, 820, 1, Line);
+
+        Portcullis(room, 322, 232);
+        Portcullis(room, 874, 232);
+
+        // Sand, raked here and stained there.
+        for (int y = 300; y < 360; y++)
+        {
+            for (int x = 0; x < 960; x++)
+            {
+                int grain = Grain(x, y);
+                int tone = y < 303 ? 5 : y < 318 ? 3 : y < 336 ? 2 : 1;
+                if (grain < 8)
+                {
+                    tone = Math.Max(tone - 1, 0);
+                }
+                else if (grain > 93)
+                {
+                    tone = Math.Min(tone + 1, 5);
+                }
+
+                room.Set(x, y, Sand[tone]);
+            }
+        }
+
+        Fill(room, 0, 299, 960, 1, Line);
+        foreach ((int x, int y, int wide) in new[] { (260, 322, 18), (431, 340, 11), (590, 326, 24), (712, 347, 14), (808, 318, 9) })
+        {
+            for (int dx = -wide; dx <= wide; dx++)
+            {
+                for (int dy = -3; dy <= 3; dy++)
+                {
+                    if ((dx * dx * 9) + (dy * dy * wide * wide) <= wide * wide * 9 && Grain(x + dx, y + dy) < 78)
+                    {
+                        Put(room, x + dx, y + dy, 0xFF4A2418);
+                    }
+                }
+            }
+        }
+
+        Png.Write("Assets/Backgrounds/Pit.png", room);
+    }
+
+    private static void Masonry(Image room, int left, int top, int width, int height, int tone, int block, int course)
+    {
+        for (int y = top; y < top + height; y++)
+        {
+            int row = (y - top) / course;
+            for (int x = left; x < left + width; x++)
+            {
+                int shifted = x + (row % 2 * (block / 2));
+                int within = shifted % block;
+                int down = (y - top) % course;
+                int stone = Grain(shifted / block, row);
+                int shade = tone + (stone % 3 == 0 ? 1 : 0);
+                if (within == 0 || down == 0)
+                {
+                    shade = 0;
+                }
+                else if (down == 1 || within == 1)
+                {
+                    shade++;
+                }
+                else if (Grain(x, y) < 4)
+                {
+                    shade--;
+                }
+
+                Put(room, x, y, Stone[Math.Clamp(shade, 0, Stone.Length - 1)]);
+            }
+        }
+    }
+
+    private static void Arch(Image room, int left, int top, int width, int height)
+    {
+        int radius = width / 2;
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                double dx = x - radius + 0.5;
+                double dy = Math.Min(y - 28, 0) * (radius / 28.0);
+                double reach = Math.Sqrt((dx * dx) + (dy * dy));
+                if (reach <= radius - 6)
+                {
+                    Put(room, left + x, top + y, y < 14 ? Line : 0xFF16111A);
+                }
+                else if (reach <= radius)
+                {
+                    bool joint = ((int)(Math.Atan2(dy, dx) * 8) + (y / 12)) % 3 == 0 && Grain(x / 3, y / 3) < 40;
+                    Put(room, left + x, top + y, reach > radius - 1 || reach <= radius - 5 ? Line : joint ? Stone[3] : Stone[5]);
+                }
+            }
+        }
+    }
+
+    // Someone seen from the waist up in the gloom of the gallery, sized against the hero.
+    private static void Onlooker(Image room, int middle, int bottom, int seat)
+    {
+        uint[] coats = [0xFF3B2430, 0xFF26303F, 0xFF33362A, 0xFF402E22, 0xFF2E2840];
+        uint[] skins = [0xFF8A6048, 0xFF6C4634, 0xFF9A7258];
+        uint[] hairs = [0xFF1D1410, 0xFF4A2E18, 0xFF6A6460, 0xFF5A1E14];
+        uint coat = coats[seat % coats.Length];
+        uint skin = skins[(seat * 7) % skins.Length];
+        uint hair = hairs[(seat * 3) % hairs.Length];
+        int head = bottom - 24;
+        for (int y = head + 9; y <= bottom; y++)
+        {
+            int half = y < head + 11 ? 4 : y < head + 13 ? 6 : 7;
+            for (int x = -half; x <= half; x++)
+            {
+                Put(room, middle + x, y, Math.Abs(x) == half ? Line : coat);
+            }
+        }
+
+        for (int y = 0; y < 9; y++)
+        {
+            int half = y is 0 or 8 ? 2 : y is 1 or 7 ? 3 : 4;
+            for (int x = -half; x <= half; x++)
+            {
+                bool hooded = seat % 4 == 1;
+                uint pixel = Math.Abs(x) == half || y == 0 ? Line
+                    : y < 3 || (x < -1 && y < 7) ? (hooded ? coat : hair)
+                    : skin;
+                Put(room, middle + x, head + y, pixel);
+            }
+        }
+
+        Put(room, middle + 1, head + 4, Line);
+        Put(room, middle + 3, head + 4, Line);
+
+        // Some have a fist in the air.
+        if (seat % 5 == 2)
+        {
+            Fill(room, middle + 7, head - 2, 3, 15, coat);
+            Fill(room, middle + 6, head - 2, 1, 15, Line);
+            Fill(room, middle + 7, head - 5, 3, 3, skin);
+            Fill(room, middle + 7, head - 6, 3, 1, Line);
+        }
+    }
+
+    private static void Portcullis(Image room, int left, int top)
+    {
+        Fill(room, left - 5, top - 5, 52, 73, Stone[4]);
+        Fill(room, left - 6, top - 6, 54, 1, Line);
+        Fill(room, left - 6, top - 6, 1, 74, Line);
+        Fill(room, left + 47, top - 6, 1, 74, Line);
+        Fill(room, left - 1, top - 1, 44, 69, Line);
+        Fill(room, left, top, 42, 68, 0xFF08060A);
+        for (int x = left + 3; x < left + 42; x += 9)
+        {
+            Fill(room, x, top, 2, 68, Iron[2]);
+            Fill(room, x, top, 1, 68, Iron[3]);
+        }
+
+        for (int y = top + 8; y < top + 68; y += 15)
+        {
+            Fill(room, left, y, 42, 2, Iron[2]);
+            Fill(room, left, y, 42, 1, Iron[3]);
+        }
+    }
+
+    // A bronze disc hung in a timber frame, taller than whoever strikes it.
+    private static void Gong()
+    {
+        Image gong = new(44, 60);
+        foreach (int post in new[] { 2, 37 })
+        {
+            Fill(gong, post, 3, 5, 57, Timber[2]);
+            Fill(gong, post + 1, 3, 1, 57, Timber[4]);
+            Fill(gong, post - 1, 3, 1, 57, Line);
+            Fill(gong, post + 5, 3, 1, 57, Line);
+            Fill(gong, post - 2, 56, 9, 4, Timber[1]);
+            Fill(gong, post - 2, 55, 9, 1, Line);
+        }
+
+        Fill(gong, 0, 2, 44, 5, Timber[3]);
+        Fill(gong, 0, 2, 44, 1, Timber[4]);
+        Fill(gong, 0, 1, 44, 1, Line);
+        Fill(gong, 0, 7, 44, 1, Line);
+        Fill(gong, 14, 7, 1, 10, Bronze[1]);
+        Fill(gong, 29, 7, 1, 10, Bronze[1]);
+        for (int y = -15; y <= 15; y++)
+        {
+            for (int x = -15; x <= 15; x++)
+            {
+                double reach = Math.Sqrt((x * x) + (y * y));
+                if (reach > 15.4)
+                {
+                    continue;
+                }
+
+                int tone = reach > 14.2 ? 0 : reach > 11.5 ? 2 : reach > 10.5 ? 1 : reach > 5 ? 3 : reach > 4 ? 1 : 4;
+                if (tone is 2 or 3 or 4 && x + y < -6)
+                {
+                    tone++;
+                }
+                else if (tone is 2 or 3 && x + y > 10)
+                {
+                    tone--;
+                }
+
+                Put(gong, 22 + x, 30 + y, Bronze[tone]);
+            }
+        }
+
+        Png.Write("Assets/Props/Gong.png", gong);
+    }
+
+    // An arched way through the tavern's wall, with steps going down into the dark.
+    private static void Cellar()
+    {
+        Image door = new(44, 62);
+        for (int y = 0; y < 62; y++)
+        {
+            for (int x = 0; x < 44; x++)
+            {
+                double dx = x - 21.5;
+                double dy = Math.Min(y - 22, 0);
+                double reach = Math.Sqrt((dx * dx) + (dy * dy));
+                if (reach > 22)
+                {
+                    continue;
+                }
+
+                if (reach > 21 || (reach > 15 && reach <= 16))
+                {
+                    door.Set(x, y, Line);
+                }
+                else if (reach > 16)
+                {
+                    bool joint = y < 22 ? (int)((Math.Atan2(dy, dx) + Math.PI) * 5) != (int)((Math.Atan2(dy, dx + 1) + Math.PI) * 5) : (y - 22) % 10 == 0;
+                    door.Set(x, y, joint ? Stone[2] : Stone[dx < 0 ? 5 : 4]);
+                }
+                else
+                {
+                    door.Set(x, y, 0xFF0A070C);
+                }
+            }
+        }
+
+        // Each step down is narrower and darker than the one before.
+        for (int step = 0; step < 4; step++)
+        {
+            int y = 56 - (step * 6);
+            int inset = step * 3;
+            Fill(door, 7 + inset, y, 30 - (inset * 2), 2, Stone[Math.Max(4 - step, 1)]);
+            Fill(door, 7 + inset, y + 2, 30 - (inset * 2), 4, Stone[Math.Max(2 - step, 0)]);
+        }
+
+        Png.Write("Assets/Props/CellarDoor.png", door);
+    }
+
+    // The keeper of the pit is the blacksmith gone grey, in a red leather apron, with a hammer to beat the gong with.
+    private static void Keeper()
+    {
+        Image smith = Png.Read("Assets/Characters/Blacksmith.png");
+        Image keeper = new(smith.Width, smith.Height);
+        int head = Enumerable.Range(0, smith.Height).First(y => Enumerable.Range(0, 64).Any(x => smith.Alpha(x, y) != 0));
+        for (int y = 0; y < smith.Height; y++)
+        {
+            for (int x = 0; x < smith.Width; x++)
+            {
+                uint pixel = smith.Get(x, y);
+                (int red, int green, int blue) = Split(pixel);
+                int light = (red + green + blue) / 3;
+                bool brown = (pixel >> 24) != 0 && light is > 28 and < 105 && red - blue > 18 && red > green;
+                if (brown && y < head + 17)
+                {
+                    pixel = Iron[light < 45 ? 2 : light < 62 ? 3 : light < 80 ? 4 : 5];
+                }
+                else if (brown && y < head + 38)
+                {
+                    pixel = Crimson[light < 42 ? 1 : light < 56 ? 2 : light < 74 ? 3 : 4];
+                }
+
+                keeper.Set(x, y, pixel);
+            }
+        }
+
+        Png.Write("Assets/Characters/PitMaster.png", keeper);
     }
 }
 

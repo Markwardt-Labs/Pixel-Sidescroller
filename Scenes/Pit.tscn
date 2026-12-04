@@ -1,0 +1,716 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Source/World/Level.cs" id="level"]
+[ext_resource type="Script" path="res://Source/Enemies/Enemy.cs" id="enemy"]
+[ext_resource type="Script" path="res://Source/World/Npc.cs" id="npc"]
+[ext_resource type="Script" path="res://Source/World/Door.cs" id="door"]
+[ext_resource type="Script" path="res://Source/Crafting/Station.cs" id="station"]
+[ext_resource type="Script" path="res://Source/World/Keg.cs" id="keg"]
+[ext_resource type="Script" path="res://Source/World/Ambience.cs" id="ambience"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/Pit.png" id="room"]
+[ext_resource type="Texture2D" path="res://Assets/Props/CellarDoor.png" id="cellar"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Gong.png" id="gong"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Torch.png" id="torch"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Banner.png" id="banner"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Barrels.png" id="barrels"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Keg.png" id="keg_art"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/PitMaster.png" id="master"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Bandit.png" id="e_Bandit"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Bat.png" id="e_Bat"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Brute.png" id="e_Brute"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/EmberSlime.png" id="e_EmberSlime"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/FrostWolf.png" id="e_FrostWolf"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Golem.png" id="e_Golem"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Imp.png" id="e_Imp"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Shellback.png" id="e_Shellback"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Shieldbearer.png" id="e_Shieldbearer"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Skeleton.png" id="e_Skeleton"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Slime.png" id="e_Slime"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Wisp.png" id="e_Wisp"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mxx6t"]
+atlas = ExtResource("torch")
+region = Rect2(0, 0, 24, 60)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wtxgv"]
+atlas = ExtResource("torch")
+region = Rect2(24, 0, 24, 60)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_v3xgi"]
+atlas = ExtResource("torch")
+region = Rect2(48, 0, 24, 60)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cfx7t"]
+atlas = ExtResource("torch")
+region = Rect2(72, 0, 24, 60)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4avjr"]
+atlas = ExtResource("torch")
+region = Rect2(96, 0, 24, 60)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_e1wqh"]
+atlas = ExtResource("torch")
+region = Rect2(120, 0, 24, 60)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_3xvh3"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mxx6t")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wtxgv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_v3xgi")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cfx7t")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4avjr")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_e1wqh")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 9.0
+}]
+
+[sub_resource type="RectangleShape2D" id="floor"]
+size = Vector2(1024, 44)
+
+[sub_resource type="RectangleShape2D" id="side"]
+size = Vector2(16, 720)
+
+[node name="Pit" type="Node2D"]
+script = ExtResource("level")
+Size = Vector2i(960, 360)
+Hostile = true
+
+[node name="Backdrop" type="Sprite2D" parent="."]
+texture = ExtResource("room")
+centered = false
+
+[node name="Ambience" type="Node2D" parent="."]
+script = ExtResource("ambience")
+Kind = 2
+
+[node name="Furniture" type="Node2D" parent="."]
+
+[node name="Door" type="Sprite2D" parent="Furniture"]
+position = Vector2(40, 304)
+texture = ExtResource("cellar")
+centered = false
+offset = Vector2(-22, -62)
+
+[node name="Gong" type="Sprite2D" parent="Furniture"]
+position = Vector2(206, 306)
+texture = ExtResource("gong")
+centered = false
+offset = Vector2(-22, -60)
+
+[node name="Barrels" type="Sprite2D" parent="Furniture"]
+position = Vector2(266, 304)
+texture = ExtResource("barrels")
+centered = false
+offset = Vector2(-26, -55)
+
+[node name="Torch0" type="AnimatedSprite2D" parent="Furniture"]
+position = Vector2(88, 280)
+sprite_frames = SubResource("SpriteFrames_3xvh3")
+autoplay = "default"
+frame = 0
+centered = false
+offset = Vector2(-12, -60)
+
+[node name="Torch1" type="AnimatedSprite2D" parent="Furniture"]
+position = Vector2(392, 280)
+sprite_frames = SubResource("SpriteFrames_3xvh3")
+autoplay = "default"
+frame = 1
+centered = false
+offset = Vector2(-12, -60)
+
+[node name="Torch2" type="AnimatedSprite2D" parent="Furniture"]
+position = Vector2(560, 280)
+sprite_frames = SubResource("SpriteFrames_3xvh3")
+autoplay = "default"
+frame = 2
+centered = false
+offset = Vector2(-12, -60)
+
+[node name="Torch3" type="AnimatedSprite2D" parent="Furniture"]
+position = Vector2(800, 280)
+sprite_frames = SubResource("SpriteFrames_3xvh3")
+autoplay = "default"
+frame = 3
+centered = false
+offset = Vector2(-12, -60)
+
+[node name="Torch4" type="AnimatedSprite2D" parent="Furniture"]
+position = Vector2(944, 280)
+sprite_frames = SubResource("SpriteFrames_3xvh3")
+autoplay = "default"
+frame = 0
+centered = false
+offset = Vector2(-12, -60)
+
+[node name="Banner0" type="Sprite2D" parent="Furniture"]
+position = Vector2(448, 300)
+texture = ExtResource("banner")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Banner1" type="Sprite2D" parent="Furniture"]
+position = Vector2(672, 300)
+texture = ExtResource("banner")
+centered = false
+offset = Vector2(-17, -75)
+flip_h = true
+
+[node name="Npcs" type="Node2D" parent="."]
+
+[node name="PitMaster" type="Node2D" parent="Npcs"]
+position = Vector2(132, 314)
+script = ExtResource("npc")
+Character = "pit_master"
+FramesPerSecond = 3.0
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/PitMaster"]
+texture = ExtResource("master")
+centered = false
+offset = Vector2(-32, -64)
+hframes = 5
+
+[node name="Stations" type="Node2D" parent="."]
+
+[node name="Gong" type="Marker2D" parent="Stations"]
+position = Vector2(206, 316)
+script = ExtResource("station")
+Kind = 4
+
+[node name="Kegs" type="Node2D" parent="."]
+
+[node name="Keg0" type="Node2D" parent="Kegs"]
+position = Vector2(430, 316)
+script = ExtResource("keg")
+
+[node name="Sprite" type="Sprite2D" parent="Kegs/Keg0"]
+texture = ExtResource("keg_art")
+centered = false
+offset = Vector2(-16, -36)
+hframes = 3
+
+[node name="Keg1" type="Node2D" parent="Kegs"]
+position = Vector2(790, 316)
+script = ExtResource("keg")
+
+[node name="Sprite" type="Sprite2D" parent="Kegs/Keg1"]
+texture = ExtResource("keg_art")
+centered = false
+offset = Vector2(-16, -36)
+hframes = 3
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="T1W1Slime1" type="Node2D" parent="Enemies"]
+position = Vector2(520, 316)
+script = ExtResource("enemy")
+Kind = 6
+Dormant = true
+Trial = 1
+Wave = 1
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T1W1Slime1"]
+texture = ExtResource("e_Slime")
+centered = false
+offset = Vector2(-32, -48)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T1W1Slime2" type="Node2D" parent="Enemies"]
+position = Vector2(760, 316)
+script = ExtResource("enemy")
+Kind = 6
+Dormant = true
+Trial = 1
+Wave = 1
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T1W1Slime2"]
+texture = ExtResource("e_Slime")
+centered = false
+offset = Vector2(-32, -48)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T1W2Skeleton1" type="Node2D" parent="Enemies"]
+position = Vector2(620, 316)
+script = ExtResource("enemy")
+Dormant = true
+Trial = 1
+Wave = 2
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T1W2Skeleton1"]
+texture = ExtResource("e_Skeleton")
+centered = false
+offset = Vector2(-48, -80)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T1W2Skeleton2" type="Node2D" parent="Enemies"]
+position = Vector2(860, 316)
+script = ExtResource("enemy")
+Dormant = true
+Trial = 1
+Wave = 2
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T1W2Skeleton2"]
+texture = ExtResource("e_Skeleton")
+centered = false
+offset = Vector2(-48, -80)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T1W3Bandit1" type="Node2D" parent="Enemies"]
+position = Vector2(900, 316)
+script = ExtResource("enemy")
+Kind = 1
+Dormant = true
+Trial = 1
+Wave = 3
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T1W3Bandit1"]
+texture = ExtResource("e_Bandit")
+centered = false
+offset = Vector2(-48, -80)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T1W3Bat2" type="Node2D" parent="Enemies"]
+position = Vector2(540, 316)
+script = ExtResource("enemy")
+Kind = 4
+Dormant = true
+Trial = 1
+Wave = 3
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T1W3Bat2"]
+texture = ExtResource("e_Bat")
+centered = false
+offset = Vector2(-24, -48)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T1W3Bat3" type="Node2D" parent="Enemies"]
+position = Vector2(740, 316)
+script = ExtResource("enemy")
+Kind = 4
+Dormant = true
+Trial = 1
+Wave = 3
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T1W3Bat3"]
+texture = ExtResource("e_Bat")
+centered = false
+offset = Vector2(-24, -48)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T2W1Shellback1" type="Node2D" parent="Enemies"]
+position = Vector2(600, 316)
+script = ExtResource("enemy")
+Kind = 8
+Dormant = true
+Trial = 2
+Wave = 1
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T2W1Shellback1"]
+texture = ExtResource("e_Shellback")
+centered = false
+offset = Vector2(-28, -40)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T2W1Shellback2" type="Node2D" parent="Enemies"]
+position = Vector2(820, 316)
+script = ExtResource("enemy")
+Kind = 8
+Dormant = true
+Trial = 2
+Wave = 1
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T2W1Shellback2"]
+texture = ExtResource("e_Shellback")
+centered = false
+offset = Vector2(-28, -40)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T2W2Shieldbearer1" type="Node2D" parent="Enemies"]
+position = Vector2(640, 316)
+script = ExtResource("enemy")
+Kind = 18
+Dormant = true
+Trial = 2
+Wave = 2
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T2W2Shieldbearer1"]
+texture = ExtResource("e_Shieldbearer")
+centered = false
+offset = Vector2(-48, -80)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T2W2Bandit2" type="Node2D" parent="Enemies"]
+position = Vector2(900, 316)
+script = ExtResource("enemy")
+Kind = 1
+Dormant = true
+Trial = 2
+Wave = 2
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T2W2Bandit2"]
+texture = ExtResource("e_Bandit")
+centered = false
+offset = Vector2(-48, -80)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T2W3FrostWolf1" type="Node2D" parent="Enemies"]
+position = Vector2(560, 316)
+script = ExtResource("enemy")
+Kind = 15
+Dormant = true
+Trial = 2
+Wave = 3
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T2W3FrostWolf1"]
+texture = ExtResource("e_FrostWolf")
+centered = false
+offset = Vector2(-64, -96)
+hframes = 6
+vframes = 5
+flip_h = true
+
+[node name="T2W3FrostWolf2" type="Node2D" parent="Enemies"]
+position = Vector2(850, 316)
+script = ExtResource("enemy")
+Kind = 15
+Dormant = true
+Trial = 2
+Wave = 3
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T2W3FrostWolf2"]
+texture = ExtResource("e_FrostWolf")
+centered = false
+offset = Vector2(-64, -96)
+hframes = 6
+vframes = 5
+flip_h = true
+
+[node name="T2W4Brute1" type="Node2D" parent="Enemies"]
+position = Vector2(800, 316)
+script = ExtResource("enemy")
+Kind = 2
+Dormant = true
+Trial = 2
+Wave = 4
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T2W4Brute1"]
+texture = ExtResource("e_Brute")
+centered = false
+offset = Vector2(-64, -96)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T2W4Shieldbearer2" type="Node2D" parent="Enemies"]
+position = Vector2(470, 316)
+script = ExtResource("enemy")
+Kind = 18
+Dormant = true
+Trial = 2
+Wave = 4
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T2W4Shieldbearer2"]
+texture = ExtResource("e_Shieldbearer")
+centered = false
+offset = Vector2(-48, -80)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T3W1Shieldbearer1" type="Node2D" parent="Enemies"]
+position = Vector2(540, 316)
+script = ExtResource("enemy")
+Kind = 18
+Dormant = true
+Trial = 3
+Wave = 1
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T3W1Shieldbearer1"]
+texture = ExtResource("e_Shieldbearer")
+centered = false
+offset = Vector2(-48, -80)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T3W1Shieldbearer2" type="Node2D" parent="Enemies"]
+position = Vector2(840, 316)
+script = ExtResource("enemy")
+Kind = 18
+Dormant = true
+Trial = 3
+Wave = 1
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T3W1Shieldbearer2"]
+texture = ExtResource("e_Shieldbearer")
+centered = false
+offset = Vector2(-48, -80)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T3W1Wisp3" type="Node2D" parent="Enemies"]
+position = Vector2(700, 316)
+script = ExtResource("enemy")
+Kind = 10
+Dormant = true
+Trial = 3
+Wave = 1
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T3W1Wisp3"]
+texture = ExtResource("e_Wisp")
+centered = false
+offset = Vector2(-16, -40)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T3W2EmberSlime1" type="Node2D" parent="Enemies"]
+position = Vector2(500, 316)
+script = ExtResource("enemy")
+Kind = 14
+Dormant = true
+Trial = 3
+Wave = 2
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T3W2EmberSlime1"]
+texture = ExtResource("e_EmberSlime")
+centered = false
+offset = Vector2(-32, -48)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T3W2EmberSlime2" type="Node2D" parent="Enemies"]
+position = Vector2(760, 316)
+script = ExtResource("enemy")
+Kind = 14
+Dormant = true
+Trial = 3
+Wave = 2
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T3W2EmberSlime2"]
+texture = ExtResource("e_EmberSlime")
+centered = false
+offset = Vector2(-32, -48)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T3W2Imp3" type="Node2D" parent="Enemies"]
+position = Vector2(640, 316)
+script = ExtResource("enemy")
+Kind = 16
+Dormant = true
+Trial = 3
+Wave = 2
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T3W2Imp3"]
+texture = ExtResource("e_Imp")
+centered = false
+offset = Vector2(-24, -48)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T3W2Imp4" type="Node2D" parent="Enemies"]
+position = Vector2(910, 316)
+script = ExtResource("enemy")
+Kind = 16
+Dormant = true
+Trial = 3
+Wave = 2
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T3W2Imp4"]
+texture = ExtResource("e_Imp")
+centered = false
+offset = Vector2(-24, -48)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T3W3Golem1" type="Node2D" parent="Enemies"]
+position = Vector2(700, 316)
+script = ExtResource("enemy")
+Kind = 13
+Dormant = true
+Trial = 3
+Wave = 3
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T3W3Golem1"]
+texture = ExtResource("e_Golem")
+centered = false
+offset = Vector2(-48, -96)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T3W3Bat2" type="Node2D" parent="Enemies"]
+position = Vector2(480, 316)
+script = ExtResource("enemy")
+Kind = 4
+Dormant = true
+Trial = 3
+Wave = 3
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T3W3Bat2"]
+texture = ExtResource("e_Bat")
+centered = false
+offset = Vector2(-24, -48)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T3W3Bat3" type="Node2D" parent="Enemies"]
+position = Vector2(880, 316)
+script = ExtResource("enemy")
+Kind = 4
+Dormant = true
+Trial = 3
+Wave = 3
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T3W3Bat3"]
+texture = ExtResource("e_Bat")
+centered = false
+offset = Vector2(-24, -48)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T3W4Brute1" type="Node2D" parent="Enemies"]
+position = Vector2(580, 316)
+script = ExtResource("enemy")
+Kind = 2
+Dormant = true
+Trial = 3
+Wave = 4
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T3W4Brute1"]
+texture = ExtResource("e_Brute")
+centered = false
+offset = Vector2(-64, -96)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T3W4Brute2" type="Node2D" parent="Enemies"]
+position = Vector2(890, 316)
+script = ExtResource("enemy")
+Kind = 2
+Dormant = true
+Trial = 3
+Wave = 4
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T3W4Brute2"]
+texture = ExtResource("e_Brute")
+centered = false
+offset = Vector2(-64, -96)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T3W4Shieldbearer3" type="Node2D" parent="Enemies"]
+position = Vector2(740, 316)
+script = ExtResource("enemy")
+Kind = 18
+Dormant = true
+Trial = 3
+Wave = 4
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T3W4Shieldbearer3"]
+texture = ExtResource("e_Shieldbearer")
+centered = false
+offset = Vector2(-48, -80)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="Exit" type="Marker2D" parent="Doors"]
+position = Vector2(40, 316)
+script = ExtResource("door")
+Destination = 2
+DestinationDoor = "Cellar"
+Prompt = "Climb to the tavern"
+
+[node name="Spawn" type="Marker2D" parent="."]
+position = Vector2(64, 316)
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="Floor" type="CollisionShape2D" parent="Walls"]
+position = Vector2(480, 338)
+shape = SubResource("floor")
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-8, 180)
+shape = SubResource("side")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(968, 180)
+shape = SubResource("side")

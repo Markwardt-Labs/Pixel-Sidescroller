@@ -116,6 +116,8 @@ message PlayerUpdate {
   int32 coating = 31;
   // Whether the village dog is with them.
   bool hound = 32;
+  // Two bits for each enemy kind, holding how well it is known.
+  uint64 mastery = 33;
 }
 
 // A level as its simulating player has it.
@@ -127,6 +129,11 @@ message WorldUpdate {
   repeated DripUpdate drips = 5;
   repeated KegUpdate kegs = 6;
   float trap_clock = 7;
+  int32 trial_tier = 8;
+  int32 trial_wave = 9;
+  int32 trial_waves = 10;
+  int32 trial_stage = 11;
+  float trial_seconds = 12;
 }
 
 message EnemyUpdate {
@@ -178,6 +185,8 @@ message Deed {
     float snare = 6;
     bool summon = 7;
     bool water = 8;
+    // Which trial the gong was struck for.
+    int32 trial = 9;
   }
 }
 

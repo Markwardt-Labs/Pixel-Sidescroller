@@ -1365,6 +1365,109 @@
           ]
         }
       }
+    },
+    "pit_master": {
+      "name": "Brannoch the Pitmaster",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Mind the sand. Some of it was somebody once, in a manner of speaking.",
+            "I'm Brannoch. I keep the pit, I beat the gong, and I count who walks out."
+          ],
+          "choices": [
+            {
+              "text": "How do the trials work?",
+              "goto": "trials"
+            },
+            {
+              "text": "How do I get past a shield?",
+              "goto": "shields"
+            },
+            {
+              "text": "Who comes to watch?",
+              "goto": "crowd"
+            },
+            {
+              "text": "Another time.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Back for more? Good. The crowd likes a face it knows."
+          ],
+          "choices": [
+            {
+              "text": "How do the trials work?",
+              "goto": "trials"
+            },
+            {
+              "text": "How do I get past a shield?",
+              "goto": "shields"
+            },
+            {
+              "text": "Who comes to watch?",
+              "goto": "crowd"
+            },
+            {
+              "text": "Another time.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "What else? The sand isn't going anywhere."
+          ],
+          "choices": [
+            {
+              "text": "How do the trials work?",
+              "goto": "trials"
+            },
+            {
+              "text": "How do I get past a shield?",
+              "goto": "shields"
+            },
+            {
+              "text": "Who comes to watch?",
+              "goto": "crowd"
+            },
+            {
+              "text": "Another time.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "trials": {
+          "lines": [
+            "Strike the gong and name your trial. They come in waves, with a breath between.",
+            "Win one and I'll let you try the next. Fall, and you start it over."
+          ],
+          "goto": "menu"
+        },
+        "shields": {
+          "lines": [
+            "A shield only guards the side it faces. Get behind the fool holding it.",
+            "Or hit it hard enough to knock it aside. Or wait: nobody swings a sword and covers up at once."
+          ],
+          "goto": "menu"
+        },
+        "crowd": {
+          "lines": [
+            "Half the village. The smith has money on you. The baker has money against.",
+            "Don't take it to heart. Marta bets against everyone."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "The gong will wait."
+          ]
+        }
+      }
     }
   }
 }

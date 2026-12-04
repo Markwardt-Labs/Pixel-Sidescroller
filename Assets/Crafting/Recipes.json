@@ -582,6 +582,10 @@
     "Imp": {
       "frostbloom": 1
     },
+    "Shieldbearer": {
+      "bone": 2,
+      "iron": 1
+    },
     "Troll": {
       "pelt": 3,
       "crystal": 3,
@@ -605,7 +609,8 @@
     "EmberSlime": 6,
     "FrostWolf": 7,
     "Imp": 6,
-    "Troll": 110
+    "Troll": 110,
+    "Shieldbearer": 9
   },
   "market": {
     "stock": {
