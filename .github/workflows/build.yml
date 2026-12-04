@@ -51,7 +51,7 @@ jobs:
         run: dotnet build -c ExportRelease -p:NuGetLockFilePath=${{ runner.temp }}/export-release.lock.json
 
       # Only checks - never fixes or commits. The verification steps in AGENTS.md apply formatting fixes
-      # and the coverage badge locally, to be committed and pushed before dispatching a publish.
+      # locally and say how to regenerate the coverage badge.
       - name: Verify formatting
         run: dotnet format PixelSidescroller.sln --verify-no-changes
 
