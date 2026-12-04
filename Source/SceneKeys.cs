@@ -23,4 +23,7 @@ internal static class SceneKeys
 
     /// <summary>The crypt beyond the ruins.</summary>
     internal const string Barrow = nameof(Barrow);
+
+    /// <summary>The snowbound pass west of the village.</summary>
+    internal const string Frostfell = nameof(Frostfell);
 }

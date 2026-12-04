@@ -20,6 +20,8 @@ internal sealed partial class Player : CharacterBody2D
     private int shakeStep;
     private readonly float webSpeed = 0.45f;
     private readonly float webJump = 0.65f;
+    private readonly float numbSpeed = 0.8f;
+    private readonly float iceGrip = 0.12f;
     private readonly float spring = 520;
     private readonly float springHeld = 600;
     private Webbing webbing = null!;
@@ -140,6 +142,12 @@ internal sealed partial class Player : CharacterBody2D
     /// <summary>Gets or sets whether web clings to the player, who is then slow and cannot sprint or leap high.</summary>
     public bool Webbed { get; set; }
 
+    /// <summary>Gets or sets whether frostbite has slowed the player.</summary>
+    public bool Numb { get; set; }
+
+    /// <summary>Gets or sets whether there is ice underfoot.</summary>
+    public bool Slick { get; set; }
+
     /// <summary>Gets or sets whether the player is concealed from enemies.</summary>
     public bool Concealed { get; set; }
 
@@ -232,6 +240,19 @@ internal sealed partial class Player : CharacterBody2D
         {
             movement ??= Movement.Free;
             movement = movement with { SpeedFactor = movement.SpeedFactor * webSpeed, JumpFactor = movement.JumpFactor * webJump };
+        }
+
+        if (Numb)
+        {
+            movement ??= Movement.Free;
+            movement = movement with { SpeedFactor = movement.SpeedFactor * numbSpeed };
+        }
+
+        if (Slick)
+        {
+            // Little to push against: slow to get going, and slower to stop.
+            movement ??= Movement.Free;
+            movement = movement with { AccelerationFactor = movement.AccelerationFactor * iceGrip };
         }
 
         Velocity = Motor.Step(command, Velocity, IsOnFloor(), delta, movement);
@@ -385,6 +406,7 @@ internal sealed partial class Player : CharacterBody2D
         lookAhead = 0;
         remembered = default;
         Frozen = false;
+        Slick = false;
         Motor?.Reset();
         ResetPhysicsInterpolation();
         camera.Offset = Vector2.Zero;

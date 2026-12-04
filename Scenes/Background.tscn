@@ -6,6 +6,9 @@
 [ext_resource type="Texture2D" path="res://Assets/Backgrounds/ForestNear.png" id="4_7kl6s"]
 [ext_resource type="Texture2D" path="res://Assets/Backgrounds/Stars.png" id="5_stars"]
 [ext_resource type="Texture2D" path="res://Assets/Backgrounds/Clouds.png" id="6_cloud"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/SnowMountains.png" id="7_snowm"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/SnowForestFar.png" id="8_snowf"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/SnowForestNear.png" id="9_snown"]
 
 [node name="Background" type="Node2D" unique_id=514355362]
 z_index = -10
@@ -48,6 +51,12 @@ position = Vector2(0, 105)
 texture = ExtResource("2_etw40")
 centered = false
 
+[node name="Snow" type="Sprite2D" parent="Mountains"]
+visible = false
+position = Vector2(0, 105)
+texture = ExtResource("7_snowm")
+centered = false
+
 [node name="ForestFar" type="Parallax2D" parent="." unique_id=1037347145]
 scroll_scale = Vector2(0.2, 0)
 repeat_size = Vector2(1024, 0)
@@ -58,6 +67,12 @@ position = Vector2(0, 150)
 texture = ExtResource("3_27ak2")
 centered = false
 
+[node name="Snow" type="Sprite2D" parent="ForestFar"]
+visible = false
+position = Vector2(0, 150)
+texture = ExtResource("8_snowf")
+centered = false
+
 [node name="ForestNear" type="Parallax2D" parent="." unique_id=140195454]
 scroll_scale = Vector2(0.4, 0)
 repeat_size = Vector2(1024, 0)
@@ -66,4 +81,10 @@ repeat_times = 3
 [node name="Sprite" type="Sprite2D" parent="ForestNear" unique_id=1997091776]
 position = Vector2(0, 200)
 texture = ExtResource("4_7kl6s")
+centered = false
+
+[node name="Snow" type="Sprite2D" parent="ForestNear"]
+visible = false
+position = Vector2(0, 200)
+texture = ExtResource("9_snown")
 centered = false

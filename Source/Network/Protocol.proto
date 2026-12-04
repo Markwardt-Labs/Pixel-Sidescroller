@@ -145,6 +145,7 @@ message EnemyUpdate {
   bool alight = 13;
   bool chilled = 14;
   bool wet = 15;
+  bool bared = 16;
 }
 
 message ProjectileUpdate {

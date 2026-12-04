@@ -106,9 +106,12 @@ internal sealed class Angler : IAngler
 
     private string Pick()
     {
-        List<(string Item, double Weight)> lives = waters == Waters.Cave
-            ? [("glowfin", 65), ("minnow", 25), ("boot", 10)]
-            : [("minnow", 50), ("trout", 33), ("boot", 12), ("goldscale", 5)];
+        List<(string Item, double Weight)> lives = waters switch
+        {
+            Waters.Cave => [("glowfin", 65), ("minnow", 25), ("boot", 10)],
+            Waters.Ice => [("char", 60), ("minnow", 28), ("boot", 12)],
+            _ => [("minnow", 50), ("trout", 33), ("boot", 12), ("goldscale", 5)],
+        };
         if (rain && waters == Waters.River)
         {
             lives.Add(("eel", 35));

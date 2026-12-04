@@ -327,3 +327,40 @@ for (int bar = 0; bar < 16; bar++)
 // The tune holds back for the first time round.
 Melody(32, "D5:1.5 F5:0.5 E5:1 D5:1 A5:3 -:1 A#5:1.5 A5:0.5 G5:1 F5:1 E5:3 -:1 D5:1.5 F5:0.5 G5:1 A5:1 D6:3 C6:1 A#5:1 A5:1 G5:1 A#5:1 A5:4", (at, length, note) => Brass(at, length, note, 0.2));
 Save("Boss", 0.6);
+
+// A wind that rises and falls over the loop: noise held low, in whole gusts so that the loop has no seam.
+void Wind(double gain, int gusts)
+{
+    double low = 0;
+    double lower = 0;
+    for (int i = 0; i < loop.Length; i++)
+    {
+        double gust = 0.55 + (0.45 * Math.Sin(2 * Math.PI * gusts * i / loop.Length));
+        double raw = (random.NextDouble() * 2) - 1;
+        low += (0.05 + (0.09 * gust)) * (raw - low);
+        lower += 0.02 * (low - lower);
+        Add(i, (float)((low - lower) * gain * gust));
+    }
+}
+
+// Frostfell: wind, thin held chords, glassy bells and a lonely tune in B minor.
+Begin(72, 32);
+foreach ((double at, string[] chord) in new[] { (0.0, new[] { "B2", "F#3", "D4" }), (8.0, ["G2", "D3", "B3"]), (16.0, ["E2", "B2", "G3"]), (24.0, ["F#2", "C#3", "A#3"]) })
+{
+    foreach (string note in chord)
+    {
+        Pad(at, 8, note, 0.15);
+    }
+}
+
+for (int bar = 0; bar < 8; bar++)
+{
+    string[] glass = new[] { new[] { "B4", "F#5" }, ["G4", "D5"], ["E4", "B4"], ["F#4", "C#5"] }[bar / 2];
+    Pluck(bar * 4, glass[0], 0.12);
+    Pluck((bar * 4) + 1.5, glass[1], 0.09);
+    Bell((bar * 4) + 2.5, glass[bar % 2], 0.045);
+}
+
+Melody(0, "F#5:3 E5:1 D5:2 B4:2 -:1 D5:1 G5:2 F#5:3 -:1 E5:2 G5:1 B5:1 A5:2 G5:2 F#5:3 C#5:1 A#4:2 -:2", (at, length, note) => Flute(at, length, note, 0.14));
+Wind(0.9, 3);
+Save("Frost", 0.5);

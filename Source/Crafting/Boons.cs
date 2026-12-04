@@ -33,6 +33,12 @@ internal sealed record Boons
     /// <summary>Gets whether poison cannot take hold of the player.</summary>
     public bool PoisonProof { get; init; }
 
+    /// <summary>Gets the share by which worn furs slow the cold.</summary>
+    public float Insulation { get; init; }
+
+    /// <summary>Gets whether ice underfoot makes no difference to the player.</summary>
+    public bool SureFooted { get; init; }
+
     /// <summary>Gets the traits that count just now, for what changes how a move works rather than how much it does.</summary>
     public TraitSet Traits { get; init; }
 }

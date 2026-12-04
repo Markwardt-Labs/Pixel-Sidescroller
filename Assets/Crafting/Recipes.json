@@ -227,6 +227,33 @@
       "name": "Heartstone",
       "description": "The warm stone a golem walks by. Merchants pay well.",
       "icon": 42
+    },
+    "cider": {
+      "name": "Hearth cider",
+      "description": "Spiced and steaming. The cold cannot gain on you for 120 seconds.",
+      "icon": 47,
+      "effect": "Warmth",
+      "seconds": 120
+    },
+    "frostbloom": {
+      "name": "Frostbloom",
+      "description": "A pale flower that opens in the snow, hot on the tongue.",
+      "icon": 45
+    },
+    "pelt": {
+      "name": "Frost pelt",
+      "description": "Thick white fur from a wolf of the pass.",
+      "icon": 46
+    },
+    "char": {
+      "name": "Frost char",
+      "description": "A red-bellied fish that lives under the ice.",
+      "icon": 48
+    },
+    "rimeheart": {
+      "name": "Rime heart",
+      "description": "A lump of ice from the troll's chest that will not melt.",
+      "icon": 49
     }
   },
   "brews": [
@@ -280,6 +307,14 @@
       "result": "waterskin",
       "ingredients": {
         "leather": 1
+      },
+      "known": true
+    },
+    {
+      "result": "cider",
+      "ingredients": {
+        "frostbloom": 1,
+        "redleaf": 1
       },
       "known": true
     },
@@ -465,6 +500,27 @@
           "iron": 3
         }
       ]
+    },
+    {
+      "id": "lining",
+      "name": "Fur lining",
+      "description": "Wolf fur sewn inside your clothes, against the cold.",
+      "stat": "Warmth",
+      "step": 0.2,
+      "costs": [
+        {
+          "pelt": 2,
+          "leather": 1
+        },
+        {
+          "pelt": 3,
+          "iron": 2
+        },
+        {
+          "pelt": 4,
+          "rimeheart": 1
+        }
+      ]
     }
   ],
   "drops": {
@@ -519,6 +575,17 @@
       "crystal": 2,
       "tusk": 1,
       "bone": 4
+    },
+    "FrostWolf": {
+      "pelt": 1
+    },
+    "Imp": {
+      "frostbloom": 1
+    },
+    "Troll": {
+      "pelt": 3,
+      "crystal": 3,
+      "rimeheart": 1
     }
   },
   "bounties": {
@@ -535,7 +602,10 @@
     "BarrowKing": 120,
     "SlimeQueen": 70,
     "Golem": 20,
-    "EmberSlime": 6
+    "EmberSlime": 6,
+    "FrostWolf": 7,
+    "Imp": 6,
+    "Troll": 110
   },
   "market": {
     "stock": {
@@ -548,7 +618,8 @@
       "waterskin": 6,
       "timber": 7,
       "iron": 14,
-      "leather": 12
+      "leather": 12,
+      "cider": 16
     },
     "wanted": {
       "minnow": 3,
@@ -572,7 +643,11 @@
       "leather": 5,
       "iron": 6,
       "crystal": 10,
-      "tusk": 20
+      "tusk": 20,
+      "char": 12,
+      "frostbloom": 4,
+      "pelt": 9,
+      "rimeheart": 45
     }
   }
 }

@@ -8,6 +8,7 @@ internal sealed partial class Ambience : Node2D
 {
     private readonly Color[] leafColors = [new(0.85f, 0.55f, 0.2f), new(0.92f, 0.73f, 0.28f), new(0.7f, 0.35f, 0.18f), new(0.55f, 0.65f, 0.25f)];
     private readonly Color overcast = new(0.08f, 0.12f, 0.26f, 0.24f);
+    private readonly (Color Color, float Threshold) haze = (new(0.72f, 0.8f, 0.92f, 0.22f), 0.35f);
     private double clock;
 
     /// <summary>Gets or sets what drifts here.</summary>
@@ -28,6 +29,7 @@ internal sealed partial class Ambience : Node2D
             AmbienceKind.Drips => 12,
             AmbienceKind.Rain => (int)(170 * Strength),
             AmbienceKind.Fireflies => (int)(26 * Strength),
+            AmbienceKind.Snow => (int)(200 * Strength),
             _ => 36,
         };
 
@@ -46,6 +48,12 @@ internal sealed partial class Ambience : Node2D
         if (Kind == AmbienceKind.Rain && Strength > 0)
         {
             DrawRect(view.Grow(2), overcast with { A = overcast.A * Strength });
+        }
+
+        // A blizzard hazes what is behind it; a flurry does not.
+        if (Kind == AmbienceKind.Snow && Strength > haze.Threshold)
+        {
+            DrawRect(view.Grow(2), haze.Color with { A = haze.Color.A * (Strength - haze.Threshold) / (1 - haze.Threshold) });
         }
 
         for (int i = 0; i < Count; i++)
@@ -96,6 +104,12 @@ internal sealed partial class Ambience : Node2D
                     (view.Size.Y * (0.55f + (Scatter(index, 2) * 0.3f))) + (Mathf.Sin((t * 0.9f * pace) + (phase * 2)) * 9));
                 size = new Vector2(2, 2);
                 break;
+            case AmbienceKind.Snow:
+                // Flakes slant on the wind and sway, the nearer ones larger and quicker.
+                bool near = Scatter(index, 6) > 0.6f;
+                at = new Vector2(homeX - ((near ? 34 : 22) * t) + (Mathf.Sin((t * 1.4f * pace) + phase) * 7), homeY + ((near ? 52 : 30) * (0.8f + (pace * 0.25f)) * t));
+                size = near ? new Vector2(2, 2) : Vector2.One;
+                break;
             default:
                 at = new Vector2(homeX + (Mathf.Sin((t * 0.8f * pace) + phase) * 12), homeY - (9 * pace * t));
                 size = Scatter(index, 6) > 0.75f ? new Vector2(2, 2) : Vector2.One;
@@ -117,6 +131,7 @@ internal sealed partial class Ambience : Node2D
             AmbienceKind.Leaves => leafColors[index % leafColors.Length],
             AmbienceKind.Drips => new Color(0.65f, 0.82f, 1, 0.7f),
             AmbienceKind.Rain => new Color(0.75f, 0.85f, 1, 0.55f),
+            AmbienceKind.Snow => new Color(0.95f, 0.98f, 1, 0.9f),
 
             // On or off, never fading, as a light a couple of pixels wide would be.
             AmbienceKind.Fireflies => new Color(0.85f, 1, 0.45f, Mathf.Sin(((float)time * 1.9f) + (index * 2.3f)) > -0.2f ? 0.95f : 0),

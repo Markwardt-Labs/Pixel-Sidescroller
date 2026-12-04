@@ -47,4 +47,13 @@ internal enum EnemyKind
 
     /// <summary>A slime that smoulders: fire does nothing to it until water or frost has cooled its crust.</summary>
     EmberSlime,
+
+    /// <summary>A white wolf of the high pass, which leaps at its prey and howls for the rest of its pack.</summary>
+    FrostWolf,
+
+    /// <summary>A small hoarfrost creature that keeps its distance and throws snowballs, which chill.</summary>
+    Imp,
+
+    /// <summary>The boss of the pass: a troll in a coat of ice that blades glance off until fire melts it.</summary>
+    Troll,
 }

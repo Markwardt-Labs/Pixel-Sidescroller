@@ -20,4 +20,7 @@ internal enum Charm
 
     /// <summary>Slowly mends its wearer's wounds.</summary>
     Jelly,
+
+    /// <summary>Keeps the cold from taking hold, and gives sure footing on ice.</summary>
+    Winter,
 }

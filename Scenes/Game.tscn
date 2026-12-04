@@ -77,6 +77,11 @@ z_index = 7
 script = ExtResource("19")
 Kind = 3
 
+[node name="Snow" type="Node2D" parent="."]
+z_index = 7
+script = ExtResource("19")
+Kind = 5
+
 [node name="Hud" type="CanvasLayer" parent="."]
 
 [node name="Prompt" type="Control" parent="Hud"]

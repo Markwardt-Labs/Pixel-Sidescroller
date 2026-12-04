@@ -417,6 +417,91 @@
         "Look at them glow! Here: a recipe a ferryman paid me with, and my tips."
       ],
       "reward": { "coins": 25, "items": { "chowder": 2 }, "recipe": "tonic" }
+    },
+    {
+      "id": "pass",
+      "name": "Word from the pass",
+      "giver": "hill_guard",
+      "receiver": "guide",
+      "objective": { "kind": "Visit" },
+      "summary": "Sentry Ivo has had no word from Torvald, who camps in Frostfell, west of the village.",
+      "goal": "Find Torvald",
+      "report": "Torvald camps in Frostfell",
+      "offer": [
+        "Torvald's smoke used to show over the western pass. I haven't seen it in a week.",
+        "Would you look in on the old goat? The road starts past the paddock fence, westward."
+      ],
+      "accept": "I'll look in on Torvald.",
+      "accepted": ["Wrap up. Whatever you're wearing, it isn't enough."],
+      "waiting": ["West of the village. Follow the cold until there's a fire in it."],
+      "thanks": [
+        "Ivo sent you? Tell the worrier I'm alive. The wet wood smokes poorly, is all.",
+        "Here, drink this. You've gone the colour of a plum."
+      ],
+      "reward": { "coins": 15, "items": { "cider": 2 } }
+    },
+    {
+      "id": "wolves",
+      "name": "White wolves",
+      "giver": "guide",
+      "objective": { "kind": "Defeat", "target": "FrostWolf", "count": 3 },
+      "summary": "Torvald cannot leave the camp while the wolves are about. Bring down three.",
+      "goal": "Frost wolves",
+      "report": "Report to Torvald",
+      "offer": [
+        "The wolves have had two of my sledge dogs. I'll not have them get a third.",
+        "Put down three. Strike fast: the first one to see you howls up the rest."
+      ],
+      "accept": "I'll see to them.",
+      "accepted": ["They crouch before they spring. Jump them, or hold your guard."],
+      "waiting": ["Three wolves. Fire suits them very badly, if you have any."],
+      "thanks": [
+        "That's the dogs sleeping easy. Coins, and something hot for the road."
+      ],
+      "reward": { "coins": 40, "items": { "cider": 2, "healing": 1 } }
+    },
+    {
+      "id": "furs",
+      "name": "A warmer coat",
+      "giver": "guide",
+      "after": "wolves",
+      "objective": { "kind": "Collect", "target": "pelt", "count": 3 },
+      "summary": "Bring Torvald three frost pelts and they will line your coat.",
+      "goal": "Frost pelts",
+      "report": "Take them to Torvald",
+      "offer": [
+        "You're shivering through your armor. I can't stand to watch it.",
+        "Bring me three good pelts and I'll sew you a lining that means something."
+      ],
+      "accept": "I'll bring the pelts.",
+      "accepted": ["White ones. If it's grey, it's the wrong wolf and the wrong mountain."],
+      "waiting": ["Three pelts. My needle's threaded and my patience isn't."],
+      "thanks": [
+        "Hold still. There. Now you only look cold."
+      ],
+      "reward": { "coins": 10, "upgrades": ["lining"] }
+    },
+    {
+      "id": "troll",
+      "name": "The Rime Troll",
+      "giver": "guide",
+      "after": "wolves",
+      "objective": { "kind": "Defeat", "target": "Troll", "count": 1 },
+      "summary": "A troll in a coat of ice holds the head of the pass. Fire melts its armor.",
+      "goal": "Rime Troll",
+      "report": "Report to Torvald",
+      "offer": [
+        "The pass stays shut while that troll sits at the head of it.",
+        "Burn the ice off before you swing. Jump what it drives along the ground."
+      ],
+      "accept": "I'll open the pass.",
+      "accepted": ["Take fire. Flasks, oil, a spell: I'm not particular. The troll is."],
+      "waiting": ["Still up there. I can hear it grumbling when the wind drops."],
+      "thanks": [
+        "It's down? Forty years of that grumbling. The quiet will keep me up.",
+        "Take this. It's what the guild owed whoever opened the road."
+      ],
+      "reward": { "coins": 120, "items": { "healing": 2, "strength": 1 } }
     }
   ]
 }

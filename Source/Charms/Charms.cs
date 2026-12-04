@@ -71,6 +71,7 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
         [Charm.Fang] = new() { Name = "Leech Fang", Description = "Each enemy that falls gives back 8 health.", Icon = 21 },
         [Charm.Ember] = new() { Name = "Last Ember", Description = "Below half health, blows, arrows and spells hurt 25% more.", Icon = 22 },
         [Charm.Jelly] = new() { Name = "Royal Jelly", Description = "Wounds slowly close: 1 health every second.", Icon = 39 },
+        [Charm.Winter] = new() { Name = "Winter Heart", Description = "The cold cannot take you, and your feet hold on ice.", Icon = 50 },
     };
 
     /// <inheritdoc />
@@ -145,6 +146,7 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
             Spells = boons.Spells * fury,
             CoinPull = Worn(Charm.Lodestone) ? pull : 1,
             PoisonProof = Worn(Charm.Toadstone),
+            SureFooted = Worn(Charm.Winter),
         };
     }
 

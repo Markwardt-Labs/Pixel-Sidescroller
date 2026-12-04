@@ -8,4 +8,7 @@ internal enum Waters
 
     /// <summary>The still black lake under the hills.</summary>
     Cave,
+
+    /// <summary>A hole cut in the ice of the high pass.</summary>
+    Ice,
 }

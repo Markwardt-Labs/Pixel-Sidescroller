@@ -19,7 +19,12 @@ internal sealed class ForgeMenu(IWorkshop workshop, ISatchel satchel) : MenuBase
     {
         int level = satchel.Level(upgrade.Id);
         IReadOnlyDictionary<string, int>? cost = workshop.NextCost(upgrade);
-        string change = upgrade.Stat is UpgradeStat.Armor or UpgradeStat.Barding ? "less damage taken" : "more damage";
+        string change = upgrade.Stat switch
+        {
+            UpgradeStat.Armor or UpgradeStat.Barding => "less damage taken",
+            UpgradeStat.Warmth => "slower chilling",
+            _ => "more damage",
+        };
         string detail = $"{upgrade.Description}\n\nEach level: {Mathf.RoundToInt(upgrade.Step * 100)}% {change}." + (cost is null ? "\nAs good as it gets." : string.Empty);
         return new MenuRow
         {

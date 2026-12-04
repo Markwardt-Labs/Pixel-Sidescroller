@@ -44,4 +44,10 @@ internal enum ProjectileKind
 
     /// <summary>A thrown flask of water, which drenches what it bursts over.</summary>
     Water,
+
+    /// <summary>A snow imp's snowball, which chills whoever it hits and can be cut down.</summary>
+    Snowball,
+
+    /// <summary>A line of ice spikes driven along the ground by the Rime Troll, which has to be jumped.</summary>
+    Rime,
 }

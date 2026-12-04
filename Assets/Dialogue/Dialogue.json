@@ -1262,6 +1262,109 @@
           ]
         }
       }
+    },
+    "guide": {
+      "name": "Torvald the Guide",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Sit, before your ears drop off. Not many come up the pass these days.",
+            "Torvald. I used to guide folk over it. Now I guide them back down."
+          ],
+          "choices": [
+            {
+              "text": "What is this place?",
+              "goto": "pass"
+            },
+            {
+              "text": "How do I keep warm?",
+              "goto": "warm"
+            },
+            {
+              "text": "What lives further up?",
+              "goto": "troll"
+            },
+            {
+              "text": "Stay warm yourself.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Still in one piece, and all your fingers. Good."
+          ],
+          "choices": [
+            {
+              "text": "What is this place?",
+              "goto": "pass"
+            },
+            {
+              "text": "How do I keep warm?",
+              "goto": "warm"
+            },
+            {
+              "text": "What lives further up?",
+              "goto": "troll"
+            },
+            {
+              "text": "Stay warm yourself.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Anything else, while the fire lasts?"
+          ],
+          "choices": [
+            {
+              "text": "What is this place?",
+              "goto": "pass"
+            },
+            {
+              "text": "How do I keep warm?",
+              "goto": "warm"
+            },
+            {
+              "text": "What lives further up?",
+              "goto": "troll"
+            },
+            {
+              "text": "Stay warm yourself.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "pass": {
+          "lines": [
+            "Frostfell. Wolves, snow imps, and ice that puts you on your back.",
+            "The pale ledges are rotten. They hold for a breath, so don't stop on one."
+          ],
+          "goto": "menu"
+        },
+        "warm": {
+          "lines": [
+            "The cold gains on you away from a fire, faster in a storm and after dark.",
+            "Brew frostbloom with redleaf for hearth cider. Fur sewn in your coat helps too."
+          ],
+          "goto": "menu"
+        },
+        "troll": {
+          "lines": [
+            "Past the far cairn walks a troll in a coat of ice. Blades just skate off.",
+            "Put fire to it and the coat runs off like candle wax. Be quick: it freezes again."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Mind your footing."
+          ]
+        }
+      }
     }
   }
 }

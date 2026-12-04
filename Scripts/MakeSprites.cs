@@ -36,6 +36,10 @@ using System.IO.Compression;
 // Hero: in the dress's lunge the weapon fist is taken off the face to the arm that is thrown back, the slumped pose
 // gets shut eyes, and the dress a pinhole by the neck closed.
 //
+// Frostfell: the mountains, forests, ground and growing things under snow, the frost wolf (the dire wolf unsaddled and
+// silvered), the Rime Troll (the brute recolored) and the guide (the miner in furs), and the snow imp, the strip of ice and
+// the rotten ledge drawn from scratch.
+//
 // Skeleton: being hurt and sinking are posed from the standing frame, so that the sword stays in the same hand.
 //
 // Weapons put away: the sword's and dagger's scabbards are drawn from scratch, and the large weapons slung on the
@@ -392,6 +396,7 @@ foreach ((string name, int rise) in new[] { ("Axe", 2), ("Hammer", 2), ("Spear",
 Stowage.Slung("Assets/Hero/StowBow.png", "Assets/Hero/WeaponBow.png", 4, 0, true, -2, 1);
 
 // This comes after the bodies are final, since the marks go on their pixels.
+Frost.Make();
 Arms.Mark(columns);
 
 // The firebolt's leading face was flat where two pixels should round it off.
@@ -3991,7 +3996,7 @@ internal static class Drawn
     public static void Icons(string path)
     {
         Image old = Png.Read(path);
-        Image sheet = new(45 * 18, 18);
+        Image sheet = new(51 * 18, 18);
         sheet.Paste(old.Crop(0, 0, 16 * 18, 18), 0, 0);
         Charms(sheet, 18 * 18);
         Catches(sheet, 23 * 18);
@@ -4002,6 +4007,7 @@ internal static class Drawn
         Jelly(sheet, 39 * 18);
         Oils(sheet, 40 * 18);
         Heartstone(sheet, 42 * 18);
+        Winter(sheet, 45 * 18);
         Dictionary<char, uint> colors = new() { ['#'] = Line, ['d'] = Deep, ['g'] = Body, ['l'] = Light, ['s'] = Shine, ['c'] = 0xFF8A5A2E, ['k'] = 0xFFB9D6DE, ['t'] = 0xFF2FC1B0, ['u'] = 0xFF15796F, ['w'] = 0xFFF4FFFF };
         Stamp(
             sheet,
@@ -4461,6 +4467,143 @@ internal static class Drawn
                 "..................",
                 "..................",
             ]);
+    }
+
+    // Frostbloom, the frost pelt, hearth cider, the frost char, the rime heart and the Winter Heart charm.
+    private static void Winter(Image sheet, int left)
+    {
+        Dictionary<char, uint> colors = new()
+        {
+            ['#'] = 0xFF0B1022, ['d'] = 0xFF4F6290, ['m'] = 0xFFA9C0E0, ['w'] = 0xFFF4FAFF, ['t'] = 0xFF3D7FA3, ['c'] = 0xFF94D1E4,
+            ['g'] = 0xFF3F7A52, ['y'] = 0xFFF2B544, ['b'] = 0xFF8A5A2E, ['B'] = 0xFF55331C, ['k'] = 0xFFC98A48, ['r'] = 0xFFC0483C, ['p'] = 0xFFF2B0A0,
+        };
+        string[][] icons =
+        [
+            [
+                "..................",
+                ".......####.......",
+                "......#wwwm#......",
+                "...###.#ww#.###...",
+                "..#wwm#.##.#mww#..",
+                "..#wwwm####mwww#..",
+                "...#mww#yy#wwm#...",
+                "....###yyyy###....",
+                "...#mww#yy#wwm#...",
+                "..#wwwm####mwww#..",
+                "..#wwm#.#g#.#mww#.",
+                "...###..#g#..###..",
+                "........#g#.......",
+                ".....##.#g#.##....",
+                "....#gg##g##gg#...",
+                ".....##ggggg##....",
+                ".......#####......",
+                "..................",
+            ],
+            [
+                "..................",
+                "....##......##....",
+                "...#wm#....#mw#...",
+                "...#wwm####mww#...",
+                "....#wwwwwwww#....",
+                "...#wwwwwwwwww#...",
+                "..#mwwmwwwwmwwm#..",
+                "..#wwwwwwwwwwww#..",
+                "..#mwwwwmmwwwwm#..",
+                "...#wwmwwwwmww#...",
+                "...#mwwwwwwwwm#...",
+                "..#dmwwmwwmwwmd#..",
+                "..#d#mwwwwwwm#d#..",
+                "...#..#mwwm#..#...",
+                "......#dmmd#......",
+                ".......#dd#.......",
+                "........##........",
+                "..................",
+            ],
+            [
+                "......w...w.......",
+                ".......w...w......",
+                "......w...w.......",
+                "..................",
+                "...##########.....",
+                "...#wwwwwwww#.....",
+                "...#kkkkkkkk####..",
+                "...#bkbbbbbB#..#..",
+                "...#bkbyybbB#..#..",
+                "...#bkyyyybB#..#..",
+                "...#bkbyybbB#..#..",
+                "...#bkbbbbbB####..",
+                "...#bkbbbbbB#.....",
+                "...#bbbbbbbB#.....",
+                "...#BBBBBBBB#.....",
+                "....########......",
+                "..................",
+                "..................",
+            ],
+            [
+                "..................",
+                "..................",
+                "..................",
+                "..................",
+                ".......###........",
+                "......#ttt#.......",
+                "....##tttttt##..#.",
+                "..##tttwtttttt##t#",
+                ".#tt#ttttttttttt#.",
+                ".#mmmmmmmtttttt#..",
+                "..#rrrrrrmmmmm#t#.",
+                "...##rrrrrr###.##.",
+                ".....###r##.......",
+                "........#.........",
+                "..................",
+                "..................",
+                "..................",
+                "..................",
+            ],
+            [
+                "..................",
+                "..................",
+                "....###....###....",
+                "...#cww#..#ccc#...",
+                "..#cwwcc##ccccc#..",
+                "..#cwcccccccccct#.",
+                "..#cccccccccccct#.",
+                "..#tccccwwcccctt#.",
+                "...#tcccwcccctt#..",
+                "...#ttccccccttt#..",
+                "....#ttccccttt#...",
+                ".....#ttcctttd#...",
+                "......#ttttdd#....",
+                ".......#ttdd#.....",
+                "........#dd#......",
+                ".........##.......",
+                "..................",
+                "..................",
+            ],
+            [
+                "..................",
+                ".......#..#.......",
+                "......#k##k#......",
+                ".......#kk#.......",
+                ".....###kk###.....",
+                "....#mw####wm#....",
+                "...#mwwwccwwwm#...",
+                "..#dmwcwccwcwmd#..",
+                "..#dmmcccccccmd#..",
+                "..#dwcccwwcccwd#..",
+                "..#dmmcccccccmd#..",
+                "..#dmwcwccwcwmd#..",
+                "...#dwwwccwwwd#...",
+                "....#dw#cc#wd#....",
+                ".....##dccd##.....",
+                ".......#dd#.......",
+                "........##........",
+                "..................",
+            ],
+        ];
+        for (int i = 0; i < icons.Length; i++)
+        {
+            Stamp(sheet, left + (i * 18), colors, icons[i]);
+        }
     }
 
     // Wisp ember and the nightfall draught.
@@ -6076,6 +6219,749 @@ internal static class Repairs
         }
 
         Png.Write(path, room);
+    }
+}
+
+// Frostfell: the far landscape, ground and growing things under snow, the frost wolf, the Rime Troll and the guide, all
+// made from art already here so that they match it, and the snow imp, ice and rotten ledges drawn from scratch.
+internal static class Frost
+{
+    private static readonly uint Line = 0xFF0B1022;
+
+    // Darkest to lightest: what white fur and snow are shaded with.
+    private static readonly uint[] Snow = [0xFF0B1022, 0xFF2C3857, 0xFF4F6290, 0xFF7C93BC, 0xFFA9C0E0, 0xFFD3E3F6, 0xFFF4FAFF];
+
+    private static readonly uint[] Glacier = [0xFF081226, 0xFF17314F, 0xFF285679, 0xFF3D7FA3, 0xFF62A9C8, 0xFF94D1E4, 0xFFD6F4FB];
+
+    // A silver without the blue of the snow, so that a wolf stands out from it.
+    private static readonly uint[] Silver = [0xFF0B0D14, 0xFF2E2F36, 0xFF4D4F58, 0xFF74767E, 0xFF9FA0A5, 0xFFCBCBCB, 0xFFF2F1EC];
+
+    private static readonly uint[] Slate = [0xFF090B17, 0xFF191E34, 0xFF2B3453, 0xFF404D74, 0xFF5A6A94, 0xFF7C8DB3, 0xFFA6B5D2];
+
+    public static void Make()
+    {
+        Landscape();
+        Ground();
+        Growth();
+        Wolf();
+        Troll();
+        Guide();
+        Imp();
+        Ice();
+        Ledge();
+    }
+
+    private static (double Hue, double Saturation, double Value) Shade(uint pixel)
+    {
+        double red = ((pixel >> 16) & 0xFF) / 255.0;
+        double green = ((pixel >> 8) & 0xFF) / 255.0;
+        double blue = (pixel & 0xFF) / 255.0;
+        double most = Math.Max(red, Math.Max(green, blue));
+        double spread = most - Math.Min(red, Math.Min(green, blue));
+        if (spread <= 0)
+        {
+            return (0, 0, most);
+        }
+
+        double hue = most == red ? (green - blue) / spread : most == green ? 2 + ((blue - red) / spread) : 4 + ((red - green) / spread);
+        return (((hue / 6) + 1) % 1, spread / most, most);
+    }
+
+    // The step of a ramp that stands for a brightness.
+    private static uint Step(uint[] ramp, double value)
+        => ramp[value < 0.12 ? 0 : value < 0.24 ? 1 : value < 0.38 ? 2 : value < 0.5 ? 3 : value < 0.62 ? 4 : value < 0.76 ? 5 : 6];
+
+    private static Image Repaint(Image source, Func<int, int, uint, uint> paint)
+    {
+        Image result = new(source.Width, source.Height);
+        for (int y = 0; y < source.Height; y++)
+        {
+            for (int x = 0; x < source.Width; x++)
+            {
+                if (source.Alpha(x, y) != 0)
+                {
+                    result.Set(x, y, (source.Get(x, y) & 0xFF000000) | (paint(x, y, source.Get(x, y)) & 0x00FFFFFF));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    // Snow lying on whatever faces the sky: the first pixels under each upper edge, inside any dark outline. Only
+    // within one frame, so that a sheet's rows do not take each other for sky.
+    private static void Cap(Image picture, int depth, int cell = 0)
+    {
+        Image before = picture.Crop(0, 0, picture.Width, picture.Height);
+        for (int y = 0; y < picture.Height; y++)
+        {
+            for (int x = 0; x < picture.Width; x++)
+            {
+                if (before.Alpha(x, y) == 0 || (before.Alpha(x, y - 1) != 0 && (cell == 0 || y % cell != 0)))
+                {
+                    continue;
+                }
+
+                int at = y;
+                if (Shade(before.Get(x, at)).Value < 0.14)
+                {
+                    at++;
+                }
+
+                for (int down = 0; down < depth && before.Alpha(x, at + down) != 0 && Shade(before.Get(x, at + down)).Value >= 0.14; down++)
+                {
+                    picture.Set(x, at + down, down < depth - 1 ? Snow[6] : Snow[4]);
+                }
+            }
+        }
+    }
+
+    private static void Landscape()
+    {
+        // Each ridge of the mountains is one flat color, so a cap is the top of each color band, deeper at its peaks.
+        Image mountains = Png.Read("Assets/Backgrounds/Mountains.png");
+        Image snowy = Repaint(mountains, (_, _, pixel) => Mix(pixel, 0xFFB9C6DC, 0.22));
+        for (int x = 0; x < mountains.Width; x++)
+        {
+            for (int y = 0; y < mountains.Height; y++)
+            {
+                if (mountains.Alpha(x, y) == 0 || (mountains.Alpha(x, y - 1) != 0 && mountains.Get(x, y - 1) == mountains.Get(x, y)))
+                {
+                    continue;
+                }
+
+                // Ragged by a fixed pattern, so that the snow line does not run dead level under the crest.
+                int depth = 5 + ((x * 7 / 11) % 4) + ((x / 3) % 3);
+                for (int down = 0; down < depth && y + down < mountains.Height && mountains.Get(x, y + down) == mountains.Get(x, y); down++)
+                {
+                    snowy.Set(x, y + down, Mix(snowy.Get(x, y + down), 0xFFFFFFFF, down < depth - 2 ? 0.7 : 0.4));
+                }
+            }
+        }
+
+        Png.Write("Assets/Backgrounds/SnowMountains.png", snowy);
+
+        Image far = Png.Read("Assets/Backgrounds/ForestFar.png");
+        Image paled = Repaint(far, (x, y, _) => far.Alpha(x, y - 1) == 0 || far.Alpha(x, y - 2) == 0 ? 0xFFC9D7E8 : 0xFF6F85A6);
+        Png.Write("Assets/Backgrounds/SnowForestFar.png", paled);
+
+        Image near = Png.Read("Assets/Backgrounds/ForestNear.png");
+        Png.Write("Assets/Backgrounds/SnowForestNear.png", Repaint(near, (_, _, pixel) => Frosted(pixel)));
+    }
+
+    // Green leaves and needles with snow on their lit sides; what is not green only turns cold.
+    private static uint Frosted(uint pixel, double from = 0.17)
+    {
+        (double hue, double saturation, double value) = Shade(pixel);
+        if (hue > from && hue < 0.52 && saturation > 0.2)
+        {
+            return value > 0.5 ? Snow[6] : value > 0.42 ? Snow[5] : value > 0.34 ? Snow[3] : value > 0.22 ? 0xFF2F4A66 : value > 0.14 ? 0xFF203452 : 0xFF121E36;
+        }
+
+        return Mix(pixel, 0xFF6F7FA8, value > 0.12 ? 0.3 : 0);
+    }
+
+    private static uint Mix(uint from, uint to, double share)
+    {
+        uint Channel(int shift) => (uint)Math.Round((((from >> shift) & 0xFF) * (1 - share)) + (((to >> shift) & 0xFF) * share)) << shift;
+        return 0xFF000000 | Channel(16) | Channel(8) | Channel(0);
+    }
+
+    // The same atlas as the grass, with snow for turf and the soil beneath frozen hard.
+    private static void Ground()
+    {
+        Image turf = Png.Read("Assets/Terrain/Terrain.png");
+        Image frozen = Repaint(turf, (_, y, pixel) =>
+        {
+            (double hue, double saturation, double value) = Shade(pixel);
+            if (y < 32 && hue is > 0.17 and < 0.5 && saturation > 0.3)
+            {
+                return value > 0.8 ? Snow[6] : value > 0.62 ? Snow[5] : value > 0.45 ? Snow[4] : Snow[3];
+            }
+
+            // The planks stay wood, a little bleached.
+            if (y >= 128)
+            {
+                return Mix(pixel, 0xFF8C9AB8, value > 0.14 ? 0.22 : 0);
+            }
+
+            return value < 0.07 ? Line : Mix(pixel, value > 0.3 ? 0xFF9FB4D8 : 0xFF2A3050, y < 32 && value > 0.3 ? 0.7 : 0.55);
+        });
+
+        // Snow lies along the tops of the planks.
+        for (int x = 0; x < 96; x++)
+        {
+            for (int y = 128; y < 160; y++)
+            {
+                if (frozen.Alpha(x, y) != 0)
+                {
+                    for (int down = 1; down <= 3; down++)
+                    {
+                        frozen.Set(x, y + down, down < 3 ? Snow[6] : Snow[4]);
+                    }
+
+                    break;
+                }
+            }
+        }
+
+        Png.Write("Assets/Terrain/Snow.png", frozen);
+    }
+
+    private static void Growth()
+    {
+        Image pine = Repaint(Png.Read("Assets/Props/Pine.png"), (_, _, pixel) => Frosted(pixel));
+        Png.Write("Assets/Props/SnowPine.png", pine);
+        foreach ((string from, string to) in new[] { ("Bush", "SnowBush"), ("TallGrass", "SnowGrass") })
+        {
+            // Dry blades are yellower than leaves, so they count from nearer yellow.
+            Image picture = Repaint(Png.Read($"Assets/Props/{from}.png"), (_, _, pixel) => Frosted(pixel, 0.09));
+            Cap(picture, 2);
+            Png.Write($"Assets/Props/{to}.png", picture);
+        }
+
+        foreach ((string from, string to, int depth) in new[] { ("DeadTree", "SnowDeadTree", 2), ("Rock", "SnowRock", 4), ("RockPile", "SnowRockPile", 4), ("Signpost", "SnowSignpost", 3) })
+        {
+            // Moss freezes over; wood and stone only turn cold.
+            Image picture = Repaint(Png.Read($"Assets/Props/{from}.png"), (_, _, pixel) =>
+            {
+                (double hue, double saturation, double value) = Shade(pixel);
+                return hue is > 0.13 and < 0.45 && saturation > 0.3 && value > 0.14 ? Step(Snow, value * 0.85) : Mix(pixel, 0xFF7482A6, value > 0.14 ? 0.28 : 0);
+            });
+            Cap(picture, depth);
+            Png.Write($"Assets/Props/{to}.png", picture);
+        }
+
+        // Frostbloom is redleaf's shape in the colors of snow.
+        Image leaf = Png.Read("Assets/Props/Redleaf.png");
+        Png.Write("Assets/Props/Frostbloom.png", Repaint(leaf, (_, _, pixel) =>
+        {
+            (double hue, double saturation, double value) = Shade(pixel);
+            return value < 0.12 ? Line
+                : hue is > 0.17 and < 0.5 ? Step(Slate, value)
+                : value > 0.75 ? Snow[6] : value > 0.55 ? Snow[5] : value > 0.4 ? Snow[4] : Glacier[3];
+        }));
+    }
+
+    // The dire wolf with its saddle taken off and its coat turned silver. Rows are standing, walking, leaping, being
+    // hurt then dying, and running.
+    private static void Wolf()
+    {
+        Image mount = Png.Read("Assets/Mounts/Wolf.png");
+        Image bare = new(mount.Width, mount.Height);
+        for (int row = 0; row < 4; row++)
+        {
+            for (int column = 0; column < 6; column++)
+            {
+                bare.Paste(Unsaddle(mount.Crop(column * 128, row * 96, 128, 96)), column * 128, row * 96);
+            }
+        }
+
+        Image white = Repaint(bare, (_, _, pixel) =>
+        {
+            (double hue, double saturation, double value) = Shade(pixel);
+
+            // A fur a good deal paler than the mount's, still shaded.
+            return value < 0.12 ? Line : Step(Silver, Math.Min((value * 1.1) + 0.02, 0.99));
+        });
+        Image Frame(int column, int row) => white.Crop(column * 128, row * 96, 128, 96);
+        Image sheet = new(128 * 6, 96 * 5);
+        foreach ((int row, int source) in new[] { (0, 0), (1, 1), (2, 3), (4, 2) })
+        {
+            sheet.Paste(white.Crop(0, source * 96, 128 * 6, 96), 0, row * 96);
+        }
+
+        // Hurt it flinches back into its crouch; dying it sinks flat and the snow takes it.
+        Image Shift(Image cell, int dx)
+        {
+            Image moved = new(128, 96);
+            for (int y = 0; y < 96; y++)
+            {
+                for (int x = 0; x < 128; x++)
+                {
+                    if (x - dx is >= 0 and < 128 && cell.Alpha(x - dx, y) != 0)
+                    {
+                        moved.Set(x, y, cell.Get(x - dx, y));
+                    }
+                }
+            }
+
+            return moved;
+        }
+
+        Image[] fall = [Shift(Frame(4, 3), -3), Frame(0, 3), Shift(Frame(4, 3), -4), Shift(Frame(0, 3), -2), Slump(Shift(Frame(0, 3), -3), 5), Slump(Shift(Frame(0, 3), -3), 11)];
+        for (int column = 0; column < 6; column++)
+        {
+            sheet.Paste(fall[column], column * 128, 3 * 96);
+        }
+
+        Png.Write("Assets/Enemies/FrostWolf.png", sheet);
+    }
+
+    // Takes rows out of a figure, evenly, and lets what is above them down: a body settling.
+    private static Image Slump(Image cell, int rows)
+    {
+        int top = Enumerable.Range(0, cell.Height).First(y => Enumerable.Range(0, cell.Width).Any(x => cell.Alpha(x, y) != 0));
+        int tall = cell.Height - top;
+        HashSet<int> gone = [.. Enumerable.Range(0, rows).Select(i => top + 2 + (i * (tall - 4) / rows))];
+        Image result = new(cell.Width, cell.Height);
+        int at = cell.Height - 1;
+        for (int y = cell.Height - 1; y >= top; y--)
+        {
+            if (!gone.Contains(y))
+            {
+                for (int x = 0; x < cell.Width; x++)
+                {
+                    result.Set(x, at, cell.Get(x, y));
+                }
+
+                at--;
+            }
+        }
+
+        return result;
+    }
+
+    // The saddle, its cloth and the straps are the only strong purple. What stood above the line of the back goes, and
+    // the rest is covered with fur taken from the haunch, laid along that line so that its grain runs on.
+    private static Image Unsaddle(Image cell)
+    {
+        bool Purple(int x, int y)
+        {
+            if (cell.Alpha(x, y) == 0)
+            {
+                return false;
+            }
+
+            (double hue, double saturation, double value) = Shade(cell.Get(x, y));
+            return hue is > 0.74 and < 0.93 && saturation > 0.3 && value is > 0.18 and < 0.66;
+        }
+
+        List<(int X, int Y)> found = [.. from y in Enumerable.Range(0, 96) from x in Enumerable.Range(0, 128) where Purple(x, y) select (x, y)];
+        if (found.Count < 20)
+        {
+            return cell;
+        }
+
+        // Strays aside: the saddle is what lies near the middle of the purple.
+        int middleX = found.Select(p => p.X).Order().ElementAt(found.Count / 2);
+        int middleY = found.Select(p => p.Y).Order().ElementAt(found.Count / 2);
+        List<(int X, int Y)> saddle = [.. found.Where(p => Math.Abs(p.X - middleX) <= 12 && Math.Abs(p.Y - middleY) <= 13)];
+        HashSet<(int X, int Y)> covered = [.. from p in saddle from dx in Enumerable.Range(-3, 7) from dy in Enumerable.Range(-3, 7) select (p.X + dx, p.Y + dy)];
+        int left = covered.Min(p => p.X);
+        int right = covered.Max(p => p.X);
+
+        int Top(int x)
+        {
+            int y = 0;
+            while (y < 95 && cell.Alpha(x, y) == 0)
+            {
+                y++;
+            }
+
+            return y;
+        }
+
+        int Bounce(int value, int span) => span - Math.Abs((value % (2 * span)) - span);
+
+        int leftTop = Top(left - 1);
+        int rightTop = Top(right + 1);
+        Image result = cell.Crop(0, 0, 128, 96);
+        for (int x = left; x <= right; x++)
+        {
+            double along = (x - left + 1.0) / (right - left + 2);
+
+            // Slightly sunk in the middle, and tufted, so that the line of the back is fur and not a rule.
+            int back = (int)Math.Round(leftTop + ((rightTop - leftTop) * along) + (Math.Sin(along * Math.PI) * 1.5));
+            back += (x % 5) switch { 0 => -1, 3 => 1, _ => 0 };
+            for (int y = 0; y < 96; y++)
+            {
+                if (y < back)
+                {
+                    if (y < middleY)
+                    {
+                        result.Set(x, y, 0);
+                    }
+
+                    continue;
+                }
+
+                bool gap = y < middleY && y < Top(x);
+                if (!covered.Contains((x, y)) && !gap)
+                {
+                    continue;
+                }
+
+                // The silhouette under the saddle, the belly's edge, stays as it was.
+                if (cell.Alpha(x, y) == 0 && !gap)
+                {
+                    continue;
+                }
+
+                // The column sampled drifts with depth, so that the fur lies aslant and does not streak.
+                int from = left - 1 - Bounce(x - left + ((y - back) * 3 / 4), 7);
+                int sample = Math.Min(Top(from) + 2 + Bounce(y - back, 11), 95);
+                uint fur = cell.Alpha(from, sample) != 0 && !Purple(from, sample) && Shade(cell.Get(from, sample)).Value > 0.12 ? cell.Get(from, sample) : 0xFF574754;
+                result.Set(x, y, y == back ? 0xFF110316 : fur);
+            }
+        }
+
+        // The straps across the chest and belly take the color of the fur beside them.
+        foreach ((int x, int y) in found.Where(p => (p.X < left || p.X > right) && p.Y > middleY - 6))
+        {
+            List<uint> beside =
+            [
+                .. from dy in Enumerable.Range(-3, 7)
+                   from dx in Enumerable.Range(-3, 7)
+                   where cell.Alpha(x + dx, y + dy) != 0 && !Purple(x + dx, y + dy) && Shade(cell.Get(x + dx, y + dy)).Value > 0.2
+                   select cell.Get(x + dx, y + dy),
+            ];
+            if (beside.Count > 0)
+            {
+                result.Set(x, y, beside.OrderBy(c => Shade(c).Value).ElementAt(beside.Count / 2));
+            }
+        }
+
+        return result;
+    }
+
+    // The brute grown white in the cold: snow-pale skin, leathers stiff with blue frost, and its bone and iron turned to ice.
+    private static void Troll()
+    {
+        Image brute = Png.Read("Assets/Enemies/Brute.png");
+        Png.Write("Assets/Enemies/Troll.png", Repaint(brute, (_, _, pixel) =>
+        {
+            (double hue, double saturation, double value) = Shade(pixel);
+            return value < 0.1 ? Line
+                : hue is > 0.105 and < 0.2 && saturation > 0.43 ? Step(Snow, Math.Min(value + 0.24, 0.99))
+                : hue is > 0.06 and < 0.2 && value > 0.62 ? Step(Glacier, Math.Min(value + 0.16, 0.99))
+                : Step(Glacier, value * 0.9);
+        }));
+    }
+
+    // The miner in furs: a blue coat, a white beard and a white fur cap, the lantern still alight.
+    private static void Guide()
+    {
+        Image miner = Png.Read("Assets/Characters/Miner.png");
+        int head = Enumerable.Range(0, miner.Height).First(y => Enumerable.Range(0, 64).Any(x => miner.Alpha(x, y) != 0));
+        Png.Write("Assets/Characters/Guide.png", Repaint(miner, (x, y, pixel) =>
+        {
+            (double hue, double saturation, double value) = Shade(pixel);
+            if (value < 0.1)
+            {
+                return pixel;
+            }
+
+            // Skin and the lantern's light are the brightest warm things on them.
+            if (value > 0.85 && saturation > 0.55)
+            {
+                return pixel;
+            }
+
+            if (y < head + 7 && saturation > 0.4)
+            {
+                return Step(Snow, Math.Min(value + 0.3, 0.99));
+            }
+
+            if (hue is > 0.07 and < 0.13 && saturation is > 0.3 and < 0.55 && value > 0.72 && y < head + 18)
+            {
+                return Step(Snow, Math.Min(value + 0.08, 0.99));
+            }
+
+            return y < head + 17 && saturation < 0.6 && value > 0.72 ? pixel : Step(Glacier, value);
+        }));
+    }
+
+    // A round little thing of hoarfrost with two horns of ice. Rows are standing, scuttling, throwing, and being hurt
+    // then melting to a heap.
+    private static void Imp()
+    {
+        Image sheet = new(48 * 6, 48 * 4);
+        int[] breath = [0, 0, 0, 1, 1, 1];
+        for (int column = 0; column < 6; column++)
+        {
+            sheet.Paste(Sprite(0, breath[column], 0, 0, 0, (7, -5), false, false), column * 48, 0);
+            int stride = column switch { 0 => 3, 1 => 2, 2 => 0, 3 => -3, 4 => -2, _ => 0 };
+            sheet.Paste(Sprite(1, column is 1 or 4 ? -1 : 0, stride, column is 2 ? 2 : 0, column is 5 ? 2 : 0, (7, -5), false, false), column * 48, 48);
+        }
+
+        // Drawing back, drawing further, at the top of the swing, letting fly, following through, settling.
+        ((int X, int Y) Hand, int Lean, bool Ball, int Crouch)[] throwing =
+        [
+            ((-9, -14), -1, true, 1), ((-11, -19), -2, true, 2), ((-8, -25), -2, true, 1), ((11, -17), 2, false, 0), ((12, -8), 2, false, 1), ((8, -9), 0, false, 0),
+        ];
+        for (int column = 0; column < 6; column++)
+        {
+            ((int X, int Y) hand, int lean, bool ball, int crouch) = throwing[column];
+            sheet.Paste(Sprite(2, crouch, 0, 0, 0, hand, ball, false, lean), column * 48, 96);
+        }
+
+        sheet.Paste(Sprite(3, 1, 0, 0, 0, (-8, -12), false, true, -2), 0, 144);
+        sheet.Paste(Sprite(3, 3, 0, 0, 0, (-9, -8), false, true, -3), 48, 144);
+        for (int column = 2; column < 6; column++)
+        {
+            sheet.Paste(Heap(column - 2), column * 48, 144);
+        }
+
+        Png.Write("Assets/Enemies/Imp.png", sheet);
+    }
+
+    private static Image Sprite(int row, int sink, int stride, int leftUp, int rightUp, (int X, int Y) hand, bool ball, bool shut, int lean = 0)
+    {
+        Image cell = new(48, 48);
+        int centre = 24;
+
+        // The far foot and a stub of tail behind the body, the near foot in front of it.
+        Blob(cell, centre - 5 - stride, 44 - leftUp, 4, 3, Glacier[1], Glacier[2]);
+        Blob(cell, centre - 10 + lean, 36 + sink, 3, 3, Glacier[3], Glacier[4]);
+        Blob(cell, centre + lean, 33 + sink, 9, 10 - (sink / 2), Glacier[3], Glacier[4]);
+        Blob(cell, centre + 3 + lean, 35 + sink, 5, 6 - (sink / 2), Snow[4], Snow[5]);
+        Blob(cell, centre + 4 + stride, 44 - rightUp, 4, 3, Glacier[2], Glacier[3]);
+
+        // The head, with horns of ice behind it and a ruff of fur at the back.
+        int headX = centre + 1 + lean;
+        int headY = 21 + sink;
+        Horn(cell, headX - 7, headY - 5, -1);
+        Horn(cell, headX + 4, headY - 7, 1);
+        Tuft(cell, headX - 9, headY - 1);
+        Tuft(cell, headX - 8, headY + 4);
+        Blob(cell, headX, headY, 9, 8, Glacier[4], Glacier[5]);
+        foreach (int x in new[] { headX + 1, headX + 6 })
+        {
+            if (shut)
+            {
+                cell.Set(x, headY, Line);
+                cell.Set(x + 1, headY, Line);
+            }
+            else
+            {
+                for (int y = -1; y <= 1; y++)
+                {
+                    cell.Set(x, headY + y, Line);
+                    cell.Set(x + 1, headY + y, Line);
+                }
+
+                cell.Set(x, headY - 1, Snow[6]);
+                cell.Set(x - 1, headY - 3, Glacier[1]);
+                cell.Set(x, headY - 3, Glacier[1]);
+                cell.Set(x + 1, headY - 2, Glacier[1]);
+            }
+        }
+
+        // A little grin with one fang, wide open as it throws.
+        for (int x = headX + 2; x <= headX + 7; x++)
+        {
+            cell.Set(x, headY + 4, Line);
+        }
+
+        cell.Set(headX + 6, headY + 5, Snow[6]);
+        if (row == 2)
+        {
+            cell.Set(headX + 3, headY + 5, Line);
+            cell.Set(headX + 4, headY + 5, Line);
+            cell.Set(headX + 5, headY + 5, Line);
+        }
+
+        // The throwing arm, from the shoulder to wherever the hand is.
+        (int X, int Y) shoulder = (centre + lean + (hand.X < 0 ? -5 : 1), 31 + sink);
+        (int X, int Y) end = (centre + lean + hand.X, 40 + hand.Y + sink);
+        Image arm = new(48, 48);
+        for (int i = 0; i <= 12; i++)
+        {
+            int x = (int)Math.Round(shoulder.X + ((end.X - shoulder.X) * i / 12.0));
+            int y = (int)Math.Round(shoulder.Y + ((end.Y - shoulder.Y) * i / 12.0));
+            Dot(arm, x, y, 3, Glacier[4]);
+        }
+
+        Dot(arm, end.X, end.Y, 4, Glacier[5]);
+        Drop(cell, arm);
+        if (ball)
+        {
+            Blob(cell, end.X + 1, end.Y - 3, 4, 4, Snow[5], Snow[6]);
+        }
+
+        return cell;
+    }
+
+    private static void Tuft(Image cell, int x, int y)
+    {
+        Image tuft = new(cell.Width, cell.Height);
+        foreach ((int dx, int dy) in new[] { (0, 0), (1, 0), (2, 0), (1, 1), (2, 1), (2, -1) })
+        {
+            tuft.Set(x + dx, y + dy, Glacier[3]);
+        }
+
+        Drop(cell, tuft);
+    }
+
+    private static Image Heap(int stage)
+    {
+        Image cell = new(48, 48);
+        int wide = 11 + (stage * 2);
+        int high = 9 - (stage * 2);
+        Blob(cell, 24, 47 - high, wide, high, stage < 2 ? Glacier[4] : Snow[4], stage < 2 ? Glacier[5] : Snow[5]);
+        if (stage < 2)
+        {
+            Horn(cell, 17 - stage, 47 - (high * 2) + 2, -1);
+            Horn(cell, 28 + stage, 47 - (high * 2) + 2, 1);
+        }
+
+        // Nothing below the ground.
+        return cell;
+    }
+
+    private static void Horn(Image cell, int x, int y, int way)
+    {
+        Image horn = new(48, 48);
+        for (int i = 0; i < 6; i++)
+        {
+            int across = x + (way * (i / 2));
+            for (int w = 0; w < 3 - (i / 2); w++)
+            {
+                horn.Set(across + w, y - i, i > 3 ? Glacier[6] : Glacier[4]);
+            }
+        }
+
+        Drop(cell, horn);
+    }
+
+    private static void Dot(Image layer, int x, int y, int size, uint color)
+    {
+        for (int dy = 0; dy < size; dy++)
+        {
+            for (int dx = 0; dx < size; dx++)
+            {
+                int px = x - (size / 2) + dx;
+                int py = y - (size / 2) + dy;
+                if (px >= 1 && py >= 1 && px < layer.Width - 1 && py < layer.Height - 1)
+                {
+                    layer.Set(px, py, color);
+                }
+            }
+        }
+    }
+
+    // A rounded shape lit from above and ahead, outlined, laid over what is there.
+    private static void Blob(Image cell, int middleX, int middleY, int radiusX, int radiusY, uint body, uint light)
+    {
+        Image layer = new(cell.Width, cell.Height);
+        for (int y = -radiusY; y <= radiusY; y++)
+        {
+            for (int x = -radiusX; x <= radiusX; x++)
+            {
+                double across = x / (radiusX + 0.35);
+                double down = y / (radiusY + 0.35);
+                int px = middleX + x;
+                int py = middleY + y;
+                if ((across * across) + (down * down) > 1 || px < 1 || py < 1 || px >= cell.Width - 1 || py >= cell.Height)
+                {
+                    continue;
+                }
+
+                bool lit = ((across - 0.3) * (across - 0.3)) + ((down + 0.35) * (down + 0.35)) < 0.36;
+                bool dim = down > 0.5 || across < -0.72;
+                layer.Set(px, py, lit ? light : dim ? Mix(body, Snow[2], 0.45) : body);
+            }
+        }
+
+        Drop(cell, layer);
+    }
+
+    private static void Drop(Image target, Image layer)
+    {
+        for (int y = 0; y < target.Height; y++)
+        {
+            for (int x = 0; x < target.Width; x++)
+            {
+                if (layer.Alpha(x, y) != 0)
+                {
+                    target.Set(x, y, layer.Get(x, y));
+                }
+                else if (layer.Alpha(x - 1, y) != 0 || layer.Alpha(x + 1, y) != 0 || layer.Alpha(x, y - 1) != 0 || layer.Alpha(x, y + 1) != 0)
+                {
+                    target.Set(x, y, Line);
+                }
+            }
+        }
+    }
+
+    // A strip of ice that repeats every 32 pixels, to lie over the top of the snow.
+    private static void Ice()
+    {
+        Image strip = new(32, 8);
+        for (int x = 0; x < 32; x++)
+        {
+            strip.Set(x, 0, 0xFF2E5A86);
+            strip.Set(x, 1, (x % 32) is >= 3 and <= 9 or >= 22 and <= 24 ? 0xFFF4FDFF : 0xFFBDE9F6);
+            for (int y = 2; y < 7; y++)
+            {
+                // Glints running aslant through it.
+                bool glint = (x + (y * 2)) % 32 is 14 or 15 || ((x + (y * 2)) % 32 == 27 && y < 5);
+                strip.Set(x, y, glint ? 0xFFD8F6FC : y < 4 ? 0xFF79C2DC : 0xFF4E96BE);
+            }
+
+            strip.Set(x, 7, 0xFF2E5A86);
+        }
+
+        Png.Write("Assets/Terrain/Ice.png", strip);
+    }
+
+    // A rotten ledge, 64 by 20: sound, and cracked through. Its walking surface is two pixels down.
+    private static void Ledge()
+    {
+        Image sheet = new(64 * 2, 20);
+        for (int frame = 0; frame < 2; frame++)
+        {
+            Image layer = new(64, 20);
+            int[] hang = [0, 1, 4, 7, 3, 1, 0, 0, 2, 5, 2, 0, 0, 1, 6, 9, 4, 1, 0, 0, 3, 1, 0, 0, 1, 4, 6, 2, 0, 0, 2, 3];
+            for (int x = 1; x < 63; x++)
+            {
+                int under = 9 + hang[x % 32];
+                for (int y = 1; y < under && y < 19; y++)
+                {
+                    // Rounded at its two ends.
+                    if ((x is 1 or 62) && (y is 1 or > 7))
+                    {
+                        continue;
+                    }
+
+                    uint color = y < 3 ? Snow[6] : y == 3 ? Snow[4] : y < 6 ? Glacier[5] : y < 8 ? Glacier[4] : Glacier[3];
+                    if (y is >= 4 and <= 6 && (x + y) % 17 is 0 or 1)
+                    {
+                        color = Glacier[6];
+                    }
+
+                    layer.Set(x, y, color);
+                }
+            }
+
+            Image cell = new(64, 20);
+            Drop(cell, layer);
+            if (frame == 1)
+            {
+                foreach ((int X, int Y, int Way) crack in new[] { (14, 1, 1), (33, 1, -1), (49, 1, 1) })
+                {
+                    int x = crack.X;
+                    for (int y = crack.Y; y < 10; y++)
+                    {
+                        cell.Set(x, y, Glacier[1]);
+                        if (y % 3 == 1)
+                        {
+                            x += crack.Way;
+                            cell.Set(x, y, Glacier[1]);
+                        }
+                        else if (y % 4 == 3)
+                        {
+                            x -= crack.Way;
+                        }
+                    }
+                }
+            }
+
+            sheet.Paste(cell, frame * 64, 0);
+        }
+
+        Png.Write("Assets/Props/Ledge.png", sheet);
     }
 }
 

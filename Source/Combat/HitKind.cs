@@ -38,4 +38,7 @@ internal enum HitKind
 
     /// <summary>The wearing of flames on whoever is alight, which neither staggers nor is turned by armour.</summary>
     Burn,
+
+    /// <summary>A snowball, which stings a little and chills.</summary>
+    Snow,
 }

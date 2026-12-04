@@ -125,4 +125,10 @@ internal enum Sound
 
     /// <summary>A heavy gob of gel flung or landing.</summary>
     Squelch,
+
+    /// <summary>A wolf calling its pack.</summary>
+    Howl,
+
+    /// <summary>Ice giving way.</summary>
+    Crack,
 }

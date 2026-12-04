@@ -41,4 +41,7 @@ internal enum PotionEffect
 
     /// <summary>Thrown, and drenches what it bursts over.</summary>
     Water,
+
+    /// <summary>Keeps the cold off for a while.</summary>
+    Warmth,
 }

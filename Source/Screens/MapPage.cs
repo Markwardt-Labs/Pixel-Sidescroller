@@ -5,12 +5,13 @@ internal sealed partial class MapPage : Control
 {
     private readonly Dictionary<Location, (string Name, Vector2 Middle)> places = new()
     {
-        [Location.Cottage] = ("Cottage", new Vector2(130, 108)),
-        [Location.Tavern] = ("Tavern", new Vector2(294, 108)),
-        [Location.Village] = ("Village", new Vector2(212, 178)),
-        [Location.Cave] = ("Cave", new Vector2(212, 252)),
-        [Location.Wilds] = ("The Wilds", new Vector2(450, 178)),
-        [Location.Barrow] = ("The Barrow", new Vector2(450, 252)),
+        [Location.Cottage] = ("Cottage", new Vector2(188, 108)),
+        [Location.Tavern] = ("Tavern", new Vector2(352, 108)),
+        [Location.Village] = ("Village", new Vector2(270, 178)),
+        [Location.Cave] = ("Cave", new Vector2(270, 252)),
+        [Location.Wilds] = ("The Wilds", new Vector2(490, 178)),
+        [Location.Barrow] = ("The Barrow", new Vector2(490, 252)),
+        [Location.Frostfell] = ("Frostfell", new Vector2(130, 178)),
     };
     private readonly Vector2 box = new(112, 36);
     private MapState? state;
@@ -122,6 +123,7 @@ internal sealed partial class MapPage : Control
             Location.Tavern => "the tavern",
             Location.Cave => "the cave",
             Location.Wilds => "the Wilds",
+            Location.Frostfell => "Frostfell",
             _ => "the Barrow",
         };
 }

@@ -20,4 +20,7 @@ internal enum Location
 
     /// <summary>The crypt beneath the east end of the Wilds, where the Barrow King sits.</summary>
     Barrow,
+
+    /// <summary>The snowbound pass west of the village, where the cold itself is an enemy.</summary>
+    Frostfell,
 }

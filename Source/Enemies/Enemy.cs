@@ -44,6 +44,10 @@ internal sealed partial class Enemy : Node2D
     [Export]
     public float WardedWestOf { get; set; }
 
+    /// <summary>Gets or sets the x east of which blows cannot reach it; 0 for none.</summary>
+    [Export]
+    public float WardedEastOf { get; set; }
+
     /// <summary>Gets whether it is still waiting to be called, and so takes no part.</summary>
     public bool Sleeping { get; private set; }
 
@@ -81,11 +85,13 @@ internal sealed partial class Enemy : Node2D
         => Kind switch
         {
             EnemyKind.SlimeQueen => 34,
-            EnemyKind.Brute or EnemyKind.BarrowKing or EnemyKind.Golem => 22,
+            EnemyKind.Brute or EnemyKind.BarrowKing or EnemyKind.Golem or EnemyKind.Troll => 22,
+            EnemyKind.FrostWolf => 30,
             EnemyKind.Shellback or EnemyKind.Spider => 20,
             EnemyKind.Mimic => 19,
             EnemyKind.Slime or EnemyKind.EmberSlime => 18,
             EnemyKind.Skeleton or EnemyKind.Bandit => 15,
+            EnemyKind.Imp => 14,
             _ => 12,
         };
 
@@ -95,6 +101,7 @@ internal sealed partial class Enemy : Node2D
         {
             EnemyKind.BarrowKing => "The Barrow King",
             EnemyKind.SlimeQueen => "The Slime Queen",
+            EnemyKind.Troll => "The Rime Troll",
             _ => string.Empty,
         };
 
@@ -119,6 +126,9 @@ internal sealed partial class Enemy : Node2D
                 EnemyKind.Mimic => (new Vector2(36, 36), 0f),
                 EnemyKind.Spider => (new Vector2(30, 24), 0f),
                 EnemyKind.Golem => (new Vector2(36, 64), 0f),
+                EnemyKind.Troll => (new Vector2(34, 60), 0f),
+                EnemyKind.FrostWolf => (new Vector2(46, 38), 0f),
+                EnemyKind.Imp => (new Vector2(22, 32), 0f),
                 _ => (new Vector2(20, 48), 0f),
             };
             return new Rect2(Position.X - (size.X / 2), Position.Y - size.Y - lift, size.X, size.Y);
@@ -216,7 +226,7 @@ internal sealed partial class Enemy : Node2D
     /// <summary>Gets whether blows from somewhere cannot reach it, because it cannot get there to answer them.</summary>
     /// <param name="from">The x the blow comes from.</param>
     /// <returns>Whether it is warded against them.</returns>
-    public bool Warded(float from) => from < WardedWestOf;
+    public bool Warded(float from) => from < WardedWestOf || (WardedEastOf > 0 && from > WardedEastOf);
 
     /// <summary>Takes a blow.</summary>
     /// <param name="hit">The blow.</param>
@@ -251,6 +261,7 @@ internal sealed partial class Enemy : Node2D
             Alight = Brain.Alight,
             Chilled = Brain.Chilled,
             Wet = Brain.Wet,
+            Bared = Brain.Bared,
         };
 
     /// <summary>Shows itself as another machine reports it.</summary>
@@ -263,7 +274,7 @@ internal sealed partial class Enemy : Node2D
             return;
         }
 
-        Brain!.Adopt((EnemyState)update.State, update.Health, update.X, update.FacingRight, update.Height, update.Awareness, update.Alight, update.Chilled, update.Wet);
+        Brain!.Adopt((EnemyState)update.State, update.Health, update.X, update.FacingRight, update.Height, update.Awareness, update.Alight, update.Chilled, update.Wet, update.Bared);
         Position = new Vector2(update.X, update.Y);
         sprite.Position = new Vector2(update.Sway, 0);
         sprite.FlipH = Kind != EnemyKind.Dummy && !update.FacingRight;
@@ -369,6 +380,8 @@ internal sealed partial class Enemy : Node2D
             : Brain?.Wet == true ? new Color(0.8f, 0.88f, 1.05f)
             // A cooled ember has gone dull.
             : Kind == EnemyKind.EmberSlime && Brain?.Alive == true && !Brain.Alight ? new Color(0.6f, 0.55f, 0.6f)
+            // Its ice melted off, a troll shows raw.
+            : Kind == EnemyKind.Troll && Brain?.Bared == true ? new Color(1.25f, 0.82f, 0.78f)
             : Colors.White;
 
     // Web wound over one held fast, flames on one alight and ice about one frozen.

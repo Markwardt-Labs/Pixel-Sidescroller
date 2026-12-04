@@ -38,7 +38,7 @@ internal sealed class RecipeBookTests(Node testScene) : TestClass(testScene)
     public void CanObtainEveryMaterial()
     {
         HashSet<string> sources = [.. book.Drops.Values.SelectMany(drop => drop.Keys), .. Catches.All()];
-        foreach (string name in new[] { "Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow" })
+        foreach (string name in new[] { "Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow", "Frostfell" })
         {
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             foreach (Gatherable plant in level.Gatherables)
@@ -58,7 +58,7 @@ internal sealed class RecipeBookTests(Node testScene) : TestClass(testScene)
     [Test]
     public void PlacesThingsWithinReach()
     {
-        foreach (string name in new[] { "Level", "Cottage", "Cave", "Wilds", "Barrow" })
+        foreach (string name in new[] { "Level", "Cottage", "Cave", "Wilds", "Barrow", "Frostfell" })
         {
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             TileMapLayer? terrain = level.GetNodeOrNull<TileMapLayer>("Terrain");

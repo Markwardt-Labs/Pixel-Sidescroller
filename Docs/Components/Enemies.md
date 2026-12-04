@@ -116,6 +116,20 @@ What makes a boss (enrage at half health, one call, brief freezes and staggers, 
 A `Dormant` enemy is hidden and takes no part until a call wakes it. Entering the level puts it back to
 sleep.
 
+## Born in the cold
+
+Frost wolves, snow imps and the Rime Troll (`EnemyStats.ColdBorn`) take extra harm from fire and little from frost,
+and frost never chills or freezes them: it only puts out their flames. Frost would otherwise be the obvious answer
+to a snowy place and would do nothing interesting there.
+
+A frost wolf is a flyer's dive on the ground: it crouches, then leaps through where the player stood, biting once
+(`Pounces`). Its sheet has a fifth row for running, so that its third can be the leap. The first of them to start
+hunting howls up the unaware ones near it, once per visit, which makes picking one off worth the care.
+
+The troll's armour is the golem's idea with a key: blades and arrows glance off unless it is helpless, cinder coated
+or recently set alight, and while its coat is melted everything bites hard. Whether it is bared is part of what a
+mirrored enemy is told. Its wave is the king's as spikes of ice, and its call wakes dormant wolves.
+
 ## Noise
 
 Thrown stones and fighting send unaware enemies to look. A rogue's knife carries a much shorter way.

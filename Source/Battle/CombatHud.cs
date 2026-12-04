@@ -16,6 +16,7 @@ internal sealed partial class CombatHud : Control
     private readonly Meter mana = new() { Name = "Mana", Caption = "MP", Tone = "mana" };
     private readonly Meter mountHealth = new() { Name = "MountHealth", Caption = "HP", Tone = "mount" };
     private readonly Meter mountWind = new() { Name = "MountWind", Caption = "Run", Tone = "wind" };
+    private readonly Meter cold = new() { Name = "Cold", Caption = "Cold", Tone = "frost", Trailing = false, Visible = false };
     private readonly Meter experience = new() { Name = "Experience", Caption = "XP", Tone = "experience", Trailing = false };
     private readonly Meter bossHealth = new() { Name = "BossHealth", Tone = "health", CustomMinimumSize = new Vector2(164, 9) };
     private VBoxContainer progress = null!;
@@ -96,6 +97,26 @@ internal sealed partial class CombatHud : Control
         {
             bossName.Text = name;
             bossHealth.Measure(health, max);
+        }
+    }
+
+    /// <summary>Shows how far the cold has got in, where it can be told, and hides it elsewhere.</summary>
+    /// <param name="chill">From 0 when warm to 1.</param>
+    /// <param name="frostbitten">Whether frostbite has set in.</param>
+    /// <param name="felt">Whether this is a cold place.</param>
+    public void ShowCold(float chill, bool frostbitten, bool felt)
+    {
+        bool shows = felt || chill > 0;
+        cold.Caption = frostbitten ? "Ice" : "Cold";
+        if (cold.Visible != shows)
+        {
+            cold.Visible = shows;
+            cold.GetParentOrNull<Container>()?.GetParentOrNull<Control>()?.ResetSize();
+        }
+
+        if (shows)
+        {
+            cold.Measure(Mathf.Round(chill * 100), 100);
         }
     }
 
@@ -274,6 +295,7 @@ internal sealed partial class CombatHud : Control
         bars.AddChild(health);
         bars.AddChild(stamina);
         bars.AddChild(mana);
+        bars.AddChild(cold);
 
         progress = bars.Add(new VBoxContainer { Name = "Progress", MouseFilter = MouseFilterEnum.Ignore, Visible = false });
         progress.AddThemeConstantOverride("separation", 2);

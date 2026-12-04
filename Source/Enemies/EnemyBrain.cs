@@ -42,6 +42,9 @@ internal interface IEnemyBrain
     /// <summary>Gets whether frost has begun to take it, short of freezing it.</summary>
     bool Chilled { get; }
 
+    /// <summary>Gets whether fire has melted the ice a Rime Troll wears, laying it open.</summary>
+    bool Bared { get; }
+
     /// <summary>Gets where whoever set it alight stood.</summary>
     float KindledFrom { get; }
 
@@ -118,7 +121,8 @@ internal interface IEnemyBrain
     /// <param name="alight">Whether it is on fire.</param>
     /// <param name="chilled">Whether frost has begun to take it.</param>
     /// <param name="wet">Whether it is dripping wet.</param>
-    void Adopt(EnemyState state, float health, float x, bool facingRight, float height, float awareness, bool alight = false, bool chilled = false, bool wet = false);
+    /// <param name="bared">Whether its coat of ice has been melted off it.</param>
+    void Adopt(EnemyState state, float health, float x, bool facingRight, float height, float awareness, bool alight = false, bool chilled = false, bool wet = false, bool bared = false);
 
     /// <summary>Sets it hunting at once, as a call for help does.</summary>
     /// <param name="x">Where the player is.</param>
@@ -168,6 +172,14 @@ internal sealed class EnemyBrain : IEnemyBrain
     private readonly double cooledFor = 8;
     private readonly float conducting = 1.5f;
     private readonly float softened = 1.5f;
+    private readonly float seared = 1.5f;
+    private readonly float numbed = 0.4f;
+    private readonly float iceAside = 0.35f;
+    private readonly double bareFor = 8;
+    private readonly float pounceFrom = 120;
+    private readonly float pounceSpeed = 215;
+    private readonly double leapTime = 0.5;
+    private double bared;
     private double wet;
     private double cooled;
     private double alight;
@@ -243,6 +255,9 @@ internal sealed class EnemyBrain : IEnemyBrain
     public bool Chilled => Alive && chills > 0;
 
     /// <inheritdoc />
+    public bool Bared => Alive && bared > 0;
+
+    /// <inheritdoc />
     public float KindledFrom { get; private set; }
 
     /// <inheritdoc />
@@ -272,6 +287,9 @@ internal sealed class EnemyBrain : IEnemyBrain
             EnemyKind.SlimeQueen => new EnemyStats(420, 18, 40, 48, 0.7, 1, 320, Sturdy: true, Boss: true),
             EnemyKind.Golem => new EnemyStats(160, 22, 24, 24, 0.9, 1.3, 150, Sturdy: true),
             EnemyKind.EmberSlime => new EnemyStats(58, 12, 36, 40, 0.55, 0.9, 140),
+            EnemyKind.FrostWolf => new EnemyStats(46, 11, 92, 28, 0.45, 0.9, 220, Pounces: true, ColdBorn: true),
+            EnemyKind.Imp => new EnemyStats(28, 6, 64, 190, 0.7, 1.3, 220, Ranged: true, ColdBorn: true),
+            EnemyKind.Troll => new EnemyStats(460, 24, 36, 52, 0.85, 1, 300, Sturdy: true, Boss: true, ColdBorn: true),
             _ => new EnemyStats(1000, 0, 0, 0, 0, 0, 0, Sturdy: true),
         };
         Health = Stats.Health;
@@ -297,6 +315,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         chills = 0;
         wet = 0;
         cooled = 0;
+        bared = 0;
         Height = Stats.Flies ? hover : this.perch;
     }
 
@@ -424,6 +443,31 @@ internal sealed class EnemyBrain : IEnemyBrain
             }
         }
 
+        // What was born in the cold hates fire and hardly feels frost.
+        if (Alive && Stats.ColdBorn)
+        {
+            if (hit.Kind is HitKind.Fire or HitKind.Burn)
+            {
+                hit = hit with { Damage = hit.Damage * seared };
+            }
+            else if (hit.Kind == HitKind.Frost)
+            {
+                hit = hit with { Damage = hit.Damage * numbed };
+            }
+        }
+
+        if (Alive && kind == EnemyKind.Troll)
+        {
+            if (bared > 0)
+            {
+                hit = hit with { Damage = hit.Damage * softened };
+            }
+            else if (!Helpless && hit.Kind is HitKind.Light or HitKind.Finisher or HitKind.Arrow && hit.Coating != Coating.Cinder)
+            {
+                return hit with { Damage = hit.Damage * iceAside, Knockback = 0, Glanced = true };
+            }
+        }
+
         // A shellback's armour is in front; a golem is stone all round.
         float? turned = !Alive || Helpless || hit.Kind is not (HitKind.Light or HitKind.Finisher or HitKind.Arrow) ? null
             : kind == EnemyKind.Golem ? stoneAside
@@ -479,7 +523,14 @@ internal sealed class EnemyBrain : IEnemyBrain
             State = EnemyState.Alert;
         }
 
-        if (hit.Kind == HitKind.Frost)
+        if (hit.Kind == HitKind.Frost && Stats.ColdBorn)
+        {
+            // Frost only puts out what burns and puts back what melted.
+            alight = 0;
+            bared = 0;
+        }
+
+        if (hit.Kind == HitKind.Frost && !Stats.ColdBorn)
         {
             alight = 0;
             Freeze();
@@ -530,6 +581,11 @@ internal sealed class EnemyBrain : IEnemyBrain
             return;
         }
 
+        if (kind == EnemyKind.Troll)
+        {
+            bared = bareFor;
+        }
+
         if (alight <= 0)
         {
             burnWait = burnEvery;
@@ -550,6 +606,12 @@ internal sealed class EnemyBrain : IEnemyBrain
         }
 
         alight = 0;
+        if (Stats.ColdBorn)
+        {
+            bared = 0;
+            return false;
+        }
+
         cooled = cooledFor;
         chill = chillLasts;
 
@@ -601,7 +663,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     }
 
     /// <inheritdoc />
-    public void Adopt(EnemyState state, float health, float x, bool facingRight, float height, float awareness, bool alight = false, bool chilled = false, bool wet = false)
+    public void Adopt(EnemyState state, float health, float x, bool facingRight, float height, float awareness, bool alight = false, bool chilled = false, bool wet = false, bool bared = false)
     {
         if (state != State)
         {
@@ -632,6 +694,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         }
 
         this.wet = wet ? Math.Max(this.wet, 1) : 0;
+        this.bared = bared ? Math.Max(this.bared, 1) : 0;
         chills = chilled ? Math.Max(chills, 1) : 0;
         chill = chilled ? Math.Max(chill, 1) : 0;
 
@@ -701,6 +764,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     private bool Smoulder(double delta)
     {
         wet = Math.Max(wet - delta, 0);
+        bared = Math.Max(bared - delta, 0);
         cooled = Math.Max(cooled - delta, 0);
         if (chills > 0)
         {
@@ -818,6 +882,12 @@ internal sealed class EnemyBrain : IEnemyBrain
             return Pose(2, 0);
         }
 
+        if (Stats.Pounces && unseen <= 0 && level && distance <= pounceFrom && cooldown <= 0)
+        {
+            BeginAttack(false);
+            return Pose(2, 0);
+        }
+
         if (Stats.Flies)
         {
             return Stats.Ranged ? Haunt(target, distance, level && unseen <= 0, delta) : Circle(target, distance, level && unseen <= 0, delta);
@@ -844,7 +914,9 @@ internal sealed class EnemyBrain : IEnemyBrain
         }
 
         bool moved = distance > 8 && Move(target, Stats.Speed, delta);
-        return moved ? Pose(1, Gait(8)) : Stand();
+
+        // One that pounces has a fifth row to run in.
+        return !moved ? Stand() : Stats.Pounces ? Pose(4, Gait(12)) : Pose(1, Gait(8));
     }
 
     // A shellback is slow to turn about, which is the chance to get behind it.
@@ -880,19 +952,21 @@ internal sealed class EnemyBrain : IEnemyBrain
         timer -= delta;
         if (timer > 0)
         {
-            return Pose(2, Math.Min((int)((1 - (timer / length)) * 3), 2));
+            // One about to pounce holds its crouch: the frames after it are in the air.
+            return Pose(2, Stats.Pounces ? 0 : Math.Min((int)((1 - (timer / length)) * 3), 2));
         }
 
-        if (Stats.Flies && !Stats.Ranged)
+        if (Stats.Pounces || (Stats.Flies && !Stats.Ranged))
         {
             State = EnemyState.Swoop;
-            timer = 0.7;
+            length = Stats.Pounces ? leapTime : 0.7;
+            timer = length;
             struck = false;
 
             // Through the player and out the other side.
             FacingRight = view.PlayerX >= X;
             swoopTo = Math.Clamp(view.PlayerX + (FacingRight ? 40 : -40), minimum, maximum);
-            return Pose(2, 3);
+            return Pose(2, Stats.Pounces ? 1 : 3);
         }
 
         Rest(Stats.Recover * (Enraged ? 0.7 : 1), Stats.Ranged ? 0.8 : 0.3);
@@ -958,15 +1032,19 @@ internal sealed class EnemyBrain : IEnemyBrain
     private EnemyStep Swoop(EnemyView view, double delta)
     {
         timer -= delta;
-        Move(swoopTo, swoopSpeed, delta);
-        bool bites = !struck && view.PlayerAlive && Height <= lowest + 14 && Math.Abs(view.PlayerX - X) <= Stats.Range;
+        Move(swoopTo, Stats.Pounces ? pounceSpeed : swoopSpeed, delta);
+        bool low = Stats.Pounces ? Math.Abs(view.PlayerDy) < 40 : Height <= lowest + 14;
+        bool bites = !struck && view.PlayerAlive && low && Math.Abs(view.PlayerX - X) <= Stats.Range;
         struck |= bites;
-        if (timer <= 0 || Math.Abs(swoopTo - X) < 2)
+        int column = Stats.Pounces ? 1 + Math.Clamp((int)((1 - (timer / length)) * 3), 0, 2) : 4;
+
+        // A leap is seen through even once it has arrived, so that it lands.
+        if (timer <= 0 || (!Stats.Pounces && Math.Abs(swoopTo - X) < 2))
         {
             Rest(Stats.Recover, 0.6);
         }
 
-        return Pose(2, 4) with { Strikes = bites };
+        return Pose(2, column) with { Strikes = bites };
     }
 
     // Dives and climbs at their own pace; a flyer that is frozen, stunned or dead comes to the ground.

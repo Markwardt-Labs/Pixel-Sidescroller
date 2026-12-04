@@ -52,7 +52,7 @@ internal sealed partial class Projectile : Node2D
     public double Age { get; set; }
 
     /// <summary>Gets whether it has flown too long to matter.</summary>
-    public bool Spent => Age > (Kind is ProjectileKind.Shockwave or ProjectileKind.Quake ? 1.6 : 3);
+    public bool Spent => Age > (Kind is ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Rime ? 1.6 : 3);
 
     /// <summary>Flies for one step.</summary>
     /// <param name="delta">Seconds since the previous step.</param>
@@ -70,7 +70,7 @@ internal sealed partial class Projectile : Node2D
             sprite.Frame = (int)(Age * 14) % sprite.Hframes;
             sprite.FlipH = Velocity.X < 0;
         }
-        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob)
+        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob or ProjectileKind.Snowball or ProjectileKind.Rime)
         {
             QueueRedraw();
         }
@@ -112,6 +112,18 @@ internal sealed partial class Projectile : Node2D
         if (Kind == ProjectileKind.Glob)
         {
             Gob();
+            return;
+        }
+
+        if (Kind == ProjectileKind.Snowball)
+        {
+            Snowball();
+            return;
+        }
+
+        if (Kind == ProjectileKind.Rime)
+        {
+            Spikes();
             return;
         }
 
@@ -228,6 +240,53 @@ internal sealed partial class Projectile : Node2D
         Vector2 back = Velocity.IsZeroApprox() ? Vector2.Left : -Velocity.Normalized();
         DrawRect(new Rect2((back * 10).Round() - Vector2.One, new Vector2(3, 3)), body);
         DrawRect(new Rect2((back * 15).Round(), new Vector2(2, 2)), shade);
+    }
+
+    // A packed ball of snow, lit from above, shedding a few flakes behind it.
+    private void Snowball()
+    {
+        Color rim = new(0.16f, 0.24f, 0.4f);
+        Color shade = new(0.62f, 0.74f, 0.9f);
+        Color snow = new(0.96f, 0.98f, 1);
+        DrawRect(new Rect2(-4, -2, 8, 4), rim);
+        DrawRect(new Rect2(-2, -4, 4, 8), rim);
+        DrawRect(new Rect2(-3, -3, 6, 6), rim);
+        DrawRect(new Rect2(-3, -2, 6, 4), shade);
+        DrawRect(new Rect2(-2, -3, 4, 6), shade);
+        DrawRect(new Rect2(-2, -3, 3, 3), snow);
+        DrawRect(new Rect2(-3, -2, 2, 2), snow);
+        Vector2 back = Velocity.IsZeroApprox() ? Vector2.Left : -Velocity.Normalized();
+        int turn = (int)(Age * 12) % 2;
+        DrawRect(new Rect2((back * 7).Round() + new Vector2(0, turn - 1), new Vector2(2, 2)), snow);
+        DrawRect(new Rect2((back * 11).Round() + new Vector2(0, -turn), Vector2.One), shade);
+    }
+
+    // Spikes of ice thrown up in turn along the ground, tallest at the front.
+    private void Spikes()
+    {
+        float ahead = Math.Sign(Velocity.X);
+        int jolt = (int)(Age * 18);
+        Color line = new(0.07f, 0.13f, 0.28f);
+        Color ice = new(0.45f, 0.75f, 0.95f);
+        Color lit = new(0.9f, 0.98f, 1);
+        for (int i = 0; i < 5; i++)
+        {
+            int height = Math.Max(15 - (i * 3) + (((i * 2) + jolt) % 3), 3);
+            float x = (7 - (i * 5)) * ahead;
+
+            // Each narrows to a point: broad at the foot, one unit at the tip.
+            for (int row = 0; row < height; row++)
+            {
+                int half = (height - row) / 5;
+                DrawRect(new Rect2(x - half - 1, -row - 1, (half * 2) + 3, 1), line);
+                DrawRect(new Rect2(x - half, -row - 1, (half * 2) + 1, 1), ice);
+                DrawRect(new Rect2(x - half, -row - 1, 1, 1), lit);
+            }
+
+            DrawRect(new Rect2(x, -height - 1, 1, 1), line);
+        }
+
+        DrawRect(new Rect2(-14, -2, 26, 2), new Color(0.82f, 0.92f, 1));
     }
 
     // A knot of web whose loose ends turn over as it flies; a thrown snare is a fatter bundle tied with a cord.

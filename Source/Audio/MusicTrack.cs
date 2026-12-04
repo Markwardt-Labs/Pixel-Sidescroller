@@ -20,4 +20,7 @@ internal enum MusicTrack
 
     /// <summary>The fight with a boss.</summary>
     Boss,
+
+    /// <summary>The snowbound pass.</summary>
+    Frost,
 }

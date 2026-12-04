@@ -58,6 +58,7 @@
 [ext_resource type="Script" path="res://Source/Travel/Waystone.cs" id="waystone_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Waystone.png" id="waystone_art"]
 [ext_resource type="Script" path="res://Source/Gardens/GardenBed.cs" id="bed_script"]
+[ext_resource type="Texture2D" path="res://Assets/Props/SnowSignpost.png" id="snow_sign"]
 [ext_resource type="Texture2D" path="res://Assets/Props/GardenBed.png" id="bed_art"]
 [ext_resource type="Script" path="res://Source/World/Glow.cs" id="glow"]
 [ext_resource type="Script" path="res://Source/Hounds/Cache.cs" id="cache_script"]
@@ -536,6 +537,12 @@ texture = ExtResource("19_kg476")
 centered = false
 offset = Vector2(-16, -41)
 
+[node name="FrostSign" type="Sprite2D" parent="Decor"]
+position = Vector2(62, 359)
+texture = ExtResource("snow_sign")
+centered = false
+offset = Vector2(-16, -41)
+
 [node name="PaddockSign" type="Sprite2D" parent="Decor"]
 position = Vector2(1448, 359)
 texture = ExtResource("19_kg476")
@@ -887,6 +894,13 @@ script = ExtResource("door_script")
 Destination = 3
 DestinationDoor = "East"
 Prompt = "Enter the cave"
+
+[node name="Frostfell" type="Marker2D" parent="Doors"]
+position = Vector2(34, 358)
+script = ExtResource("door_script")
+Destination = 6
+DestinationDoor = "East"
+Prompt = "Take the pass to Frostfell"
 
 [node name="Wilds" type="Marker2D" parent="Doors"]
 position = Vector2(3796, 358)

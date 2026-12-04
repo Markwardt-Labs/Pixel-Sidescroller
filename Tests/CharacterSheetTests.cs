@@ -38,7 +38,7 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
         Said(summary, "Charms (0 of 1)").ShouldBe(["None worn="]);
         Said(summary, "Effects").ShouldBe(["None="]);
         Said(summary, "In a fight").ShouldBe(["Melee damage=normal", "Arrow damage=normal", "Spell damage=normal", "Damage taken=normal"]);
-        Said(summary, "Forged gear").Count.ShouldBe(5);
+        Said(summary, "Forged gear").Count.ShouldBe(6);
     }
 
     /// <summary>Traits, gear, charms and potions all show, and add up as they do in a fight.</summary>
@@ -82,7 +82,7 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
         RecipesMenu menu = new(workshop, satchel);
         menu.Open();
 
-        menu.Header.ShouldStartWith("7 of 17 potions known.");
+        menu.Header.ShouldStartWith("8 of 18 potions known.");
         menu.Rows.Count.ShouldBe(workshop.Book.Brews.Count + workshop.Book.Upgrades.Count);
         MenuRow healing = menu.Rows[0];
         (healing.Label, healing.Value, healing.Action).ShouldBe(("Healing draught", "have 2", string.Empty));

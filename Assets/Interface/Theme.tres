@@ -665,6 +665,7 @@ Overlay/font_sizes/font_size = 8
 Palette/colors/bad = Color(0.9254902, 0.47843137, 0.42352942, 1)
 Palette/colors/brass = Color(0.4862745, 0.39215687, 0.25882354, 1)
 Palette/colors/experience = Color(0.46, 0.7, 0.34, 1)
+Palette/colors/frost = Color(0.5019608, 0.7529412, 0.9411765, 1)
 Palette/colors/faint = Color(0.47058824, 0.4392157, 0.42352942, 1)
 Palette/colors/gold = Color(0.9490196, 0.76862746, 0.42745098, 1)
 Palette/colors/good = Color(0.56078434, 0.8392157, 0.5803922, 1)

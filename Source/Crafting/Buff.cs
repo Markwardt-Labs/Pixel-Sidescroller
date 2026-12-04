@@ -23,4 +23,7 @@ internal enum Buff
 
     /// <summary>Blades and arrowheads that chill.</summary>
     Rime,
+
+    /// <summary>Warmed through, so that the cold only recedes.</summary>
+    Warmth,
 }

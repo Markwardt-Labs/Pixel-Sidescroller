@@ -16,6 +16,10 @@ internal sealed partial class Level : Node2D
     [Export]
     public bool Hostile { get; set; }
 
+    /// <summary>Gets or sets whether it is cold enough here to tell on whoever is away from a fire.</summary>
+    [Export]
+    public bool Cold { get; set; }
+
     /// <summary>Gets the enemies and practice targets placed here.</summary>
     public IEnumerable<Enemy> Enemies => GetNodeOrNull("Enemies")?.GetChildren().OfType<Enemy>() ?? [];
 
@@ -61,6 +65,20 @@ internal sealed partial class Level : Node2D
 
     /// <summary>Gets the springy mushrooms here.</summary>
     public IEnumerable<Springcap> Springcaps => GetNodeOrNull("Springs")?.GetChildren().OfType<Springcap>() ?? [];
+
+    /// <summary>Gets the rotten ledges here.</summary>
+    public IEnumerable<Crumble> Crumbles => GetNodeOrNull("Crumbles")?.GetChildren().OfType<Crumble>() ?? [];
+
+    /// <summary>Gets whether someone stands on a sheet of ice.</summary>
+    /// <param name="feet">Where they stand.</param>
+    /// <returns>Whether it is slippery there.</returns>
+    public bool IceAt(Vector2 feet) => GetNodeOrNull("Ice")?.GetChildren().OfType<IcePatch>().Any(patch => patch.Covers(feet)) == true;
+
+    /// <summary>Gets whether somewhere is near enough to a fire to be warmed by it.</summary>
+    /// <param name="feet">The place.</param>
+    /// <returns>Whether one of the level's hearths is close by.</returns>
+    public bool WarmthAt(Vector2 feet)
+        => GetNodeOrNull("Hearths")?.GetChildren().OfType<Marker2D>().Any(hearth => Mathf.Abs(feet.X - hearth.Position.X) <= 72 && Mathf.Abs(feet.Y - hearth.Position.Y) <= 48) == true;
 
     /// <summary>Gets the treasure chests here.</summary>
     public IEnumerable<TreasureChest> Chests => GetNodeOrNull("Chests")?.GetChildren().OfType<TreasureChest>() ?? [];

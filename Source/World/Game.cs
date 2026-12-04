@@ -79,6 +79,12 @@ internal sealed partial class Game : Node2D
     private Vector2 savedCheckpoint;
     private CoopSync sync = null!;
     private Ambience rain = null!;
+    private Ambience snow = null!;
+    private bool frostbitten;
+    private readonly float frostbitePerSecond = 2;
+    private readonly float frostbiteHaste = 0.4f;
+    private readonly float snowballChill = 0.22f;
+    private readonly float flurry = 0.45f;
     private FishingLine line = null!;
     private FishingSpot? fishing;
     private Vector2 fishingFrom;
@@ -98,6 +104,14 @@ internal sealed partial class Game : Node2D
     /// <summary>Gets or sets the cave's scene.</summary>
     [Inject(SceneKeys.Cave)]
     public IAsset<PackedScene>? CaveScene { get; set; }
+
+    /// <summary>Gets or sets the snowbound pass's scene.</summary>
+    [Inject(SceneKeys.Frostfell)]
+    public IAsset<PackedScene>? FrostfellScene { get; set; }
+
+    /// <summary>Gets or sets how the cold works into the player. Without it nowhere is cold.</summary>
+    [Inject]
+    public IExposure? Exposure { get; set; }
 
     /// <summary>Gets or sets the input that uses a door or starts talking.</summary>
     [Inject(ActionKeys.Interact)]
@@ -358,6 +372,7 @@ internal sealed partial class Game : Node2D
         waitingMount = GetNode<Sprite2D>("WaitingMount");
         hound = GetNode<Hound>("Hound");
         rain = GetNode<Ambience>("Rain");
+        snow = GetNode<Ambience>("Snow");
         line = GetNode<FishingLine>("Fishing");
         promptTop = prompt.Position.Y;
         Angler?.Stop();
@@ -370,6 +385,7 @@ internal sealed partial class Game : Node2D
         battlefield.EnemyDefeated += OnEnemyDefeated;
         battlefield.Poisoned += OnPoisoned;
         battlefield.Webbed += OnWebbed;
+        battlefield.Numbed += OnNumbed;
         battlefield.Smashed += OnSmashed;
         battlefield.CoinsCollected += OnCoinsCollected;
         if (WaystoneMenu is not null)
@@ -436,6 +452,7 @@ internal sealed partial class Game : Node2D
         await Load(Location.Cave, CaveScene);
         await Load(Location.Wilds, WildsScene);
         await Load(Location.Barrow, BarrowScene);
+        await Load(Location.Frostfell, FrostfellScene);
         if (campaign is null || !IsInstanceValid(this) || !IsInsideTree())
         {
             return;
@@ -487,9 +504,13 @@ internal sealed partial class Game : Node2D
         battlefield.Paused = away && !sync.Shared;
         // The water lies along the bottom of the view, behind the display, which someone fishing has no use for.
         hud.Visible = !screened && fishing is null;
-        rain.Strength = level.Outdoors ? Weather?.Rain ?? 0 : 0;
+        // Where it is cold what falls is snow, which wets nothing and never quite stops.
+        float shower = level.Outdoors ? Weather?.Rain ?? 0 : 0;
+        rain.Strength = level.Cold ? 0 : shower;
         battlefield.Rainfall = rain.Strength;
         rain.Blocked = RainStops;
+        snow.Strength = level.Cold ? flurry + ((1 - flurry) * shower) : 0;
+        snow.Blocked = RainStops;
         ShowNight();
         hud.Refresh(style, Mount);
         ShowBoss();
@@ -501,6 +522,7 @@ internal sealed partial class Game : Node2D
         ShowFonts();
         ShowWaystones();
         ShowGarden();
+        ShowCold(screened);
         ShowQuests();
         AutoSave(delta);
         if (screened)
@@ -658,6 +680,8 @@ internal sealed partial class Game : Node2D
             Vitals.Damage(Math.Min(poisonPerSecond * (float)delta, Vitals.Health - 1));
         }
 
+        Freeze(delta);
+
         // Rain brings on whatever grows under the open sky twice as fast.
         float shower = Weather?.Rain ?? 0;
         Garden?.Grow(delta * (1 + shower), Daylight?.Night >= 0.5f);
@@ -674,6 +698,46 @@ internal sealed partial class Game : Node2D
             }
         }
     }
+
+    // The cold creeps in where there is no fire to hand; once all the way in, it wears at health without ever taking
+    // the last of it.
+    private void Freeze(double delta)
+    {
+        if (Exposure is null)
+        {
+            return;
+        }
+
+        bool warded = Charms?.Worn(Charm.Winter) == true;
+        Exposure.Step(
+            new Climate(level.Cold, level.WarmthAt(player.Position), level.Cold ? Weather?.Rain ?? 0 : 0, Daylight?.Night ?? 0, Buffs?.Remaining(Buff.Warmth) > 0, battlefield.Boons.Insulation, warded),
+            delta);
+        if (Exposure.Frostbitten && Vitals is { Health: > 1 })
+        {
+            Vitals.Damage(Math.Min(frostbitePerSecond * (float)delta, Vitals.Health - 1));
+        }
+    }
+
+    private void ShowCold(bool screened)
+    {
+        player.Numb = Exposure?.Frostbitten == true;
+        if (Exposure is null)
+        {
+            return;
+        }
+
+        hud.ShowCold(Exposure.Chill, Exposure.Frostbitten, level.Cold);
+        if (Exposure.Frostbitten && !frostbitten && !screened)
+        {
+            battlefield.Announce(player.Position + new Vector2(0, -26), "FROSTBITTEN", new Color(0.6f, 0.85f, 1));
+            Sounds?.Play(Sound.Frost);
+            Notice("Frostbitten: get to a fire");
+        }
+
+        frostbitten = Exposure.Frostbitten;
+    }
+
+    private void OnNumbed() => Exposure?.Numb(snowballChill);
 
     // The boss's bar and music last as long as it is fighting.
     private void ShowBoss()
@@ -695,6 +759,7 @@ internal sealed partial class Game : Node2D
                 Location.Cave => MusicTrack.Cave,
                 Location.Wilds => MusicTrack.Wilds,
                 Location.Barrow => MusicTrack.Barrow,
+                Location.Frostfell => MusicTrack.Frost,
                 _ => MusicTrack.Indoors,
             };
         }
@@ -841,12 +906,14 @@ internal sealed partial class Game : Node2D
             }
         }
 
+        ShowSeason(level.Cold);
         sky.Modulate = Colors.White.Lerp(deepSky, night);
         clouds.Modulate = sky.Modulate;
         stars.Modulate = undimmed with { A = night };
-        fireflies.Strength = night * (1 - rain.Strength);
+        fireflies.Strength = level.Cold ? 0 : night * (1 - rain.Strength);
         fireflies.Blocked = RainStops;
         fireflies.Modulate = undimmed;
+        snow.Modulate = Colors.White.Lerp(undimmed, 0.6f);
         player.GetNodeOrNull<Glow>("Glow")?.Shine(night);
         foreach (Glow glow in level.Glows)
         {
@@ -860,6 +927,16 @@ internal sealed partial class Game : Node2D
         }
 
         wasDark = dark;
+    }
+
+    // The far landscape lies under snow as seen from a cold place.
+    private void ShowSeason(bool cold)
+    {
+        foreach (string layer in new[] { "Mountains", "ForestFar", "ForestNear" })
+        {
+            background.GetNodeOrNull<CanvasItem>($"{layer}/Sprite")?.Set(CanvasItem.PropertyName.Visible, !cold);
+            background.GetNodeOrNull<CanvasItem>($"{layer}/Snow")?.Set(CanvasItem.PropertyName.Visible, cold);
+        }
     }
 
     private void ShowGarden()
@@ -994,7 +1071,7 @@ internal sealed partial class Game : Node2D
         player.Traits = battlefield.Boons.Traits;
         if (Vitals is not null)
         {
-            Vitals.Haste = (Charms?.Recovery ?? 1) * (Traits?.Haste ?? 1);
+            Vitals.Haste = (Charms?.Recovery ?? 1) * (Traits?.Haste ?? 1) * (Exposure?.Frostbitten == true ? frostbiteHaste : 1);
         }
 
         hud.ShowBelt(hand is null ? null : Workshop.Book.Items[hand], hand is null ? 0 : Satchel.Count(hand), Buffs);
@@ -1176,6 +1253,7 @@ internal sealed partial class Game : Node2D
         player.Respawn(at);
         battlefield.Enter(level, player);
         Buffs?.Clear();
+        Exposure?.Reset();
         player.Combat?.Reset();
         player.Combat?.Restore(saved.Sheathed);
         stowedForNow = false;
@@ -1374,6 +1452,9 @@ internal sealed partial class Game : Node2D
                 Buffs?.Apply(Buff.Veil, item.Seconds);
                 battlefield.Vanish();
                 break;
+            case PotionEffect.Warmth:
+                Buffs?.Apply(Buff.Warmth, item.Seconds);
+                break;
             case PotionEffect.Cinder:
                 // One oil wipes off the other.
                 Buffs?.End(Buff.Rime);
@@ -1425,6 +1506,13 @@ internal sealed partial class Game : Node2D
         {
             Sounds?.Play(Sound.QuestReady);
             Notice($"The Slime Queen has fallen. You found a charm: {Charms.Info(Charm.Jelly).Name}");
+        }
+
+        // So does the troll leave the cold of its own heart behind.
+        if (enemy.Kind == EnemyKind.Troll && Charms?.Grant(Charm.Winter) == true)
+        {
+            Sounds?.Play(Sound.QuestReady);
+            Notice($"The Rime Troll has fallen. You found a charm: {Charms.Info(Charm.Winter).Name}");
         }
 
         int line = 0;
@@ -1815,7 +1903,7 @@ internal sealed partial class Game : Node2D
         fishingWordLeft = 0;
         noticeLeft = 0;
         prompt.Visible = false;
-        angler.Cast(spot.Waters, level.Outdoors && Weather?.Rain > 0.5f);
+        angler.Cast(spot.Waters, level.Outdoors && !level.Cold && Weather?.Rain > 0.5f);
         Sounds?.Play(Sound.Swing);
 
         // Both hands are for the rod.
@@ -2046,6 +2134,7 @@ internal sealed partial class Game : Node2D
             waitingAt = player.Position;
             wasMounted = false;
         }
+        bool wasCold = level.Cold;
         Show(destination);
         respawnPoint = at;
         lastStood = respawnPoint;
@@ -2053,6 +2142,11 @@ internal sealed partial class Game : Node2D
         player.LimitCamera(level.Size);
         player.Respawn(respawnPoint);
         noticeLeft = 0;
+        if (level.Cold && !wasCold)
+        {
+            Notice("The air bites here. Keep near a fire");
+        }
+
         battlefield.Enter(level, player);
         player.ShowMount();
         sync.Moved(Situation(true));
@@ -2092,6 +2186,7 @@ internal sealed partial class Game : Node2D
         StopFishing();
         Vitals?.Restore();
         Buffs?.Clear();
+        Exposure?.Reset();
         player.Combat?.Reset();
         Mount?.Dismount();
         Mount?.Rest();

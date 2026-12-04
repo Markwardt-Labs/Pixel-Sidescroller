@@ -39,9 +39,15 @@ the walk back after a defeat.
 
 ## The air
 
-`Ambience` draws leaves, drips or motes behind the ground. They are fixed in the world, not on the screen,
+`Ambience` draws leaves, drips or motes behind the ground. Rain, fireflies and snow are more of the same, belonging
+to the game rather than a level. They are fixed in the world, not on the screen,
 and wrap from one side of the view to the other, so a few fill a level of any size. Their paths come from
 their number and the time alone, with no state to keep.
+
+## Seasons
+
+A cold level shows the snowbound copies of the far landscape, which `Background` keeps hidden beside the green ones,
+so that no level needs a background of its own.
 
 ## Rain
 

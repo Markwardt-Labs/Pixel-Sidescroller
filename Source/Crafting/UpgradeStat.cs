@@ -17,4 +17,7 @@ internal enum UpgradeStat
 
     /// <summary>Damage taken by the mount.</summary>
     Barding,
+
+    /// <summary>How slowly the cold takes hold.</summary>
+    Warmth,
 }

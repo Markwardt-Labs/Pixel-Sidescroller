@@ -26,6 +26,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     private bool turning;
     private bool lowering;
     private bool accepting;
+    private Exposure exposure = null!;
     private Progression progression = null!;
     private Traits traits = null!;
     private readonly List<Campaign> kept = [];
@@ -201,6 +202,9 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         menuScreen.Back = closeMenu.Object;
         game.WildsScene = Scene("Wilds");
         game.BarrowScene = Scene("Barrow");
+        game.FrostfellScene = Scene("Frostfell");
+        exposure = new Exposure();
+        game.Exposure = exposure;
         Mock<IInput> choose = new Mock<IInput>();
         choose.Setup(i => i.IsJustPressed()).Returns(() => mage);
         game.StyleMage = choose.Object;
@@ -1255,6 +1259,114 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.Position.X.ShouldBe(wilds.Door("Barrow").Position.X, 1);
     }
 
+    /// <summary>The pass west of the village lies under snow, with its own music, and leads back.</summary>
+    [Test]
+    public async Task TravelsToFrostfellAndBack()
+    {
+        Soundtrack music = new();
+        game.Soundtrack = music;
+        Ambience snow = game.GetNode<Ambience>("Snow");
+        CanvasItem white = game.GetNode<CanvasItem>("Background/Mountains/Snow");
+        await Frames(2);
+        (snow.Strength, white.Visible).ShouldBe((0, false));
+
+        player.Position = level.Door("Frostfell").Position;
+        await Frames(10);
+        Offered().ShouldBe("E: Take the pass to Frostfell");
+        await Use();
+
+        game.Level.Name.ToString().ShouldBe("Frostfell");
+        player.IsOnFloor().ShouldBeTrue();
+        music.Track.ShouldBe(MusicTrack.Frost);
+        snow.Strength.ShouldBeGreaterThan(0);
+        game.GetNode<Ambience>("Rain").Strength.ShouldBe(0);
+        game.GetNode<Ambience>("Fireflies").Strength.ShouldBe(0);
+        (white.Visible, game.GetNode<CanvasItem>("Background/Mountains/Sprite").Visible).ShouldBe((true, false));
+
+        await Use();
+
+        game.Level.ShouldBeSameAs(level);
+        player.Position.X.ShouldBe(level.Door("Frostfell").Position.X, 1);
+        (snow.Strength, white.Visible).ShouldBe((0, false));
+    }
+
+    /// <summary>
+    /// Away from a fire the cold gets in, and once all the way in it slows the player and wears at health until a fire
+    /// or a draught is found.
+    /// </summary>
+    [Test]
+    public async Task FreezesAwayFromTheFires()
+    {
+        await GoToFrostfell();
+        Level pass = game.Level;
+        foreach (Enemy enemy in pass.Enemies.ToList())
+        {
+            enemy.Free();
+        }
+
+        player.Position = new Vector2(2640, 358);
+        await Frames(60);
+        exposure.Chill.ShouldBeGreaterThan(0);
+        player.Numb.ShouldBeFalse();
+
+        exposure.Numb(1);
+        float health = vitals.Health;
+        await Frames(60);
+        player.Numb.ShouldBeTrue();
+        vitals.Health.ShouldBeLessThan(health);
+
+        satchel.Restore(new SatchelState { Items = new() { ["cider"] = 1 }, Selected = "cider" });
+        drinking = true;
+        await Frames(1);
+        drinking = false;
+        await Frames(36);
+        buffs.Remaining(Buff.Warmth).ShouldBeGreaterThan(0);
+        float chill = exposure.Chill;
+        await Frames(30);
+        exposure.Chill.ShouldBeLessThan(chill);
+
+        player.Position = pass.GetNode<Marker2D>("Hearths/Campfire").Position;
+        await Frames(250);
+        (exposure.Chill, player.Numb).ShouldBe((0, false));
+    }
+
+    /// <summary>The Rime Troll's fall leaves its heart behind, which keeps the cold off for good.</summary>
+    [Test]
+    public async Task WinsTheWinterHeartFromTheTroll()
+    {
+        await GoToFrostfell();
+        Enemy troll = game.Level.Enemies.Single(enemy => enemy.Kind == EnemyKind.Troll);
+        Battlefield battlefield = game.GetNode<Battlefield>("Battlefield");
+        Move blow = new() { Kind = (int)CombatEventKind.Strike, Damage = 1000, Reach = 60, Hit = (int)HitKind.Heavy };
+
+        battlefield.Perform(new Fighter { Id = battlefield.Self, Position = troll.Position + new Vector2(30, 0), FacingRight = false }, new Deed { Move = blow });
+        await Frames(3);
+
+        troll.Brain!.Alive.ShouldBeFalse();
+        game.Charms!.Worn(Charm.Winter).ShouldBeTrue();
+        exposure.Numb(0.5f);
+        player.Position = new Vector2(2640, 358);
+        await Frames(250);
+        exposure.Chill.ShouldBe(0);
+    }
+
+    private async Task GoToFrostfell()
+    {
+        ArmPlayer();
+        player.Position = level.Door("Frostfell").Position;
+        await Frames(10);
+        await Use();
+        game.Level.Name.ToString().ShouldBe("Frostfell");
+
+        // Injection would give each its wits in the real game.
+        foreach (Enemy enemy in game.Level.Enemies)
+        {
+            enemy.Brain = new EnemyBrain();
+        }
+
+        await Frames(5);
+    }
+
     /// <summary>While the boss fights, its bar shows and its music plays, and its fall is marked.</summary>
     [Test]
     public async Task StagesTheBossFight()
@@ -1745,11 +1857,18 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(2);
 
         MapPage chart = (MapPage)tabbed.FindChild("MapPage", true, false);
-        ((Label)chart.FindChild("MapHeader", true, false)).Text.ShouldBe("You are in the cottage. 0 of 4 waystones attuned.");
+        ((Label)chart.FindChild("MapHeader", true, false)).Text.ShouldBe("You are in the cottage. 0 of 5 waystones attuned.");
+        foreach (PanelContainer frame in chart.FindChildren("*Box", nameof(PanelContainer), true, false).Cast<PanelContainer>())
+        {
+            // Within the rule drawn under the heading, which is as wide as the page.
+            frame.Position.X.ShouldBeGreaterThanOrEqualTo(52, frame.Name);
+            (frame.Position.X + frame.Size.X).ShouldBeLessThanOrEqualTo(588, frame.Name);
+        }
+
         chart.Roads.ShouldBe(
             [
                 (Location.Village, Location.Cottage), (Location.Village, Location.Tavern), (Location.Village, Location.Cave),
-                (Location.Village, Location.Wilds), (Location.Wilds, Location.Barrow),
+                (Location.Village, Location.Wilds), (Location.Wilds, Location.Barrow), (Location.Village, Location.Frostfell),
             ],
             true);
     }

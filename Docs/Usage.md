@@ -63,14 +63,14 @@ Set `Character` to a key of the dialogue file to let the player talk to it.
 ## Placing enemies
 
 Add a `Node2D` with `Enemy.cs` under a level's `Enemies` node, where its feet go, with a child `Sprite2D`
-named `Sprite` using a sheet of `Assets/Enemies/` (6 columns, 4 rows, `Centered` off, offset
+named `Sprite` using a sheet of `Assets/Enemies/` (6 columns, 4 rows, 5 for a frost wolf or a spider, `Centered` off, offset
 `(-cell width / 2, -cell height)`). Set `Kind`, `PatrolRange` and `FacesLeft`, and set the level's `Hostile`.
 Bushes or tall grass under a `Cover` node become hiding places. A bat is placed on the ground like the rest
-and hangs above it by itself. A spider is placed the same way, with 5 rows in its sheet, under rock high enough
+and hangs above it by itself. A spider is placed the same way, under rock high enough
 to hang from. Set `Dormant` to keep one out of sight until a boss calls, or `Nocturnal` to
 keep it away until night. Enemies walk only
-flat ground, so a one-tile step is enough to keep one to its own stretch; `WardedWestOf` stops one being
-attacked from beyond such a step. A kind with `Boss` in its stats gets the boss
+flat ground, so a one-tile step is enough to keep one to its own stretch; `WardedWestOf` or `WardedEastOf` stops
+one being attacked from beyond such a step. A kind with `Boss` in its stats gets the boss
 bar, music, enrage and call; give it a `Title` in `Enemy`.
 
 ## Placing urns, loose rock, springcaps and traps
@@ -95,7 +95,9 @@ of each hero body for running armed, walking behind a guard and striking in mid-
 head of the walking farmer and dog (and the dog's coat), the sitting cat (all but its tail from one frame), the
 slime and the ember slime (from the slime), the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the stone golem, the flames and ice laid over enemies, the cobweb, the urns, the powder keg (from the barrel), the floor spikes, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
 board, the waystone, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`), the
-item icons from slime gel on, the hound that follows (from the village dog), the mound and hole of a buried cache and the art of each weapon put away (from its weapon sheet, or drawn as a scabbard).
+item icons from slime gel on, everything of Frostfell (the snowbound landscape, ground and growth, the frost wolf
+from the dire wolf, the Rime Troll from the brute, Torvald from the miner, and the snow imp, ice and rotten ledge),
+the hound that follows (from the village dog), the mound and hole of a buried cache and the art of each weapon put away (from its weapon sheet, or drawn as a scabbard).
 It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's
 spear and the wizard's staff held still), the firebolt and the top of the hero staff's smear. It also keeps the
 Brute's and the Barrow King's feet on the ground, takes loose rein ends off the horse, repairs the bookshelf and the
@@ -141,6 +143,20 @@ Add a `Node2D` with `TreasureChest.cs` under a level's `Chests` node, where its 
 `Sprite2D` named `Sprite` using `Assets/Props/TreasureChest.png` (`Hframes` 2, `Centered` off, offset
 `(-20, -44)`). Set a unique `Id`, the `Coins`, and an `Item` with its `Amount`. The top of a plank platform
 is 3 pixels higher than turf in the same row.
+
+## Making a place cold
+
+Set the level's `Cold`: snow replaces rain, the far landscape turns white and the cold meter works. Paint with
+`Assets/Terrain/Snow.tres`, which is laid out as the grass atlas is. Then:
+
+- Fires: a `Marker2D` under `Hearths` at the feet of each warms whoever stands near. Have one before and after any
+  hard stretch.
+- Ice: a `Node2D` with `IcePatch.cs` under `Ice`, at the left end of the sheet at foot height, with its `Width`, and
+  a child sprite repeating `Assets/Terrain/Ice.png` over that width (4 pixels above).
+- Rotten ledges: a `Node2D` with `Crumble.cs` under `Crumbles`, at the middle of its top, with a `Sprite` child
+  using `Assets/Props/Ledge.png` (2 `Hframes`, `Centered` off, offset `(-32, -2)`) and a `StaticBody2D` named `Body`
+  holding a one-way `CollisionShape2D` named `Shape`, 64x8, 4 pixels down. One walked at a run holds long enough
+  to cross.
 
 ## Filling the air
 
