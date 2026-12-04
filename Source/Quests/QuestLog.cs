@@ -44,6 +44,10 @@ internal interface IQuestLog
     /// <returns>Whether felling one would count.</returns>
     bool Hunted(EnemyKind kind);
 
+    /// <summary>Records how deep a trip down the Old Workings has got, for the quests that ask it.</summary>
+    /// <param name="depth">The chambers cleared on the trip.</param>
+    void Delved(int depth);
+
     /// <summary>Works a character's quests into what they say. A quest ready to report to them is rewarded.</summary>
     /// <param name="character">The character.</param>
     /// <param name="speaker">What they say otherwise.</param>
@@ -94,7 +98,7 @@ internal sealed class QuestLog(ISatchel satchel, IWorkshop workshop) : IQuestLog
         int done = quest.Objective.Kind switch
         {
             ObjectiveKind.Collect => satchel.Count(quest.Objective.Target),
-            ObjectiveKind.Defeat => counted,
+            ObjectiveKind.Defeat or ObjectiveKind.Delve => counted,
             _ => quest.Objective.Count,
         };
         return Math.Clamp(done, 0, quest.Objective.Count);
@@ -123,6 +127,15 @@ internal sealed class QuestLog(ISatchel satchel, IWorkshop workshop) : IQuestLog
         foreach (Quest quest in Current().Where(quest => quest.Objective.Kind == ObjectiveKind.Defeat && quest.Objective.Target == kind.ToString()))
         {
             satchel.Track(quest.Id, Math.Min((satchel.Tracked(quest.Id) ?? 0) + 1, quest.Objective.Count));
+        }
+    }
+
+    /// <inheritdoc />
+    public void Delved(int depth)
+    {
+        foreach (Quest quest in Current().Where(quest => quest.Objective.Kind == ObjectiveKind.Delve))
+        {
+            satchel.Track(quest.Id, Math.Clamp(depth, satchel.Tracked(quest.Id) ?? 0, quest.Objective.Count));
         }
     }
 

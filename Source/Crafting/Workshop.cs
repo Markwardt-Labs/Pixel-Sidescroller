@@ -101,7 +101,7 @@ internal sealed class Workshop(ISatchel satchel, IBuffs buffs) : IWorkshop
     {
         get
         {
-            float might = buffs.Remaining(Buff.Strength) > 0 ? strength : 1;
+            float might = (buffs.Remaining(Buff.Strength) > 0 ? strength : 1) * (1 + Bonus(UpgradeStat.Might));
             return new Boons
             {
                 Melee = (1 + Bonus(UpgradeStat.Melee)) * might,

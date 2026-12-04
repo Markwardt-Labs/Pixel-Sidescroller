@@ -47,4 +47,7 @@ internal enum Location
 
     /// <summary>The wilderness between the Wilds and the Ashlands.</summary>
     AshRoad,
+
+    /// <summary>The mine workings abandoned below the cave, sealed chamber by chamber.</summary>
+    Workings,
 }

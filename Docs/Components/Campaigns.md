@@ -47,4 +47,4 @@ not a way to heal. A defeated player is saved as already returned and restored. 
 longer exists gives way to the starting one.
 
 Coins still lying about are counted into the save. Not saved: what has been picked, potion and poison effects, cooldowns,
-the mount's health and wind, and the enemies.
+the mount's health and wind, and the enemies, apart from which chambers of a trip below have been cleared.

@@ -39,6 +39,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddScene(SceneKeys.Frostfell, "res://Scenes/Frostfell.tscn");
         services.AddScene(SceneKeys.Mirefen, "res://Scenes/Mirefen.tscn");
         services.AddScene(SceneKeys.Ashlands, "res://Scenes/Ashlands.tscn");
+        services.AddScene(SceneKeys.Workings, "res://Scenes/Workings.tscn");
         services.AddScene(SceneKeys.Spire, "res://Scenes/Spire.tscn");
         services.AddScene(SceneKeys.Pit, "res://Scenes/Pit.tscn");
         services.AddInputAxis(ActionKeys.Move, "move_left", "move_right");
@@ -222,6 +223,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<AudioStream>(MusicKeys.FenMusic, "res://Assets/Music/Fen.wav");
         services.AddAsset<AudioStream>(MusicKeys.SpireMusic, "res://Assets/Music/Spire.wav");
         services.AddAsset<AudioStream>(MusicKeys.AshMusic, "res://Assets/Music/Ash.wav");
+        services.AddAsset<AudioStream>(MusicKeys.WorkingsMusic, "res://Assets/Music/Workings.wav");
     }
 
 #if DEBUG

@@ -57,7 +57,8 @@ companion's fishing line is not shown. A trial in the pit is run by its simulato
 the world, so whoever takes over carries it on, and striking the gong while mirroring asks the simulator to. Coins, loot, experience and quest and bounty
 credit for a kill go to every player in the level, so nobody competes for them; what a pot held goes to whoever
 broke it. Chests, satchel, coins, upgrades,
-traits, charms, quests, bounties, talks, shops, garden beds and buried caches are each player's own.
+traits, charms, quests, bounties, talks, shops, garden beds, buried caches and trips down the Old Workings are each
+player's own.
 
 ## No pausing
 

@@ -62,6 +62,10 @@ internal sealed record Campaign
     /// <summary>Gets where the mount was left standing, if it was left anywhere.</summary>
     public SavedPoint? MountPosition { get; init; }
 
+    /// <summary>Gets the trip down the Old Workings under way, when saved part way down.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DelveRun? Delve { get; init; }
+
     /// <summary>Gets the characters who have been talked to.</summary>
     public IReadOnlyList<string> Met { get; init; } = [];
 

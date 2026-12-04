@@ -11,4 +11,7 @@ internal enum ObjectiveKind
 
     /// <summary>Go and talk to someone.</summary>
     Visit,
+
+    /// <summary>Clear so many chambers of the Old Workings in one trip, while the quest is under way.</summary>
+    Delve,
 }

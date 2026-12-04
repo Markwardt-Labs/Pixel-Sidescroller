@@ -13,7 +13,8 @@ Its door is in the village, and a rope at the top slides back down to it.
 What works what is a name. Levers, plates and chimes carry a `Link`, and gates and updrafts ask the level whether
 that name is powered: a lever of it thrown, a plate of it borne on or a chime of it sounding. Every lever of a link
 moves together, which is how a way is opened or shut from either side. A test checks that no gate can be left shut
-on someone with nothing on their side to work it.
+on someone with nothing on their side to work it. A gate that seals a chamber of the Old Workings is
+worked by that chamber's enemies instead of a link.
 
 ## Nothing to save
 

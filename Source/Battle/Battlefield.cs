@@ -90,6 +90,7 @@ internal sealed partial class Battlefield : Node2D
     private double smoke;
     private double fallen;
     private bool reported;
+    private int settled;
     private bool heralded;
     private bool roused;
     private bool uncrowned;
@@ -189,6 +190,9 @@ internal sealed partial class Battlefield : Node2D
     /// <summary>Gets or sets the enemies' senses.</summary>
     [Inject]
     public IPerception? Perception { get; set; }
+
+    /// <summary>Gets or sets what picks a number below the one given, which decides the company each chamber holds.</summary>
+    public Func<int, int> Company { get; set; } = Random.Shared.Next;
 
     /// <summary>Gets or sets the rules of the pit's trials; null where none are held.</summary>
     [Inject]
@@ -351,6 +355,7 @@ internal sealed partial class Battlefield : Node2D
         }
 
         howled.Clear();
+        settled = 0;
         trapClock = 0;
         heralded = false;
         declared.Clear();
@@ -385,6 +390,13 @@ internal sealed partial class Battlefield : Node2D
 
         Reset(level);
     }
+
+    /// <summary>
+    /// Marks the chambers a trip being taken up had already cleared, whose companies are then found fallen. To be called
+    /// just after entering their level.
+    /// </summary>
+    /// <param name="chambers">How many, from the first.</param>
+    public void Settle(int chambers) => settled = chambers;
 
     /// <summary>Pulls a lever, and with it every lever working the same thing.</summary>
     /// <param name="lever">The lever.</param>
@@ -479,7 +491,7 @@ internal sealed partial class Battlefield : Node2D
         List<Rect2> standing = [player.Body, .. Others.Where(other => !other.Away).Select(other => other.Body), .. Living.Select(enemy => enemy.Body), .. level.Blocks.Select(block => block.Space)];
         foreach (Gate gate in level.Gates)
         {
-            if (gate.Advance(level.Powered(gate.Link), standing.Any(body => body.Intersects(gate.Frame)), delta))
+            if (gate.Advance(gate.Seals > 0 ? level.Cleared(gate.Seals) : level.Powered(gate.Link), standing.Any(body => body.Intersects(gate.Frame)), delta))
             {
                 Sounds?.Play(Sound.Gate);
             }
@@ -572,6 +584,7 @@ internal sealed partial class Battlefield : Node2D
             enemy.Revive(level);
         }
 
+        Unpack();
         Crown();
 
         if (Mirrored)
@@ -1380,6 +1393,32 @@ internal sealed partial class Battlefield : Node2D
             eligible[index].Brain!.Crown(kind);
             eligible[index].QueueRedraw();
         }
+    }
+
+    // Sends out one company in each chamber that has none out. Chambers already cleared on the trip being taken up are
+    // emptied again as they come out.
+    private void Unpack()
+    {
+        if (Mirrored || level!.Enemies.Any(enemy => !enemy.Started))
+        {
+            return;
+        }
+
+        foreach (IGrouping<int, Enemy> chamber in level.Enemies.Where(enemy => enemy.Chamber > 0).GroupBy(enemy => enemy.Chamber).Where(chamber => chamber.All(enemy => enemy.Sleeping)).ToList())
+        {
+            List<int> packs = [.. chamber.Select(enemy => enemy.Pack).Distinct().Order()];
+            int pack = packs[Company(packs.Count)];
+            foreach (Enemy enemy in chamber.Where(enemy => enemy.Pack == pack))
+            {
+                enemy.Emerge(level);
+                if (chamber.Key <= settled)
+                {
+                    enemy.Fallen();
+                }
+            }
+        }
+
+        settled = 0;
     }
 
     // A volatile champion swells where it fell, and then goes off.
@@ -3068,7 +3107,7 @@ internal sealed partial class Battlefield : Node2D
         Jolt(2, 0.4);
         string cry = caller.Kind switch { EnemyKind.SlimeQueen => "COME, MY DARLINGS!", EnemyKind.Troll => "TO ME, WHITE ONES!", EnemyKind.Gulper => "BRRRUP! BRRRUP!", EnemyKind.Warden => "WIND THE WORKS!", EnemyKind.Colossus => "WAKE, EMBERS!", _ => "RISE, MY BROOD!" };
         Tell(Over(caller, 28), cry, new Color(0.5f, 1, 0.9f));
-        foreach (Enemy sleeper in level!.Enemies.Where(enemy => enemy.Sleeping && enemy.Dormant && !enemy.Ambush && enemy.Trial == 0).ToList())
+        foreach (Enemy sleeper in level!.Enemies.Where(enemy => enemy.Sleeping && enemy.Dormant && !enemy.Ambush && enemy.Trial == 0 && enemy.Chamber == 0).ToList())
         {
             sleeper.Wake(target.Position.X);
             howled.Add(sleeper);

@@ -196,6 +196,9 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Trials trials = new(satchel, charms);
         game.Trials = trials;
         game.TrialMenu = new TrialMenu(trials);
+        Delve delve = new(satchel, vitals) { Roll = _ => 0 };
+        game.Delve = delve;
+        game.DelveMenu = new DelveMenu(delve);
         Bestiary bestiary = new(satchel);
         game.Bestiary = bestiary;
         game.BestiaryMenu = new BestiaryMenu(bestiary);
@@ -216,6 +219,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.MirefenScene = Scene("Mirefen");
         game.SpireScene = Scene("Spire");
         game.AshlandsScene = Scene("Ashlands");
+        game.WorkingsScene = Scene("Workings");
         game.Wilderness = new WildernessBuilder(new WildernessPlanner(), new BlendedTiles());
         game.VillageScene = Scene("Level");
         game.PitScene = Scene("Pit");
@@ -1687,6 +1691,78 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.Position.X.ShouldBe(level.SpawnPoint.X, 1);
     }
 
+    /// <summary>A chamber cleared below the cave fills the haul and wakes the stone, and the winch brings the haul up.</summary>
+    [Test]
+    public async Task BringsAHaulUpFromTheOldWorkings()
+    {
+        await GoDown();
+        int coins = satchel.Coins;
+        int iron = satchel.Count("iron");
+
+        await ClearChamber(1);
+
+        (game.Delve!.Depth, HudText("TrialName"), HudText("TrialWave")).ShouldBe((1, "The Old Workings", "Cleared 1   Haul: 20 coins, 1 find"));
+        satchel.Coins.ShouldBe(coins);
+        player.Position = Stones().First().Position;
+        await Frames(360);
+        Offered().ShouldBe("E: Touch the boon stone");
+        await Use();
+        HudMenuTitle().ShouldBe("Boon stone");
+        game.DelveMenu!.Accept();
+        await PressKey(down => leave = down);
+        game.Delve.Held.ShouldBe([DelveBoon.Whetted]);
+        game.GetNode<PromptBanner>("Hud/Prompt").Visible.ShouldBeFalse();
+
+        player.Position = game.Level.Door("West").Position;
+        await Frames(10);
+        Offered().ShouldBe("E: Ride up with the haul");
+        kept.Clear();
+        await Use();
+
+        game.Level.Name.ToString().ShouldBe("Cave");
+        (satchel.Coins, satchel.Count("iron")).ShouldBe((coins + 20, iron + 1));
+        (game.Delve.Depth, game.Delve.Held.Count, kept[^1].Delve).ShouldBe((0, 0, null));
+    }
+
+    /// <summary>A defeat below the cave loses the haul and leaves the player at the head of the winch.</summary>
+    [Test]
+    public async Task LosesTheHaulToADefeatInTheOldWorkings()
+    {
+        await GoDown();
+        int coins = satchel.Coins;
+        int iron = satchel.Count("iron");
+        await ClearChamber(1);
+
+        player.Combat!.Receive(new Hit(10_000, HitKind.Heavy, player.Position.X + 20), true);
+        await Frames(200);
+
+        game.Level.Name.ToString().ShouldBe("Cave");
+        player.Position.X.ShouldBe(game.Level.Door("Workings").Position.X, 2);
+        (satchel.Coins, satchel.Count("iron")).ShouldBe((coins, iron));
+        (game.Delve!.Depth, game.Delve.Haul.Empty, game.Delve.Deepest).ShouldBe((0, true, 1));
+    }
+
+    /// <summary>A trip left part of the way down resumes with its haul, and its cleared chambers are not fought again.</summary>
+    [Test]
+    public async Task ResumesATripPartWayDown()
+    {
+        DelveRun run = new() { Depth = 2, Coins = 50, Items = new Dictionary<string, int> { ["iron"] = 1 }, Boons = [DelveBoon.Hardened] };
+        await Reopen(new Campaign { Id = "older", Location = Location.Workings, Delve = run });
+        ArmPlayer();
+        GiveWits();
+        await Frames(30);
+
+        (game.Level.Cleared(1), game.Level.Cleared(2), game.Level.Held(3)).ShouldBe((true, true, true));
+        (game.Delve!.Depth, game.Delve.Haul.Coins).ShouldBe((2, 50));
+        game.Delve.Held.ShouldBe([DelveBoon.Hardened]);
+        kept.Clear();
+
+        pausing = true;
+        await Frames(2);
+
+        (kept[^1].Location, kept[^1].Delve!.Depth, kept[^1].Delve!.Coins).ShouldBe((Location.Workings, 2, 50));
+    }
+
     /// <summary>The ride key calls the mount and gets off it again, leaving it standing there.</summary>
     [Test]
     public async Task MountsAndDismounts()
@@ -2129,7 +2205,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         tabbed.FindChild("MapTab", true, false).EmitSignal(BaseButton.SignalName.Pressed);
         await Frames(2);
         chart.FindChildren("*Plate", nameof(PanelContainer), true, false).Count.ShouldBe(5);
-        ((Label)chart.FindChild("VillageZones", true, false)).Text.ShouldBe("Cottage, Tavern, Pit, Cave, Windspire");
+        ((Label)chart.FindChild("VillageZones", true, false)).Text.ShouldBe("Cottage, Tavern, Pit, Cave, Old Workings, Windspire");
         ((Label)chart.FindChild("WildsZones", true, false)).Text.ShouldBe("The Barrow");
         chart.Roads.ShouldBe([(Location.Village, Location.Wilds), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen), (Location.Wilds, Location.Ashlands)], true);
         chart.Selected.ShouldBe(Location.Village);
@@ -2549,6 +2625,44 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         asset.Setup(a => a.Load()).Returns(Task.FromResult(GD.Load<PackedScene>($"res://Scenes/{name}.tscn")));
         return asset.Object;
     }
+
+    private async Task GoDown()
+    {
+        ArmPlayer();
+        player.Position = level.Door("CaveWest").Position;
+        await Frames(10);
+        await Use();
+        player.Position = game.Level.Door("Workings").Position;
+        await Frames(10);
+        Offered().ShouldBe("E: Take the winch down");
+        await Use();
+        game.Level.Name.ToString().ShouldBe("Workings");
+        GiveWits();
+        await Frames(10);
+    }
+
+    // Injection would give each its wits in the real game.
+    private void GiveWits()
+    {
+        foreach (Enemy enemy in game.Level.Enemies)
+        {
+            enemy.Brain = new EnemyBrain();
+        }
+    }
+
+    // Felled without reward, so that no coin of theirs is mixed in with the haul's.
+    private async Task ClearChamber(int chamber)
+    {
+        foreach (Enemy enemy in game.Level.Enemies.Where(enemy => enemy.Chamber == chamber && !enemy.Sleeping).ToList())
+        {
+            enemy.Take(new Hit(10000, HitKind.Execution, 0));
+        }
+
+        await Frames(10);
+    }
+
+    private IEnumerable<Station> Stones()
+        => game.Level.GetNode("Stations").GetChildren().OfType<Station>().Where(station => station.Kind == StationKind.Altar).OrderBy(station => station.Position.X);
 
     // Gives the game's player a move set and the battlefield its senses, which injection would in the real game.
     private void ArmPlayer()

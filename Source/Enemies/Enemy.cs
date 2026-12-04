@@ -52,6 +52,14 @@ internal sealed partial class Enemy : Node2D
     [Export]
     public int Wave { get; set; }
 
+    /// <summary>Gets or sets which chamber of the Old Workings it holds, from 1; 0 for none.</summary>
+    [Export]
+    public int Chamber { get; set; }
+
+    /// <summary>Gets or sets which of its chamber's companies it belongs to, only one of which comes out on a visit.</summary>
+    [Export]
+    public int Pack { get; set; }
+
     /// <summary>Gets or sets whether it is only about after dark.</summary>
     [Export]
     public bool Nocturnal { get; set; }
@@ -236,6 +244,13 @@ internal sealed partial class Enemy : Node2D
         Sleeping = false;
         Visible = true;
     }
+
+    /// <summary>
+    /// Lays one out as having fallen before this visit, with nothing given for it. For the chambers of a trip taken up
+    /// part way.
+    /// </summary>
+    public void Fallen()
+        => Brain?.Adopt(EnemyState.Dead, 0, Position.X, !FacesLeft, 0, 0);
 
     /// <summary>Takes a nocturnal one away again, as day breaks.</summary>
     public void Vanish()

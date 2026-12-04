@@ -3,9 +3,10 @@ namespace Markwardt.PixelSidescroller.Tests;
 /// <summary>Checks the game's real quest file against the rest of the game.</summary>
 internal sealed class QuestDataTests(Node testScene) : TestClass(testScene)
 {
-    private readonly string[] scenes = ["Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen", "Pit", "Spire", "Ashlands"];
+    private readonly string[] scenes = ["Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen", "Pit", "Spire", "Ashlands", "Workings"];
     private readonly List<string> characters = [];
     private readonly HashSet<string> gatherable = [];
+    private int chambers;
     private QuestList list = null!;
     private CraftingBook book = null!;
 
@@ -23,6 +24,7 @@ internal sealed class QuestDataTests(Node testScene) : TestClass(testScene)
         {
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             characters.AddRange(level.Npcs.Select(npc => npc.Character));
+            chambers = Math.Max(chambers, level.Chambers);
             gatherable.UnionWith(level.Gatherables.Select(plant => plant.Item));
             gatherable.UnionWith(level.Urns.Where(urn => urn.Amount > 0).Select(urn => urn.Item));
             level.Free();
@@ -54,7 +56,7 @@ internal sealed class QuestDataTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AsksOnlyForWhatCanBeHad()
     {
-        HashSet<string> had = [.. gatherable, .. book.Drops.Values.SelectMany(drops => drops.Keys), .. Catches.All(), Champions.Trophy];
+        HashSet<string> had = [.. gatherable, .. book.Drops.Values.SelectMany(drops => drops.Keys), .. Catches.All(), .. Hauls.All(), Champions.Trophy];
         foreach (Quest quest in list.Quests)
         {
             quest.Objective.Count.ShouldBeGreaterThan(0, quest.Id);
@@ -65,6 +67,9 @@ internal sealed class QuestDataTests(Node testScene) : TestClass(testScene)
                     break;
                 case ObjectiveKind.Defeat:
                     Enum.TryParse(quest.Objective.Target, out EnemyKind _).ShouldBeTrue(quest.Id);
+                    break;
+                case ObjectiveKind.Delve:
+                    quest.Objective.Count.ShouldBeLessThanOrEqualTo(chambers, quest.Id);
                     break;
                 default:
                     quest.Receiver.ShouldNotBeNull(quest.Id);

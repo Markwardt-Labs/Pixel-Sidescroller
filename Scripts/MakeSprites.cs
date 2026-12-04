@@ -52,6 +52,9 @@ using System.IO.Compression;
 // Slag Colossus and Orla made from art already here, and the flame vent and its fire, the wayside shrine and their item
 // icons drawn from scratch.
 //
+// The Old Workings: the winch, boon stone, timbering, lamp and rail drawn from scratch, Wenna made from art already
+// here, and their item icons.
+//
 // The pit: the shieldbearer (the skeleton given a cap and a shield), the keeper (the blacksmith gone grey) and the
 // backdrop, gong and cellar door drawn from scratch, with the Victor's Laurel's icon.
 //
@@ -458,6 +461,7 @@ Armory.Make();
 Greatweapons.Make();
 Shields.Make();
 Ash.Make();
+Workings.Make();
 Arms.Mark(columns);
 RightHand.Make(columns);
 
@@ -11440,6 +11444,407 @@ internal static class Ash
                     if (colors.TryGetValue(icons[i][y][x], out uint color))
                     {
                         sheet.Set(((83 + i) * 18) + x, y, color);
+                    }
+                }
+            }
+        }
+
+        Png.Write(path, sheet);
+    }
+}
+
+// The Old Workings: the winch, the boon stone, the timbering, hanging lamp and rail drawn from scratch, Wenna (the
+// baker under a miner's cap) made from art already here, and the star iron's and Foreman's Lamp's icons.
+internal static class Workings
+{
+    private static readonly uint Line = 0xFF0F0B0C;
+
+    // Darkest to lightest: old timber, rusted and bright iron, mine rock, brass and lamplight.
+    private static readonly uint[] Timber = [0xFF0F0B0C, 0xFF241710, 0xFF3A2619, 0xFF533823, 0xFF704C2E, 0xFF8E643D, 0xFFAC8050];
+
+    private static readonly uint[] Iron = [0xFF0F0B0C, 0xFF242229, 0xFF3A3944, 0xFF545462, 0xFF747688, 0xFF9CA0B2, 0xFFCDD2E0];
+
+    private static readonly uint[] Slate = [0xFF0F0B0C, 0xFF22222A, 0xFF363843, 0xFF4C505C, 0xFF676C78, 0xFF868C96, 0xFFAEB2B8];
+
+    private static readonly uint[] Brass = [0xFF170D06, 0xFF3C260C, 0xFF654212, 0xFF92621A, 0xFFBE8A24, 0xFFE4B438, 0xFFFFE27A];
+
+    public static void Make()
+    {
+        Winch();
+        Stone();
+        Brace();
+        Lamp();
+        Rails();
+        Wenna();
+        Icons("Assets/Items/Icons.png");
+    }
+
+    // A length of squared timber lit from the left, outlined.
+    private static void Beam(Image picture, int left, int top, int width, int height, bool upright)
+    {
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                bool edge = x == 0 || y == 0 || x == width - 1 || y == height - 1;
+                int across = upright ? x : y;
+                int thick = upright ? width : height;
+                int tone = across <= thick / 3 ? 5 : across <= (thick * 2) / 3 ? 4 : 3;
+
+                // The grain, broken along the length.
+                int along = upright ? y : x;
+                if (across == thick / 2 && (along / 5) % 3 == 1)
+                {
+                    tone = 2;
+                }
+
+                picture.Set(left + x, top + y, edge ? Line : Timber[tone]);
+            }
+        }
+    }
+
+    private static void Slant(Image picture, int x, int y, int towardX, int towardY, uint[] ramp)
+    {
+        int steps = Math.Max(Math.Abs(towardX - x), Math.Abs(towardY - y));
+        for (int i = 0; i <= steps; i++)
+        {
+            int at = x + (int)Math.Round((towardX - x) * (double)i / steps);
+            int down = y + (int)Math.Round((towardY - y) * (double)i / steps);
+            picture.Set(at - 1, down, Line);
+            picture.Set(at, down, ramp[5]);
+            picture.Set(at + 1, down, ramp[3]);
+            picture.Set(at + 2, down, Line);
+        }
+    }
+
+    private static void Plate(Image picture, int x, int y)
+    {
+        for (int down = 0; down < 4; down++)
+        {
+            for (int across = 0; across < 4; across++)
+            {
+                bool corner = (across == 0 || across == 3) && (down == 0 || down == 3);
+                if (!corner)
+                {
+                    picture.Set(x + across, y + down, down == 1 && across == 1 ? Iron[5] : Iron[2]);
+                }
+            }
+        }
+    }
+
+    // A headframe of two braced legs with a wheel at its head, and the cage hanging by its rope at the foot, 48 by 80.
+    private static void Winch()
+    {
+        Image winch = new(48, 80);
+        Slant(winch, 10, 12, 3, 77, Timber);
+        Slant(winch, 36, 12, 43, 77, Timber);
+        Beam(winch, 4, 9, 40, 7, upright: false);
+        Beam(winch, 0, 76, 8, 4, upright: false);
+        Beam(winch, 40, 76, 8, 4, upright: false);
+        Plate(winch, 8, 10);
+        Plate(winch, 36, 10);
+
+        // The wheel, with its spokes.
+        for (int y = 0; y < 17; y++)
+        {
+            for (int x = 15; x < 32; x++)
+            {
+                double off = Math.Sqrt(((x - 23.5) * (x - 23.5)) + ((y - 8.5) * (y - 8.5)));
+                if (off <= 8.5)
+                {
+                    bool rim = off > 5.5;
+                    bool spoke = Math.Abs(x - 23.5) < 1 || Math.Abs(y - 8.5) < 1;
+                    if (off > 7.5)
+                    {
+                        winch.Set(x, y, Line);
+                    }
+                    else if (rim)
+                    {
+                        winch.Set(x, y, x + y < 30 ? Iron[5] : Iron[3]);
+                    }
+                    else if (spoke)
+                    {
+                        winch.Set(x, y, Iron[2]);
+                    }
+                }
+            }
+        }
+
+        // The ropes run down to the cage.
+        for (int y = 9; y < 46; y++)
+        {
+            winch.Set(17, y, y % 3 == 0 ? Timber[4] : Timber[6]);
+            winch.Set(30, y, y % 3 == 1 ? Timber[4] : Timber[6]);
+        }
+
+        Beam(winch, 11, 44, 26, 5, upright: false);
+        foreach (int x in new[] { 12, 20, 25, 33 })
+        {
+            Beam(winch, x, 48, 3, 28, upright: true);
+        }
+
+        Beam(winch, 11, 62, 26, 4, upright: false);
+        Beam(winch, 9, 75, 30, 5, upright: false);
+        Plate(winch, 12, 45);
+        Plate(winch, 32, 45);
+        Png.Write("Assets/Props/Winch.png", winch);
+    }
+
+    // A leaning stone cut with a sign, two cells of 32 by 36: cold and kindled.
+    private static void Stone()
+    {
+        Image sheet = new(64, 36);
+        for (int frame = 0; frame < 2; frame++)
+        {
+            int left = frame * 32;
+            for (int y = 1; y < 36; y++)
+            {
+                int half = y < 4 ? 4 + y : y < 30 ? 9 : 9 + ((y - 29) / 2);
+                int lean = y < 14 ? 1 : 0;
+                for (int x = 16 - half + lean; x < 16 + half + lean; x++)
+                {
+                    bool edge = y == 1 || y == 35 || x == 16 - half + lean || x == 15 + half + lean;
+                    int tone = x < 12 ? 5 : x < 20 ? 4 : 3;
+                    if (((x * 13) + (y * 7)) % 23 == 0)
+                    {
+                        tone--;
+                    }
+
+                    sheet.Set(left + x, y, edge ? Line : Slate[tone]);
+                }
+            }
+
+            // A diamond with a stroke through it, and a speck above and below.
+            uint lit = frame == 1 ? 0xFFFFD86A : Slate[1];
+            uint rim = frame == 1 ? 0xFFE08A28 : Slate[2];
+            for (int y = -7; y <= 7; y++)
+            {
+                for (int x = -5; x <= 5; x++)
+                {
+                    int off = Math.Abs(x) + Math.Abs(y);
+                    if (off == 5 || (x == 0 && Math.Abs(y) <= 3))
+                    {
+                        sheet.Set(left + 16 + x, 18 + y, off == 5 ? rim : lit);
+                    }
+                }
+            }
+
+            foreach (int y in new[] { 8, 29 })
+            {
+                sheet.Set(left + 16, y, lit);
+                sheet.Set(left + 17, y, rim);
+            }
+
+            foreach ((int x, int y) in new[] { (9, 32), (10, 32), (11, 33), (22, 31), (23, 31) })
+            {
+                sheet.Set(left + x, y, 0xFF3E5A40);
+            }
+        }
+
+        Png.Write("Assets/Props/BoonStone.png", sheet);
+    }
+
+    // Two props and the cap they hold up, with a knee brace in each corner, 80 by 96.
+    private static void Brace()
+    {
+        Image brace = new(80, 96);
+        Beam(brace, 6, 6, 8, 90, upright: true);
+        Beam(brace, 66, 6, 8, 90, upright: true);
+        Slant(brace, 13, 30, 30, 11, Timber);
+        Slant(brace, 65, 30, 48, 11, Timber);
+        Beam(brace, 0, 0, 80, 10, upright: false);
+        Plate(brace, 8, 3);
+        Plate(brace, 68, 3);
+
+        // Dimmed, to stand behind whoever walks past.
+        for (int y = 0; y < brace.Height; y++)
+        {
+            for (int x = 0; x < brace.Width; x++)
+            {
+                if (brace.Alpha(x, y) != 0 && brace.Get(x, y) != Line)
+                {
+                    brace.Set(x, y, Frost.Mix(brace.Get(x, y), 0xFF100C14, 0.28));
+                }
+            }
+        }
+
+        Png.Write("Assets/Props/MineBrace.png", brace);
+    }
+
+    // A lantern on its chain, 16 by 56, hung from the top.
+    private static void Lamp()
+    {
+        Image lamp = new(16, 56);
+        for (int y = 0; y < 40; y++)
+        {
+            lamp.Set(y % 4 < 2 ? 7 : 8, y, y % 4 is 0 or 2 ? Iron[4] : Iron[2]);
+        }
+
+        for (int y = 40; y < 56; y++)
+        {
+            int half = y < 42 ? 3 : y < 44 ? 6 : y < 53 ? 5 : 6;
+            for (int x = 8 - half; x < 8 + half; x++)
+            {
+                bool edge = y == 40 || y == 55 || x == 8 - half || x == 7 + half;
+                bool glass = y is >= 44 and < 53 && x != 5 && x != 10;
+                uint color = edge ? Line
+                    : glass ? (Math.Abs(x - 7.5) + Math.Abs(y - 49) < 3 ? 0xFFFFF2B0 : y < 47 ? 0xFFE08A28 : 0xFFFFC44A)
+                    : x < 8 ? Brass[4] : Brass[2];
+                lamp.Set(x, y, color);
+            }
+        }
+
+        Png.Write("Assets/Props/MineLamp.png", lamp);
+    }
+
+    // A length of rail on its sleepers, 32 by 6, which joins up with itself.
+    private static void Rails()
+    {
+        Image rails = new(32, 6);
+        for (int x = 0; x < 32; x++)
+        {
+            rails.Set(x, 1, Iron[5]);
+            rails.Set(x, 2, Iron[2]);
+            if (x % 11 is >= 2 and <= 6)
+            {
+                rails.Set(x, 3, Timber[4]);
+                rails.Set(x, 4, Timber[2]);
+                rails.Set(x, 5, Line);
+            }
+        }
+
+        Png.Write("Assets/Props/Rails.png", rails);
+    }
+
+    // The baker under a miner's cap with its candle, in slate and leather, with a basket of ore.
+    private static void Wenna()
+    {
+        Image baker = Png.Read("Assets/Characters/Baker.png");
+        Image wenna = Frost.Repaint(baker, (_, y, pixel) =>
+        {
+            (double hue, double saturation, double value) = Frost.Shade(pixel);
+            if (value < 0.14)
+            {
+                return pixel;
+            }
+
+            // The cap above, a leather apron below.
+            if (saturation < 0.24 && value > 0.45)
+            {
+                return y % 64 < 30
+                    ? (value > 0.75 ? Brass[5] : value > 0.6 ? Brass[4] : Brass[2])
+                    : (value > 0.75 ? Timber[6] : value > 0.6 ? Timber[5] : Timber[3]);
+            }
+
+            // The dress.
+            if (hue is > 0.16 and < 0.45)
+            {
+                return Frost.Step(Slate, value + 0.1);
+            }
+
+            // The loaves in the basket.
+            if (hue is > 0.06 and < 0.13 && saturation > 0.5 && value > 0.4 && y % 64 is > 26 and < 46)
+            {
+                return value > 0.65 ? Iron[5] : Iron[3];
+            }
+
+            return pixel;
+        });
+
+        // A candle burns at the front of each cap.
+        int frame = 64;
+        for (int left = 0; left < wenna.Width; left += frame)
+        {
+            (int X, int Y)? brow = null;
+            for (int y = 0; y < 30 && brow is null; y++)
+            {
+                for (int x = frame - 1; x >= 0; x--)
+                {
+                    if (wenna.Get(left + x, y) == Brass[5])
+                    {
+                        brow = (x, y);
+                        break;
+                    }
+                }
+            }
+
+            if (brow is (int atX, int atY))
+            {
+                int x = left + atX + 2;
+                int y = atY + 1;
+                foreach ((int dx, int dy, uint color) in new[] { (0, 2, Line), (1, 2, Line), (0, 1, 0xFFFFFFF0), (0, 0, 0xFFFFD86A), (0, -1, 0xFFE08A28), (1, 1, Line), (1, 0, Line) })
+                {
+                    wenna.Set(x + dx, y + dy, color);
+                }
+            }
+        }
+
+        Png.Write("Assets/Characters/Wenna.png", wenna);
+    }
+
+    // Star iron and the Foreman's Lamp go after the icons already there.
+    private static void Icons(string path)
+    {
+        Image old = Png.Read(path);
+        Image sheet = new(91 * 18, 18);
+        sheet.Paste(old.Crop(0, 0, 89 * 18, 18), 0, 0);
+        Dictionary<char, uint> colors = new()
+        {
+            ['#'] = Line, ['d'] = 0xFF2C3454, ['b'] = 0xFF4C5C8C, ['B'] = 0xFF8098C4, ['w'] = 0xFFEAF4FF,
+            ['r'] = Brass[2], ['o'] = Brass[4], ['O'] = Brass[5], ['y'] = 0xFFFFC44A, ['Y'] = 0xFFFFF2B0,
+        };
+        string[][] icons =
+        [
+            [
+                "..................",
+                "..................",
+                "........w.........",
+                ".......###........",
+                ".....##BwB#.......",
+                "....#BBwwwB##.....",
+                "...#bBBBwBBbb#....",
+                "..#bbbBBBBbbbb#...",
+                "..#bBwbbbbbbdb##..",
+                ".#bbwwwbbbbdddbb#.",
+                ".#dbbwbbbBbbddbb#.",
+                ".#ddbbbbBwBbbddd#.",
+                "..#dddbbbBbbddd#..",
+                "...##dddddddd##...",
+                ".....########.....",
+                "..................",
+                "..................",
+                "..................",
+            ],
+            [
+                "......######......",
+                ".....#r....r#.....",
+                "....#r......r#....",
+                "....##########....",
+                "...#OOOOooooor#...",
+                "....##########....",
+                "....#r#yyyy#r#....",
+                "....#r#yYYy#r#....",
+                "....#r#YYYY#r#....",
+                "....#r#yYYy#r#....",
+                "....#r#yyyy#r#....",
+                "....##########....",
+                "...#OOOOooooor#...",
+                "...#orrrrrrrrr#...",
+                "....##########....",
+                "..................",
+                "..................",
+                "..................",
+            ],
+        ];
+        for (int i = 0; i < icons.Length; i++)
+        {
+            for (int y = 0; y < 18; y++)
+            {
+                for (int x = 0; x < 18; x++)
+                {
+                    if (colors.TryGetValue(icons[i][y][x], out uint color))
+                    {
+                        sheet.Set(((89 + i) * 18) + x, y, color);
                     }
                 }
             }

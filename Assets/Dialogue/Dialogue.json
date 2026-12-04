@@ -1825,6 +1825,109 @@
           ]
         }
       }
+    },
+    "winchwright": {
+      "name": "Wenna the Winchwright",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Light on your feet or lost, which is it? Nobody rides my winch on purpose.",
+            "Wenna. I ran the shift here, back when there was one."
+          ],
+          "choices": [
+            {
+              "text": "What was this place?",
+              "goto": "place"
+            },
+            {
+              "text": "What's down there now?",
+              "goto": "below"
+            },
+            {
+              "text": "What are those stones?",
+              "goto": "stones"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Back down. Rope's held, then."
+          ],
+          "choices": [
+            {
+              "text": "What was this place?",
+              "goto": "place"
+            },
+            {
+              "text": "What's down there now?",
+              "goto": "below"
+            },
+            {
+              "text": "What are those stones?",
+              "goto": "stones"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "What else? The lamps don't trim themselves."
+          ],
+          "choices": [
+            {
+              "text": "What was this place?",
+              "goto": "place"
+            },
+            {
+              "text": "What's down there now?",
+              "goto": "below"
+            },
+            {
+              "text": "What are those stones?",
+              "goto": "stones"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "place": {
+          "lines": [
+            "Star iron workings. Gallery after gallery, a gate to each, in case of bad air.",
+            "The air was fine. It was what came to breathe it."
+          ],
+          "goto": "menu"
+        },
+        "below": {
+          "lines": [
+            "Never the same lot twice. They squabble over the galleries.",
+            "Whatever you gather down there is only yours once it's up top."
+          ],
+          "goto": "menu"
+        },
+        "stones": {
+          "lines": [
+            "Older than our digging. Open a gate and they warm up.",
+            "What they lend you stays down here. So would you, if you took them for friends."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Watch the rope on your way."
+          ]
+        }
+      }
     }
   }
 }

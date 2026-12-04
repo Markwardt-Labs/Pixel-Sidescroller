@@ -17,4 +17,7 @@ internal enum StationKind
 
     /// <summary>The gong that starts a trial.</summary>
     Gong,
+
+    /// <summary>A stone in the Old Workings that lends a boon.</summary>
+    Altar,
 }

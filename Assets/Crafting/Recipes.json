@@ -302,6 +302,11 @@
       "description": "A hound's hide, still warm.",
       "icon": 85
     },
+    "starmetal": {
+      "name": "Star iron",
+      "description": "Cold, heavy metal with a glint in it, from the Old Workings.",
+      "icon": 89
+    },
     "slagheart": {
       "name": "Slag heart",
       "description": "The core of the colossus, glowing through its cracks.",
@@ -624,6 +629,27 @@
           "tusk": 1
         }
       ]
+    },
+    {
+      "id": "temper",
+      "name": "Star-iron temper",
+      "description": "Star iron folded into every edge, point and focus.",
+      "stat": "Might",
+      "step": 0.06,
+      "costs": [
+        {
+          "starmetal": 3,
+          "iron": 2
+        },
+        {
+          "starmetal": 6,
+          "iron": 3
+        },
+        {
+          "starmetal": 9,
+          "heartstone": 1
+        }
+      ]
     }
   ],
   "drops": {
@@ -804,7 +830,8 @@
       "emberbloom": 4,
       "obsidian": 8,
       "ashpelt": 11,
-      "slagheart": 45
+      "slagheart": 45,
+      "starmetal": 14
     }
   }
 }

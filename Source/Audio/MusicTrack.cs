@@ -35,4 +35,7 @@ internal enum MusicTrack
 
     /// <summary>The burnt country.</summary>
     Ash,
+
+    /// <summary>The Old Workings.</summary>
+    Workings,
 }

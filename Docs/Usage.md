@@ -101,6 +101,14 @@ A challenger is an enemy of the pit with `Dormant` set and a `Trial` and `Wave`,
 without gaps. Keep bosses that call out of trials. Names, pay and prizes are in `Trials.All`. A new trial needs
 only its entry there and challengers numbered with its tier.
 
+## Adding chambers
+
+In `Scenes/Workings.tscn` a chamber is a stretch between a one-tile sill and a gate. Its enemies have `Dormant` set, a
+`Chamber` numbered from 1 without gaps in the order they are reached, a `Pack` numbered from 1 for each company that
+may hold it, and `WardedWestOf` at the sill. Give its gate that number in `Seals` instead of a `Link`, and a landing
+beyond it a door back to the cave, a checkpoint and a boon stone (a `Station` of kind `Altar`). Keep bosses out. What
+a chamber adds to the haul is in `Delve`; chambers deeper than its list pay as its last.
+
 ## Placing urns, loose rock, springcaps and traps
 
 Each is a `Node2D` with its script and a `Sprite` child, not centred. A pot goes under `Urns` where its base
@@ -134,7 +142,8 @@ everything of the Mirefen (its landscape, ground and growth, bog water, gas and 
 drowned, and Sedge from Gran), everything of the Windspire (its brickwork, wall and contraptions, the tower seen from
 the village, its door and rope, the goblin sapper from the snow imp, the Brass Warden from the stone golem and Ansel
 from the miner), everything of the Ashlands (its sky, clouds and landscape, ground and growth, lava, flame vents, the
-wayside shrine, the cinder hound, pyre imp, Slag Colossus, Orla and their materials),
+wayside shrine, the cinder hound, pyre imp, Slag Colossus, Orla and their materials), the Old Workings' winch, boon
+stone, timbering, lamp and rail, Wenna and the icons of star iron and the Foreman's Lamp,
 the hound that follows (from the village dog), the mound and hole of a buried cache, the book on its stand and the art of each weapon put away (from its weapon sheet, with the slants of one on the back, or drawn as a
 scabbard).
 It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's
@@ -371,8 +380,8 @@ Add an entry to `Assets/Quests/Quests.json`:
 }
 ```
 
-`kind` is `Collect` (an item), `Defeat` (an enemy kind's name) or `Visit` (no target; set `receiver` to who
-is to be found). `after` and `receiver` are optional. `goal` is what the tracker counts under and `report`
+`kind` is `Collect` (an item), `Defeat` (an enemy kind's name), `Visit` (no target; set `receiver` to who
+is to be found) or `Delve` (target `Workings`; `count` chambers cleared in one trip). `after` and `receiver` are optional. `goal` is what the tracker counts under and `report`
 what it says when done. A reward may give `coins`, `items`, `upgrades` (raised one level) and a `recipe`. `giver`
 and `receiver` are dialogue keys. The `id` is what saved games remember.
 

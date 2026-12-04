@@ -891,6 +891,88 @@
         "Take what I put by. I was saving it to leave with."
       ],
       "reward": { "coins": 160, "items": { "strength": 2, "crystal": 3 } }
+    },
+    {
+      "id": "winch",
+      "name": "Below the cave",
+      "giver": "miner",
+      "receiver": "winchwright",
+      "after": "lamp",
+      "objective": { "kind": "Visit" },
+      "summary": "Garrick's old shift boss, Wenna, still minds the workings under the cave.",
+      "goal": "Find Wenna",
+      "report": "Wenna waits below the winch",
+      "offer": [
+        "Hear that creaking? The old winch. Somebody's still working it.",
+        "Wenna, that'll be. Go down and see they're eating."
+      ],
+      "accept": "I'll look in on Wenna.",
+      "accepted": ["The winch is just west of me. Mind your head."],
+      "waiting": ["Down the winch. Wenna won't come up."],
+      "thanks": [
+        "Garrick sent you to count my dinners? Tell the old goat I'm fed.",
+        "Here, for your legs. You'll want them down here."
+      ],
+      "reward": { "coins": 15, "items": { "stamina": 2 } }
+    },
+    {
+      "id": "shift",
+      "name": "First shift",
+      "giver": "winchwright",
+      "objective": { "kind": "Delve", "target": "Workings", "count": 2 },
+      "summary": "Wenna wants two chambers of the Old Workings cleared in one trip.",
+      "goal": "Chambers in one trip",
+      "report": "Report to Wenna",
+      "offer": [
+        "Things moved in when we moved out. The gates drop on them and stay dropped.",
+        "Clear me two chambers in one go and I'll believe you're worth the rope."
+      ],
+      "accept": "Two chambers.",
+      "accepted": ["Gates lift when nothing's left stirring behind them."],
+      "waiting": ["Two in one go. Coming up for air starts the count again."],
+      "thanks": ["Well. You've still got all your fingers. That's a good shift."],
+      "reward": { "coins": 40, "items": { "healing": 2 } }
+    },
+    {
+      "id": "starore",
+      "name": "What we dug for",
+      "giver": "winchwright",
+      "after": "shift",
+      "objective": { "kind": "Collect", "target": "starmetal", "count": 4 },
+      "summary": "Wenna wants to hold star iron again, brought up from below.",
+      "goal": "Star iron",
+      "report": "Take it to Wenna",
+      "offer": [
+        "We didn't sink a shaft this deep for iron. We came for the kind that glints.",
+        "Bring me four lumps and I'll fold some into that edge of yours."
+      ],
+      "accept": "Four lumps of star iron.",
+      "accepted": ["The deeper galleries had the best of it."],
+      "waiting": ["Four lumps, brought all the way up."],
+      "thanks": ["Look at that shine. Hold still, this is the good part."],
+      "reward": { "coins": 30, "upgrades": ["temper"] }
+    },
+    {
+      "id": "bottom",
+      "name": "The last gate",
+      "giver": "winchwright",
+      "after": "shift",
+      "objective": { "kind": "Delve", "target": "Workings", "count": 5 },
+      "summary": "Wenna wants the deepest gallery quieted: every gate opened in one trip.",
+      "goal": "Chambers in one trip",
+      "report": "Report to Wenna",
+      "offer": [
+        "I shut the deepest gate myself, with my lamp still behind it.",
+        "Open every gate in one go. I'd like to stop hearing it down there."
+      ],
+      "accept": "Every gate.",
+      "accepted": ["Take your time between gates. Not too much of it."],
+      "waiting": ["Every gate, one trip."],
+      "thanks": [
+        "Quiet. All the way down. I'd forgotten the sound of it.",
+        "This was put by for whoever managed it."
+      ],
+      "reward": { "coins": 150, "items": { "heartstone": 1, "strength": 2 } }
     }
   ]
 }

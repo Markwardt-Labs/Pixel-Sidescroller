@@ -130,7 +130,8 @@ What makes a boss (enrage at half health, one call, brief freezes and staggers, 
 ## Dormant enemies
 
 A `Dormant` enemy is hidden and takes no part until a call wakes it, or, if it lies in ambush, until someone stands
-in the middle of its band, which no call does. Entering the level puts it back to sleep.
+in the middle of its band, which no call does. Entering the level puts it back to sleep. One with a `Chamber` belongs to
+a company of the Old Workings, which `Battlefield` wakes instead; no call does.
 
 ## Born in the cold
 

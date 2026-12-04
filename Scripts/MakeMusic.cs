@@ -518,3 +518,25 @@ for (int bar = 0; bar < 8; bar++)
 
 Melody(0, "D4:2 D#4:1 F4:1 A4:3 -:1 A#4:2 A4:1 G4:1 D#4:3 -:1 G4:2 F4:1 D#4:1 C4:2 D4:1 D#4:1 F#4:2 A4:1 D#4:1 D4:3 -:1", (at, length, note) => Brass(at, length, note, 0.11));
 Save("Ash", 0.52);
+
+// The Old Workings: slow water dripping, a pick somewhere far off and a low tune that keeps going down.
+random = new(31);
+Begin(72, 32);
+for (int bar = 0; bar < 8; bar++)
+{
+    string root = new[] { "A1", "G1", "F1", "E1" }[bar / 2];
+    Pad(bar * 4, 4, new[] { "A2", "G2", "F2", "E2" }[bar / 2], 0.13);
+    Pad(bar * 4, 4, new[] { "E3", "D3", "C3", "B2" }[bar / 2], 0.07);
+    Bass(bar * 4, 2.5, root, 0.2);
+    Tom((bar * 4) + 2, 0.12);
+    Tom((bar * 4) + 2.75, 0.06);
+    Bell((bar * 4) + 0.5 + (random.NextDouble() * 3), new[] { "E6", "A6", "C6", "B5" }[bar % 4], 0.02);
+    if (bar % 2 == 1)
+    {
+        Drum((bar * 4) + 3, 5200, 3800, 0.03, 0, 1, 0.5, 0.05);
+        Drum((bar * 4) + 3.5, 5200, 3800, 0.018, 0, 1, 0.5, 0.05);
+    }
+}
+
+Melody(0, "E4:2 -:1 C4:1 A3:3 -:1 D4:2 -:1 B3:1 G3:3 -:1 C4:2 -:1 A3:1 F3:3 -:1 B3:2 A3:1 G#3:1 E3:3 -:1", (at, length, note) => Flute(at, length, note, 0.12));
+Save("Workings", 0.5);

@@ -16,6 +16,10 @@ internal sealed partial class Gate : Node2D
     [Export]
     public string Link { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets which chamber of the Old Workings it seals until cleared; 0 for one its link works.</summary>
+    [Export]
+    public int Seals { get; set; }
+
     /// <summary>Gets or sets how tall it stands when shut, in pixels.</summary>
     [Export]
     public int Height { get; set; } = 160;

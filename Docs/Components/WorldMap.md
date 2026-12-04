@@ -7,7 +7,7 @@
 
 Only the major areas, cut off from each other, are places on the map: the village, the Wilds, Frostfell and the
 Mirefen. A building, cave or the like within one is a zone of it, listed under the area's name rather than being a
-destination: the cottage, tavern, pit, cave and Windspire of the village, and the Barrow of the Wilds. A zone with a
+destination: the cottage, tavern, pit, cave, Old Workings and Windspire of the village, and the Barrow of the Wilds. A zone with a
 landmark stands near its area's own, joined by a path, and is picked, outlined and clicked as part of the area. The
 map only shows: every place is reached on foot.
 

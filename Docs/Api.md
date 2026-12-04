@@ -53,6 +53,9 @@ and lights each level's `Glow`s.
 `TrialMenu` shows them at a `Gong` station. `IBestiary` records what falls and sums it as a `MasterySet`, which
 `BestiaryMenu` lists on its tab.
 
+`IDelve` holds a trip down the Old Workings: its depth, haul and boons. `DelveMenu` offers them at an `Altar` station,
+and `Game` begins, banks or loses the trip as the player comes and goes.
+
 A level's `Lever`s, `PressurePlate`s and `Chime`s power its `Gate`s and `Updraft`s by name; `Battlefield` works them,
 along with its `Block`s and `Lift`s.
 
@@ -119,7 +122,8 @@ It may also have `Urns`, `Dripstones`, `Springs`, `Kegs` and `Traps` nodes of th
 node of `IcePatch`es, a `Hearths` node of markers to warm by and a `Crumbles` node of `Crumble`s, and a `Bog` node of
 `BogPatch`es and a `Gas` node of `GasVent`s, a `Flames` node of `FlameVent`s, a `Shrines` node of `Shrine`s, and `Levers`, `Plates`, `Chimes`, `Gates`, `Blocks`, `Lifts` and `Updrafts`
 nodes of contraptions. Enemies with a
-`Trial` and `Wave` set are a trial's challengers, and `Ambush` ones that are also `Dormant` spring on whoever walks in
+`Trial` and `Wave` set are a trial's challengers, ones with a `Chamber` and `Pack` set are a company holding a
+chamber, which a `Gate` with that number in `Seals` waits on, and `Ambush` ones that are also `Dormant` spring on whoever walks in
 among them. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
 marker. Doors and markers sit on the ground, because they are where the player's feet are placed. A level
 must cover the 640x360 view. `Glow` nodes anywhere in it light up after dark, and a `CanvasModulate` named

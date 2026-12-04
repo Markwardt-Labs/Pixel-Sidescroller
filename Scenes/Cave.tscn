@@ -46,6 +46,7 @@
 [ext_resource type="Texture2D" path="res://Assets/Props/Cache.png" id="cache_art"]
 [ext_resource type="Script" path="res://Source/World/Tome.cs" id="tome_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Tome.png" id="tome_art"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Winch.png" id="winch_art"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_w5dlf"]
 atlas = ExtResource("15_ho3um")
@@ -475,6 +476,12 @@ autoplay = "default"
 frame = 2
 centered = false
 offset = Vector2(-12, -60)
+
+[node name="Winch" type="Sprite2D" parent="Decor"]
+position = Vector2(1372, 354)
+texture = ExtResource("winch_art")
+centered = false
+offset = Vector2(-24, -80)
 
 [node name="Lights" type="Node2D" parent="." unique_id=337164733]
 
@@ -939,6 +946,13 @@ position = Vector2(1808, 354)
 script = ExtResource("20_4ppc3")
 DestinationDoor = "CaveEast"
 Prompt = "Leave the cave"
+
+[node name="Workings" type="Marker2D" parent="Doors"]
+position = Vector2(1372, 354)
+script = ExtResource("20_4ppc3")
+Destination = 15
+DestinationDoor = "West"
+Prompt = "Take the winch down"
 
 [node name="Checkpoints" type="Node2D" parent="." unique_id=448554595]
 

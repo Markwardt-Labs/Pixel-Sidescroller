@@ -35,4 +35,7 @@ internal enum Charm
 
     /// <summary>Keeps flames from burning its wearer.</summary>
     Salamander,
+
+    /// <summary>Richer hauls from the Old Workings, and a boon from the start.</summary>
+    Lamp,
 }

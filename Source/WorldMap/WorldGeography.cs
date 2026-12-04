@@ -129,6 +129,7 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
                 new MapZone { Place = Location.Tavern, Name = "Tavern" },
                 new MapZone { Place = Location.Pit, Name = "Pit" },
                 new MapZone { Place = Location.Cave, Name = "Cave", Landmark = new MapLandmark(1, new(722, 408), new(686, 346, 75, 61)) },
+                new MapZone { Place = Location.Workings, Name = "Old Workings" },
                 new MapZone { Place = Location.Spire, Name = "Windspire", Landmark = new MapLandmark(6, new(712, 292), new(700, 215, 24, 75)) },
             ],
         },

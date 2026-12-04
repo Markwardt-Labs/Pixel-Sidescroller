@@ -49,6 +49,7 @@ internal sealed class RecipeBookTests(Node testScene) : TestClass(testScene)
             level.Free();
         }
 
+        sources.UnionWith(Hauls.All());
         IEnumerable<string> wanted = book.Brews.SelectMany(brew => brew.Ingredients.Keys).Concat(book.Upgrades.SelectMany(upgrade => upgrade.Costs.SelectMany(cost => cost.Keys)));
         wanted.Distinct().ShouldAllBe(item => sources.Contains(item));
     }
@@ -57,7 +58,7 @@ internal sealed class RecipeBookTests(Node testScene) : TestClass(testScene)
     [Test]
     public void PlacesThingsWithinReach()
     {
-        foreach (string name in new[] { "Level", "Cottage", "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen", "Pit", "Spire" })
+        foreach (string name in new[] { "Level", "Cottage", "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen", "Pit", "Spire", "Workings" })
         {
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             TileMapLayer? terrain = level.GetNodeOrNull<TileMapLayer>("Terrain");

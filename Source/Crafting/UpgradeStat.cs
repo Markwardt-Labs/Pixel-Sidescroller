@@ -26,4 +26,7 @@ internal enum UpgradeStat
 
     /// <summary>How fast resolve is gathered in a fight.</summary>
     Valor,
+
+    /// <summary>All harm done.</summary>
+    Might,
 }

@@ -77,6 +77,7 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
         [Charm.Heron] = new() { Name = "Heron Plume", Description = "Bog water does not slow you, and no tongue can drag you.", Icon = 56 },
         [Charm.Skylark] = new() { Name = "Skylark Feather", Description = "Hold jump in the air to glide gently down.", Icon = 58 },
         [Charm.Salamander] = new() { Name = "Salamander Scale", Description = "Flame vents and thrown coals cannot burn you.", Icon = 88 },
+        [Charm.Lamp] = new() { Name = "Foreman's Lamp", Description = "Hauls from the Old Workings hold a quarter more coins, and each trip down opens with a boon.", Icon = 90 },
     };
 
     /// <inheritdoc />

@@ -83,6 +83,24 @@ internal sealed partial class Level : Node2D
     /// <summary>Gets the enemies and practice targets placed here.</summary>
     public IEnumerable<Enemy> Enemies => GetNodeOrNull("Enemies")?.GetChildren().OfType<Enemy>() ?? [];
 
+    /// <summary>Gets how many chambers are sealed here.</summary>
+    public int Chambers => Enemies.Select(enemy => enemy.Chamber).DefaultIfEmpty(0).Max();
+
+    /// <summary>Gets whether a chamber's company is out and at least one of it still up.</summary>
+    /// <param name="chamber">The chamber, from 1.</param>
+    /// <returns>Whether it is still held.</returns>
+    public bool Held(int chamber)
+        => Enemies.Any(enemy => enemy.Chamber == chamber && !enemy.Sleeping && enemy.Brain?.Alive == true);
+
+    /// <summary>Gets whether a chamber's company came out and has all fallen.</summary>
+    /// <param name="chamber">The chamber, from 1.</param>
+    /// <returns>Whether it is cleared.</returns>
+    public bool Cleared(int chamber)
+    {
+        List<Enemy> company = [.. Enemies.Where(enemy => enemy.Chamber == chamber && !enemy.Sleeping)];
+        return company.Count > 0 && company.All(enemy => enemy.Brain?.Alive == false);
+    }
+
     /// <summary>Gets how many waves a trial held here has.</summary>
     /// <param name="tier">The trial.</param>
     /// <returns>The count, 0 when it is not held here.</returns>

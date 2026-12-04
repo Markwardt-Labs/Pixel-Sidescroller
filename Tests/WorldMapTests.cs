@@ -49,13 +49,13 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
     public void ShowsOnlyMajorAreas()
     {
         geography.Sites.Select(site => site.Place).ShouldBe([Location.Frostfell, Location.Mirefen, Location.Village, Location.Wilds, Location.Ashlands]);
-        geography.SiteOf(Location.Village).Zones.Select(zone => zone.Place).ShouldBe([Location.Cottage, Location.Tavern, Location.Pit, Location.Cave, Location.Spire]);
+        geography.SiteOf(Location.Village).Zones.Select(zone => zone.Place).ShouldBe([Location.Cottage, Location.Tavern, Location.Pit, Location.Cave, Location.Workings, Location.Spire]);
         geography.SiteOf(Location.Wilds).Zones.Select(zone => zone.Place).ShouldBe([Location.Barrow]);
         foreach (Location place in Enum.GetValues<Location>().Where(place => new AreaNetwork().RoadAt(place) is null))
         {
             Location area = place switch
             {
-                Location.Cottage or Location.Tavern or Location.Pit or Location.Cave or Location.Spire => Location.Village,
+                Location.Cottage or Location.Tavern or Location.Pit or Location.Cave or Location.Workings or Location.Spire => Location.Village,
                 Location.Barrow => Location.Wilds,
                 _ => place,
             };

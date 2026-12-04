@@ -35,4 +35,7 @@ internal static class MusicKeys
 
     /// <summary>The piece for <see cref="MusicTrack.Ash"/>.</summary>
     internal const string AshMusic = nameof(AshMusic);
+
+    /// <summary>The piece for <see cref="MusicTrack.Workings"/>.</summary>
+    internal const string WorkingsMusic = nameof(WorkingsMusic);
 }

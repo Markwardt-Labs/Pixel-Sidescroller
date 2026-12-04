@@ -60,6 +60,7 @@ internal sealed partial class Game : Node2D
     private Vector2 respawnPoint;
     private float previousX;
     private readonly HashSet<string> reportable = [];
+    private readonly HashSet<int> manned = [];
     private IReadOnlyList<QuestLine> trackedQuests = [];
     private bool questsSeen;
     private int? seenLevel;
@@ -128,6 +129,18 @@ internal sealed partial class Game : Node2D
     /// <summary>Gets or sets the Ashlands scene.</summary>
     [Inject(SceneKeys.Ashlands)]
     public IAsset<PackedScene>? AshlandsScene { get; set; }
+
+    /// <summary>Gets or sets the scene of the Old Workings.</summary>
+    [Inject(SceneKeys.Workings)]
+    public IAsset<PackedScene>? WorkingsScene { get; set; }
+
+    /// <summary>Gets or sets the rules of the Old Workings.</summary>
+    [Inject]
+    public IDelve? Delve { get; set; }
+
+    /// <summary>Gets or sets what a boon stone offers.</summary>
+    [Inject]
+    public IDelveMenu? DelveMenu { get; set; }
 
     /// <summary>Gets or sets the tower's scene.</summary>
     [Inject(SceneKeys.Spire)]
@@ -501,6 +514,7 @@ internal sealed partial class Game : Node2D
         await Load(Location.Mirefen, MirefenScene);
         await Load(Location.Spire, SpireScene);
         await Load(Location.Ashlands, AshlandsScene);
+        await Load(Location.Workings, WorkingsScene);
         await Generate();
         if (campaign is null || !IsInstanceValid(this) || !IsInsideTree())
         {
@@ -568,6 +582,7 @@ internal sealed partial class Game : Node2D
         ShowNight();
         hud.Refresh(player.Style, Mount);
         ShowBoss();
+        ShowDelve();
         ShowTrial();
         ShowMounts(delta);
         ShowProgress(screened);
@@ -816,6 +831,7 @@ internal sealed partial class Game : Node2D
                 Location.Mirefen => MusicTrack.Fen,
                 Location.Spire => MusicTrack.Spire,
                 Location.Ashlands => MusicTrack.Ash,
+                Location.Workings => MusicTrack.Workings,
                 _ => MusicTrack.Indoors,
             };
         }
@@ -836,6 +852,12 @@ internal sealed partial class Game : Node2D
             int seconds = (int)now.Seconds;
             string wave = now.Stage == TrialStage.Gathering ? $"Wave {now.Wave + 1} of {now.Waves} is coming" : $"Wave {now.Wave} of {now.Waves}";
             hud.ShowTrial(name, $"{wave}   {seconds / 60}:{seconds % 60:00}");
+        }
+        else if (location == Location.Workings && Delve is { Depth: > 0 })
+        {
+            DelveHaul haul = Delve.Haul;
+            int goods = haul.Items.Values.Sum();
+            hud.ShowTrial("The Old Workings", $"Cleared {Delve.Depth}   Haul: {haul.Coins} coins, {goods} {(goods == 1 ? "find" : "finds")}");
         }
         else
         {
@@ -884,6 +906,92 @@ internal sealed partial class Game : Node2D
         else if (now.Stage == TrialStage.Idle)
         {
             Notice("The trial is over");
+        }
+    }
+
+    // Counts the chambers cleared while the player has been there to see them held, so that arriving after one has fallen
+    // pays nothing, and keeps the winch and the boon stones saying how things stand.
+    private void ShowDelve()
+    {
+        if (Delve is null || location != Location.Workings)
+        {
+            manned.Clear();
+            return;
+        }
+
+        for (int chamber = 1; chamber <= level.Chambers; chamber++)
+        {
+            if (level.Held(chamber))
+            {
+                manned.Add(chamber);
+            }
+            else if (level.Cleared(chamber) && manned.Remove(chamber))
+            {
+                OnChamberCleared(chamber);
+            }
+        }
+
+        foreach (Door door in level.Doors.Where(door => door.Destination == Location.Cave))
+        {
+            door.Prompt = Delve.Haul.Empty ? "Ride the winch up" : "Ride up with the haul";
+        }
+
+        foreach (Station stone in level.GetNodeOrNull("Stations")?.GetChildren().OfType<Station>().Where(station => station.Kind == StationKind.Altar) ?? [])
+        {
+            if (stone.GetNodeOrNull<Sprite2D>("Sprite") is Sprite2D face)
+            {
+                face.Frame = Delve.Picks > 0 ? 1 : 0;
+            }
+        }
+    }
+
+    private void OnChamberCleared(int chamber)
+    {
+        if (chamber <= Delve!.Depth)
+        {
+            return;
+        }
+
+        DelveHaul added = Delve.Clear(chamber, Charms?.Worn(Charm.Lamp) == true);
+        Quests?.Delved(Delve.Depth);
+        Sounds?.Play(Sound.QuestReady);
+        battlefield.Announce(player.Position + new Vector2(0, -40), "CHAMBER CLEARED", bountyColor);
+        string news = $"Into the haul: {Spoils(added)}";
+
+        // Whoever worked the deepest chamber left their lamp there.
+        if (chamber >= level.Chambers && Charms?.Grant(Charm.Lamp) == true)
+        {
+            news = $"{news}. You found a charm: {Charms.Info(Charm.Lamp).Name}";
+        }
+
+        Notice(news);
+        noticeLeft = prizeSeconds;
+        SaveNow();
+    }
+
+    private string Spoils(DelveHaul haul)
+        => string.Join(", ", haul.Items
+            .Select(pair => $"{pair.Value} {(Workshop?.Book.Items.TryGetValue(pair.Key, out ItemInfo? info) == true ? info!.Name : pair.Key)}")
+            .Prepend($"{haul.Coins} coins"));
+
+    // Going down begins a trip, and coming back up by any way but a defeat brings its haul with it.
+    private void Crossed(Location from, Location to)
+    {
+        if (Delve is null || from == to)
+        {
+            return;
+        }
+
+        manned.Clear();
+        if (to == Location.Workings)
+        {
+            Delve.Begin(Charms?.Worn(Charm.Lamp) == true);
+        }
+        else if (from == Location.Workings && Delve.Bank() is { Empty: false } haul)
+        {
+            Sounds?.Play(Sound.Coin);
+            Notice($"Brought up: {Spoils(haul)}");
+            noticeLeft = prizeSeconds;
         }
     }
 
@@ -1204,6 +1312,7 @@ internal sealed partial class Game : Node2D
         Boons boons = Traits?.Enhance(Workshop.Boons, player.Style) ?? Workshop.Boons;
         boons = Charms?.Enhance(boons, Vitals is null ? 1 : Vitals.Health / Vitals.Max) ?? boons;
         boons = Equipment?.Enhance(boons) ?? boons;
+        boons = location == Location.Workings ? Delve?.Enhance(boons) ?? boons : boons;
         battlefield.Boons = boons with { Mastery = Bestiary?.Mastery ?? default };
         player.Traits = battlefield.Boons.Traits;
         player.SpellCost = battlefield.Boons.SpellCost;
@@ -1387,6 +1496,7 @@ internal sealed partial class Game : Node2D
             Sheathed = !stowedForNow && player.Combat?.WillBeSheathed == true,
             MountLocation = waiting ? levels.First(pair => pair.Value == waitingLevel).Key : null,
             MountPosition = waiting ? SavedPoint.At(waitingAt) : null,
+            Delve = place == Location.Workings ? Delve?.Snapshot() : null,
             Met = Talks?.Met ?? previous.Met,
             Appearance = appearance,
 
@@ -1429,6 +1539,13 @@ internal sealed partial class Game : Node2D
         player.Respawn(at);
         Muster();
         battlefield.Enter(level, player);
+        manned.Clear();
+        Delve?.Restore(location == Location.Workings ? saved.Delve : null);
+        if (location == Location.Workings)
+        {
+            battlefield.Settle(Delve?.Depth ?? 0);
+        }
+
         Buffs?.Clear();
         Exposure?.Reset();
         player.Combat?.Reset();
@@ -1697,7 +1814,8 @@ internal sealed partial class Game : Node2D
         }
 
         // The fallen do not drink.
-        if (Charms?.Leech is float leech and > 0 && Vitals is { Health: > 0 })
+        float leech = (Charms?.Leech ?? 0) + (location == Location.Workings ? Delve?.Leech ?? 0 : 0);
+        if (leech > 0 && Vitals is { Health: > 0 })
         {
             Vitals.Heal(leech);
         }
@@ -2046,7 +2164,7 @@ internal sealed partial class Game : Node2D
         }
 
         // The gong is not to be struck while a trial is still being fought.
-        if (standing && level.StationAt(player.Position) is Station station && (station.Kind != StationKind.Gong || battlefield.CanTrial) && MenuFor(station) is IMenu menu)
+        if (standing && level.StationAt(player.Position) is Station station && (station.Kind != StationKind.Gong || battlefield.CanTrial) && (station.Kind != StationKind.Altar || Delve?.Picks > 0) && MenuFor(station) is IMenu menu)
         {
             OfferStation(station, menu);
             return;
@@ -2140,6 +2258,7 @@ internal sealed partial class Game : Node2D
             StationKind.Cauldron => AlchemyMenu,
             StationKind.Board => BountyMenu,
             StationKind.Gong => TrialMenu,
+            StationKind.Altar => DelveMenu,
             _ => ShopMenu,
         };
 
@@ -2475,6 +2594,8 @@ internal sealed partial class Game : Node2D
             wasMounted = false;
         }
 
+        Location left = location;
+
         // A defeat on the road leads back to the end it was set out from.
         origin = Network.RoadAt(destination) is null ? null : Geography.SiteOf(location).Place;
         Show(destination);
@@ -2500,6 +2621,7 @@ internal sealed partial class Game : Node2D
             player.Combat?.Reset();
         }
 
+        Crossed(left, destination);
         SaveNow();
     }
 
@@ -2554,6 +2676,12 @@ internal sealed partial class Game : Node2D
     // Where a defeat in the wilderness leads back to: the door it was entered by, in the area it was entered from.
     private (Location Place, Vector2 Door)? Retreat()
     {
+        // Nor is there any getting up below: it is back to the head of the winch.
+        if (location == Location.Workings)
+        {
+            return levels.TryGetValue(Location.Cave, out Level? cave) && cave.GetNodeOrNull<Door>("Doors/Workings") is Door winch ? (Location.Cave, winch.Position) : null;
+        }
+
         if (Network.RoadAt(location) is not Road road)
         {
             return null;
@@ -2575,6 +2703,12 @@ internal sealed partial class Game : Node2D
         waitingLevel = null;
         wasMounted = false;
         player.Held = true;
+
+        if (location == Location.Workings && Delve?.Lose() is { Empty: false } lost)
+        {
+            Notice($"The haul is lost: {Spoils(lost)}");
+            noticeLeft = prizeSeconds;
+        }
 
         // There is no getting up where one fell in the wilderness: it is back to where the crossing began.
         (Location Place, Vector2 Door)? retreat = Retreat();

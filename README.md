@@ -6,7 +6,7 @@
 [![Coverage](https://raw.githubusercontent.com/Markwardt-Labs/Pixel-Sidescroller/main/.github/badges/badge_linecoverage.svg)](https://github.com/Markwardt-Labs/Pixel-Sidescroller/actions/workflows/build.yml)
 
 A pixel art side-scrolling game: guide an adventurer through a village, a forest and a river crossing,
-past villagers and animals (one of which will join you), into the cottage and the tavern, and through a slime-ridden cave that runs under the river, where something larger waits to be called.
+past villagers and animals (one of which will join you), into the cottage and the tavern, and through a slime-ridden cave that runs under the river, where something larger waits to be called, and down a winch into the Old Workings below it.
 Choose the adventurer's body (masculine or feminine), colors, skin and hair at any time, collect and equip weapons,
 outfits and hats, talk with the people and animals you meet, ride a horse, dire wolf or war boar, and take the road
 east to the Wilds to fight as a warrior, mage, ranger or rogue (whichever your weapon makes you), on foot or from the
@@ -40,8 +40,8 @@ The game opens on a menu:
 The game saves by itself as you play (when you gain or spend anything, reach a checkpoint, go through a door
 or pause, and every few seconds besides) and again when you leave for the menu, quit or close the window.
 It keeps where you are, your health, stamina and mana, whether your weapon is away, mount, look, satchel, gear
-owned and equipped, coins, opened chests, upgrades, recipes, quests, bounties, charms, experience, traits, places discovered, garden beds, dug caches and who you
-have met. Where there are enemies you resume at your last checkpoint,
+owned and equipped, coins, opened chests, upgrades, recipes, quests, bounties, charms, experience, traits, places discovered, garden beds, dug caches, who you
+have met and a trip under way in the Old Workings. Where there are enemies you resume at your last checkpoint,
 with the enemies restored. Plants and ore regrow and potion effects end when a game is taken up.
 
 A game played before saved games had a menu appears as the first one.
@@ -375,6 +375,31 @@ queen answers. She is optional, and can be called again whenever you come back w
 Beating her the first time gives the Royal Jelly charm. Old Garrick has an errand about her once you have dealt
 with the spiders.
 
+## The Old Workings
+
+West of Old Garrick, a winch leads down from the cave into the Old Workings, a mine of sealed chambers kept by Wenna
+the Winchwright. It can be gone down as often as you like.
+
+- **Chambers.** A gate shuts each one until nothing in it is left standing. Which enemies hold a chamber differs from
+  trip to trip, and they cannot be harmed from its landing.
+- **The haul.** Each chamber cleared adds coins and materials, more the deeper it is. It is not yours until you bring
+  it up: ride a winch from any landing. A defeat loses the whole haul and leaves you at the head of the winch.
+- **Boons.** Each chamber cleared lets you take one of three boons at a boon stone. A boon lasts until the trip ends.
+- **Leaving and returning.** Every trip starts again at the top with every gate shut. A saved game keeps a trip under
+  way, with its cleared chambers, haul and boons.
+
+| Boon | While the trip lasts |
+|------|----------------------|
+| Whetted | Blows, arrows and spells hurt 15% more (stacks) |
+| Hardened | You are hurt 12% less (stacks) |
+| Tireless | Stamina and mana come back 40% faster |
+| Fervent | The Art meter fills 50% faster |
+| Thirsting | Each enemy that falls gives back 6 health (stacks) |
+| Springheeled | You jump higher |
+| Kindled | Blades and arrows set alight, unless an oil is already on them |
+| Greedy | Later chambers add half as many coins again, but you are hurt 15% more |
+| Mended | All your health comes back at once (stacks) |
+
 ## Briars
 
 A briar is rooted where it grows. From a few paces it spits a seed in an arc, and up close it snaps. Block the
@@ -476,6 +501,7 @@ wear one at first and two from level 5.
 | Heron Plume | Bog water does not slow you, and no tongue drags you | Old Gulper |
 | Skylark Feather | Hold jump in the air to glide down | The Brass Warden |
 | Salamander Scale | Flame vents and thrown coals cannot burn you | The Slag Colossus |
+| Foreman's Lamp | Hauls from the Old Workings hold a quarter more coins, and each trip down opens with a boon | Clearing the deepest chamber of the Old Workings |
 
 ## Bounties
 
@@ -640,6 +666,7 @@ Journal tab (J) lists those you have taken on, telling what a finished one paid.
 | Gran Elsbeth | The cottage |
 | Farmer, smith, hill and forest guards | Outdoors |
 | Innkeeper, miner, wizard | Tavern, cave and the wizard's camp |
+| Wenna the Winchwright | The Old Workings (the miner sends you) |
 | Torvald the Guide | The camp in Frostfell (the hill guard sends you) |
 | Brannoch the Pitmaster | The pit under the tavern |
 | Sedge the Eel-catcher | The landing in the Mirefen (the innkeeper sends you) |
@@ -655,7 +682,8 @@ once she has her pot, and the farmer, once the fence is mended, has a friend for
 thinned, then three frost pelts (for which they line your coat) and the troll gone. Brannoch wants shieldbearers
 beaten, then old bones, and also a champion's crest and after it three more. Sedge wants toads thinned, then two mud eels and Old Gulper gone, and has a use for
 mirebloom. Ansel wants brass cogs back, and the sappers cleared out before the Brass Warden is silenced. Orla wants
-emberbloom, then the cinder hounds thinned and the Slag Colossus put out.
+emberbloom, then the cinder hounds thinned and the Slag Colossus put out. Wenna wants two chambers cleared in one trip,
+then star iron brought up (for which your edge is tempered) and every gate opened in one trip.
 
 ## Biscuit and buried caches
 
@@ -734,6 +762,7 @@ crystal from the Slag Colossus, and a hoard from the Barrow King. Every champion
 | Crystal shard, iron ore | The Barrow |
 | Mirebloom, toad hide, glowcap, timber, iron ore | The Mirefen |
 | Emberbloom, obsidian, iron ore | The Ashlands |
+| Star iron (for the temper, or sell it) | Hauls from the Old Workings |
 | Ash pelt (sell it) | Cinder hounds |
 | Slag heart (sell it) | The Slag Colossus |
 | Brass cog (for sprung boots, or sell it) | The Windspire, in heaps and urns and on its goblins |
@@ -752,9 +781,9 @@ a half minutes, moonflower and glowcap in four (moonflower twice as fast at nigh
 plants in your saved game.
 
 **Forge** at the anvil in Bram's smithy. Upgrades are permanent: weapon edge, bodkin arrows, crystal focus
-(spells), reinforced armor, mount barding, a fur lining that slows the cold, sprung boots that jump higher and a war
-banner that gathers resolve faster. Most have three levels, and the last of those needs a tusk (the lining's, a rime
-heart).
+(spells), reinforced armor, mount barding, a fur lining that slows the cold, sprung boots that jump higher, a war
+banner that gathers resolve faster and a star-iron temper (blows, arrows and spells alike). Most have three levels, and
+the last of those needs a tusk (the lining's, a rime heart; the temper's, a heartstone).
 
 **Brew** at the cauldron in Gran's cottage or at the wizard's camp. Put up to three ingredients in the pot
 and boil them. Ten everyday recipes are written in your book once you have come by all they take; the others you
@@ -791,9 +820,9 @@ Fallen enemies scatter coins, which fly to you when you are close, and quests pa
 in the village you can buy potions, antidotes, hearth cider, wader's draught, fire and water flasks, cinder oil, timber, iron, leather, two charms and most gear, and sell the
 materials and fish you carry.
 
-Eleven treasure chests, each with coins and something more, are hidden about: up in the village's heights, on a
+Twelve treasure chests, each with coins and something more, are hidden about: up in the village's heights, on a
 high ledge in the cave, at the far end of the Wilds, in the Barrow King's hall, beyond the Rime Troll, beyond
-Old Gulper, three on the way up the Windspire, and two in the Ashlands. Each opens once.
+Old Gulper, three on the way up the Windspire, two in the Ashlands and one past the last gate of the Old Workings. Each opens once.
 
 ## Display
 
