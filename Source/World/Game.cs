@@ -14,6 +14,7 @@ internal sealed partial class Game : Node2D
     private readonly Color nightfall = new(0.34f, 0.39f, 0.66f);
     private readonly Color deepSky = new(0.5f, 0.42f, 0.62f);
     private readonly Color mireHaze = new(0.8f, 0.9f, 0.72f);
+    private readonly double blessingSeconds = 150;
     private CanvasModulate shadow = null!;
     private Ambience fireflies = null!;
     private CanvasItem sky = null!;
@@ -80,6 +81,7 @@ internal sealed partial class Game : Node2D
     private CoopSync sync = null!;
     private Ambience rain = null!;
     private Ambience snow = null!;
+    private Ambience ashfall = null!;
     private bool frostbitten;
     private readonly float frostbitePerSecond = 2;
     private readonly float frostbiteHaste = 0.4f;
@@ -122,6 +124,10 @@ internal sealed partial class Game : Node2D
     /// <summary>Gets or sets the marsh's scene.</summary>
     [Inject(SceneKeys.Mirefen)]
     public IAsset<PackedScene>? MirefenScene { get; set; }
+
+    /// <summary>Gets or sets the Ashlands scene.</summary>
+    [Inject(SceneKeys.Ashlands)]
+    public IAsset<PackedScene>? AshlandsScene { get; set; }
 
     /// <summary>Gets or sets the tower's scene.</summary>
     [Inject(SceneKeys.Spire)]
@@ -415,6 +421,7 @@ internal sealed partial class Game : Node2D
         hound = GetNode<Hound>("Hound");
         rain = GetNode<Ambience>("Rain");
         snow = GetNode<Ambience>("Snow");
+        ashfall = GetNode<Ambience>("Ashfall");
         line = GetNode<FishingLine>("Fishing");
         promptTop = prompt.Position.Y;
         Angler?.Stop();
@@ -493,6 +500,7 @@ internal sealed partial class Game : Node2D
         await Load(Location.Pit, PitScene);
         await Load(Location.Mirefen, MirefenScene);
         await Load(Location.Spire, SpireScene);
+        await Load(Location.Ashlands, AshlandsScene);
         await Generate();
         if (campaign is null || !IsInstanceValid(this) || !IsInsideTree())
         {
@@ -545,10 +553,14 @@ internal sealed partial class Game : Node2D
         battlefield.Paused = away && !sync.Shared;
         // The water lies along the bottom of the view, behind the display, which someone fishing has no use for.
         hud.Visible = !screened && fishing is null;
-        // Where it is cold what falls is snow, which wets nothing and never quite stops.
+        // Where it is cold what falls is snow, which wets nothing and never quite stops. No rain gets through where
+        // the country is burning.
         float shower = level.Outdoors ? Weather?.Rain ?? 0 : 0;
         float cold = level.ColdAt(player.Position.X);
-        rain.Strength = shower * (1 - cold);
+        float burnt = level.AshAt(player.Position.X);
+        rain.Strength = shower * (1 - Math.Max(cold, burnt));
+        ashfall.Strength = burnt;
+        ashfall.Blocked = RainStops;
         battlefield.Rainfall = rain.Strength;
         rain.Blocked = RainStops;
         snow.Strength = cold * (flurry + ((1 - flurry) * shower));
@@ -803,6 +815,7 @@ internal sealed partial class Game : Node2D
                 Location.Frostfell => MusicTrack.Frost,
                 Location.Mirefen => MusicTrack.Fen,
                 Location.Spire => MusicTrack.Spire,
+                Location.Ashlands => MusicTrack.Ash,
                 _ => MusicTrack.Indoors,
             };
         }
@@ -1023,14 +1036,23 @@ internal sealed partial class Game : Node2D
 
         float cold = level.ColdAt(player.Position.X);
         float marsh = level.MarshAt(player.Position.X);
-        ShowSeason(cold, marsh);
+        float burnt = level.AshAt(player.Position.X);
+        ShowSeason(cold, marsh, burnt);
         sky.Modulate = Colors.White.Lerp(mireHaze, marsh).Lerp(deepSky, night);
         clouds.Modulate = sky.Modulate;
+        foreach (string smoke in new[] { "Sky/Ash", "Clouds/Ash" })
+        {
+            if (background.GetNodeOrNull<CanvasItem>(smoke) is CanvasItem overhead)
+            {
+                overhead.Modulate = sky.Modulate;
+            }
+        }
         stars.Modulate = undimmed with { A = night };
-        fireflies.Strength = night * (1 - rain.Strength) * (1 - cold);
+        fireflies.Strength = night * (1 - rain.Strength) * (1 - Math.Max(cold, burnt));
         fireflies.Blocked = RainStops;
         fireflies.Modulate = undimmed;
         snow.Modulate = Colors.White.Lerp(undimmed, 0.6f);
+        ashfall.Modulate = undimmed;
         player.GetNodeOrNull<Glow>("Glow")?.Shine(night);
         foreach (Glow glow in level.Glows)
         {
@@ -1046,15 +1068,22 @@ internal sealed partial class Game : Node2D
         wasDark = dark;
     }
 
-    // The far landscape lies under snow as seen from a cold place, and has gone to marsh as seen from the mire. Part
-    // of the way from one country to another, one shows through the other.
-    private void ShowSeason(float cold, float marsh)
+    // The far landscape lies under snow as seen from a cold place, has gone to marsh as seen from the mire and is
+    // burnt as seen from the Ashlands. Part of the way from one country to another, one shows through the other.
+    private void ShowSeason(float cold, float marsh, float burnt)
     {
         foreach (string layer in new[] { "Mountains", "ForestFar", "ForestNear" })
         {
-            Veil($"{layer}/Sprite", 1 - Math.Max(cold, marsh));
+            Veil($"{layer}/Sprite", 1 - Math.Max(burnt, Math.Max(cold, marsh)));
             Veil($"{layer}/Snow", cold);
             Veil($"{layer}/Fen", marsh);
+            Veil($"{layer}/Ash", burnt);
+        }
+
+        foreach (string layer in new[] { "Sky", "Clouds" })
+        {
+            Veil($"{layer}/Sprite", 1 - burnt);
+            Veil($"{layer}/Ash", burnt);
         }
     }
 
@@ -1623,6 +1652,9 @@ internal sealed partial class Game : Node2D
             case PotionEffect.Wading:
                 Buffs?.Apply(Buff.Wading, item.Seconds);
                 break;
+            case PotionEffect.Fireward:
+                Buffs?.Apply(Buff.Fireward, item.Seconds);
+                break;
             case PotionEffect.Cinder:
                 // One oil wipes off the other.
                 Buffs?.End(Buff.Rime);
@@ -1706,6 +1738,13 @@ internal sealed partial class Game : Node2D
         {
             Sounds?.Play(Sound.QuestReady);
             news = $"The Brass Warden has fallen. You found a charm: {Charms.Info(Charm.Skylark).Name}";
+        }
+
+        // Something that lived in the fire was at the colossus's heart, and left a scale behind.
+        if (enemy.Kind == EnemyKind.Colossus && Charms?.Grant(Charm.Salamander) == true)
+        {
+            Sounds?.Play(Sound.QuestReady);
+            news = $"The Slag Colossus has fallen. You found a charm: {Charms.Info(Charm.Salamander).Name}";
         }
 
         if (Traits?.From(enemy.Kind) is Trait learned && Traits.Learn(learned))
@@ -1853,6 +1892,7 @@ internal sealed partial class Game : Node2D
             [Location.Wilds] = WildsScene,
             [Location.Frostfell] = FrostfellScene,
             [Location.Mirefen] = MirefenScene,
+            [Location.Ashlands] = AshlandsScene,
         };
         string world = campaign?.World ?? campaign?.Id ?? string.Empty;
         foreach (Road road in Network.Roads)
@@ -1980,6 +2020,21 @@ internal sealed partial class Game : Node2D
     }
 
     // A doorway wins over a character standing in it, so that nobody can block a door by walking past.
+    private void OfferShrine(Shrine shrine, IBuffs buffs)
+    {
+        prompt.Visible = true;
+        prompt.Say(player.Mounted ? "R" : "E", player.Mounted ? "Dismount to pray" : "Pray at the shrine");
+        if (player.Mounted || Interact?.IsJustPressed() != true || !shrine.Pray())
+        {
+            return;
+        }
+
+        prompt.Visible = false;
+        buffs.Apply(shrine.Blessing, blessingSeconds);
+        Sounds?.Play(Sound.QuestReady);
+        battlefield.Announce(player.Position + new Vector2(0, -28), shrine.Blessing.ToString().ToUpperInvariant(), new Color(1, 0.9f, 0.55f));
+    }
+
     private void Offer()
     {
         bool standing = player.IsOnFloor();
@@ -2030,6 +2085,12 @@ internal sealed partial class Game : Node2D
         if (standing && Traits is not null && level.TomeAt(player.Position) is Tome tome)
         {
             OfferTome(tome, Traits);
+            return;
+        }
+
+        if (standing && Buffs is not null && level.ShrineAt(player.Position) is Shrine shrine)
+        {
+            OfferShrine(shrine, Buffs);
             return;
         }
 

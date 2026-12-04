@@ -199,6 +199,10 @@ internal sealed class EnemyBrain : IEnemyBrain
     private readonly float numbed = 0.4f;
     private readonly float iceAside = 0.35f;
     private readonly double bareFor = 8;
+    private readonly float shrugged = 0.25f;
+    private readonly float quenching = 1.5f;
+    private readonly float doused = 1.3f;
+    private readonly float slagAside = 0.2f;
     private readonly float pounceFrom = 120;
     private readonly float pounceSpeed = 215;
     private readonly double leapTime = 0.5;
@@ -368,6 +372,9 @@ internal sealed class EnemyBrain : IEnemyBrain
             EnemyKind.Gulper => new EnemyStats(480, 22, 34, 120, 0.8, 1.1, 320, Sturdy: true, Boss: true),
             EnemyKind.Sapper => new EnemyStats(46, 18, 54, 200, 0.75, 1.8, 230, Ranged: true),
             EnemyKind.Warden => new EnemyStats(440, 24, 30, 56, 0.9, 1.2, 320, Sturdy: true, Boss: true),
+            EnemyKind.CinderHound => new EnemyStats(52, 13, 96, 28, 0.45, 0.9, 220, Pounces: true, FireBorn: true),
+            EnemyKind.PyreImp => new EnemyStats(30, 8, 64, 190, 0.7, 1.3, 220, Ranged: true, FireBorn: true),
+            EnemyKind.Colossus => new EnemyStats(500, 26, 30, 56, 0.9, 1.2, 320, Sturdy: true, Boss: true, FireBorn: true),
             _ => new EnemyStats(1000, 0, 0, 0, 0, 0, 0, Sturdy: true),
         };
         Champion = Champion.None;
@@ -547,6 +554,36 @@ internal sealed class EnemyBrain : IEnemyBrain
             }
         }
 
+        // What was born in the fire shrugs it off, and suffers for frost and a drenching.
+        if (Alive && Stats.FireBorn)
+        {
+            if (hit.Kind is HitKind.Fire or HitKind.Burn)
+            {
+                hit = hit with { Damage = hit.Damage * shrugged };
+            }
+            else if (hit.Kind == HitKind.Frost)
+            {
+                hit = hit with { Damage = hit.Damage * quenching };
+            }
+            else if (Wet && !Stats.Boss && hit.Kind != HitKind.Lightning)
+            {
+                hit = hit with { Damage = hit.Damage * doused };
+            }
+        }
+
+        // Molten slag takes a blade without a mark until it has been cooled hard enough to crack.
+        if (Alive && kind == EnemyKind.Colossus)
+        {
+            if (bared > 0)
+            {
+                hit = hit with { Damage = hit.Damage * softened };
+            }
+            else if (!Helpless && hit.Kind is HitKind.Light or HitKind.Finisher or HitKind.Arrow && hit.Coating != Coating.Rime)
+            {
+                return hit with { Damage = hit.Damage * slagAside, Knockback = 0, Glanced = true };
+            }
+        }
+
         if (Alive && kind == EnemyKind.Troll)
         {
             if (bared > 0)
@@ -634,7 +671,12 @@ internal sealed class EnemyBrain : IEnemyBrain
             bared = 0;
         }
 
-        if (hit.Kind == HitKind.Frost && !Stats.ColdBorn)
+        if (hit.Kind == HitKind.Frost && kind == EnemyKind.Colossus)
+        {
+            bared = bareFor;
+        }
+
+        if (hit.Kind == HitKind.Frost && !Stats.ColdBorn && kind != EnemyKind.Colossus)
         {
             alight = 0;
             Freeze();
@@ -679,6 +721,14 @@ internal sealed class EnemyBrain : IEnemyBrain
             return;
         }
 
+        // Fire only dries what was born in it, and sets a cooled colossus glowing again.
+        if (Stats.FireBorn)
+        {
+            wet = 0;
+            bared = 0;
+            return;
+        }
+
         if (wet > 0)
         {
             wet = 0;
@@ -716,6 +766,12 @@ internal sealed class EnemyBrain : IEnemyBrain
             return false;
         }
 
+        if (kind == EnemyKind.Colossus)
+        {
+            bared = bareFor;
+            return false;
+        }
+
         cooled = cooledFor;
         chill = chillLasts;
 
@@ -742,6 +798,10 @@ internal sealed class EnemyBrain : IEnemyBrain
         alight = 0;
         cooled = cooledFor;
         wet = wetLasts;
+        if (kind == EnemyKind.Colossus)
+        {
+            bared = bareFor;
+        }
     }
 
     /// <inheritdoc />
@@ -1107,7 +1167,7 @@ internal sealed class EnemyBrain : IEnemyBrain
             slamWait = Enraged ? 3.5 : 5;
 
             // Whoever is right under a golem's fists or Old Gulper's belly is struck by them rather than by the wave, which starts beyond.
-            float crush = kind switch { EnemyKind.Golem or EnemyKind.Warden => fistReach, EnemyKind.Gulper => bellyReach, _ => -1 };
+            float crush = kind switch { EnemyKind.Golem or EnemyKind.Warden or EnemyKind.Colossus => fistReach, EnemyKind.Gulper => bellyReach, _ => -1 };
             return Pose(AttackRow, 3) with { Slams = true, Strikes = Math.Abs(view.PlayerX - X) <= crush };
         }
 
@@ -1353,6 +1413,8 @@ internal sealed class EnemyBrain : IEnemyBrain
                 EnemyKind.Spider => framesPerSecond * 2.25,
                 // On its rounds a golem goes half as fast, and its planted feet must not slide.
                 EnemyKind.Golem when framesPerSecond < 6 => framesPerSecond * 0.8,
+                // The same legs as a golem's, a quarter faster over the ground.
+                EnemyKind.Colossus when framesPerSecond >= 6 => framesPerSecond * 1.25,
                 _ => framesPerSecond,
             },
             6);

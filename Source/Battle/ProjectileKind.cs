@@ -65,4 +65,10 @@ internal enum ProjectileKind
 
     /// <summary>A small knife thrown in a rogue's art.</summary>
     Knife,
+
+    /// <summary>A pyre imp's coal, which burns whoever it hits and can be cut down.</summary>
+    Cinder,
+
+    /// <summary>A ridge of molten slag running along the ground from the colossus, which has to be jumped.</summary>
+    Magma,
 }

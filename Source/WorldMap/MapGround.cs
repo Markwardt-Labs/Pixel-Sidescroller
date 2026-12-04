@@ -29,4 +29,7 @@ internal enum MapGround
 
     /// <summary>Sodden fen.</summary>
     Mire,
+
+    /// <summary>Burnt ground.</summary>
+    Ash,
 }

@@ -59,7 +59,8 @@ along with its `Block`s and `Lift`s.
 `IGarden` holds what the satchel's garden beds grow, `GardenBed` marks one in a level and `GardenMenu` plants it.
 
 `IExposure` holds how far the cold has got into the player, fed each step with the `Climate` round them. `IcePatch` and
-`Crumble` are the ice and rotten ledges of a level, and `BogPatch` and `GasVent` the bog and marsh gas.
+`Crumble` are the ice and rotten ledges of a level, `BogPatch` and `GasVent` the bog and marsh gas, `FlameVent` the
+burnt country's fire and `Shrine` a wayside blessing.
 
 `IProgression` turns experience into levels and trait points. `ITraits` records which `Trait`s have been discovered, trains and untrains
 them and says what those held do: to `Boons`, to vitals, to coins found and to items used. A `TraitSet` carries the ones that count to
@@ -109,16 +110,17 @@ Sound effects are asked of `ISounds` and the music wanted is set on `ISoundtrack
 
 ## Level contract
 
-A level is a scene whose root is a `Level` with its pixel size, whether it is outdoors, hostile, cold or marsh, and a
+A level is a scene whose root is a `Level` with its pixel size, whether it is outdoors, hostile, cold, marsh or ash, and a
 `Doors` node of `Door` markers. A level that climbs is also `Storeyed`. It may have an `Enemies` node of `Enemy` nodes and a `Cover` node of
 sprites to hide in, a `Mounts` node of `Steed`s, a `Gather` node of `Gatherable`s and a `Stations` node
 of `Station`s, a `Garden` node of `GardenBed`s, a `Chests` node of `TreasureChest`s, a `Caches` node of `Cache`s, a
 `Fishing` node of `FishingSpot`s and an `Ambience`. A `Shelters` node of `ReferenceRect`s keeps rain from under roofs.
 It may also have `Urns`, `Dripstones`, `Springs`, `Kegs` and `Traps` nodes of the scenery that answers back, an `Ice`
 node of `IcePatch`es, a `Hearths` node of markers to warm by and a `Crumbles` node of `Crumble`s, and a `Bog` node of
-`BogPatch`es and a `Gas` node of `GasVent`s, and `Levers`, `Plates`, `Chimes`, `Gates`, `Blocks`, `Lifts` and `Updrafts`
+`BogPatch`es and a `Gas` node of `GasVent`s, a `Flames` node of `FlameVent`s, a `Shrines` node of `Shrine`s, and `Levers`, `Plates`, `Chimes`, `Gates`, `Blocks`, `Lifts` and `Updrafts`
 nodes of contraptions. Enemies with a
-`Trial` and `Wave` set are a trial's challengers. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
+`Trial` and `Wave` set are a trial's challengers, and `Ambush` ones that are also `Dormant` spring on whoever walks in
+among them. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
 marker. Doors and markers sit on the ground, because they are where the player's feet are placed. A level
 must cover the 640x360 view. `Glow` nodes anywhere in it light up after dark, and a `CanvasModulate` named
 `Dusk` is a tint of its own, which night takes over from.

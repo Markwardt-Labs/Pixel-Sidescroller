@@ -6,7 +6,8 @@
 
 A quest is told by a character and done once. A contract is a bill with a count, taken again and again, so it
 lives in code beside its rules rather than in the quest and dialogue files. It asks only for enemies, which come
-back with every visit.
+back with every visit. A contract for the enemies of a far country is posted only once that country has been visited,
+so that the board names nothing not yet come across.
 
 ## One in hand
 

@@ -39,6 +39,8 @@ internal sealed class Bestiary(ISatchel satchel) : IBestiary
         Common(EnemyKind.Imp, "Snow imp", "Small, spiteful and a very good shot with a snowball.", "Fire melts it."),
         Common(EnemyKind.Toad, "Mire toad", "A toad grown to the size of a hound, and as patient as the mud.", "Open while it gathers itself after its tongue."),
         Common(EnemyKind.Sapper, "Goblin sapper", "A goblin who has found the powder stores of the Windspire.", "Its bombs can be batted back. Frost or water snuffs them."),
+        Common(EnemyKind.CinderHound, "Cinder hound", "A hound of banked coals. One bay brings the pack.", "Fire barely marks it. Frost and water bite deep."),
+        Common(EnemyKind.PyreImp, "Pyre imp", "Something small that climbed out of the fires with its hands full.", "Fire barely marks it. Frost and water bite deep."),
         Tough(EnemyKind.Drowned, "Drowned", "One who walked into the mire and has not stopped walking.", "A skull showing above the bog is not a stone, and can be struck."),
         Tough(EnemyKind.Shieldbearer, "Shieldbearer", "A guard of the old king who never laid down their shield.", "Open from behind, to a heavy blow, and as it follows through."),
         Tough(EnemyKind.Brute, "Brute", "An orc with a club and no patience.", "A long windup, and an open back after it."),
@@ -49,6 +51,7 @@ internal sealed class Bestiary(ISatchel satchel) : IBestiary
         Boss(EnemyKind.Troll, "The Rime Troll", "A troll that wears the winter as armour.", "Fire melts its coat and leaves it bare."),
         Boss(EnemyKind.Gulper, "Old Gulper", "The oldest thing in the Mirefen, with reeds growing on its back.", "Gas burns under it as under anything."),
         Boss(EnemyKind.Warden, "The Brass Warden", "Built to guard the great bell, and never told to stop.", "Brass turns every blow unless a bell rung beside it has it reeling."),
+        Boss(EnemyKind.Colossus, "The Slag Colossus", "What the mountain threw out, standing up and walking.", "Blades glance off until frost or water cools its crust."),
     ];
 
     /// <inheritdoc />

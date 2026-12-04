@@ -24,6 +24,7 @@ internal sealed class WildernessBuilder(IWildernessPlanner planner, IBlendedTile
     private readonly int steps = 6;
     private readonly int speckings = 4;
     private readonly float doorInset = 72;
+    private readonly float shrineClearing = 48;
 
     // How far a foe is kept from either end, so that nobody arrives into one.
     private readonly int quiet = 12;
@@ -34,8 +35,11 @@ internal sealed class WildernessBuilder(IWildernessPlanner planner, IBlendedTile
         "Oak", "Birch", "AutumnTree", "Pine", "DeadTree", "SnowPine", "SnowDeadTree", "FenDeadTree", "Pillar", "Arch", "Tent",
         "Gravestone", "Bones", "Banner", "Crate", "Barrel", "Rock", "RockPile", "SnowRock", "SnowRockPile", "FenRock",
         "FenRockPile", "Flowers", "Bush", "SmallBush", "SnowBush", "FenBush", "GrassTuft", "Reeds", "Glowcap", "TallGrass",
-        "SnowGrass", "FenGrass",
+        "SnowGrass", "FenGrass", "AshDeadTree", "AshRock", "AshRockPile", "AshGrass",
     ];
+
+    // Whatever could not come running out at someone: the rooted, the disguised, the hanging and the flying.
+    private readonly HashSet<EnemyKind> rooted = [EnemyKind.Mimic, EnemyKind.Drowned, EnemyKind.Briar, EnemyKind.Spider, EnemyKind.Wisp, EnemyKind.Bat];
 
     /// <inheritdoc />
     public Level Build(Road road, Level west, Level east, string world)
@@ -50,6 +54,8 @@ internal sealed class WildernessBuilder(IWildernessPlanner planner, IBlendedTile
             EastCold = east.Cold,
             WestMarsh = west.Marsh,
             EastMarsh = east.Marsh,
+            WestAsh = west.Ash,
+            EastAsh = east.Ash,
             WestTint = west.Tint?.Color ?? Colors.White,
             EastTint = east.Tint?.Color ?? Colors.White,
         };
@@ -78,6 +84,8 @@ internal sealed class WildernessBuilder(IWildernessPlanner planner, IBlendedTile
         Node2D kegs = Group(level, "Kegs");
         Node2D gather = Group(level, "Gather");
         Node2D enemies = Group(level, "Enemies");
+        Node2D flames = Group(level, "Flames");
+        Node2D shrines = Group(level, "Shrines");
         Node2D cover = Group(level, "Cover");
 
         foreach ((int column, Sprite2D thing, WildernessCountry from) in Spread(random, plan, Country, country => country.Scenery, 3, 5, 3, Reach))
@@ -143,12 +151,21 @@ internal sealed class WildernessBuilder(IWildernessPlanner planner, IBlendedTile
             copy.WardedEastOf = 0;
         }
 
+        foreach ((int column, FlameVent vent, WildernessCountry _) in Spread(random, plan, Country, country => country.Flames, 10, 16, quiet, _ => 1))
+        {
+            FlameVent copy = Place(flames, vent, column, plan, 0);
+            copy.Delay = random.Next(8) * 0.5;
+        }
+
+        Ambush(enemies, random, plan, Country);
+
         foreach ((int column, Sprite2D thing, WildernessCountry _) in Spread(random, plan, Country, country => country.Cover, 7, 12, 8, _ => 1))
         {
             Place(cover, thing, column, plan, 1);
         }
 
-        Water(level, plan, near, far);
+        Wayside(shrines, cover, road, plan);
+        Water(level, plan, near, far, Country);
         Edges(level, road, plan, mired);
         return level;
     }
@@ -205,13 +222,14 @@ internal sealed class WildernessBuilder(IWildernessPlanner planner, IBlendedTile
             Decor = Wild("Decor"),
             Cover = Wild("Cover"),
             Foes = [.. area.Enemies.Where(foe => !foe.Dormant && foe.Trial == 0
-                && foe.Kind is not (EnemyKind.Dummy or EnemyKind.BarrowKing or EnemyKind.SlimeQueen or EnemyKind.Troll or EnemyKind.Gulper or EnemyKind.Warden))],
+                && foe.Kind is not (EnemyKind.Dummy or EnemyKind.BarrowKing or EnemyKind.SlimeQueen or EnemyKind.Troll or EnemyKind.Gulper or EnemyKind.Warden or EnemyKind.Colossus))],
             Plants = [.. area.Gatherables],
             Urns = [.. area.Urns],
             Kegs = [.. area.Kegs],
             Ice = Of<IcePatch>("Ice"),
             Bog = Of<BogPatch>("Bog"),
             Vents = [.. area.Vents],
+            Flames = [.. area.Flames],
         };
     }
 
@@ -302,6 +320,54 @@ internal sealed class WildernessBuilder(IWildernessPlanner planner, IBlendedTile
         hearths.AddChild(new Marker2D { Name = "Campfire", Position = new Vector2(Middle(column), Feet(plan, column)) });
     }
 
+    // A shrine stands by the way, on the first level ground before half way, with nothing grown up in front of it.
+    private void Wayside(Node2D shrines, Node2D cover, Road road, WildernessPlan plan)
+    {
+        if (Enumerable.Range(quiet, Math.Max((plan.Heights.Count / 2) - quiet, 0)).Where(at => plan.Flat(at, 1)).Select(at => (int?)at).FirstOrDefault() is not int column)
+        {
+            return;
+        }
+
+        Shrine shrine = new() { Name = "Shrine", Position = new Vector2(Middle(column), Feet(plan, column) + 1), Blessing = road.Blessing };
+        shrines.AddChild(shrine);
+        foreach (Sprite2D growth in cover.GetChildren().OfType<Sprite2D>().Where(growth => Math.Abs(growth.Position.X - shrine.Position.X) < shrineClearing).ToList())
+        {
+            cover.RemoveChild(growth);
+            growth.Free();
+        }
+    }
+
+    // Two lie in wait either side of a stretch of level ground past half way, out of sight until walked in among.
+    private void Ambush(Node2D enemies, Random random, WildernessPlan plan, Func<int, WildernessCountry> country)
+    {
+        int aside = 3;
+        List<int> stretches = [.. Enumerable.Range(plan.Heights.Count / 2, Math.Max((plan.Heights.Count / 2) - quiet - aside, 0))
+            .Where(at => Enumerable.Range(at - aside, (aside * 2) + 1).All(by => plan.Flat(by, 0) && plan.Heights[by] == plan.Heights[at]))];
+        if (stretches.Count == 0)
+        {
+            return;
+        }
+
+        int middle = stretches[random.Next(stretches.Count)];
+        List<Enemy> pool = [.. country(middle).Foes.Where(foe => !rooted.Contains(foe.Kind))];
+        if (pool.Count == 0)
+        {
+            return;
+        }
+
+        Enemy lurker = pool[random.Next(pool.Count)];
+        foreach (int side in new[] { -aside, aside })
+        {
+            Enemy copy = Place(enemies, lurker, middle + side, plan, 0);
+            copy.PatrolRange = 0;
+            copy.FacesLeft = side > 0;
+            copy.Dormant = true;
+            copy.Ambush = true;
+            copy.WardedWestOf = 0;
+            copy.WardedEastOf = 0;
+        }
+    }
+
     // Ice and bog lie level, with firm ground left at either side to jump from. Returns the columns they cover.
     private List<int> Sheets<T>(
         Node2D group,
@@ -337,18 +403,26 @@ internal sealed class WildernessBuilder(IWildernessPlanner planner, IBlendedTile
         return covered;
     }
 
-    private void Water(Level level, WildernessPlan plan, WildernessCountry near, WildernessCountry far)
+    // What fills a gap is what fills them in the country it falls to, or else in the other: water, or molten rock.
+    private void Water(Level level, WildernessPlan plan, WildernessCountry near, WildernessCountry far, Func<int, WildernessCountry> country)
     {
         Node2D water = Group(level, "Water");
-        AnimatedSprite2D? surface = near.Level.GetNodeOrNull("Water")?.GetChildren().Concat(far.Level.GetNodeOrNull("Water")?.GetChildren() ?? []).OfType<AnimatedSprite2D>().FirstOrDefault();
-        if (surface is null)
-        {
-            return;
-        }
-
+        AnimatedSprite2D? Surface(WildernessCountry of) => of.Level.GetNodeOrNull("Water")?.GetChildren().OfType<AnimatedSprite2D>().FirstOrDefault();
+        bool wasGap = false;
+        AnimatedSprite2D? surface = null;
         for (int column = 0; column < plan.Heights.Count; column++)
         {
-            if (plan.Heights[column] is null)
+            bool gap = plan.Heights[column] is null;
+
+            // One gap holds one thing from bank to bank.
+            if (gap && !wasGap)
+            {
+                WildernessCountry from = country(column);
+                surface = Surface(from) ?? Surface(from == near ? far : near);
+            }
+
+            wasGap = gap;
+            if (gap && surface is not null)
             {
                 Copy(water, surface).Position = new Vector2(column * tile, (bottomRow * tile) + 2);
             }

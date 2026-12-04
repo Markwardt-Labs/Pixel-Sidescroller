@@ -30,6 +30,7 @@ internal sealed partial class Ambience : Node2D
             AmbienceKind.Rain => (int)(170 * Strength),
             AmbienceKind.Fireflies => (int)(26 * Strength),
             AmbienceKind.Snow => (int)(200 * Strength),
+            AmbienceKind.Ash => (int)(110 * Strength),
             _ => 36,
         };
 
@@ -110,6 +111,14 @@ internal sealed partial class Ambience : Node2D
                 at = new Vector2(homeX - ((near ? 34 : 22) * t) + (Mathf.Sin((t * 1.4f * pace) + phase) * 7), homeY + ((near ? 52 : 30) * (0.8f + (pace * 0.25f)) * t));
                 size = near ? new Vector2(2, 2) : Vector2.One;
                 break;
+            case AmbienceKind.Ash:
+                // Most is ash sifting down; every sixth is a cinder carried up on the heat.
+                bool cinder = Cinder(index);
+                at = cinder
+                    ? new Vector2(homeX + (Mathf.Sin((t * 2.1f * pace) + phase) * 6), homeY - (26 * pace * t))
+                    : new Vector2(homeX - (8 * pace * t) + (Mathf.Sin((t * 0.9f * pace) + phase) * 10), homeY + (13 * pace * t));
+                size = !cinder && Scatter(index, 6) > 0.7f ? new Vector2(2, 2) : Vector2.One;
+                break;
             default:
                 at = new Vector2(homeX + (Mathf.Sin((t * 0.8f * pace) + phase) * 12), homeY - (9 * pace * t));
                 size = Scatter(index, 6) > 0.75f ? new Vector2(2, 2) : Vector2.One;
@@ -132,11 +141,14 @@ internal sealed partial class Ambience : Node2D
             AmbienceKind.Drips => new Color(0.65f, 0.82f, 1, 0.7f),
             AmbienceKind.Rain => new Color(0.75f, 0.85f, 1, 0.55f),
             AmbienceKind.Snow => new Color(0.95f, 0.98f, 1, 0.9f),
+            AmbienceKind.Ash => Cinder(index) ? new Color(1, 0.55f, 0.16f, 0.95f) : new Color(0.72f, 0.69f, 0.68f, 0.75f),
 
             // On or off, never fading, as a light a couple of pixels wide would be.
             AmbienceKind.Fireflies => new Color(0.85f, 1, 0.45f, Mathf.Sin(((float)time * 1.9f) + (index * 2.3f)) > -0.2f ? 0.95f : 0),
             _ => new Color(0.45f, 0.95f, 0.82f, 0.25f + (0.5f * Mathf.Abs(Mathf.Sin(((float)time * 1.3f) + (index * 1.7f))))),
         };
+
+    private bool Cinder(int index) => index % 6 == 0;
 
     // The same scattering every time, without a random generator to keep.
     private float Scatter(int index, int salt) => Mathf.PosMod(Mathf.Sin((index * 12.9898f) + (salt * 78.233f)) * 43758.547f, 1);

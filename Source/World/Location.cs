@@ -18,7 +18,7 @@ internal enum Location
     /// <summary>The ruins east of the village, where enemies are.</summary>
     Wilds,
 
-    /// <summary>The crypt beneath the east end of the Wilds, where the Barrow King sits.</summary>
+    /// <summary>The crypt beneath the Wilds, where the Barrow King sits.</summary>
     Barrow,
 
     /// <summary>The snowbound pass west of the village, where the cold itself is an enemy.</summary>
@@ -41,4 +41,10 @@ internal enum Location
 
     /// <summary>The wilderness between the village and the Wilds.</summary>
     EastRoad,
+
+    /// <summary>The burnt country east of the Wilds, where fire still runs in the ground.</summary>
+    Ashlands,
+
+    /// <summary>The wilderness between the Wilds and the Ashlands.</summary>
+    AshRoad,
 }

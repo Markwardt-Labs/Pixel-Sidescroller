@@ -13,7 +13,7 @@ map only shows: every place is reached on foot.
 
 ## The map
 
-The map is an isometric picture of 1280x720, one art pixel to a canvas unit, so four screens large with its areas far
+The map is an isometric picture of 1360x720, one art pixel to a canvas unit, so four screens large with its areas far
 apart. The view glides to the area picked with the keys, opens on where the player is (part way along the road while
 crossing a wilderness) and can be dragged with the mouse; a sign at its edge points to each area whose name is out of
 sight, and turns the view there. The mouse picks what it moves over without turning the view, which would carry the

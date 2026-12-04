@@ -15,8 +15,14 @@ if (args.Length != 1 || !Directory.Exists(Path.Combine(args[0], "Assets", "Tiles
 
 Directory.CreateDirectory("Assets/Map");
 
-// Deep water, shallow water, sand, grass, forest floor, dirt, rock, snow and mire, twelve looks of each.
-Save("Terrain", Source("Tiles", "Terrain").Crop(0, 0, 9 * 32, 192));
+// Deep water, shallow water, sand, grass, forest floor, dirt, rock, snow and mire, twelve looks of each, and then ash,
+// which is the rock burnt dark and warm.
+Image ground = new(10 * 32, 192);
+ground.Paste(Source("Tiles", "Terrain").Crop(0, 0, 9 * 32, 192), 0, 0);
+Image ash = ground.Crop(6 * 32, 0, 32, 192);
+ash.Repaint(pixel => Shade(pixel, 0.5, 0.4, 0.42));
+ground.Paste(ash, 9 * 32, 0);
+Save("Terrain", ground);
 
 // Four rows each of the dirt track, the cobbled road and the track worn through snow.
 Image roads = Source("Tiles", "Roads");
@@ -38,10 +44,10 @@ rocks.Paste(landmarks.Crop(13 * 96, 0, 96, 192), 96, 0);
 Save("Rocks", rocks);
 
 // A cell of 128 by 136 for each place, in the order village, cave, wilds, barrow, Frostfell, Mirefen, Windspire,
-// standing on its bottom edge.
+// Ashlands, standing on its bottom edge.
 Image places = Source("Buildings", "Places");
 Image homes = Source("Buildings", "Homes");
-Image sites = new(7 * 128, 136);
+Image sites = new(8 * 128, 136);
 
 // Houses of the plain style (the first four rows), the farthest first: column, row, and where its front corner stands
 // from the middle of the cell's bottom edge.
@@ -66,8 +72,33 @@ sites.Paste(fen, 5 * 128, 0);
 
 // The Windspire is the tallest of the purple-roofed towers.
 sites.Over(Source("Tiles", "Towers").Crop(2 * 48, 2 * 80, 48, 80), (6 * 128) + 40, 136 - 80);
+
+// The Ashlands are a stand of black crags with pools of fire at their feet, which were pools of tar.
+Image burnt = new(128, 136);
+burnt.Over(landmarks.Crop(41 * 96, 0, 96, 64), 16, 136 - 92);
+burnt.Over(landmarks.Crop(41 * 96, 128, 96, 64), -12, 136 - 72);
+burnt.Over(landmarks.Crop(41 * 96, 64, 96, 64), 44, 136 - 70);
+foreach ((int row, int x, int y) in new[] { (0, 2, -52), (1, 34, -48) })
+{
+    Image pool = landmarks.Crop(42 * 96, row * 64, 96, 64);
+
+    // The black of the tar takes fire, brightest where it shone.
+    pool.Repaint(pixel => Light(pixel) switch { > 90 => pixel, > 48 => 0xFFFFB438, > 24 => 0xFFE8601A, _ => 0xFFA82C0E });
+    burnt.Over(pool, x, 136 + y);
+}
+
+sites.Paste(burnt, 7 * 128, 0);
 Save("Landmarks", sites);
 return 0;
+
+uint Shade(uint pixel, double red, double green, double blue)
+{
+    int light = Light(pixel);
+    uint Channel(double share, int lift) => (uint)Math.Clamp((light * share) + lift, 0, 255);
+    return 0xFF000000 | (Channel(red, 8) << 16) | (Channel(green, 4) << 8) | Channel(blue, 6);
+}
+
+int Light(uint pixel) => (int)(((((pixel >> 16) & 0xFF) * 299) + (((pixel >> 8) & 0xFF) * 587) + ((pixel & 0xFF) * 114)) / 1000);
 
 Image Source(string folder, string name) => Png.Read(Path.Combine(args[0], "Assets", folder, $"{name}.png"));
 
@@ -104,6 +135,18 @@ internal sealed class Image(int width, int height)
         }
 
         return result;
+    }
+
+    // Every pixel that shows is painted anew, keeping how clear it is.
+    public void Repaint(Func<uint, uint> paint)
+    {
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            if (pixels[i] >> 24 != 0)
+            {
+                pixels[i] = (pixels[i] & 0xFF000000) | (paint(pixels[i]) & 0x00FFFFFF);
+            }
+        }
     }
 
     // Laid over what is already there, leaving it wherever the new pixel is clear.

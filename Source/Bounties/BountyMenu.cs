@@ -10,7 +10,7 @@ internal sealed class BountyMenu(IBountyBoard board) : MenuBase, IBountyMenu
     public override string Title => "Bounty board";
 
     /// <inheritdoc />
-    public override IReadOnlyList<MenuRow> Rows => [.. board.Contracts.Select(Bill), new MenuRow { Label = "Close", Action = "Close" }];
+    public override IReadOnlyList<MenuRow> Rows => [.. board.Posted.Select(Bill), new MenuRow { Label = "Close", Action = "Close" }];
 
     private MenuRow Bill(Contract contract)
     {

@@ -12,6 +12,11 @@
 [ext_resource type="Texture2D" path="res://Assets/Backgrounds/FenMountains.png" id="10_fenm"]
 [ext_resource type="Texture2D" path="res://Assets/Backgrounds/FenForestFar.png" id="11_fenf"]
 [ext_resource type="Texture2D" path="res://Assets/Backgrounds/FenForestNear.png" id="12_fenn"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/AshMountains.png" id="13_ashm"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/AshForestFar.png" id="14_ashf"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/AshForestNear.png" id="15_ashn"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/AshSky.png" id="16_ashs"]
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/AshClouds.png" id="17_ashc"]
 
 [node name="Background" type="Node2D" unique_id=514355362]
 z_index = -10
@@ -24,6 +29,11 @@ repeat_times = 3
 
 [node name="Sprite" type="Sprite2D" parent="Sky" unique_id=515975864]
 texture = ExtResource("1_laxsj")
+centered = false
+
+[node name="Ash" type="Sprite2D" parent="Sky"]
+visible = false
+texture = ExtResource("16_ashs")
 centered = false
 
 [node name="Stars" type="Parallax2D" parent="."]
@@ -42,6 +52,11 @@ repeat_times = 3
 
 [node name="Sprite" type="Sprite2D" parent="Clouds"]
 texture = ExtResource("6_cloud")
+centered = false
+
+[node name="Ash" type="Sprite2D" parent="Clouds"]
+visible = false
+texture = ExtResource("17_ashc")
 centered = false
 
 [node name="Mountains" type="Parallax2D" parent="." unique_id=666100100]
@@ -66,6 +81,12 @@ position = Vector2(0, 105)
 texture = ExtResource("10_fenm")
 centered = false
 
+[node name="Ash" type="Sprite2D" parent="Mountains"]
+visible = false
+position = Vector2(0, 105)
+texture = ExtResource("13_ashm")
+centered = false
+
 [node name="ForestFar" type="Parallax2D" parent="." unique_id=1037347145]
 scroll_scale = Vector2(0.2, 0)
 repeat_size = Vector2(1024, 0)
@@ -88,6 +109,12 @@ position = Vector2(0, 150)
 texture = ExtResource("11_fenf")
 centered = false
 
+[node name="Ash" type="Sprite2D" parent="ForestFar"]
+visible = false
+position = Vector2(0, 150)
+texture = ExtResource("14_ashf")
+centered = false
+
 [node name="ForestNear" type="Parallax2D" parent="." unique_id=140195454]
 scroll_scale = Vector2(0.4, 0)
 repeat_size = Vector2(1024, 0)
@@ -108,4 +135,10 @@ centered = false
 visible = false
 position = Vector2(0, 200)
 texture = ExtResource("12_fenn")
+centered = false
+
+[node name="Ash" type="Sprite2D" parent="ForestNear"]
+visible = false
+position = Vector2(0, 200)
+texture = ExtResource("15_ashn")
 centered = false

@@ -74,4 +74,13 @@ internal enum EnemyKind
 
     /// <summary>The boss of the Windspire: a brass colossus that nothing bites until a bell has left it reeling.</summary>
     Warden,
+
+    /// <summary>A hound of banked coals, which leaps like a wolf and bays for the rest of its pack.</summary>
+    CinderHound,
+
+    /// <summary>A small thing of the fires that keeps its distance and lobs coals.</summary>
+    PyreImp,
+
+    /// <summary>The boss of the Ashlands: a golem of slag that blades glance off until water or frost cools it.</summary>
+    Colossus,
 }

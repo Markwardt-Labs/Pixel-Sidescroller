@@ -1,10 +1,13 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>Keys of the textures registered by <see cref="GameServices"/>: the layers of the player's character.</summary>
+/// <summary>Keys of the textures registered by <see cref="GameServices"/>: the layers of the player's character, and a shrine.</summary>
 internal static class TextureKeys
 {
     /// <summary>The body sheet in the tunic outfit.</summary>
     internal const string BodyTunic = nameof(BodyTunic);
+
+    /// <summary>A wayside shrine, quiet and lit.</summary>
+    internal const string Shrine = nameof(Shrine);
 
     /// <summary>The body sheet in the armor outfit.</summary>
     internal const string BodyArmor = nameof(BodyArmor);

@@ -26,7 +26,7 @@ road.
 ## Changing the world map
 
 Areas, their zones, the bends of each road and path, the river, the pools, the rocks and the patches of ground are
-numbers in `WorldGeography`, in art pixels of the 1280x720 map. Keep areas well apart, and each small enough, with its
+numbers in `WorldGeography`, in art pixels of the 1360x720 map. Keep areas well apart, and each small enough, with its
 zones and name, to be seen whole between the strips for the tabs and keys (640x256).
 
 The art in `Assets/Map/` comes from the City-Builder project. To take other tiles or figures from it, change
@@ -133,7 +133,8 @@ from the dire wolf, the Rime Troll from the brute, Torvald from the miner, and t
 everything of the Mirefen (its landscape, ground and growth, bog water, gas and vents, the mire toad, Old Gulper, the
 drowned, and Sedge from Gran), everything of the Windspire (its brickwork, wall and contraptions, the tower seen from
 the village, its door and rope, the goblin sapper from the snow imp, the Brass Warden from the stone golem and Ansel
-from the miner),
+from the miner), everything of the Ashlands (its sky, clouds and landscape, ground and growth, lava, flame vents, the
+wayside shrine, the cinder hound, pyre imp, Slag Colossus, Orla and their materials),
 the hound that follows (from the village dog), the mound and hole of a buried cache, the book on its stand and the art of each weapon put away (from its weapon sheet, with the slants of one on the back, or drawn as a
 scabbard).
 It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's
@@ -226,6 +227,13 @@ which is laid out as the grass atlas is. Then:
   `Sprite` of `Assets/Props/GasVent.png` and a child `Cloud` of `Assets/Effects/Gas.png` (4 `Hframes`).
 
 Copy an existing vent or patch for the offsets and draw order. Keep both away from checkpoints and doorways.
+
+## Making a place burnt
+
+Set the level's `Ash`: the sky and far landscape turn to their burnt pictures, ash replaces rain and the fireflies
+stay away. Paint with `Assets/Terrain/Ash.tres`, which is laid out as the grass atlas is, and lay
+`Assets/Terrain/Lava.png` under `Water` in each gap. A flame vent is a `Node2D` with `FlameVent.cs` under `Flames`,
+at floor height, with a `Flame` sprite as in `Scenes/Ashlands.tscn`. Give neighbouring vents different `Delay`s.
 
 ## Filling the air
 

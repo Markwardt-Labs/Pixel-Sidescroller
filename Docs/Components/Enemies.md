@@ -129,8 +129,8 @@ What makes a boss (enrage at half health, one call, brief freezes and staggers, 
 
 ## Dormant enemies
 
-A `Dormant` enemy is hidden and takes no part until a call wakes it. Entering the level puts it back to
-sleep.
+A `Dormant` enemy is hidden and takes no part until a call wakes it, or, if it lies in ambush, until someone stands
+in the middle of its band, which no call does. Entering the level puts it back to sleep.
 
 ## Born in the cold
 
@@ -145,6 +145,12 @@ hunting howls up the unaware ones near it, once per visit, which makes picking o
 The troll's armour is the golem's idea with a key: blades and arrows glance off unless it is helpless, cinder coated
 or recently set alight, and while its coat is melted everything bites hard. Whether it is bared is part of what a
 mirrored enemy is told. Its wave is the king's as spikes of ice, and its call wakes dormant wolves.
+
+## Born of fire
+
+Cinder hounds, pyre imps and the Slag Colossus (`EnemyStats.FireBorn`) mirror the born of the cold: little harm from
+fire, extra from frost. A cinder hound hunts as the frost wolf does and a pyre imp keeps its distance, lobbing coals
+that a blade can cut. The Colossus is a boss with the golem's armour, which frost and water take off.
 
 ## Of the mire
 

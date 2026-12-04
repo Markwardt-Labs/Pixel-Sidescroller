@@ -37,6 +37,13 @@ internal sealed partial class Enemy : Node2D
     [Export]
     public bool Dormant { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether it lies in wait: dormant until someone walks in among it and those with it, rather than
+    /// until a boss calls.
+    /// </summary>
+    [Export]
+    public bool Ambush { get; set; }
+
     /// <summary>Gets or sets which of the pit's trials it fights in; 0 for none.</summary>
     [Export]
     public int Trial { get; set; }
@@ -95,13 +102,13 @@ internal sealed partial class Enemy : Node2D
         {
             EnemyKind.Gulper => 44,
             EnemyKind.SlimeQueen => 34,
-            EnemyKind.Brute or EnemyKind.BarrowKing or EnemyKind.Golem or EnemyKind.Troll or EnemyKind.Warden => 22,
-            EnemyKind.FrostWolf => 30,
+            EnemyKind.Brute or EnemyKind.BarrowKing or EnemyKind.Golem or EnemyKind.Troll or EnemyKind.Warden or EnemyKind.Colossus => 22,
+            EnemyKind.FrostWolf or EnemyKind.CinderHound => 30,
             EnemyKind.Shellback or EnemyKind.Spider or EnemyKind.Toad => 20,
             EnemyKind.Mimic => 19,
             EnemyKind.Slime or EnemyKind.EmberSlime => 18,
             EnemyKind.Skeleton or EnemyKind.Bandit or EnemyKind.Shieldbearer or EnemyKind.Drowned => 15,
-            EnemyKind.Imp or EnemyKind.Sapper => 14,
+            EnemyKind.Imp or EnemyKind.Sapper or EnemyKind.PyreImp => 14,
             _ => 12,
         };
 
@@ -114,6 +121,7 @@ internal sealed partial class Enemy : Node2D
             EnemyKind.Troll => "The Rime Troll",
             EnemyKind.Gulper => "Old Gulper",
             EnemyKind.Warden => "The Brass Warden",
+            EnemyKind.Colossus => "The Slag Colossus",
             _ => string.Empty,
         };
 
@@ -148,10 +156,10 @@ internal sealed partial class Enemy : Node2D
                 EnemyKind.Shellback => (new Vector2(36, 32), 0f),
                 EnemyKind.Mimic => (new Vector2(36, 36), 0f),
                 EnemyKind.Spider => (new Vector2(30, 24), 0f),
-                EnemyKind.Golem or EnemyKind.Warden => (new Vector2(36, 64), 0f),
+                EnemyKind.Golem or EnemyKind.Warden or EnemyKind.Colossus => (new Vector2(36, 64), 0f),
                 EnemyKind.Troll => (new Vector2(34, 60), 0f),
-                EnemyKind.FrostWolf => (new Vector2(46, 38), 0f),
-                EnemyKind.Imp or EnemyKind.Sapper => (new Vector2(22, 32), 0f),
+                EnemyKind.FrostWolf or EnemyKind.CinderHound => (new Vector2(46, 38), 0f),
+                EnemyKind.Imp or EnemyKind.Sapper or EnemyKind.PyreImp => (new Vector2(22, 32), 0f),
                 EnemyKind.Toad => (new Vector2(34, 30), 0f),
                 EnemyKind.Gulper => (new Vector2(68, 58), 0f),
 
@@ -465,6 +473,8 @@ internal sealed partial class Enemy : Node2D
             : Kind == EnemyKind.EmberSlime && Brain?.Alive == true && !Brain.Alight ? new Color(0.6f, 0.55f, 0.6f)
             // Its ice melted off, a troll shows raw.
             : Kind == EnemyKind.Troll && Brain?.Bared == true ? new Color(1.25f, 0.82f, 0.78f)
+            // Cooled, the slag goes dark and dull.
+            : Kind == EnemyKind.Colossus && Brain is { Alive: true, Bared: true } ? new Color(0.58f, 0.66f, 0.86f)
             // A champion wears a breath of its own color.
             : Brain is { Alive: true, Champion: not Champion.None } ? Colors.White.Lerp(Livery, 0.3f)
             : Colors.White;

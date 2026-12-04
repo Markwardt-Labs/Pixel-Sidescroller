@@ -23,7 +23,8 @@ internal sealed class WildernessTests(Node testScene) : TestClass(testScene)
         }
 
         network.Neighbors(Location.Village).ShouldBe([Location.Frostfell, Location.Mirefen, Location.Wilds], true);
-        network.Neighbors(Location.Wilds).ShouldBe([Location.Village]);
+        network.Neighbors(Location.Wilds).ShouldBe([Location.Village, Location.Ashlands], true);
+        network.Neighbors(Location.Ashlands).ShouldBe([Location.Wilds]);
         network.Neighbors(Location.Cave).ShouldBeEmpty();
         network.Areas.ShouldAllBe(area => network.RoadAt(area) == null);
     }
@@ -134,10 +135,12 @@ internal sealed class WildernessTests(Node testScene) : TestClass(testScene)
                 level.Enemies.ShouldNotBeEmpty(where);
                 level.Gatherables.ShouldNotBeEmpty(where);
                 level.Enemies.Select(enemy => enemy.Kind).ShouldNotContain(EnemyKind.Dummy);
-                level.Enemies.ShouldAllBe(enemy => enemy.Title.Length == 0 && !enemy.Dormant && enemy.Position.X >= 384 && enemy.Position.X <= level.Size.X - 384);
+                level.Enemies.ShouldAllBe(enemy => enemy.Title.Length == 0 && enemy.Dormant == enemy.Ambush && enemy.Position.X >= 384 && enemy.Position.X <= level.Size.X - 384);
+                level.Enemies.Count(enemy => enemy.Ambush).ShouldBeOneOf(0, 2);
+                level.Shrines.Single().Blessing.ShouldBe(road.Blessing, where);
                 level.Tint.ShouldNotBeNull();
 
-                IEnumerable<Node2D> standing = [.. level.Doors, .. level.Enemies, .. level.Gatherables, .. level.Urns, .. level.Kegs, .. level.Vents, .. level.Chests, .. level.GetNode("Checkpoints").GetChildren().OfType<Marker2D>()];
+                IEnumerable<Node2D> standing = [.. level.Doors, .. level.Enemies, .. level.Gatherables, .. level.Urns, .. level.Kegs, .. level.Vents, .. level.Flames, .. level.Shrines, .. level.Chests, .. level.GetNode("Checkpoints").GetChildren().OfType<Marker2D>()];
                 foreach (Node2D thing in standing)
                 {
                     level.Covered(thing.Position + new Vector2(0, 4)).ShouldBeTrue($"{where} {thing.Name} {thing.Position}");
@@ -158,6 +161,35 @@ internal sealed class WildernessTests(Node testScene) : TestClass(testScene)
                 level.Free();
             }
         }
+    }
+
+    /// <summary>
+    /// Two lie in wait on most roads, and the road out to the Ashlands burns at its far end: its gaps there are filled
+    /// with molten rock and its ground spits flame.
+    /// </summary>
+    [Test]
+    public void SetsAmbushesAndBurnsTowardsTheAshlands()
+    {
+        int ambushed = 0;
+        int molten = 0;
+        int vents = 0;
+        foreach (string world in new[] { "a", "b", "c", "d", "e", "f" })
+        {
+            Level level = Build(network.RoadAt(Location.AshRoad)!, world);
+            float length = level.Size.X;
+
+            (level.AshAt(0), level.AshAt(length)).ShouldBe((0, 1));
+            ambushed += level.Enemies.Count(enemy => enemy.Ambush);
+            molten += level.GetNode("Water").GetChildren().OfType<AnimatedSprite2D>()
+                .Count(surface => ((AtlasTexture)surface.SpriteFrames.GetFrameTexture("default", 0)).Atlas.ResourcePath.EndsWith("Lava.png", StringComparison.Ordinal));
+            vents += level.Flames.Count();
+            level.Flames.ShouldAllBe(vent => vent.Position.X > length * 0.2f);
+            level.Free();
+        }
+
+        ambushed.ShouldBeGreaterThan(0);
+        molten.ShouldBeGreaterThan(0);
+        vents.ShouldBeGreaterThan(0);
     }
 
     /// <summary>Its ground holds a body up as the areas' own does, planks included.</summary>

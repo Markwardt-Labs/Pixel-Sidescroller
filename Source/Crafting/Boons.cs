@@ -42,6 +42,9 @@ internal sealed record Boons
     /// <summary>Gets whether bog water does not slow the player.</summary>
     public bool Wading { get; init; }
 
+    /// <summary>Gets whether flame vents and thrown coals cannot burn the player.</summary>
+    public bool Fireproof { get; init; }
+
     /// <summary>Gets whether nothing can drag the player off their feet.</summary>
     public bool Anchored { get; init; }
 

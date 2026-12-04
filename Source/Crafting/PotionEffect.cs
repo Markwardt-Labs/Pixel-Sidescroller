@@ -47,4 +47,7 @@ internal enum PotionEffect
 
     /// <summary>Lets bog water be crossed freely for a while.</summary>
     Wading,
+
+    /// <summary>Keeps flames off for a while.</summary>
+    Fireward,
 }

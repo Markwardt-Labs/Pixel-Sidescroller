@@ -11,7 +11,8 @@ Choose the adventurer's body (masculine or feminine), colors, skin and hair at a
 outfits and hats, talk with the people and animals you meet, ride a horse, dire wolf or war boar, and take the road
 east to the Wilds to fight as a warrior, mage, ranger or rogue (whichever your weapon makes you), on foot or from the
 saddle. Beyond the ruins lies a barrow, with great bats
-and a dead king to unseat, and west of the village a snowbound pass, Frostfell, where the cold is as much an enemy
+and a dead king to unseat. Further east are the Ashlands, a burnt country of lava and spouting fire under a smoking
+mountain. West of the village a snowbound pass, Frostfell, where the cold is as much an enemy
 as the troll at its head. Southwest lies the Mirefen, a marsh of black water and burning gas ruled by a toad as
 big as a hut. On the eastern heights stands the Windspire, a bell tower of levers, bells and rising winds, with a
 brass guardian at the top. Under the tavern is a fighting pit, where trials come in waves. Gain levels, discover and train traits, gather materials, forge better gear and brew
@@ -19,7 +20,7 @@ potions, grow herbs, wear charms, fish the streams and the cave lake, trade at t
 bounties and run errands for the people you meet, by day or night, in sun or rain, alone or with up to three
 friends joining over the network. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). Most of the art was made with an AI image generator and then
-reduced to a true pixel grid, Frostfell's, the Mirefen's, the Windspire's and the pit's were drawn or recolored from it by script, the world map's tiles and landmarks are from
+reduced to a true pixel grid, Frostfell's, the Mirefen's, the Windspire's, the Ashlands' and the pit's were drawn or recolored from it by script, the world map's tiles and landmarks are from
 the City-Builder project, and the sound effects and music are synthesized by scripts. The interface is drawn at the screen's own resolution, in the Cinzel and
 Alegreya Sans fonts.
 
@@ -204,7 +205,7 @@ without doing anything, and a warrior blocks better with it. Put away on your ba
 Practise on the dummy by the smithy; it never hits back. Slimes, ember slimes, shellbacks and cave spiders haunt the cave, and the Wilds hold
 skeletons, bandit archers, spitting briars, a brute and a stone golem (another stands in the Barrow), and wisps at night. Frost
 wolves, snow imps and the Rime Troll hold Frostfell, and mire toads, the drowned and Old Gulper the Mirefen, with
-wisps there too at night. The enemies of two areas also prowl the wilderness between them. Goblin sappers and the Brass Warden hold the Windspire. A shieldbearer stands guard in the Wilds and another in the Barrow. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored (from the
+wisps there too at night. Cinder hounds, pyre imps, ember slimes and the Slag Colossus hold the Ashlands. The enemies of two areas also prowl the wilderness between them. Goblin sappers and the Brass Warden hold the Windspire. A shieldbearer stands guard in the Wilds and another in the Barrow. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored (from the
 wilderness, to the area you set out from), and any place without enemies restores your health, stamina and mana.
 
 In a conversation, E, Enter or Space finish the line and then continue, W / S or Up / Down pick a reply, and
@@ -433,6 +434,30 @@ tougher, hits harder, pays double the experience and three times the coins, and 
 
 Bosses, the pit's challengers and anything that hides are never champions.
 
+## The Ashlands
+
+A road from the far end of the Wilds leads into the Ashlands, where Orla the Charburner keeps a camp.
+
+- **Lava** fills the gaps in the ground. Falling in sends you back to your checkpoint.
+- **Flame vents** spit, then throw up a column of fire that burns whoever stands in it, your enemies too. It cannot
+  be blocked.
+- **Ash** always falls, and no rain comes.
+
+**Cinder hounds** run you down and leap as frost wolves do, and the first to see you howls up any near it. **Pyre
+imps** keep their distance and lob coals: dodge them, block them or cut them down. Frost does half as much again to
+everything born of fire, fire very little, and none of them can be set alight. Water on them hurts too.
+
+At the far end waits **the Slag Colossus**:
+
+- While its crust is hot, blades and arrows glance off unless it is reeling. Frost (rime oil too) or water cools it for a
+  few seconds, and then everything bites hard. Fire heats it again.
+- Up close it brings its fists down. From further off it sends a wave of molten rock along the ground: jump it,
+  dodge through or block.
+- At half health it quickens, sends waves both ways and calls two ember slimes.
+- It cannot be harmed from outside its ground.
+
+Its fall leaves the Salamander Scale behind.
+
 ## Charms
 
 A charm is a relic that does one thing while you wear it. Put one on or take it off in the inventory (B). You can
@@ -450,11 +475,13 @@ wear one at first and two from level 5.
 | Victor's Laurel | Whatever strikes you does a sixth less harm | Your first win of the champion's trial |
 | Heron Plume | Bog water does not slow you, and no tongue drags you | Old Gulper |
 | Skylark Feather | Hold jump in the air to glide down | The Brass Warden |
+| Salamander Scale | Flame vents and thrown coals cannot burn you | The Slag Colossus |
 
 ## Bounties
 
 The board between the cottage and the smithy posts hunting contracts that can be taken again and again. Take one
 at a time, fell what it asks for, and return to claim its coins and experience. Giving one up loses its count.
+Contracts for the Ashlands are posted once you have been there.
 
 | Contract | Asks for |
 |----------|----------|
@@ -473,6 +500,8 @@ at a time, fell what it asks for, and return to claim its coins and experience. 
 | Too many toads | 4 mire toads |
 | Restless water | 3 of the drowned |
 | Powder monkeys | 3 goblin sappers |
+| Coal pack | 4 cinder hounds |
+| Put out the pyres | 3 pyre imps |
 | Big game | The brute |
 
 ## The fighting pit
@@ -585,7 +614,7 @@ root, or W from the crown, goes back to the paths. T goes straight to them, and 
 
 ## The Barrow
 
-The crypt door at the far east end of the Wilds leads down to the Barrow. Great bats hang just out of easy
+The crypt door at the east end of the Wilds' ruins leads down to the Barrow. Great bats hang just out of easy
 reach and dive at you: strike as they come down, or shoot them out of the air. In the hall beyond sits the
 Barrow King.
 
@@ -616,6 +645,7 @@ Journal tab (J) lists those you have taken on, telling what a finished one paid.
 | Sedge the Eel-catcher | The landing in the Mirefen (the innkeeper sends you) |
 | Baker | Outdoors: wants to know why the great bell is silent |
 | Ansel the Watchwarden | The foot of the Windspire (the baker sends you) |
+| Orla the Charburner | The camp in the Ashlands (the forest guard sends you) |
 | Village cat, Lark the bard | The village and the tavern: both are after fish |
 
 The forest guard has further errands once their first one is done, and so has the miner: slimes in the cave, then
@@ -624,7 +654,8 @@ grave relics, and the smith, once his word is carried, for a heartstone. Gran El
 once she has her pot, and the farmer, once the fence is mended, has a friend for you. Torvald wants the wolves
 thinned, then three frost pelts (for which they line your coat) and the troll gone. Brannoch wants shieldbearers
 beaten, then old bones, and also a champion's crest and after it three more. Sedge wants toads thinned, then two mud eels and Old Gulper gone, and has a use for
-mirebloom. Ansel wants brass cogs back, and the sappers cleared out before the Brass Warden is silenced.
+mirebloom. Ansel wants brass cogs back, and the sappers cleared out before the Brass Warden is silenced. Orla wants
+emberbloom, then the cinder hounds thinned and the Slag Colossus put out.
 
 ## Biscuit and buried caches
 
@@ -632,10 +663,11 @@ Take the farmer three bones and the village dog, Biscuit, comes everywhere with 
 
 - coins that fall near the dog fly to you;
 - it growls when a chest nearby is not a chest;
-- it smells out caches buried in the village, the Wilds, the cave, the Barrow, Frostfell, the Mirefen and the Windspire. Pass one by,
-  on level ground, and Biscuit runs to it and barks, leaving a mound. Press E there to dig it up.
+- it smells out caches buried in the village, the Wilds, the cave, the Barrow, Frostfell, the Mirefen, the Windspire
+  and the Ashlands. Pass one by, on
+  level ground, and Biscuit runs to it and barks, leaving a mound. Press E there to dig it up.
 
-Nine caches are buried, each dug once.
+Ten caches are buried, each dug once.
 
 ## World map
 
@@ -652,12 +684,18 @@ Taking a road puts you in the wilderness between two areas, whose country shifts
 go. Cross to its far end to reach the next area, or turn back to where you set out. Enemies, hazards, things to
 gather and a chest lie along the way. A defeat there sends you back to the area you set out from.
 
+Along each road are also:
+
+- **A shrine.** Press E to pray (not from the saddle) for a blessing of 150 seconds, once each time you take the
+  road: Strength on the road to the Wilds, Warmth to Frostfell, Wading to the Mirefen, Fireward to the Ashlands.
+- **An ambush.** Enemies lie hidden past half way and spring from both sides.
+
 ## Mounts
 
 The paddock east of the first stream holds three animals; press E by one to ride it. From then on R calls
 your chosen mount anywhere outdoors (it is the horse until you pick another) and R again gets off, leaving it
 standing there. At an indoor or underground doorway it waits outside; it comes with you along the roads to the
-Wilds, Frostfell and the Mirefen.
+Wilds, Frostfell, the Mirefen and the Ashlands.
 
 | Mount | Character | Own attack (F) |
 |-------|-----------|----------------|
@@ -685,7 +723,8 @@ tusk and iron from the brute, leather from great bats, gel from slimes, ember je
 shard and iron from mimics, embers from wisps, iron and a heartstone from golems, a frost pelt from frost wolves,
 frostbloom from snow imps, pelts, crystal and a rime heart from the Rime Troll, toad hide from mire toads, bone
 and iron from the drowned, hide, mirebloom and crystal from Old Gulper, brass cogs from goblin sappers, cogs, iron
-and crystal from the Brass Warden, and a hoard from the Barrow King. Every champion also drops its crest.
+and crystal from the Brass Warden, ash pelts from cinder hounds, emberbloom from pyre imps, a slag heart, obsidian and
+crystal from the Slag Colossus, and a hoard from the Barrow King. Every champion also drops its crest.
 
 | Material | Where |
 |----------|-------|
@@ -694,6 +733,9 @@ and crystal from the Brass Warden, and a hoard from the Barrow King. Every champ
 | Glowcap, crystal shard, iron ore | The cave (crystal also grows in the Wilds) |
 | Crystal shard, iron ore | The Barrow |
 | Mirebloom, toad hide, glowcap, timber, iron ore | The Mirefen |
+| Emberbloom, obsidian, iron ore | The Ashlands |
+| Ash pelt (sell it) | Cinder hounds |
+| Slag heart (sell it) | The Slag Colossus |
 | Brass cog (for sprung boots, or sell it) | The Windspire, in heaps and urns and on its goblins |
 | Bone, leather, orc tusk, slime gel, ember jelly, chitin, spider silk | Fallen enemies |
 | Heartstone (sell it, or take it to the smith) | Stone golems |
@@ -715,7 +757,7 @@ banner that gathers resolve faster. Most have three levels, and the last of thos
 heart).
 
 **Brew** at the cauldron in Gran's cottage or at the wizard's camp. Put up to three ingredients in the pot
-and boil them. Nine everyday recipes are written in your book once you have come by all they take; the others you
+and boil them. Ten everyday recipes are written in your book once you have come by all they take; the others you
 discover by trying mixtures. A mixture that makes nothing is lost. The anvil, cauldron, garden and Recipes tab
 likewise list only what you have had the makings of.
 
@@ -737,6 +779,7 @@ likewise list only what you have had the makings of.
 | Ironhide draught (chitin) | Be hurt less for 45 seconds |
 | Hearth cider (frostbloom and redleaf) | The cold cannot gain on you for 120 seconds |
 | Wader's draught (mirebloom and toad hide) | Bog water cannot slow you for 90 seconds |
+| Ashward draught (emberbloom and obsidian) | Flame vents and thrown coals cannot burn you for 60 seconds |
 
 Using a potion takes a moment and then a second before the next. You start with two healing draughts. The
 satchel, gear, coins, opened chests, upgrades, discovered recipes, quests, bounties, charms, experience, traits, the
@@ -748,9 +791,9 @@ Fallen enemies scatter coins, which fly to you when you are close, and quests pa
 in the village you can buy potions, antidotes, hearth cider, wader's draught, fire and water flasks, cinder oil, timber, iron, leather, two charms and most gear, and sell the
 materials and fish you carry.
 
-Nine treasure chests, each with coins and something more, are hidden about: up in the village's heights, on a
+Eleven treasure chests, each with coins and something more, are hidden about: up in the village's heights, on a
 high ledge in the cave, at the far end of the Wilds, in the Barrow King's hall, beyond the Rime Troll, beyond
-Old Gulper, and three on the way up the Windspire. Each opens once.
+Old Gulper, three on the way up the Windspire, and two in the Ashlands. Each opens once.
 
 ## Display
 

@@ -18,6 +18,9 @@ internal sealed record Road
     /// <summary>The name of the door in the eastern area that leads into the wilderness.</summary>
     public required string EastDoor { get; init; }
 
+    /// <summary>What the shrine beside it grants.</summary>
+    public required Buff Blessing { get; init; }
+
     /// <summary>The door in one of the two areas that leads into the wilderness.</summary>
     /// <param name="area">Either end of the road.</param>
     /// <returns>The door's name.</returns>

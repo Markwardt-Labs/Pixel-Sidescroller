@@ -15,4 +15,5 @@ namespace Markwardt.PixelSidescroller;
 /// <param name="Boss">Whether it is a boss: hard to stop, enraged at half health and named across the screen.</param>
 /// <param name="Pounces">Whether it attacks by leaping along the ground at its prey.</param>
 /// <param name="ColdBorn">Whether it is a creature of the cold: frost barely touches it and fire sears it.</param>
-internal readonly record struct EnemyStats(float Health, float Damage, float Speed, float Range, double WindUp, double Recover, float Sight, bool Ranged = false, bool Sturdy = false, bool Flies = false, bool Hangs = false, bool Boss = false, bool Pounces = false, bool ColdBorn = false);
+/// <param name="FireBorn">Whether it is a creature of fire: it never catches, and frost and water hurt it more.</param>
+internal readonly record struct EnemyStats(float Health, float Damage, float Speed, float Range, double WindUp, double Recover, float Sight, bool Ranged = false, bool Sturdy = false, bool Flies = false, bool Hangs = false, bool Boss = false, bool Pounces = false, bool ColdBorn = false, bool FireBorn = false);

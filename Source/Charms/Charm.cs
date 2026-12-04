@@ -32,4 +32,7 @@ internal enum Charm
 
     /// <summary>Lets its wearer glide down from a height.</summary>
     Skylark,
+
+    /// <summary>Keeps flames from burning its wearer.</summary>
+    Salamander,
 }

@@ -58,7 +58,7 @@ internal sealed partial class Projectile : Node2D
     public double Age { get; set; }
 
     /// <summary>Gets whether it has flown too long to matter.</summary>
-    public bool Spent => Age > (Kind is ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Rime or ProjectileKind.Wash ? 1.6 : 3);
+    public bool Spent => Age > (Kind is ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Rime or ProjectileKind.Wash or ProjectileKind.Magma ? 1.6 : 3);
 
     /// <summary>Flies for one step.</summary>
     /// <param name="delta">Seconds since the previous step.</param>
@@ -76,7 +76,7 @@ internal sealed partial class Projectile : Node2D
             sprite.Frame = (int)(Age * 14) % sprite.Hframes;
             sprite.FlipH = Velocity.X < 0;
         }
-        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob or ProjectileKind.Snowball or ProjectileKind.Rime or ProjectileKind.Wash or ProjectileKind.Bomb or ProjectileKind.GreatArrow or ProjectileKind.Meteor or ProjectileKind.Knife)
+        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob or ProjectileKind.Snowball or ProjectileKind.Rime or ProjectileKind.Wash or ProjectileKind.Bomb or ProjectileKind.GreatArrow or ProjectileKind.Meteor or ProjectileKind.Knife or ProjectileKind.Cinder or ProjectileKind.Magma)
         {
             QueueRedraw();
         }
@@ -163,6 +163,18 @@ internal sealed partial class Projectile : Node2D
             return;
         }
 
+        if (Kind == ProjectileKind.Cinder)
+        {
+            Cinder();
+            return;
+        }
+
+        if (Kind == ProjectileKind.Magma)
+        {
+            Magma();
+            return;
+        }
+
         if (Shaft is null)
         {
             return;
@@ -200,6 +212,46 @@ internal sealed partial class Projectile : Node2D
         Span(-30 - (run * 3), -20 - (run * 3), -4, 1, light);
         Span(-38 + (run * 2), -24 + (run * 2), 0, 1, gold);
         Span(-28 - (run * 2), -21, 3, 1, light);
+    }
+
+    // A live coal that spits as it tumbles, shedding sparks behind it.
+    private void Cinder()
+    {
+        int flicker = (int)(Age * 16) % 2;
+        Vector2 back = Velocity.IsZeroApprox() ? Vector2.Up : -Velocity.Normalized();
+        DrawRect(new Rect2((back * 8).Round() - Vector2.One, new Vector2(2, 2)), new Color(1, 0.52f, 0.12f));
+        DrawRect(new Rect2((back * (12 + (flicker * 2))).Round(), Vector2.One), new Color(0.86f, 0.22f, 0.07f));
+        Color rim = new(0.2f, 0.06f, 0.04f);
+        DrawRect(new Rect2(-3, -4, 6, 8), rim);
+        DrawRect(new Rect2(-4, -3, 8, 6), rim);
+        DrawRect(new Rect2(-3, -3, 6, 6), new Color(0.85f, 0.25f, 0.08f));
+        DrawRect(new Rect2(-2, -2 + flicker, 4, 3), new Color(1, 0.62f, 0.16f));
+        DrawRect(new Rect2(-1 + flicker, -1, 2, 2), new Color(1, 0.95f, 0.65f));
+    }
+
+    // A breaking crest of slag along the ground: black crust with the heat showing through, and drops thrown ahead.
+    private void Magma()
+    {
+        int ahead = Velocity.X < 0 ? -1 : 1;
+        int beat = (int)(Age * 14) % 3;
+        void Span(int x, int width, int height, Color color) => DrawRect(new Rect2(ahead > 0 ? x : -x - width, -height, width, height), color);
+        Color crust = new(0.17f, 0.09f, 0.09f);
+        Color red = new(0.82f, 0.22f, 0.06f);
+        Color orange = new(1, 0.55f, 0.1f);
+        Color heart = new(1, 0.92f, 0.5f);
+        int[] heights = [4, 6, 9, 12, 15, 11, 6];
+        for (int i = 0; i < heights.Length; i++)
+        {
+            int height = heights[i] + ((i + beat) % 3) - 1;
+            int x = -12 + (i * 3);
+            Span(x, 3, height, crust);
+            Span(x, 3, Math.Max(height - 3, 1), red);
+            Span(x, 3, Math.Max(height - 7, 1), orange);
+        }
+
+        Span(-1, 5, 3, heart);
+        DrawRect(new Rect2(ahead * (10 + beat), -14 + (beat * 2), 2, 2), orange);
+        DrawRect(new Rect2(ahead * (4 - beat), -19 + beat, 2, 2), red);
     }
 
     // A glowing rock trailing fire back along the way it came.

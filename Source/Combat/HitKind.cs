@@ -44,4 +44,7 @@ internal enum HitKind
 
     /// <summary>A lashing tongue, which drags whoever it catches towards its owner rather than knocking them away.</summary>
     Tongue,
+
+    /// <summary>Fire coming up out of the ground, which no guard stops.</summary>
+    Flame,
 }

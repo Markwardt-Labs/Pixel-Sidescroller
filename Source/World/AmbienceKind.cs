@@ -20,4 +20,7 @@ internal enum AmbienceKind
 
     /// <summary>Falling snow, as thick as <see cref="Ambience.Strength"/> says.</summary>
     Snow,
+
+    /// <summary>Ash sifting down with cinders rising through it, as thick as <see cref="Ambience.Strength"/> says.</summary>
+    Ash,
 }

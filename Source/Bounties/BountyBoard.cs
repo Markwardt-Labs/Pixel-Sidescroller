@@ -6,6 +6,9 @@ internal interface IBountyBoard
     /// <summary>Gets the contracts posted.</summary>
     IReadOnlyList<Contract> Contracts { get; }
 
+    /// <summary>Gets those on the board just now: nothing is posted for a country that has not been seen.</summary>
+    IReadOnlyList<Contract> Posted { get; }
+
     /// <summary>Gets the contract in hand, or null.</summary>
     Contract? Active { get; }
 
@@ -60,8 +63,13 @@ internal sealed class BountyBoard(ISatchel satchel, ICharms charms) : IBountyBoa
         new() { Id = "toadpool", Name = "Too many toads", Target = EnemyKind.Toad, Count = 4, Goal = "Mire toads", Summary = "The eel traps are coming up empty. The toads of the Mirefen are why.", Coins = 45, Experience = 60 },
         new() { Id = "restless", Name = "Restless water", Target = EnemyKind.Drowned, Count = 3, Goal = "Drowned", Summary = "Things stand up out of the bog and walk.", Coins = 55, Experience = 75 },
         new() { Id = "powder", Name = "Powder monkeys", Target = EnemyKind.Sapper, Count = 3, Goal = "Goblin sappers", Summary = "Goblins are blowing holes in the Windspire.", Coins = 55, Experience = 75 },
+        new() { Id = "coalpack", Name = "Coal pack", Target = EnemyKind.CinderHound, Count = 4, Goal = "Cinder hounds", Summary = "Red hounds are coming down the road out of the east.", Coins = 60, Experience = 80, Country = Location.Ashlands },
+        new() { Id = "pyres", Name = "Small fires", Target = EnemyKind.PyreImp, Count = 3, Goal = "Pyre imps", Summary = "Something in the Ashlands throws coals at anyone passing.", Coins = 55, Experience = 70, Country = Location.Ashlands },
         new() { Id = "biggame", Name = "Big game", Target = EnemyKind.Brute, Count = 1, Goal = "Brute", Summary = "An orc holds the old ruins.", Coins = 55, Experience = 70 },
     ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<Contract> Posted => [.. Contracts.Where(contract => contract.Country is not Location country || satchel.Visited(country.ToString()))];
 
     /// <inheritdoc />
     public Contract? Active => Contracts.FirstOrDefault(contract => satchel.Tracked(Key(contract)) is not null);

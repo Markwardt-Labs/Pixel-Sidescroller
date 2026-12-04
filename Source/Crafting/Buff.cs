@@ -29,4 +29,7 @@ internal enum Buff
 
     /// <summary>Light on the feet, so that bog water does not slow.</summary>
     Wading,
+
+    /// <summary>Warded against fire.</summary>
+    Fireward,
 }

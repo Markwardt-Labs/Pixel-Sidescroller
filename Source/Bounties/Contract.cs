@@ -26,4 +26,7 @@ internal sealed record Contract
 
     /// <summary>Gets the experience earned for filling it.</summary>
     public required int Experience { get; init; }
+
+    /// <summary>Gets the area that has to have been visited before it is posted; null for one always up.</summary>
+    public Location? Country { get; init; }
 }

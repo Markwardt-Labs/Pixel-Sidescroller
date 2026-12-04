@@ -282,7 +282,7 @@
       "giver": "forest_guard",
       "after": "brute",
       "objective": { "kind": "Defeat", "target": "BarrowKing", "count": 1 },
-      "summary": "A dead king sits beneath the barrow, at the east end of the Wilds. Unseat him.",
+      "summary": "A dead king sits beneath the barrow, among the ruins of the Wilds. Unseat him.",
       "goal": "Barrow King",
       "report": "Report to Corporal Hale",
       "offer": [
@@ -804,6 +804,93 @@
         "The house pays well for a good lie."
       ],
       "reward": { "coins": 180, "items": { "healing": 2, "crystal": 2 } }
+    },
+    {
+      "id": "smoke",
+      "name": "Smoke in the east",
+      "giver": "forest_guard",
+      "receiver": "orla",
+      "after": "bones",
+      "objective": { "kind": "Visit" },
+      "summary": "Corporal Hale has seen smoke past the Wilds, where a charburner called Orla keeps a camp.",
+      "goal": "Find Orla",
+      "report": "Orla camps in the Ashlands",
+      "offer": [
+        "There's smoke past the Wilds, and it isn't anybody's chimney.",
+        "Orla burns charcoal out that way. Go and see whether there's still an Orla to burn it."
+      ],
+      "accept": "I'll look for Orla.",
+      "accepted": ["The road leaves the far end of the Wilds. Take water."],
+      "waiting": ["East past the Wilds. Head for the red in the sky."],
+      "thanks": [
+        "Hale's counting my smoke now? Tell them most of it isn't mine.",
+        "Here. You'll want this before the ground takes a dislike to you."
+      ],
+      "reward": { "coins": 20, "items": { "fireward": 2 } }
+    },
+    {
+      "id": "embers",
+      "name": "Coals that grow",
+      "giver": "orla",
+      "objective": { "kind": "Collect", "target": "emberbloom", "count": 3 },
+      "summary": "Orla wants three emberblooms to relight the camp's fires.",
+      "goal": "Emberblooms",
+      "report": "Take them to Orla",
+      "offer": [
+        "Only thing that grows out here is emberbloom, and it grows lit.",
+        "Three would keep my pits going a month."
+      ],
+      "accept": "I'll pick three.",
+      "accepted": ["Pick by the stalk."],
+      "waiting": ["Three emberblooms. The orange ones. They're all orange."],
+      "thanks": [
+        "Lovely. Still hot.",
+        "Brew one with a bit of black glass and the fire will leave you be for a spell."
+      ],
+      "reward": { "coins": 35, "items": { "fireward": 1, "obsidian": 2 } }
+    },
+    {
+      "id": "hounds",
+      "name": "Hounds in the ash",
+      "giver": "orla",
+      "after": "embers",
+      "objective": { "kind": "Defeat", "target": "CinderHound", "count": 3 },
+      "summary": "Cinder hounds have been at Orla's charcoal. Put down three.",
+      "goal": "Cinder hounds",
+      "report": "Report to Orla",
+      "offer": [
+        "Something's eating my charcoal. Eating it. Great red dogs with their ribs aglow.",
+        "Three fewer and the rest might take the hint."
+      ],
+      "accept": "Three hounds.",
+      "accepted": ["Water takes the heart out of them."],
+      "waiting": ["Three hounds. They bay, so you'll not be short of them."],
+      "thanks": [
+        "Quiet at last. I'd forgotten what the mountain sounds like on its own."
+      ],
+      "reward": { "coins": 55, "items": { "healing": 2, "waterskin": 3 } }
+    },
+    {
+      "id": "slag",
+      "name": "What the mountain left",
+      "giver": "orla",
+      "after": "hounds",
+      "objective": { "kind": "Defeat", "target": "Colossus", "count": 1 },
+      "summary": "A thing of slag walks the far end of the Ashlands. Orla wants it still.",
+      "goal": "The Slag Colossus",
+      "report": "Report to Orla",
+      "offer": [
+        "You've felt the ground jump. That's no mountain. That's something it spat out, walking about.",
+        "Steel slides off it while it glows. Quench it and it cracks like a pot."
+      ],
+      "accept": "I'll put it out.",
+      "accepted": ["It keeps to the far end, past the last of the fire."],
+      "waiting": ["It's still walking. I can feel it in my teeth."],
+      "thanks": [
+        "It's stopped. First still morning since the spring.",
+        "Take what I put by. I was saving it to leave with."
+      ],
+      "reward": { "coins": 160, "items": { "strength": 2, "crystal": 3 } }
     }
   ]
 }

@@ -286,6 +286,33 @@
       "name": "Mud eel",
       "description": "Brown, strong and very cross about it.",
       "icon": 55
+    },
+    "emberbloom": {
+      "name": "Emberbloom",
+      "description": "A flower with a live coal at its heart. Grows in ash.",
+      "icon": 83
+    },
+    "obsidian": {
+      "name": "Obsidian",
+      "description": "Black glass out of the burnt ground.",
+      "icon": 84
+    },
+    "ashpelt": {
+      "name": "Cinder pelt",
+      "description": "A hound's hide, still warm.",
+      "icon": 85
+    },
+    "slagheart": {
+      "name": "Slag heart",
+      "description": "The core of the colossus, glowing through its cracks.",
+      "icon": 86
+    },
+    "fireward": {
+      "name": "Ashward draught",
+      "description": "Flame vents and thrown coals cannot burn you for 60 seconds.",
+      "icon": 87,
+      "effect": "Fireward",
+      "seconds": 60
     }
   },
   "brews": [
@@ -354,6 +381,14 @@
       "ingredients": {
         "mirebloom": 1,
         "toadskin": 1
+      },
+      "known": true
+    },
+    {
+      "result": "fireward",
+      "ingredients": {
+        "emberbloom": 1,
+        "obsidian": 1
       },
       "known": true
     },
@@ -678,6 +713,17 @@
       "cog": 5,
       "iron": 3,
       "crystal": 2
+    },
+    "CinderHound": {
+      "ashpelt": 1
+    },
+    "PyreImp": {
+      "emberbloom": 1
+    },
+    "Colossus": {
+      "slagheart": 1,
+      "obsidian": 4,
+      "crystal": 3
     }
   },
   "bounties": {
@@ -703,7 +749,10 @@
     "Drowned": 8,
     "Gulper": 115,
     "Sapper": 8,
-    "Warden": 130
+    "Warden": 130,
+    "CinderHound": 7,
+    "PyreImp": 6,
+    "Colossus": 125
   },
   "market": {
     "stock": {
@@ -751,7 +800,11 @@
       "mirebloom": 4,
       "toadskin": 8,
       "cog": 7,
-      "crest": 22
+      "crest": 22,
+      "emberbloom": 4,
+      "obsidian": 8,
+      "ashpelt": 11,
+      "slagheart": 45
     }
   }
 }

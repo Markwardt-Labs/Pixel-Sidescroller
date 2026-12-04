@@ -35,4 +35,7 @@ internal sealed record WildernessCountry
 
     /// <summary>Gas vents.</summary>
     public required IReadOnlyList<GasVent> Vents { get; init; }
+
+    /// <summary>Flame vents.</summary>
+    public required IReadOnlyList<FlameVent> Flames { get; init; }
 }

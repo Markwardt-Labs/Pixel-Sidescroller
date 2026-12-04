@@ -25,7 +25,7 @@ Levels not in the tree are not freed with the game's children, so `Game` frees t
 
 ## The barrow
 
-The crypt is entered from the east end of the Wilds. Its floor is flat so that the boss's wave and walking
+The crypt is entered from the ruins of the Wilds. Its floor is flat so that the boss's wave and walking
 enemies have room, and a one-tile sill closes off the hall at the end: enemies never leave their stretch of
 ground, so the sill is what keeps the king in its hall and the rest out. A checkpoint just before it spares
 the walk back after a defeat.
@@ -39,8 +39,8 @@ their number and the time alone, with no state to keep.
 
 ## Seasons
 
-A cold or marsh level shows its own copies of the far landscape, snowbound or drowned, which `Background` keeps
-hidden beside the green ones, so that no level needs a background of its own. A level whose country changes along
+A cold, marsh or ash level shows its own copies of the far landscape, snowbound, drowned or burnt, which `Background`
+keeps hidden beside the green ones, so that no level needs a background of its own. A level whose country changes along
 its length fades them in over the green ones by where the player is.
 
 ## Rain

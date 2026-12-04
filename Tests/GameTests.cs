@@ -215,6 +215,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.FrostfellScene = Scene("Frostfell");
         game.MirefenScene = Scene("Mirefen");
         game.SpireScene = Scene("Spire");
+        game.AshlandsScene = Scene("Ashlands");
         game.Wilderness = new WildernessBuilder(new WildernessPlanner(), new BlendedTiles());
         game.VillageScene = Scene("Level");
         game.PitScene = Scene("Pit");
@@ -2127,10 +2128,10 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await PressKey(down => screening = down);
         tabbed.FindChild("MapTab", true, false).EmitSignal(BaseButton.SignalName.Pressed);
         await Frames(2);
-        chart.FindChildren("*Plate", nameof(PanelContainer), true, false).Count.ShouldBe(4);
+        chart.FindChildren("*Plate", nameof(PanelContainer), true, false).Count.ShouldBe(5);
         ((Label)chart.FindChild("VillageZones", true, false)).Text.ShouldBe("Cottage, Tavern, Pit, Cave, Windspire");
         ((Label)chart.FindChild("WildsZones", true, false)).Text.ShouldBe("The Barrow");
-        chart.Roads.ShouldBe([(Location.Village, Location.Wilds), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen)], true);
+        chart.Roads.ShouldBe([(Location.Village, Location.Wilds), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen), (Location.Wilds, Location.Ashlands)], true);
         chart.Selected.ShouldBe(Location.Village);
 
         ((Button)chart.FindChild("WildsSpot", true, false)).EmitSignal(BaseButton.SignalName.Pressed);

@@ -482,3 +482,39 @@ foreach ((double at, string note) in new[] { (0.0, "A3"), (8.0, "F3"), (16.0, "D
 
 Melody(0, "A4:1.5 B4:0.5 C5:1 E5:1 D5:2 C5:1 B4:1 C5:1.5 A4:0.5 F4:2 A4:2 -:2 F4:1 A4:1 D5:1.5 E5:0.5 F5:2 E5:1 D5:1 E5:1.5 B4:0.5 G#4:2 B4:3 -:1", (at, length, note) => Flute(at, length, note, 0.13));
 Save("Spire", 0.5);
+
+// The Ashlands: a slow tread in D with the flat second above it, a hammer that rings on the third beat, the ground
+// grumbling under it and cinders crackling.
+Begin(72, 32);
+foreach ((double at, string[] chord) in new[] { (0.0, new[] { "D2", "A2", "F3" }), (8.0, ["D#2", "A#2", "G3"]), (16.0, ["C2", "G2", "D#3"]), (24.0, ["D2", "A2", "F#3"]) })
+{
+    foreach (string note in chord)
+    {
+        Pad(at, 8, note, 0.12);
+    }
+}
+
+for (int bar = 0; bar < 8; bar++)
+{
+    string root = new[] { "D2", "D#2", "C2", "D2" }[bar / 2];
+    Bass(bar * 4, 1, root, 0.26);
+    Bass((bar * 4) + 1.5, 0.5, root, 0.16);
+    Bass((bar * 4) + 2, 1.5, root, 0.2);
+    Kick(bar * 4, 0.34);
+    Kick((bar * 4) + 1.5, 0.18);
+    Bell((bar * 4) + 2, "D6", 0.022);
+    Tom((bar * 4) + 2, 0.22);
+    if (bar % 4 == 3)
+    {
+        Tom((bar * 4) + 3, 0.16);
+        Tom((bar * 4) + 3.5, 0.2);
+    }
+
+    for (int crackle = 0; crackle < 7; crackle++)
+    {
+        Drum((bar * 4) + (random.NextDouble() * 4), 4000, 4000, 0.012 + (random.NextDouble() * 0.02), 0, 1, 0.85, 0.03);
+    }
+}
+
+Melody(0, "D4:2 D#4:1 F4:1 A4:3 -:1 A#4:2 A4:1 G4:1 D#4:3 -:1 G4:2 F4:1 D#4:1 C4:2 D4:1 D#4:1 F#4:2 A4:1 D#4:1 D4:3 -:1", (at, length, note) => Brass(at, length, note, 0.11));
+Save("Ash", 0.52);

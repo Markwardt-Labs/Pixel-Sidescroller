@@ -91,6 +91,7 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
         [(Location.Village, Location.Cave)] = [new(602, 342), new(612, 404), new(720, 402)],
         [(Location.Village, Location.Spire)] = [new(602, 342), new(662, 298), new(712, 288)],
         [(Location.Wilds, Location.Barrow)] = [new(1058, 322), new(1096, 384), new(1134, 430), new(1194, 434)],
+        [(Location.Wilds, Location.Ashlands)] = [new(1058, 322), new(1030, 420), new(1070, 520), new(1156, 584), new(1238, 646)],
     };
 
     private readonly (Vector2 Middle, Vector2 Reach)[] pools =
@@ -105,11 +106,11 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
         (1, 2, new(30, 152)), (1, 0, new(52, 330)), (1, 1, new(300, 124)), (1, 2, new(364, 100)), (1, 0, new(346, 180)),
         (1, 1, new(56, 78)),
         (0, 0, new(742, 112)), (0, 2, new(804, 96)), (0, 1, new(920, 118)), (0, 0, new(1232, 168)),
-        (0, 1, new(520, 636)), (0, 0, new(584, 662)), (0, 2, new(712, 574)), (0, 2, new(1232, 548)), (0, 1, new(1216, 640)), (0, 0, new(1140, 686)),
+        (0, 1, new(520, 636)), (0, 0, new(584, 662)), (0, 2, new(712, 574)), (0, 2, new(1232, 548)), (0, 1, new(1336, 540)), (0, 0, new(1120, 686)), (0, 0, new(1320, 170)),
     ];
 
     /// <inheritdoc />
-    public Vector2I Size { get; } = new(1280, 720);
+    public Vector2I Size { get; } = new(1360, 720);
 
     /// <inheritdoc />
     public Vector2I Window { get; } = new(640, 360);
@@ -136,6 +137,7 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
             Place = Location.Wilds, Name = "The Wilds", Cell = 2, Foot = new(1060, 330), Bounds = new(1000, 202, 119, 125),
             Zones = [new MapZone { Place = Location.Barrow, Name = "The Barrow", Landmark = new MapLandmark(3, new(1196, 440), new(1139, 343, 114, 96)) }],
         },
+        new MapSite { Place = Location.Ashlands, Name = "The Ashlands", Cell = 7, Foot = new(1240, 648), Bounds = new(1189, 566, 103, 82) },
     ];
 
     /// <inheritdoc />
@@ -197,6 +199,11 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
         if (Snowy(point))
         {
             return MapGround.Snow;
+        }
+
+        if (new Vector2(point.X - 1242, (point.Y - 606) * 1.3f).Length() + (wander * 70) < 144)
+        {
+            return MapGround.Ash;
         }
 
         if (new Vector2(point.X - 276, (point.Y - 604) * 1.5f).Length() + (wander * 90) < 230)
@@ -301,6 +308,7 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
                 MapGround.Snow => (firs, 0.2f),
                 MapGround.Dirt or MapGround.Rock => (snags, 0.09f),
                 MapGround.Mire => (snags, 0.17f),
+                MapGround.Ash => (snags, 0.12f),
                 _ => (woods, 0f),
             };
             if (noise.At(cell.X, cell.Y, 3) >= share || Beside(cell))

@@ -18,6 +18,12 @@ internal sealed record Transition
     /// <summary>Whether the eastern country is marsh.</summary>
     public required bool EastMarsh { get; init; }
 
+    /// <summary>Whether the western country is burnt.</summary>
+    public required bool WestAsh { get; init; }
+
+    /// <summary>Whether the eastern country is burnt.</summary>
+    public required bool EastAsh { get; init; }
+
     /// <summary>The light of the western country.</summary>
     public required Color WestTint { get; init; }
 
@@ -38,6 +44,11 @@ internal sealed record Transition
     /// <param name="x">How far along the wilderness.</param>
     /// <returns>From 0 to 1.</returns>
     public float Marsh(float x) => Mathf.Lerp(WestMarsh ? 1f : 0, EastMarsh ? 1f : 0, Share(x));
+
+    /// <summary>How far burnt the country is at a spot.</summary>
+    /// <param name="x">How far along the wilderness.</param>
+    /// <returns>From 0 to 1.</returns>
+    public float Ash(float x) => Mathf.Lerp(WestAsh ? 1f : 0, EastAsh ? 1f : 0, Share(x));
 
     /// <summary>The light at a spot.</summary>
     /// <param name="x">How far along the wilderness.</param>

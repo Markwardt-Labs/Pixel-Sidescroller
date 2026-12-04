@@ -19,6 +19,7 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
             (Location.Village, Location.Wilds), (Location.Wilds, Location.Village), (Location.Wilds, Location.Barrow),
             (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen),
             (Location.Village, Location.Spire), (Location.Spire, Location.Village),
+            (Location.Wilds, Location.Ashlands),
         ]);
     }
 
@@ -47,7 +48,7 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ShowsOnlyMajorAreas()
     {
-        geography.Sites.Select(site => site.Place).ShouldBe([Location.Frostfell, Location.Mirefen, Location.Village, Location.Wilds]);
+        geography.Sites.Select(site => site.Place).ShouldBe([Location.Frostfell, Location.Mirefen, Location.Village, Location.Wilds, Location.Ashlands]);
         geography.SiteOf(Location.Village).Zones.Select(zone => zone.Place).ShouldBe([Location.Cottage, Location.Tavern, Location.Pit, Location.Cave, Location.Spire]);
         geography.SiteOf(Location.Wilds).Zones.Select(zone => zone.Place).ShouldBe([Location.Barrow]);
         foreach (Location place in Enum.GetValues<Location>().Where(place => new AreaNetwork().RoadAt(place) is null))
@@ -61,7 +62,7 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
             geography.SiteOf(place).Place.ShouldBe(area);
         }
 
-        roads.ShouldBe([(Location.Village, Location.Wilds), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen)], true);
+        roads.ShouldBe([(Location.Village, Location.Wilds), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen), (Location.Wilds, Location.Ashlands)], true);
     }
 
     /// <summary>
@@ -184,7 +185,7 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
         WorldMapPainter painter = new(geography, grid, new MapNoise());
         MapArt art = new() { Ground = Sheet("Terrain"), Roads = Sheet("Roads"), Trees = Sheet("Trees"), Rocks = Sheet("Rocks"), Landmarks = Sheet("Landmarks") };
 
-        Location[] all = Enum.GetValues<Location>();
+        Location[] all = Areas();
         Image map = painter.Paint(art, roads, all);
 
         map.GetSize().ShouldBe(geography.Size);
@@ -230,7 +231,7 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
             LandmarkArt = Art("Landmarks"),
         };
         TestScene.AddChild(page);
-        page.Present(new MapState { Here = Location.Village, Places = [.. Enum.GetValues<Location>()], Ways = [(Location.Village, Location.Wilds)] });
+        page.Present(new MapState { Here = Location.Village, Places = [.. Areas()], Ways = [(Location.Village, Location.Wilds)] });
         TextureRect picture = page.Find<TextureRect>("MapPicture");
         while (picture.Texture is null)
         {
@@ -281,6 +282,10 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
             ((Vector2)(middle - geography.SiteOf(to).Foot)).Length().ShouldBeGreaterThan(100);
         }
     }
+
+    // The places a map can be asked to show: a road's wilderness is never one of them.
+    private Location[] Areas()
+        => [.. Enum.GetValues<Location>().Where(place => new AreaNetwork().RoadAt(place) is null)];
 
     private IAsset<Texture2D> Art(string name)
     {

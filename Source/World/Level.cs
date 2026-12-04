@@ -24,6 +24,10 @@ internal sealed partial class Level : Node2D
     [Export]
     public bool Marsh { get; set; }
 
+    /// <summary>Gets or sets whether it is burnt country, which shows in the sky, the landscape and what falls.</summary>
+    [Export]
+    public bool Ash { get; set; }
+
     /// <summary>Gets or sets whether it is built in floors one over another, so that a checkpoint counts only from its own.</summary>
     [Export]
     public bool Storeyed { get; set; }
@@ -125,6 +129,17 @@ internal sealed partial class Level : Node2D
     /// <summary>Gets the floor spikes here.</summary>
     public IEnumerable<Spikes> Traps => GetNodeOrNull("Traps")?.GetChildren().OfType<Spikes>() ?? [];
 
+    /// <summary>Gets the flame vents here.</summary>
+    public IEnumerable<FlameVent> Flames => GetNodeOrNull("Flames")?.GetChildren().OfType<FlameVent>() ?? [];
+
+    /// <summary>Gets the wayside shrines here.</summary>
+    public IEnumerable<Shrine> Shrines => GetNodeOrNull("Shrines")?.GetChildren().OfType<Shrine>() ?? [];
+
+    /// <summary>Gets the shrine the player is close enough to pray at.</summary>
+    /// <param name="feet">The player's position.</param>
+    /// <returns>The shrine, or null when there is none with a blessing to give.</returns>
+    public Shrine? ShrineAt(Vector2 feet) => Shrines.FirstOrDefault(shrine => shrine.Reaches(feet));
+
     /// <summary>Gets the springy mushrooms here.</summary>
     public IEnumerable<Springcap> Springcaps => GetNodeOrNull("Springs")?.GetChildren().OfType<Springcap>() ?? [];
 
@@ -203,6 +218,11 @@ internal sealed partial class Level : Node2D
     /// <param name="x">Where, along the level.</param>
     /// <returns>From 0 to 1.</returns>
     public float MarshAt(float x) => Transition?.Marsh(x) ?? (Marsh ? 1 : 0);
+
+    /// <summary>How far burnt the country is at a spot.</summary>
+    /// <param name="x">Where, along the level.</param>
+    /// <returns>From 0 to 1.</returns>
+    public float AshAt(float x) => Transition?.Ash(x) ?? (Ash ? 1 : 0);
 
     /// <summary>Gets everything in the level that gives light after dark, wherever it hangs from.</summary>
     public IReadOnlyList<Glow> Glows

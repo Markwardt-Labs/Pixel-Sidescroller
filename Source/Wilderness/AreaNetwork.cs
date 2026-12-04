@@ -29,14 +29,15 @@ internal interface IAreaNetwork
 internal sealed class AreaNetwork : IAreaNetwork
 {
     /// <inheritdoc />
-    public IReadOnlyList<Location> Areas { get; } = [Location.Village, Location.Wilds, Location.Frostfell, Location.Mirefen];
+    public IReadOnlyList<Location> Areas { get; } = [Location.Village, Location.Wilds, Location.Frostfell, Location.Mirefen, Location.Ashlands];
 
     /// <inheritdoc />
     public IReadOnlyList<Road> Roads { get; } =
     [
-        new Road { Way = Location.FrostPass, West = Location.Frostfell, East = Location.Village, WestDoor = "East", EastDoor = "Frostfell" },
-        new Road { Way = Location.Boardwalk, West = Location.Mirefen, East = Location.Village, WestDoor = "East", EastDoor = "Mirefen" },
-        new Road { Way = Location.EastRoad, West = Location.Village, East = Location.Wilds, WestDoor = "Wilds", EastDoor = "West" },
+        new Road { Way = Location.FrostPass, West = Location.Frostfell, East = Location.Village, WestDoor = "East", EastDoor = "Frostfell", Blessing = Buff.Warmth },
+        new Road { Way = Location.Boardwalk, West = Location.Mirefen, East = Location.Village, WestDoor = "East", EastDoor = "Mirefen", Blessing = Buff.Wading },
+        new Road { Way = Location.EastRoad, West = Location.Village, East = Location.Wilds, WestDoor = "Wilds", EastDoor = "West", Blessing = Buff.Strength },
+        new Road { Way = Location.AshRoad, West = Location.Wilds, East = Location.Ashlands, WestDoor = "Ashlands", EastDoor = "West", Blessing = Buff.Fireward },
     ];
 
     /// <inheritdoc />
@@ -53,6 +54,7 @@ internal sealed class AreaNetwork : IAreaNetwork
             Location.Village => "the village",
             Location.Wilds => "the Wilds",
             Location.Mirefen => "the Mirefen",
+            Location.Ashlands => "the Ashlands",
             _ => area.ToString(),
         };
 }

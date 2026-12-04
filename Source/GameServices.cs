@@ -38,6 +38,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddScene(SceneKeys.Barrow, "res://Scenes/Barrow.tscn");
         services.AddScene(SceneKeys.Frostfell, "res://Scenes/Frostfell.tscn");
         services.AddScene(SceneKeys.Mirefen, "res://Scenes/Mirefen.tscn");
+        services.AddScene(SceneKeys.Ashlands, "res://Scenes/Ashlands.tscn");
         services.AddScene(SceneKeys.Spire, "res://Scenes/Spire.tscn");
         services.AddScene(SceneKeys.Pit, "res://Scenes/Pit.tscn");
         services.AddInputAxis(ActionKeys.Move, "move_left", "move_right");
@@ -158,6 +159,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<Texture2D>(TextureKeys.ShieldBuckler, "res://Assets/Hero/ShieldBuckler.png");
         services.AddAsset<Texture2D>(TextureKeys.ShieldKite, "res://Assets/Hero/ShieldKite.png");
         services.AddAsset<Texture2D>(TextureKeys.ShieldTower, "res://Assets/Hero/ShieldTower.png");
+        services.AddAsset<Texture2D>(TextureKeys.Shrine, "res://Assets/Props/Shrine.png");
         services.AddAsset<AudioStream>(SoundKeys.Swing, "res://Assets/Sounds/Swing.wav");
         services.AddAsset<AudioStream>(SoundKeys.HeavySwing, "res://Assets/Sounds/HeavySwing.wav");
         services.AddAsset<AudioStream>(SoundKeys.Hit, "res://Assets/Sounds/Hit.wav");
@@ -219,6 +221,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<AudioStream>(MusicKeys.PitMusic, "res://Assets/Music/Pit.wav");
         services.AddAsset<AudioStream>(MusicKeys.FenMusic, "res://Assets/Music/Fen.wav");
         services.AddAsset<AudioStream>(MusicKeys.SpireMusic, "res://Assets/Music/Spire.wav");
+        services.AddAsset<AudioStream>(MusicKeys.AshMusic, "res://Assets/Music/Ash.wav");
     }
 
 #if DEBUG

@@ -1722,6 +1722,109 @@
           ]
         }
       }
+    },
+    "orla": {
+      "name": "Orla the Charburner",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Stand where I stand. The ground's honest here and not much further.",
+            "Orla. I burn charcoal. These days the country does half the job for me."
+          ],
+          "choices": [
+            {
+              "text": "What happened here?",
+              "goto": "land"
+            },
+            {
+              "text": "What walks out there?",
+              "goto": "beasts"
+            },
+            {
+              "text": "How do you live out here?",
+              "goto": "work"
+            },
+            {
+              "text": "I'll move on.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Still got both boots, I see."
+          ],
+          "choices": [
+            {
+              "text": "What happened here?",
+              "goto": "land"
+            },
+            {
+              "text": "What walks out there?",
+              "goto": "beasts"
+            },
+            {
+              "text": "How do you live out here?",
+              "goto": "work"
+            },
+            {
+              "text": "I'll move on.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Anything else? The pits won't mind."
+          ],
+          "choices": [
+            {
+              "text": "What happened here?",
+              "goto": "land"
+            },
+            {
+              "text": "What walks out there?",
+              "goto": "beasts"
+            },
+            {
+              "text": "How do you live out here?",
+              "goto": "work"
+            },
+            {
+              "text": "I'll move on.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "land": {
+          "lines": [
+            "This was beech wood. Then the mountain coughed, three springs running.",
+            "What's left still burns underneath. It comes up through the cracks when it pleases."
+          ],
+          "goto": "menu"
+        },
+        "beasts": {
+          "lines": [
+            "Hounds with coals for ribs, and little imps that throw what they're made of.",
+            "Fire's nothing to them. A bucket of water is another matter."
+          ],
+          "goto": "menu"
+        },
+        "work": {
+          "lines": [
+            "Slowly. I keep my back to the wind and my water full.",
+            "There are old shrines on the roads. I say a word at each. Can't hurt."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Watch the ground. It watches you."
+          ]
+        }
+      }
     }
   }
 }

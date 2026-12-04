@@ -32,4 +32,7 @@ internal enum MusicTrack
 
     /// <summary>The bell tower.</summary>
     Spire,
+
+    /// <summary>The burnt country.</summary>
+    Ash,
 }

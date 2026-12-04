@@ -48,6 +48,10 @@ using System.IO.Compression;
 // hung with weed) and Sedge (Gran under a reed hat), and the mire toad, Old Gulper, reeds, bog water, gas vent and cloud
 // and their item icons drawn from scratch.
 //
+// The Ashlands: the mountains, forests, ground and growing things burnt over, lava, the cinder hound, the pyre imp, the
+// Slag Colossus and Orla made from art already here, and the flame vent and its fire, the wayside shrine and their item
+// icons drawn from scratch.
+//
 // The pit: the shieldbearer (the skeleton given a cap and a shield), the keeper (the blacksmith gone grey) and the
 // backdrop, gong and cellar door drawn from scratch, with the Victor's Laurel's icon.
 //
@@ -453,6 +457,7 @@ Valor.Make();
 Armory.Make();
 Greatweapons.Make();
 Shields.Make();
+Ash.Make();
 Arms.Mark(columns);
 RightHand.Make(columns);
 
@@ -10715,6 +10720,726 @@ internal static class Spire
                     if (colors.TryGetValue(icons[i][y][x], out uint color))
                     {
                         sheet.Set(((57 + i) * 18) + x, y, color);
+                    }
+                }
+            }
+        }
+
+        Png.Write(path, sheet);
+    }
+}
+
+// The Ashlands: the mountains, forests, ground and growing things burnt over, lava, the cinder hound (the frost wolf
+// gone to coals), the pyre imp (the snow imp reddened), the Slag Colossus (the golem of black rock with fire in its
+// joints) and Orla (the baker gone sooty) made from art already here, and the flame vent and its fire, the wayside
+// shrine and the newer icons drawn from scratch.
+internal static class Ash
+{
+    private static readonly uint Line = 0xFF0E090B;
+
+    // Darkest to lightest: burnt rock and wood, drifted ash, and what still glows.
+    private static readonly uint[] Basalt = [0xFF0E090B, 0xFF1A1316, 0xFF271D20, 0xFF372A2C, 0xFF4A3A3A, 0xFF63504C, 0xFF856E66];
+
+    private static readonly uint[] Cinders = [0xFF161214, 0xFF2E282A, 0xFF474042, 0xFF625A5A, 0xFF827876, 0xFFA69C96, 0xFFCAC0B6];
+
+    private static readonly uint[] Glow = [0xFF2A0C08, 0xFF5C160C, 0xFF9A2A0E, 0xFFD24A12, 0xFFF4781C, 0xFFFFB438, 0xFFFFE890];
+
+    public static void Make()
+    {
+        Ground();
+        Lava();
+        Growth();
+        Landscape();
+        Hound();
+        Imp();
+        Colossus();
+        Orla();
+        Vent();
+        Eruption();
+        Shrine();
+        Icons("Assets/Items/Icons.png");
+    }
+
+    // The same atlas as the grass, with drifted ash for turf over black rock.
+    private static void Ground()
+    {
+        Image turf = Png.Read("Assets/Terrain/Terrain.png");
+        Png.Write("Assets/Terrain/Ash.png", Frost.Repaint(turf, (x, y, pixel) =>
+        {
+            (double hue, double saturation, double value) = Frost.Shade(pixel);
+            if (y < 32 && hue is > 0.17 and < 0.5 && saturation > 0.3)
+            {
+                // A coal still alight here and there.
+                if (((x * 7) + (y * 13)) % 41 == 0)
+                {
+                    return Glow[4];
+                }
+
+                return value > 0.8 ? Cinders[5] : value > 0.62 ? Cinders[4] : value > 0.45 ? Cinders[3] : Cinders[2];
+            }
+
+            // The planks are charred.
+            if (y >= 128)
+            {
+                return Frost.Mix(pixel, 0xFF1C1214, value > 0.14 ? 0.55 : 0);
+            }
+
+            return value < 0.07 ? Line : Frost.Mix(pixel, value > 0.3 ? 0xFF54343A : 0xFF120C10, 0.6);
+        }));
+    }
+
+    private static void Lava()
+    {
+        Image water = Png.Read("Assets/Terrain/Water.png");
+        Png.Write("Assets/Terrain/Lava.png", Frost.Repaint(water, (_, _, pixel) =>
+        {
+            double value = Frost.Shade(pixel).Value;
+            return value > 0.85 ? Glow[6] : value > 0.7 ? Glow[5] : value > 0.55 ? Glow[4] : value > 0.4 ? Glow[3] : value > 0.25 ? Glow[2] : Glow[1];
+        }));
+    }
+
+    private static uint Charred(uint pixel)
+    {
+        double value = Frost.Shade(pixel).Value;
+        return value < 0.1 ? Line : Frost.Step(Basalt, value);
+    }
+
+    private static void Growth()
+    {
+        foreach ((string from, string to) in new[] { ("DeadTree", "AshDeadTree"), ("Rock", "AshRock"), ("RockPile", "AshRockPile"), ("Signpost", "AshSignpost") })
+        {
+            Image picture = Frost.Repaint(Png.Read($"Assets/Props/{from}.png"), (_, _, pixel) => Charred(pixel));
+            Settle(picture);
+            Png.Write($"Assets/Props/{to}.png", picture);
+        }
+
+        Image grass = Png.Read("Assets/Props/TallGrass.png");
+        Png.Write("Assets/Props/AshGrass.png", Frost.Repaint(grass, (_, y, pixel) =>
+        {
+            double value = Frost.Shade(pixel).Value;
+            return value < 0.12 ? Line : y < grass.Height / 3 && value > 0.5 ? Glow[3] : Frost.Mix(Frost.Step(Cinders, value), 0xFF4A2C1E, 0.35);
+        }));
+
+        // Emberbloom is moonflower's shape gone the color of a banked fire.
+        Png.Write("Assets/Props/Emberbloom.png", Frost.Repaint(Png.Read("Assets/Props/Moonflower.png"), (_, _, pixel) =>
+        {
+            (double hue, double _, double value) = Frost.Shade(pixel);
+            return value < 0.12 ? Line
+                : hue is > 0.17 and < 0.45 ? Frost.Step(Basalt, value)
+                : value > 0.95 ? Glow[5] : value > 0.7 ? Glow[4] : value > 0.5 ? Glow[3] : Glow[1];
+        }));
+
+        // The ore of the iron vein gone to black glass.
+        uint[] glass = [0xFF0A0710, 0xFF161020, 0xFF241A36, 0xFF362850, 0xFF53406E, 0xFF8A74AA, 0xFFE0D2F4];
+        Png.Write("Assets/Props/ObsidianVein.png", Frost.Repaint(Png.Read("Assets/Props/IronVein.png"), (_, _, pixel) =>
+        {
+            (double _, double saturation, double value) = Frost.Shade(pixel);
+            return value < 0.1 ? Line : saturation > 0.3 ? Frost.Step(glass, Math.Min(value + 0.15, 1)) : Frost.Step(Basalt, value);
+        }));
+    }
+
+    // Ash lies on whatever faces the sky: the first pixel under each upper edge, inside any dark outline.
+    private static void Settle(Image picture)
+    {
+        Image before = picture.Crop(0, 0, picture.Width, picture.Height);
+        for (int y = 0; y < picture.Height; y++)
+        {
+            for (int x = 0; x < picture.Width; x++)
+            {
+                if (before.Alpha(x, y) != 0 && before.Alpha(x, y - 1) == 0)
+                {
+                    int at = before.Get(x, y) == Line ? y + 1 : y;
+                    if (before.Alpha(x, at) != 0 && before.Get(x, at) != Line)
+                    {
+                        picture.Set(x, at, Cinders[4]);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void Landscape()
+    {
+        Image mountains = Png.Read("Assets/Backgrounds/Mountains.png");
+        Image burnt = Frost.Repaint(mountains, (_, _, pixel) => Frost.Mix(pixel, 0xFF5A3438, 0.66));
+        Volcano(burnt, 536, 26, 190);
+        Png.Write("Assets/Backgrounds/AshMountains.png", burnt);
+
+        Image far = Png.Read("Assets/Backgrounds/ForestFar.png");
+        Image low = new(far.Width, far.Height);
+        for (int y = 34; y < far.Height; y++)
+        {
+            for (int x = 0; x < far.Width; x++)
+            {
+                if (far.Alpha(x, y - 34) != 0)
+                {
+                    low.Set(x, y, Frost.Mix(far.Get(x, y - 34), 0xFF3C2428, 0.75));
+                }
+            }
+        }
+
+        Png.Write("Assets/Backgrounds/AshForestFar.png", low);
+        Png.Write("Assets/Backgrounds/AshForestNear.png", Burnt());
+        Smoke("Assets/Backgrounds/Sky.png", "Assets/Backgrounds/AshSky.png");
+        Smoke("Assets/Backgrounds/Clouds.png", "Assets/Backgrounds/AshClouds.png");
+    }
+
+    // The blue sky gone to smoke: each shade keeps its lightness and takes the color of ash lit from below.
+    private static void Smoke(string from, string to)
+    {
+        uint[] smoke = [0xFF2A2028, 0xFF46303A, 0xFF6A4348, 0xFF945A52, 0xFFBC7A62, 0xFFDCA484];
+        Png.Write(to, Frost.Repaint(Png.Read(from), (_, _, pixel) =>
+        {
+            double light = ((0.3 * (pixel & 255)) + (0.59 * ((pixel >> 8) & 255)) + (0.11 * ((pixel >> 16) & 255))) / 255;
+            double along = Math.Clamp((light - 0.3) / 0.55, 0, 1) * (smoke.Length - 1);
+            int below = Math.Min((int)along, smoke.Length - 2);
+            return Frost.Mix(smoke[below], smoke[below + 1], along - below);
+        }));
+    }
+
+    // A cone that stands over the other peaks, with fire at its lip and running down it.
+    private static void Volcano(Image scene, int middle, int top, int foot)
+    {
+        for (int y = top; y < scene.Height; y++)
+        {
+            int half = 14 + (int)((y - top) * 0.82) + (int)Math.Round((2 * Math.Sin(y / 5.0)) + Math.Sin(y / 2.3));
+            for (int x = middle - half; x <= middle + half; x++)
+            {
+                if (y >= foot && scene.Alpha((x + scene.Width) % scene.Width, y) != 0)
+                {
+                    continue;
+                }
+
+                uint rock = x < middle - (half / 5) ? 0xFF4A2C32 : x < middle + (half / 2) ? 0xFF3A222A : 0xFF2C1A22;
+                scene.Set((x + scene.Width) % scene.Width, y, rock);
+            }
+        }
+
+        for (int x = middle - 12; x <= middle + 12; x++)
+        {
+            scene.Set(x, top, Glow[5]);
+            scene.Set(x, top + 1, Glow[4]);
+            scene.Set(x, top + 2, Glow[2]);
+        }
+
+        foreach ((int start, int length, int lean) in new[] { (-7, 66, -1), (3, 104, 1), (9, 38, 1) })
+        {
+            for (int step = 0; step < length; step++)
+            {
+                int x = middle + start + (lean * step / 3) + (int)Math.Round(2 * Math.Sin(step / 7.0));
+                scene.Set(x, top + 2 + step, step < length / 2 ? Glow[4] : Glow[2]);
+                scene.Set(x + 1, top + 2 + step, step < length / 2 ? Glow[3] : Glow[1]);
+            }
+        }
+    }
+
+    // The nearer wood has burnt: bare black trunks stand out of a bank of clinker with coals still in it. It meets
+    // itself at the sides.
+    private static Image Burnt()
+    {
+        Image near = Png.Read("Assets/Backgrounds/ForestNear.png");
+        Image tree = Png.Read("Assets/Props/DeadTree.png");
+        Image rocks = Png.Read("Assets/Props/RockPile.png");
+        Image scene = new(near.Width, near.Height);
+        void Stand(Image picture, int left, int foot, bool turned, uint dark, uint light)
+        {
+            for (int y = 0; y < picture.Height; y++)
+            {
+                for (int x = 0; x < picture.Width; x++)
+                {
+                    int sx = turned ? picture.Width - 1 - x : x;
+                    int py = foot - picture.Height + y;
+                    if (picture.Alpha(sx, y) != 0 && py >= 0 && py < scene.Height)
+                    {
+                        scene.Set((left + x + scene.Width) % scene.Width, py, Frost.Shade(picture.Get(sx, y)).Value > 0.3 ? light : dark);
+                    }
+                }
+            }
+        }
+
+        // Those further back are paler.
+        foreach ((int x, int foot, bool turned) in new[] { (40, 128, false), (230, 118, true), (410, 132, true), (580, 120, false), (770, 126, true), (940, 116, false) })
+        {
+            Stand(tree, x, foot, turned, 0xFF382428, 0xFF422A2C);
+        }
+
+        foreach ((int x, int foot, bool turned) in new[] { (-20, 142, true), (140, 152, false), (330, 136, false), (500, 150, true), (680, 140, true), (850, 154, false) })
+        {
+            Stand(tree, x, foot, turned, 0xFF1E1216, 0xFF281A1C);
+        }
+
+        for (int x = 0; x < near.Width; x++)
+        {
+            int top = 134 + (int)Math.Round((5 * Math.Sin(x * Math.Tau * 17 / near.Width)) + (3 * Math.Sin(x * Math.Tau * 53 / near.Width)));
+            for (int y = top; y < near.Height; y++)
+            {
+                int from = Math.Min(y + 40, near.Height - 1 - ((near.Height - 1 - y) % 24));
+                double value = Frost.Shade(near.Get(x, from)).Value;
+                bool coal = y > top + 3 && ((x * 31) + (y * 57)) % 251 == 0;
+                scene.Set(x, y, coal ? Glow[3] : value > 0.36 ? 0xFF2E2022 : value > 0.24 ? 0xFF23181C : 0xFF191014);
+            }
+        }
+
+        for (int i = 0; i < 11; i++)
+        {
+            Stand(rocks, (i * 94) + ((i * i * 11) % 37), 154 + ((i * 7) % 12), i % 2 == 0, 0xFF150D11, 0xFF2A1C1E);
+        }
+
+        return scene;
+    }
+
+    // The frost wolf with its silver burnt to charcoal, and what was white on it glowing.
+    private static void Hound()
+    {
+        Png.Write("Assets/Enemies/CinderHound.png", Frost.Repaint(Png.Read("Assets/Enemies/FrostWolf.png"), (_, _, pixel) =>
+        {
+            double value = Frost.Shade(pixel).Value;
+            return value < 0.14 ? Line
+                : value > 0.88 ? Glow[5]
+                : value > 0.74 ? Glow[4]
+                : value > 0.62 ? 0xFF5A4640
+                : value > 0.48 ? 0xFF44342F
+                : value > 0.32 ? 0xFF302422
+                : 0xFF1E1618;
+        }));
+    }
+
+    // The snow imp reddened, its snowball a live coal and what is left of it a heap of ash.
+    private static void Imp()
+    {
+        Png.Write("Assets/Enemies/PyreImp.png", Frost.Repaint(Png.Read("Assets/Enemies/Imp.png"), (x, y, pixel) =>
+        {
+            (double _, double saturation, double value) = Frost.Shade(pixel);
+            if (value < 0.2)
+            {
+                return Line;
+            }
+
+            if (saturation < 0.12 && value > 0.8)
+            {
+                // The last frames of the bottom row are its remains.
+                return y >= 144 && x >= 144 ? Cinders[4] : Glow[6];
+            }
+
+            if (saturation < 0.32 && value > 0.7)
+            {
+                return y >= 144 && x >= 144 ? Cinders[3] : Glow[5];
+            }
+
+            return value > 0.84 ? Glow[4] : value > 0.66 ? Glow[3] : value > 0.46 ? Glow[2] : Glow[1];
+        }));
+    }
+
+    // The golem of black rock, its moss and heart turned to fire and the seams between its boulders running with it.
+    private static void Colossus()
+    {
+        Image golem = Png.Read("Assets/Enemies/Golem.png");
+        Image sheet = Frost.Repaint(golem, (x, y, pixel) =>
+        {
+            (double hue, double saturation, double value) = Frost.Shade(pixel);
+            if (saturation > 0.3 && value > 0.4)
+            {
+                return hue is > 0.08 and < 0.2 ? Glow[6] : value > 0.7 ? Glow[5] : Glow[4];
+            }
+
+            // A dark line with rock on every side is a seam.
+            if (value < 0.2)
+            {
+                bool inside = true;
+                for (int dy = -2; dy <= 2 && inside; dy++)
+                {
+                    for (int dx = -2; dx <= 2 && inside; dx++)
+                    {
+                        inside = golem.Alpha(x + dx, y + dy) != 0;
+                    }
+                }
+
+                return inside ? (y % 96 > 64 ? Glow[2] : Glow[3]) : Line;
+            }
+
+            return value > 0.62 ? Basalt[5] : value > 0.5 ? Basalt[4] : value > 0.38 ? Basalt[3] : value > 0.28 ? Basalt[2] : Basalt[1];
+        });
+        for (int row = 0; row < sheet.Height / 96; row++)
+        {
+            for (int column = 0; column < sheet.Width / 96; column++)
+            {
+                Spikes(golem, sheet, column * 96, row * 96);
+            }
+        }
+
+        Png.Write("Assets/Enemies/Colossus.png", sheet);
+    }
+
+    // Shards of black glass standing off its shoulders, placed from its head so that a raised fist does not carry
+    // them off. Once it has gone down they are lost in the rubble.
+    private static void Spikes(Image golem, Image sheet, int left, int top)
+    {
+        List<(int X, int Y)> eyes = [];
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 96; x++)
+            {
+                if (golem.Alpha(left + x, top + y) != 0 && Frost.Shade(golem.Get(left + x, top + y)) is (> 0.08 and < 0.2, > 0.3, > 0.4))
+                {
+                    eyes.Add((x, y));
+                }
+            }
+        }
+
+        // Flinching it shuts its eyes but is still upright, and they are placed from the crown of its head instead.
+        int crown = Enumerable.Range(0, 96).FirstOrDefault(y => Enumerable.Range(0, 96).Any(x => golem.Alpha(left + x, top + y) != 0), 96);
+        if (eyes.Count == 0 && crown > 34)
+        {
+            return;
+        }
+
+        int face = eyes.Count > 0 ? eyes.Max(eye => eye.X) : Enumerable.Range(0, 96).Last(x => golem.Alpha(left + x, top + crown + 4) != 0) - 4;
+        int level = eyes.Count > 0 ? eyes.Min(eye => eye.Y) : crown + 9;
+        foreach ((int back, int length) in new[] { (28, 9), (21, 15), (13, 11) })
+        {
+            int x = face - back;
+            int root = Enumerable.Range(level + 3, 96 - level - 3).FirstOrDefault(y => x >= 0 && golem.Alpha(left + x, top + y) != 0, 96);
+            if (root >= 96)
+            {
+                continue;
+            }
+
+            for (int step = 0; step < length + 3 && root + 2 - step >= 0; step++)
+            {
+                int y = root + 2 - step;
+                int half = Math.Max((length + 2 - step) / 4, 0);
+                int middle = x - (step / 3);
+                sheet.Set(left + middle - half - 1, top + y, Line);
+                sheet.Set(left + middle + half + 1, top + y, Line);
+                for (int across = -half; across <= half; across++)
+                {
+                    sheet.Set(left + middle + across, top + y, across < 0 ? 0xFF53406E : across == 0 ? 0xFF362850 : 0xFF241A36);
+                }
+            }
+
+            sheet.Set(left + x - ((length + 3) / 3), top + Math.Max(root - length - 1, 0), Line);
+        }
+    }
+
+    // The baker gone sooty: a dark kerchief, a leather apron and a basket of coals.
+    private static void Orla()
+    {
+        Image baker = Png.Read("Assets/Characters/Baker.png");
+        Png.Write("Assets/Characters/Orla.png", Frost.Repaint(baker, (_, y, pixel) =>
+        {
+            (double hue, double saturation, double value) = Frost.Shade(pixel);
+            if (value < 0.14)
+            {
+                return pixel;
+            }
+
+            // Kerchief above, apron below.
+            if (saturation < 0.24 && value > 0.45)
+            {
+                return y % 64 < 30
+                    ? (value > 0.75 ? 0xFFB8452E : value > 0.6 ? 0xFF96321E : 0xFF6E2418)
+                    : (value > 0.75 ? 0xFF8A6A4E : value > 0.6 ? 0xFF6E523C : 0xFF503A2C);
+            }
+
+            // The dress.
+            if (hue is > 0.16 and < 0.45)
+            {
+                return Frost.Step(Cinders, value);
+            }
+
+            // The loaves in the basket.
+            if (hue is > 0.06 and < 0.13 && saturation > 0.5 && value > 0.4 && y % 64 is > 26 and < 46)
+            {
+                return value > 0.65 ? Glow[3] : 0xFF2A2022;
+            }
+
+            return Frost.Mix(pixel, 0xFF2A1A18, 0.12);
+        }));
+    }
+
+    // A low ring of clinker round a throat with fire in it, 24 by 10.
+    private static void Vent()
+    {
+        Image vent = new(24, 10);
+        for (int y = 0; y < 10; y++)
+        {
+            int half = y < 2 ? 6 + y : Math.Min(7 + y, 11);
+            for (int x = 12 - half; x < 12 + half; x++)
+            {
+                bool edge = y == 0 || x == 12 - half || x == 11 + half || y == 9;
+                vent.Set(x, y, edge ? Line : x < 10 ? Basalt[4] : x < 17 ? Basalt[3] : Basalt[2]);
+            }
+        }
+
+        for (int x = 7; x < 17; x++)
+        {
+            vent.Set(x, 1, x is 7 or 16 ? Glow[2] : Glow[4]);
+            vent.Set(x, 2, x is < 9 or > 14 ? Glow[1] : Glow[5]);
+            if (x is > 8 and < 15)
+            {
+                vent.Set(x, 3, Glow[2]);
+            }
+        }
+
+        foreach ((int x, int y) in new[] { (4, 6), (5, 7), (18, 5), (19, 6), (11, 6) })
+        {
+            vent.Set(x, y, Glow[2]);
+        }
+
+        Png.Write("Assets/Props/FlameVent.png", vent);
+    }
+
+    // Six cells of 24 by 56, standing on the bottom edge: four of the column in full spate and two of it sputtering.
+    private static void Eruption()
+    {
+        Image sheet = new(6 * 24, 56);
+        for (int frame = 0; frame < 6; frame++)
+        {
+            int tall = frame < 4 ? 50 + ((frame * 3) % 5) : 9 + (3 * (frame - 4));
+            int wide = frame < 4 ? 8 : 5;
+            for (int up = 0; up < tall; up++)
+            {
+                double along = (double)up / tall;
+                double sway = Math.Sin((up / 5.0) + (frame * 1.7)) * 2 * along;
+                double half = wide * (1 - (along * along * 0.8)) + Math.Sin((up / 3.0) - (frame * 2.1));
+                for (int x = 0; x < 24; x++)
+                {
+                    double off = Math.Abs(x - 11.5 - sway);
+                    if (off > half || (along > 0.8 && ((x + up + frame) % 3) == 0))
+                    {
+                        continue;
+                    }
+
+                    double heat = (off / Math.Max(half, 1)) + (along * 0.6);
+                    uint color = heat < 0.35 ? Glow[6] : heat < 0.65 ? Glow[5] : heat < 0.95 ? Glow[4] : heat < 1.2 ? Glow[3] : Glow[2];
+                    sheet.Set((frame * 24) + x, 55 - up, color);
+                }
+            }
+
+            // Sparks flung clear.
+            for (int spark = 0; spark < (frame < 4 ? 5 : 2); spark++)
+            {
+                int x = 3 + (((spark * 7) + (frame * 5)) % 18);
+                int up = Math.Min(tall - 4 + (((spark * 11) + (frame * 3)) % 9), 55);
+                sheet.Set((frame * 24) + x, 55 - Math.Max(up, 3), Glow[5]);
+            }
+        }
+
+        Png.Write("Assets/Effects/Eruption.png", sheet);
+    }
+
+    // A weathered stone with a bowl cut in its face, two cells of 24 by 44: quiet and kindled.
+    private static void Shrine()
+    {
+        uint[] stone = [0xFF0F0E14, 0xFF26242E, 0xFF3C3A46, 0xFF565460, 0xFF74727C, 0xFF989690, 0xFFBEBCB0];
+        Image sheet = new(48, 44);
+        for (int frame = 0; frame < 2; frame++)
+        {
+            int left = frame * 24;
+            void Block(int x, int y, int width, int height)
+            {
+                for (int down = 0; down < height; down++)
+                {
+                    for (int across = 0; across < width; across++)
+                    {
+                        bool edge = across == 0 || across == width - 1 || down == 0 || down == height - 1;
+                        uint color = edge ? stone[0] : across < width / 3 ? stone[5] : across < (width * 2) / 3 ? stone[4] : stone[3];
+                        sheet.Set(left + x + across, y + down, color);
+                    }
+                }
+            }
+
+            Block(2, 39, 20, 5);
+            Block(5, 35, 14, 5);
+            Block(7, 11, 10, 25);
+            Block(5, 7, 14, 5);
+            Block(8, 3, 8, 5);
+            Block(10, 1, 4, 3);
+
+            // The hollow, and what burns in it once it has been prayed at.
+            for (int y = 18; y < 27; y++)
+            {
+                for (int x = 9; x < 15; x++)
+                {
+                    bool corner = y == 18 && (x == 9 || x == 14);
+                    if (!corner)
+                    {
+                        sheet.Set(left + x, y, stone[1]);
+                    }
+                }
+            }
+
+            (int X, int Y, uint Quiet, uint Lit)[] flame =
+            [
+                (11, 25, stone[2], 0xFFFFE890), (12, 25, stone[2], 0xFFFFE890), (10, 25, stone[2], 0xFFF4781C), (13, 25, stone[2], 0xFFF4781C),
+                (11, 24, stone[1], 0xFFFFE890), (12, 24, stone[1], 0xFFFFB438), (11, 23, stone[1], 0xFFFFB438), (12, 22, stone[1], 0xFFF4781C),
+                (11, 22, stone[1], 0xFFFFB438), (11, 20, stone[1], 0xFFF4781C),
+            ];
+            foreach ((int x, int y, uint quiet, uint lit) in flame)
+            {
+                sheet.Set(left + x, y, frame == 1 ? lit : quiet);
+            }
+
+            // Moss on the shoulders and a few worn marks.
+            foreach ((int x, int y) in new[] { (6, 8), (7, 8), (8, 8), (6, 9), (8, 12), (3, 40), (4, 40), (19, 40), (18, 36) })
+            {
+                sheet.Set(left + x, y, 0xFF5E7032);
+            }
+
+            foreach ((int x, int y) in new[] { (10, 15), (13, 15), (11, 30), (12, 31), (10, 32) })
+            {
+                sheet.Set(left + x, y, frame == 1 ? 0xFF8AD8D0 : stone[2]);
+            }
+        }
+
+        Png.Write("Assets/Props/Shrine.png", sheet);
+    }
+
+    // Emberbloom, obsidian, the cinder pelt, the slag heart, the draught against fire and the Salamander Scale go after
+    // the icons already there.
+    private static void Icons(string path)
+    {
+        Image old = Png.Read(path);
+        Image sheet = new(89 * 18, 18);
+        sheet.Paste(old.Crop(0, 0, 83 * 18, 18), 0, 0);
+        Dictionary<char, uint> colors = new()
+        {
+            ['#'] = Line, ['r'] = Glow[2], ['o'] = Glow[3], ['O'] = Glow[4], ['y'] = Glow[5], ['Y'] = Glow[6],
+            ['d'] = Basalt[2], ['b'] = Basalt[4], ['B'] = Basalt[6], ['v'] = 0xFF362850, ['V'] = 0xFF53406E, ['p'] = 0xFFA890C8,
+            ['w'] = 0xFFF4ECFF, ['k'] = 0xFFB9D6DE, ['c'] = 0xFF8A5A2E, ['g'] = Cinders[3], ['G'] = Cinders[5],
+        };
+        string[][] icons =
+        [
+            [
+                "..................",
+                ".......####.......",
+                "......#OyyO#......",
+                "...###oyYYyo###...",
+                "..#OyO#oyyo#OyO#..",
+                "..#oYyo#oo#oyYo#..",
+                "...#oro#rr#oro#...",
+                "....###.##.###....",
+                ".......#bb#.......",
+                "..##...#bd#...##..",
+                ".#bB#..#bd#..#Bb#.",
+                ".#dbB#.#bd#.#Bbd#.",
+                "..#dbB##bd##Bbd#..",
+                "...##ddbbbbdd##...",
+                ".....##dddd##.....",
+                ".......####.......",
+                "..................",
+                "..................",
+            ],
+            [
+                "..................",
+                ".........##.......",
+                "........#pw#......",
+                ".......#VpwV#.....",
+                ".......#VpVv#.....",
+                "......#VVpVvv#....",
+                "...#..#VpVVvv#....",
+                "..#p#.#VpVVvv#.#..",
+                "..#Vp##pVVVvv##p#.",
+                ".#VVpv#pVVvvv#Vpv#",
+                ".#VpVvv#VVvv#VVvv#",
+                ".#VVvvv#Vvvv#Vvvv#",
+                "..#vvv#vvvvv#vvv#.",
+                "...###########o#..",
+                "..................",
+                "..................",
+                "..................",
+                "..................",
+            ],
+            [
+                "..................",
+                "...##........##...",
+                "..#bBb#....#bBb#..",
+                "..#bbbb####bbbb#..",
+                "...#bbbbbbbbbb#...",
+                "...#dbbobbobbd#...",
+                "....#bbbbbbbb#....",
+                "....#bbboobbb#....",
+                "....#dbbbbbbd#....",
+                "....#bbobbobb#....",
+                "...#bbbbbbbbbb#...",
+                "..#bBb#dbbd#bBb#..",
+                "..#dd#.#dd#.#dd#..",
+                "..###..#oo#..###..",
+                "........##........",
+                "..................",
+                "..................",
+                "..................",
+            ],
+            [
+                "..................",
+                "..................",
+                ".....######.......",
+                "....#bBBbbb###....",
+                "...#bBbbobbbbb#...",
+                "..#bbbbooObbbbd#..",
+                "..#bboOOyyobbdd#..",
+                ".#bbbOyYYyOobdd#..",
+                ".#bbooyYYyOoood#..",
+                ".#dbbbOyyOObbdd#..",
+                "..#dbbooOobbbd#...",
+                "..#ddbbbobbddd#...",
+                "...#dddbobddd#....",
+                "....####d####.....",
+                "........#.........",
+                "..................",
+                "..................",
+                "..................",
+            ],
+            [
+                "..................",
+                "......######......",
+                "......#cccc#......",
+                ".......#kk#.......",
+                ".......#kk#.......",
+                "......#kwwk#......",
+                ".....#kwkkkk#.....",
+                "....#kwooookk#....",
+                "...#kwOOOOOOok#...",
+                "...#koOyOOOOok#...",
+                "...#koOOOOYOok#...",
+                "...#koOYOOOOok#...",
+                "...#kroOOOOork#...",
+                "....#krroorrk#....",
+                ".....#kkkkkk#.....",
+                "......######......",
+                "..................",
+                "..................",
+            ],
+            [
+                "..................",
+                "........##........",
+                ".......#yy#.......",
+                "......#yOOo#......",
+                ".....#yOOOOo#.....",
+                "....#yOOyyOOo#....",
+                "...#yOOyOOyOOo#...",
+                "...#OOyOOOOyOr#...",
+                "...#OOOOyyOOOr#...",
+                "...#oOOyOOyOor#...",
+                "...#oOyOOOOyor#...",
+                "....#oOOOOOor#....",
+                ".....#oooorr#.....",
+                "......#rrrr#......",
+                ".......####.......",
+                "..................",
+                "..................",
+                "..................",
+            ],
+        ];
+        for (int i = 0; i < icons.Length; i++)
+        {
+            for (int y = 0; y < 18; y++)
+            {
+                for (int x = 0; x < 18; x++)
+                {
+                    if (colors.TryGetValue(icons[i][y][x], out uint color))
+                    {
+                        sheet.Set(((83 + i) * 18) + x, y, color);
                     }
                 }
             }
