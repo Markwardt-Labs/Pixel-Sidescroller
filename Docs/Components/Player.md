@@ -29,6 +29,11 @@ A raised guard that moves along the ground has a walk of its own. Its frames fol
 the feet stay planted whatever slows or hurries the player, and the stride runs backwards when backing away, since a
 guard cannot turn. A rider's mount does the walking, so the rider keeps the standing guard.
 
+A warrior's or rogue's blow struck off the ground has pictures of its own, since the standing swing's feet are planted:
+an overhead chop over tucked legs, or out of a sprinting leap a flying lunge with the legs split. Which of the two is
+settled by the speed as the blow begins, so letting go partway does not swap them, and a blow still under way on landing
+finishes as the standing swing. Only the picture differs; the hit is the move set's.
+
 ## Changing the weapon over
 
 While the weapon is coming out or going away, the legs pick the frame (standing, running, creeping or airborne)

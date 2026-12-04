@@ -199,7 +199,8 @@ internal sealed class SheatheTests(Node testScene) : TestClass(testScene)
         int poses = PlayerSheet.Columns * PlayerSheet.PoseRows;
 
         PlayerSheet.GuardWalkStart.ShouldBe(PlayerSheet.Switching(PlayerSheet.SwitchAirborne, PlayerSheet.SwitchSteps));
-        PlayerSheet.Frames.ShouldBe(PlayerSheet.GuardWalkStart + PlayerSheet.Columns);
+        PlayerSheet.AerialStart.ShouldBe(PlayerSheet.GuardWalkStart + PlayerSheet.Columns);
+        PlayerSheet.Frames.ShouldBe(PlayerSheet.AerialStart + PlayerSheet.Columns);
         PlayerSheet.Frames.ShouldBeLessThanOrEqualTo(PlayerSheet.FarSide);
         PlayerSheet.Facing(PlayerSheet.Frames - 1, false).ShouldBeLessThan(PlayerSheet.Columns * PlayerSheet.Rows);
         PlayerSheet.Facing(7, true).ShouldBe(7);

@@ -173,6 +173,58 @@ internal sealed class PlayerAnimatorTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A blow struck from a jump has pictures of its own, raised, struck and followed through.</summary>
+    [Test]
+    public void StrikesInMidAirWithItsOwnPictures()
+    {
+        PlayerAnimator animator = new();
+        int Air(float progress) => animator.Update(new Vector2(140, -50), false, new PlayerPose(PoseKind.AirStrike, progress), 0.016);
+
+        Air(0).ShouldBe(PlayerSheet.AerialStart);
+        Air(0.5f).ShouldBe(PlayerSheet.AerialStart + 1);
+        Air(1).ShouldBe(PlayerSheet.AerialStart + 2);
+    }
+
+    /// <summary>
+    /// Out of a sprinting leap the blow is a flying lunge, which it stays however the speed changes after it begins.
+    /// </summary>
+    [Test]
+    public void LungesThroughTheAirOutOfASprint()
+    {
+        PlayerAnimator animator = new();
+        int Air(float speed, float progress) => animator.Update(new Vector2(speed, -50), false, new PlayerPose(PoseKind.AirStrike, progress), 0.016);
+
+        Air(-217, 0).ShouldBe(PlayerSheet.AerialStart + 3);
+        Air(-140, 0.5f).ShouldBe(PlayerSheet.AerialStart + 4);
+        Air(0, 1).ShouldBe(PlayerSheet.AerialStart + 5);
+
+        // The next blow is judged afresh.
+        Air(140, 0).ShouldBe(PlayerSheet.AerialStart);
+        Air(217, 0.5f).ShouldBe(PlayerSheet.AerialStart + 1);
+    }
+
+    /// <summary>A rogue's blow keeps its own beats in mid-air.</summary>
+    [Test]
+    public void StrikesInMidAirOnARoguesBeats()
+    {
+        int Air(float progress) => new PlayerAnimator().Update(Vector2.Zero, false, new PlayerPose(PoseKind.Strike, progress), 0.016);
+
+        Air(0).ShouldBe(PlayerSheet.AerialStart);
+        Air((float)SwingBeats.Combo[0].Impact + 0.01f).ShouldBe(PlayerSheet.AerialStart + 1);
+        Air(1).ShouldBe(PlayerSheet.AerialStart + 2);
+    }
+
+    /// <summary>On the ground or in the saddle the swing is the standing one.</summary>
+    [Test]
+    public void KeepsTheStandingSwingWithSomethingUnderfoot()
+    {
+        PlayerAnimator animator = new();
+        animator.Update(new Vector2(217, -50), false, new PlayerPose(PoseKind.AirStrike, 0), 0.016);
+
+        animator.Update(new Vector2(217, 0), true, new PlayerPose(PoseKind.AirStrike, 0.9f), 0.016).ShouldBe(At(PlayerSheet.AttackRow, 4));
+        new PlayerAnimator().Update(Vector2.Zero, false, new PlayerPose(PoseKind.Strike, 0) { Mounted = true }, 0.016).ShouldBeLessThan(PlayerSheet.Stowed);
+    }
+
     /// <summary>The other poses use their own rows.</summary>
     [Test]
     public void ShowsEveryPose()

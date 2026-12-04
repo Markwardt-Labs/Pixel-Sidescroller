@@ -129,7 +129,7 @@ Change style whenever you are not in the middle of a move. These controls act ac
 
 | Style | Attack | Secondary | Special | Extra |
 |-------|--------|-----------|---------|-------|
-| Warrior | Three-hit combo; lunge while sprinting; air strike | Hold to block, walking slowly behind it; raise it just in time to parry | Heavy, guard-breaking blow | - |
+| Warrior | Three-hit combo; lunge while sprinting; air strike, a flying one out of a sprinting leap | Hold to block, walking slowly behind it; raise it just in time to parry | Heavy, guard-breaking blow | - |
 | Mage | Firebolt | Frost nova (freezes) | Lightning | Heal |
 | Ranger | Hold to draw, aim up or down, release | Three-arrow fan | Arrow volley | - |
 | Rogue | Quick stab | Throw a stone to lure enemies | Execute | Smoke bomb |

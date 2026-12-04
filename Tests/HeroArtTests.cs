@@ -41,7 +41,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     {
         Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
         Appearance plain = new();
-        byte[] before = (await outfitter.Dress(plain)).GetImage().GetData();
+        byte[] before = await Dressed(outfitter, plain);
         Appearance[] changes =
         [
             plain with { Body = BodyType.Feminine }, plain with { Outfit = Outfit.Robe }, plain with { OutfitColor = ClothColor.Green }, plain with { TrimColor = ClothColor.Blue },
@@ -51,7 +51,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
 
         foreach (Appearance change in changes)
         {
-            (await outfitter.Dress(change)).GetImage().GetData().ShouldNotBe(before, change.ToString());
+            (await Dressed(outfitter, change)).ShouldNotBe(before, change.ToString());
         }
     }
 
@@ -63,7 +63,8 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     public async Task DrawsTheWeaponPutAway()
     {
         Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
-        Image bare = (await outfitter.Dress(new Appearance { Weapon = Weapon.None })).GetImage();
+        using Texture2D unarmed = await outfitter.Dress(new Appearance { Weapon = Weapon.None });
+        using Image bare = unarmed.GetImage();
         Rect2I standing = new(0, 0, PlayerSheet.CellWidth, PlayerSheet.CellHeight);
         Rect2I stowed = new(0, (PlayerSheet.Stowed / PlayerSheet.Columns) * PlayerSheet.CellHeight, PlayerSheet.CellWidth, PlayerSheet.CellHeight);
         byte[] empty = bare.GetRegion(standing).GetData();
@@ -71,7 +72,8 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         bare.GetRegion(stowed).GetData().ShouldBe(empty);
         foreach (Weapon weapon in Enum.GetValues<Weapon>().Where(weapon => weapon != Weapon.None))
         {
-            Image image = (await outfitter.Dress(new Appearance { Weapon = weapon })).GetImage();
+            using Texture2D texture = await outfitter.Dress(new Appearance { Weapon = weapon });
+            using Image image = texture.GetImage();
 
             image.GetRegion(stowed).GetData().ShouldNotBe(empty, weapon.ToString());
             image.GetRegion(stowed).GetData().ShouldNotBe(image.GetRegion(standing).GetData(), weapon.ToString());
@@ -86,7 +88,7 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     {
         foreach ((string name, IReadOnlyList<FrameAnchor> anchors) in Bodies)
         {
-            Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{name}.png").GetImage();
+            using Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{name}.png").GetImage();
             anchors.Count.ShouldBe(Poses);
             for (int frame = 0; frame < Poses; frame++)
             {
@@ -287,16 +289,16 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     {
         foreach ((string outfit, _) in Bodies)
         {
-            Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{outfit}.png").GetImage();
+            using Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{outfit}.png").GetImage();
             for (int frame = 0; frame < Poses; frame++)
             {
-                Image cell = image.GetRegion(new Rect2I((frame % 6) * 128, (frame / 6) * 96, 128, 96));
+                using Image cell = image.GetRegion(new Rect2I((frame % 6) * 128, (frame / 6) * 96, 128, 96));
                 int[] rows = [.. Enumerable.Range(0, 96).Where(y => Enumerable.Range(0, 128).Any(x => cell.GetPixel(x, y).A8 > 0))];
 
                 rows.Length.ShouldBe(rows[^1] - rows[0] + 1, $"{outfit} frame {frame} has a detached piece");
-                // A run lifts a little off the ground, and a sprint's flight frames more.
+                // A run lifts a little off the ground, and a sprint's flight frames more, as does a leap struck from one.
                 int row = frame / 6;
-                int lowest = row == PlayerSheet.SprintRow ? 84 : row == PlayerSheet.RunRow || row == PlayerSheet.CarryRow ? 89 : 95;
+                int lowest = row == PlayerSheet.SprintRow || row == PlayerSheet.AerialRow ? 84 : row == PlayerSheet.RunRow || row == PlayerSheet.CarryRow ? 89 : 95;
                 rows[^1].ShouldBeGreaterThanOrEqualTo(lowest, $"{outfit} frame {frame} floats");
             }
         }
@@ -311,8 +313,10 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         foreach ((BodyType body, Outfit outfit) in Enum.GetValues<BodyType>().SelectMany(body => Enum.GetValues<Outfit>().Where(outfit => outfit.Fits(body)).Select(outfit => (body, outfit))))
         {
             Appearance look = new() { Body = body, Outfit = outfit, Weapon = Weapon.None };
-            Image standing = (await outfitter.Dress(look)).GetImage();
-            Image seated = (await outfitter.DressRider(look)).GetImage();
+            using Texture2D afoot = await outfitter.Dress(look);
+            using Texture2D mounted = await outfitter.DressRider(look);
+            using Image standing = afoot.GetImage();
+            using Image seated = mounted.GetImage();
             Rect2I frame = new(0, 0, PlayerSheet.CellWidth, PlayerSheet.CellHeight);
             Rect2I above = new(0, 0, PlayerSheet.CellWidth, PlayerSheet.WaistLine - 4 - PlayerSheet.RiderRise);
             Rect2I raised = new(0, PlayerSheet.RiderRise, above.Size.X, above.Size.Y);
@@ -401,6 +405,35 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>
+    /// A blow in mid-air is struck over the legs of the jump, then over those of the sprint, none planted as the
+    /// standing swing has them.
+    /// </summary>
+    [Test]
+    public void StrikesInMidAirOverJumpingLegs()
+    {
+        int[] legs = [.. Enumerable.Range(2, 3).Select(column => (PlayerSheet.JumpRow * PlayerSheet.Columns) + column), .. new[] { 1, 2, 0 }.Select(column => (PlayerSheet.SprintRow * PlayerSheet.Columns) + column)];
+        foreach ((string name, IReadOnlyList<FrameAnchor> anchors) in Bodies)
+        {
+            using Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{name}.png").GetImage();
+            for (int column = 0; column < PlayerSheet.Columns; column++)
+            {
+                FramePlan plan = PlayerSheet.Plan(PlayerSheet.AerialStart + column, Weapon.Sword);
+                using Image struck = image.GetRegion(new Rect2I(column * 128, PlayerSheet.AerialRow * 96, 128, 96));
+                using Image jumping = image.GetRegion(new Rect2I((legs[column] % 6) * 128, (legs[column] / 6) * 96, 128, 96));
+
+                plan.Pose.ShouldBe((PlayerSheet.AerialRow * PlayerSheet.Columns) + column);
+                (anchors[plan.Pose].HandX - anchors[plan.Pose].HeadX).ShouldBe(anchors[plan.Held!.Value].HandX - anchors[plan.Held.Value].HeadX, $"{name} hand, {column}");
+                (anchors[plan.Pose].HandY - anchors[plan.Pose].HeadY).ShouldBe(anchors[plan.Held.Value].HandY - anchors[plan.Held.Value].HeadY, $"{name} hand, {column}");
+
+                // Well under the belt, there is nothing but the legs. Color left in clear pixels by the import does not count.
+                int under = anchors[legs[column]].HeadY + PlayerSheet.TorsoHeight + 6;
+                Pixels().Where(at => at.Y >= under && (struck.GetPixelv(at).A8 > 0 || jumping.GetPixelv(at).A8 > 0))
+                    .ShouldAllBe(at => struck.GetPixelv(at) == jumping.GetPixelv(at), $"{name} legs, {column}");
+            }
+        }
+    }
+
     /// <summary>The player's sprite is cut the way the sheet is laid out.</summary>
     [Test]
     public void CutsThePlayerSpriteToTheSheet()
@@ -415,6 +448,14 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     }
 
     private int Poses => PlayerSheet.Columns * PlayerSheet.PoseRows;
+
+    // The pixels of a look, with nothing of it left behind for the engine to release at exit.
+    private async Task<byte[]> Dressed(Outfitter outfitter, Appearance look)
+    {
+        using Texture2D texture = await outfitter.Dress(look);
+        using Image image = texture.GetImage();
+        return image.GetData();
+    }
 
     // Every point of a frame.
     private IEnumerable<Vector2I> Pixels()

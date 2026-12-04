@@ -7,21 +7,21 @@ internal static class PlayerSheet
     public static int Columns { get; } = 6;
 
     /// <summary>
-    /// Gets the number of rows of poses in the body art; the weapon art stops short of the last two, which hold the
+    /// Gets the number of rows of poses in the body art; the weapon art stops short of the last three, which hold the
     /// weapon as other poses do.
     /// </summary>
-    public static int PoseRows { get; } = 12;
+    public static int PoseRows { get; } = 13;
 
     /// <summary>
     /// Gets the number of rows of the composed sheet. Its first half is made for facing right: every pose with the
-    /// weapon in hand, every pose again with it put away, the frames of putting it away and taking it out, then those
-    /// of walking behind a guard. The second half holds the same frames for facing left, since what hangs at one hip is
+    /// weapon in hand, every pose again with it put away, the frames of putting it away and taking it out, those of
+    /// walking behind a guard, then those of striking in mid-air. The second half holds the same frames for facing left, since what hangs at one hip is
     /// behind the figure from there.
     /// </summary>
-    public static int Rows { get; } = 56;
+    public static int Rows { get; } = 58;
 
     /// <summary>Gets how far on from a frame made for facing right the same frame made for facing left is.</summary>
-    public static int FarSide { get; } = 168;
+    public static int FarSide { get; } = 174;
 
     /// <summary>Gets how far on from a pose with the weapon in hand the same pose with it put away is.</summary>
     public static int Stowed { get; } = 60;
@@ -50,8 +50,14 @@ internal static class PlayerSheet
     /// <summary>Gets the first frame of walking behind a guard, one stride of <see cref="Columns"/> frames.</summary>
     public static int GuardWalkStart { get; } = 159;
 
+    /// <summary>
+    /// Gets the first frame of striking in mid-air: raise, strike and follow through from a jump, then the same from a
+    /// sprinting leap.
+    /// </summary>
+    public static int AerialStart { get; } = 165;
+
     /// <summary>Gets the number of frames that are used for each way of facing.</summary>
-    public static int Frames { get; } = 165;
+    public static int Frames { get; } = 171;
 
     /// <summary>Gets the width of a frame.</summary>
     public static int CellWidth { get; } = 128;
@@ -137,6 +143,15 @@ internal static class PlayerSheet
     /// <summary>Gets the row of the body art for walking behind a guard: the guard above the waist, over a short step.</summary>
     public static int GuardWalkRow { get; } = 11;
 
+    /// <summary>
+    /// Gets the row of the body art for striking in mid-air: three frames over the legs of a jump, then three over those
+    /// of a sprint.
+    /// </summary>
+    public static int AerialRow { get; } = 12;
+
+    // The poses whose upper bodies MakeSprites builds the mid-air frames from, which hold the weapon as they do.
+    private static IReadOnlyList<int> AerialHeld { get; } = [43, 21, 22, 46, 56, 44];
+
     /// <summary>Gets the frame of the sheet to draw, which is still mirrored when facing left.</summary>
     /// <param name="frame">The frame.</param>
     /// <param name="facingRight">The way the figure faces.</param>
@@ -172,6 +187,12 @@ internal static class PlayerSheet
         }
 
         int Of(int row, int column) => (row * Columns) + column;
+        if (frame >= AerialStart)
+        {
+            int leaping = Of(AerialRow, frame - AerialStart);
+            return new FramePlan { Pose = leaping, Legs = leaping, Held = AerialHeld[frame - AerialStart] };
+        }
+
         if (frame >= GuardWalkStart)
         {
             int walking = Of(GuardWalkRow, frame - GuardWalkStart);

@@ -21,6 +21,7 @@ internal static class HipAnchors
         new(-3, 20), new(1, 21), new(-8, 18), new(-13, 15, true), new(-4, 19), new(3, 20),
         new(-2, 19), new(-3, 19), new(-3, 20), new(-4, 21), new(-3, 21), new(-3, 22),
         new(2, 20), new(2, 20), new(2, 20), new(2, 20), new(2, 20), new(2, 20),
+        new(-1, 20), new(-3, 20, true), new(-3, 19), new(-7, 17, true), new(-8, 18, true), new(-2, 20, true),
     ];
 
     /// <summary>Gets the anchors of <c>Assets/Hero/BodyArmor.png</c>, one per frame.</summary>
@@ -38,6 +39,7 @@ internal static class HipAnchors
         new(-2, 18), new(1, 20), new(-3, 17), new(-8, 14, true), new(-4, 19), new(4, 20),
         new(-1, 19), new(-2, 18), new(-1, 18), new(-2, 19), new(-2, 19), new(-3, 19),
         new(1, 19), new(1, 19), new(1, 19), new(1, 19), new(1, 19), new(1, 19),
+        new(1, 20), new(-2, 18, true), new(-4, 19), new(-4, 18, true), new(-3, 17, true), new(0, 19, true),
     ];
 
     /// <summary>Gets the anchors of <c>Assets/Hero/BodyRobe.png</c>, one per frame.</summary>
@@ -55,6 +57,7 @@ internal static class HipAnchors
         new(-4, 19), new(1, 20), new(-4, 18), new(-10, 14, true), new(-4, 19), new(3, 21),
         new(-1, 19), new(-2, 19), new(-2, 19), new(-2, 21), new(-2, 20), new(-2, 21),
         new(1, 19), new(1, 19), new(1, 19), new(1, 19), new(1, 19), new(1, 19),
+        new(0, 19), new(-4, 19, true), new(-4, 19), new(-6, 17, true), new(-4, 18, true), new(0, 19, true),
     ];
 
     /// <summary>Gets the anchors of <c>Assets/Hero/BodyDress.png</c>, one per frame.</summary>
@@ -72,5 +75,6 @@ internal static class HipAnchors
         new(-3, 19), new(1, 20), new(-2, 18), new(-10, 14, true), new(-3, 19), new(3, 20),
         new(-2, 19), new(-3, 19), new(-2, 19), new(-2, 19), new(-2, 19), new(-2, 19),
         new(1, 18), new(1, 18), new(1, 18), new(1, 18), new(1, 18), new(1, 18),
+        new(4, 20), new(-3, 18, true), new(-4, 18), new(-7, 17, true), new(-2, 18, true), new(2, 19, true),
     ];
 }

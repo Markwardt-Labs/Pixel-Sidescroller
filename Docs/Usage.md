@@ -91,7 +91,7 @@ and `Cold` for a pale light. Under an enemy, a child named `Glow` goes out when 
 
 `Scripts/MakeSprites.cs` writes some of the art: the stand and walk rows of enemy and mount sheets (from each
 sheet's first frame), the skeleton's flinch and fall, the head on every hero body pose (with `BodyAnchors`), the row
-of each hero body for running armed, the feminine hero bodies, the marks on the outer arm of every hero body, the
+of each hero body for running armed, walking behind a guard and striking in mid-air, the feminine hero bodies, the marks on the outer arm of every hero body, the
 head of the walking farmer and dog (and the dog's coat), the sitting cat (all but its tail from one frame), the
 slime and the ember slime (from the slime), the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the stone golem, the flames and ice laid over enemies, the cobweb, the urns, the powder keg (from the barrel), the floor spikes, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
 board, the waystone, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`), the

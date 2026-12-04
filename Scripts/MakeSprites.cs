@@ -45,7 +45,8 @@ using System.IO.Compression;
 //
 // Hero: the same head is put on every pose of every body, and the head anchors are rewritten to match it, so that
 // the face does not change from frame to frame and hair and hats sit on it exactly. A row for walking with a weapon
-// in hand is made from the run, and one for walking behind a raised guard from the guard, their anchors written too.
+// in hand is made from the run, one for walking behind a raised guard from the guard, and one for striking in mid-air
+// from the upper bodies of swings and the legs of the jump and sprint, their anchors written too.
 // Each feminine body sheet is then reshaped from the masculine one, pose by pose, leaving the head and hands where
 // they are.
 
@@ -263,6 +264,7 @@ foreach ((string outfit, int x, int y) in new[] { ("Tunic", 72, 67), ("Armor", 7
 
 Carrying.Make(columns);
 Guarding.Make(columns);
+Leaping.Make(columns);
 Figures.Make(columns);
 Drawn.Slime("Assets/Enemies/Slime.png");
 Drawn.Embers("Assets/Enemies/EmberSlime.png", "Assets/Enemies/Slime.png");
@@ -1283,7 +1285,7 @@ internal static class Guarding
             string moved = System.Text.RegularExpressions.Regex.Replace(block, @"new\((\d+), (\d+), (\d+), (\d+)\)", match =>
             {
                 int pose = next++;
-                if (pose < Row * columns)
+                if (pose < Row * columns || pose >= (Row + 1) * columns)
                 {
                     return match.Value;
                 }
@@ -1426,6 +1428,238 @@ internal static class Guarding
     }
 }
 
+/// <summary>
+/// Draws the row of each body sheet for striking in mid-air, which with the standing swing's planted legs looks like
+/// nothing of the kind: the upper body of a swing set on the legs of the jump, or of the sprint.
+/// </summary>
+internal static class Leaping
+{
+    private static readonly int Row = 12;
+
+    // Each frame is the upper body of one pose set on the legs of another, belt on belt: three of an overhead chop with
+    // the legs of a jump, then three of a flying lunge with the legs of the sprint.
+    private static readonly (int Upper, int Legs)[] Frames = [(43, 14), (21, 15), (22, 16), (46, 49), (56, 50), (44, 48)];
+
+    // Where a forward hand that is not the marked arm hangs below the belt of a legs pose, as the first column and last
+    // row of what is left behind.
+    private static readonly Dictionary<(string Outfit, int Frame), (int Column, int Row)> Dangling = new() { [("Armor", 5)] = (70, 76) };
+
+    public static int Upper(int column) => Frames[column].Upper;
+
+    // The new poses whose upper body comes from any of these.
+    public static IEnumerable<int> Built(int[] poses, int columns)
+        => Enumerable.Range(0, Frames.Length).Where(column => poses.Contains(Frames[column].Upper)).Select(column => (Row * columns) + column);
+
+    public static void Make(int columns)
+    {
+        string anchorsPath = Path.Combine("Source", "Customization", "BodyAnchors.cs");
+        string hipsPath = Path.Combine("Source", "Customization", "HipAnchors.cs");
+        string anchors = File.ReadAllText(anchorsPath);
+        string hips = File.ReadAllText(hipsPath);
+        foreach (string outfit in new[] { "Tunic", "Armor", "Robe", "Dress" })
+        {
+            string path = $"Assets/Hero/Body{outfit}.png";
+            Image read = Png.Read(path);
+            Image sheet = new(read.Width, (Row + 1) * 96);
+            sheet.Paste(read.Crop(0, 0, read.Width, Row * 96), 0, 0);
+
+            int start = anchors.IndexOf($"> {outfit} {{ get; }}", StringComparison.Ordinal);
+            int end = anchors.IndexOf("];", start, StringComparison.Ordinal);
+            string block = anchors[start..end];
+            int[][] heads = System.Text.RegularExpressions.Regex.Matches(block, @"new\((\d+), (\d+), (\d+), (\d+)\)")
+                .Select(match => match.Groups.Values.Skip(1).Select(group => int.Parse(group.Value)).ToArray())
+                .ToArray();
+            int hipStart = hips.IndexOf($"> {outfit} {{ get; }}", StringComparison.Ordinal);
+            int hipEnd = hips.IndexOf("];", hipStart, StringComparison.Ordinal);
+            string hipBlock = hips[hipStart..hipEnd];
+            (int X, int Y, bool Trailing)[] belts = System.Text.RegularExpressions.Regex.Matches(hipBlock, @"new\((-?\d+), (-?\d+)(, true)?\)")
+                .Select(match => (int.Parse(match.Groups[1].Value), int.Parse(match.Groups[2].Value), match.Groups[3].Success))
+                .ToArray();
+
+            (int X, int Y) Belt(int pose) => (heads[pose][0] + belts[pose].X, heads[pose][1] + belts[pose].Y);
+            (int X, int Y) Shift(int column)
+                => (Belt(Frames[column].Legs).X - Belt(Frames[column].Upper).X, Belt(Frames[column].Legs).Y - Belt(Frames[column].Upper).Y);
+
+            for (int column = 0; column < Frames.Length; column++)
+            {
+                (int upper, int legs) = Frames[column];
+                Image cell = new(128, 96);
+                (int Column, int Row)? dangling = Dangling.TryGetValue((outfit, column), out (int Column, int Row) found) ? found : null;
+                Lower(cell, sheet.Crop(legs % columns * 128, legs / columns * 96, 128, 96), outfit, legs, heads[legs], Belt(legs).Y, dangling);
+                Torso(cell, sheet.Crop(upper % columns * 128, upper / columns * 96, 128, 96), outfit, upper, heads[upper], Belt(upper).Y, Shift(column));
+                Strays(cell);
+                Close(cell);
+                sheet.Paste(cell, column * 128, Row * 96);
+            }
+
+            Png.Write(path, sheet);
+
+            int next = 0;
+            string moved = System.Text.RegularExpressions.Regex.Replace(block, @"new\((\d+), (\d+), (\d+), (\d+)\)", match =>
+            {
+                int column = next++ - (Row * columns);
+                if (column < 0)
+                {
+                    return match.Value;
+                }
+
+                int[] upper = heads[Frames[column].Upper];
+                (int x, int y) = Shift(column);
+                return $"new({upper[0] + x}, {upper[1] + y}, {upper[2] + x}, {upper[3] + y})";
+            });
+            anchors = anchors[..start] + moved + anchors[end..];
+
+            // The belt is that of the upper body, and whether it trails is up to the legs.
+            int hip = 0;
+            string worn = System.Text.RegularExpressions.Regex.Replace(hipBlock, @"new\((-?\d+), (-?\d+)(, true)?\)", match =>
+            {
+                int column = hip++ - (Row * columns);
+                if (column < 0)
+                {
+                    return match.Value;
+                }
+
+                (int upper, int legs) = Frames[column];
+                return $"new({belts[upper].X}, {belts[upper].Y}{(belts[legs].Trailing ? ", true" : "")})";
+            });
+            hips = hips[..hipStart] + worn + hips[hipEnd..];
+        }
+
+        File.WriteAllText(anchorsPath, anchors);
+        File.WriteAllText(hipsPath, hips);
+    }
+
+    // What is below the belt, less the hands and arms that swing there.
+    private static void Lower(Image cell, Image pose, string outfit, int index, int[] head, int belt, (int Column, int Row)? dangling)
+    {
+        Image kept = new(128, 96);
+        HashSet<(int X, int Y)> taken = [];
+
+        // What is cut off just above may leave its line below, so what is taken is noted from a little higher.
+        for (int y = belt - 2; y < 96; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                uint pixel = pose.Get(x, y);
+                bool hand = Zone(pixel) == 4 || (Zone(pixel) == 1 && outfit is "Tunic" or "Armor");
+                bool left = dangling is (int column, int row) && x >= column && y <= row;
+                if (pixel >> 24 == 0)
+                {
+                    continue;
+                }
+
+                if (y <= belt + 1 || hand || left || Arms.Covers(outfit, index, x - head[0], y - head[1]))
+                {
+                    taken.Add((x, y));
+                }
+                else
+                {
+                    kept.Set(x, y, pixel);
+                }
+            }
+        }
+
+        // A line round what was taken goes too, where it has nothing left to go round.
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                bool orphaned = Dark(kept.Get(x, y)) && Enumerable.Range(0, 25).Any(near => taken.Contains((x + (near % 5) - 2, y + (near / 5) - 2)))
+                    && !Enumerable.Range(0, 9).Any(near => Body(kept, x + (near % 3) - 1, y + (near / 3) - 1));
+                if (kept.Alpha(x, y) != 0 && !orphaned)
+                {
+                    cell.Set(x, y, kept.Get(x, y));
+                }
+            }
+        }
+    }
+
+    // What is above the belt, with whatever of its arms hangs lower and the line round that.
+    private static void Torso(Image cell, Image pose, string outfit, int index, int[] head, int belt, (int X, int Y) shift)
+    {
+        bool Hanging(int x, int y)
+            => pose.Alpha(x, y) != 0 && !Dark(pose.Get(x, y)) && (Zone(pose.Get(x, y)) == 4 || Arms.Covers(outfit, index, x - head[0], y - head[1]));
+
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                if (pose.Alpha(x, y) == 0)
+                {
+                    continue;
+                }
+
+                bool belongs = y <= belt + 1 || Zone(pose.Get(x, y)) == 4 || Arms.Covers(outfit, index, x - head[0], y - head[1])
+                    || (Dark(pose.Get(x, y)) && Enumerable.Range(0, 9).Any(near => Hanging(x + (near % 3) - 1, y + (near / 3) - 1)));
+                (int toX, int toY) = (x + shift.X, y + shift.Y);
+                if (belongs && toX is >= 0 and < 128 && toY is >= 0 and < 96)
+                {
+                    cell.Set(toX, toY, pose.Get(x, y));
+                }
+            }
+        }
+    }
+
+    // Scraps the cut left floating are taken away.
+    private static void Strays(Image cell)
+    {
+        HashSet<(int X, int Y)> seen = [];
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                if (cell.Alpha(x, y) == 0 || !seen.Add((x, y)))
+                {
+                    continue;
+                }
+
+                List<(int X, int Y)> piece = [(x, y)];
+                for (int at = 0; at < piece.Count; at++)
+                {
+                    for (int near = 0; near < 9; near++)
+                    {
+                        (int, int) next = (piece[at].X + (near % 3) - 1, piece[at].Y + (near / 3) - 1);
+                        if (cell.Alpha(next.Item1, next.Item2) != 0 && seen.Add(next))
+                        {
+                            piece.Add(next);
+                        }
+                    }
+                }
+
+                if (piece.Count < 20)
+                {
+                    piece.ForEach(point => cell.Set(point.X, point.Y, 0));
+                }
+            }
+        }
+    }
+
+    // Whatever dyed cloth or skin now meets open air gets a line there.
+    private static void Close(Image cell)
+    {
+        List<(int X, int Y)> bare = [];
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                if (cell.Alpha(x, y) == 0
+                    && (cell.Alpha(x - 1, y) == 254 || cell.Alpha(x + 1, y) == 254 || cell.Alpha(x, y - 1) == 254 || cell.Alpha(x, y + 1) == 254))
+                {
+                    bare.Add((x, y));
+                }
+            }
+        }
+
+        bare.ForEach(point => cell.Set(point.X, point.Y, Heads.Outline));
+    }
+
+    private static int Zone(uint pixel) => pixel >> 24 == 254 ? (int)((pixel >> 16) & 0xFF) / 40 : 0;
+
+    private static bool Dark(uint pixel) => pixel >> 24 == 255 && ((pixel >> 16) & 0xFF) < 30 && ((pixel >> 8) & 0xFF) < 30 && (pixel & 0xFF) < 30;
+
+    private static bool Body(Image cell, int x, int y) => cell.Alpha(x, y) != 0 && !Dark(cell.Get(x, y));
+}
+
 /// <summary>Takes out what keying and resampling generated art left behind.</summary>
 internal static class Figures
 {
@@ -1453,8 +1687,11 @@ internal static class Figures
                 // Skirts and plate flare enough already, and widened they only grow notches.
                 // The last row is the run again with a weapon carried, and is shaped as the run is.
                 // The row after that walks under the guard, and above the waist is shaped as the guard is.
-                Shape(cell, int.Parse(heads[pose].Groups[1].Value), int.Parse(heads[pose].Groups[2].Value), Of(pose >= 66 ? 31 : pose >= 60 ? pose - 54 : pose), outfit == "Tunic");
-                if (!Heads.IsTipped(pose / columns, pose % columns))
+                // The row after that strikes in mid-air, with the upper body of another pose over legs that keep their hips.
+                int upper = pose >= 72 ? Leaping.Upper(pose - 72) : pose;
+                (int? bust, int? waist, bool hips, bool arm) = Of(upper >= 66 ? 31 : upper >= 60 ? upper - 54 : upper);
+                Shape(cell, int.Parse(heads[pose].Groups[1].Value), int.Parse(heads[pose].Groups[2].Value), (bust, waist, hips && pose < 72, arm), outfit == "Tunic");
+                if (!Heads.IsTipped(upper / columns, upper % columns))
                 {
                     Face(cell, int.Parse(heads[pose].Groups[1].Value), int.Parse(heads[pose].Groups[2].Value));
                 }
@@ -5429,6 +5666,9 @@ internal static class Arms
         }
     }
 
+    public static bool Covers(string outfit, int pose, int x, int y)
+        => Outlines[outfit].Any(outline => outline.Poses.Contains(pose) && Inside(Corners(outline), x, y));
+
     public static void Mark(int columns)
     {
         string anchors = File.ReadAllText(Path.Combine("Source", "Customization", "BodyAnchors.cs"));
@@ -5445,11 +5685,10 @@ internal static class Arms
                 Image sheet = Png.Read(path);
                 foreach (Outline outline in outlines)
                 {
-                    (int X, int Y)[] corners = outline.Corners.Split(' ')
-                        .Select(corner => corner.Split(','))
-                        .Select(corner => (int.Parse(corner[0]), int.Parse(corner[1])))
-                        .ToArray();
-                    foreach (int pose in outline.Poses)
+                    (int X, int Y)[] corners = Corners(outline);
+
+                    // A leaping frame has the upper body of one of these poses, arm and all.
+                    foreach (int pose in outline.Poses.Concat(Leaping.Built(outline.Poses, columns)))
                     {
                         (int left, int top) = (pose % columns * 128, pose / columns * 96);
                         for (int y = 0; y < 96; y++)
@@ -5473,6 +5712,12 @@ internal static class Arms
             }
         }
     }
+
+    private static (int X, int Y)[] Corners(Outline outline)
+        => outline.Corners.Split(' ')
+            .Select(corner => corner.Split(','))
+            .Select(corner => (int.Parse(corner[0]), int.Parse(corner[1])))
+            .ToArray();
 
     private static bool Inside((int X, int Y)[] corners, int x, int y)
     {

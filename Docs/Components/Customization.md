@@ -111,3 +111,7 @@ Walking behind a guard has its own row too, drawn by `Guarding` in the same scri
 guard, sinking a pixel as each foot comes down, so the weapon is the standing guard's picture throughout. Below are six
 frames of a short step: the guard's own boot, moved whole, under legs drawn afresh, or under the skirt of a robe or
 dress. The far leg is shaded so that the two can be told apart as they pass.
+
+Striking in mid-air has a row too, six frames put together by `Leaping`: each is the upper body of one drawn swing set
+belt on belt on the legs of one frame of the jump (the first three) or the sprint (the last three). The weapon, head
+and hip anchors follow the upper body, so the weapon art is that pose's own and nothing new is drawn for any weapon.

@@ -25,6 +25,8 @@ internal sealed class PlayerAnimator : IPlayerAnimator
     private double landing;
     private int row = PlayerSheet.IdleRow;
     private bool airborne;
+    private bool leapt;
+    private PlayerPose last;
 
     /// <inheritdoc />
     public int Update(Vector2 velocity, bool onFloor, PlayerPose pose, double delta)
@@ -32,6 +34,14 @@ internal sealed class PlayerAnimator : IPlayerAnimator
         landing = airborne && onFloor ? 0.08 : landing - delta;
         airborne = !onFloor;
         bool running = Mathf.Abs(velocity.X) > 5;
+
+        // Whether a blow came out of a sprint is settled as it begins, so that it does not change halfway through.
+        if (pose.Kind != last.Kind || pose.Variant != last.Variant || pose.Progress < last.Progress)
+        {
+            leapt = Mathf.Abs(velocity.X) > sprintSpeed;
+        }
+
+        last = pose;
 
         if (pose.Kind is PoseKind.Sheathe or PoseKind.Unsheathe)
         {
@@ -46,6 +56,12 @@ internal sealed class PlayerAnimator : IPlayerAnimator
 
         walked = 0;
 
+        // A blow struck off the ground has its own pictures, since those of the standing swing have planted feet.
+        if (pose is { Kind: PoseKind.AirStrike or PoseKind.Strike, Mounted: false, Stowed: false } && !onFloor)
+        {
+            return Leap(pose, delta);
+        }
+
         // With the weapon put away, every other picture is its twin with the weapon on the back or hip.
         return Pick(velocity, running, onFloor, pose, delta) + (pose.Stowed ? PlayerSheet.Stowed : 0);
     }
@@ -56,6 +72,17 @@ internal sealed class PlayerAnimator : IPlayerAnimator
         Enter(PlayerSheet.GuardWalkRow, delta);
         walked += forward * delta;
         return PlayerSheet.GuardWalkStart + Mathf.PosMod((int)Math.Floor(walked / guardStep), PlayerSheet.Columns);
+    }
+
+    private int Leap(PlayerPose pose, double delta)
+    {
+        Enter(PlayerSheet.AerialRow, delta);
+
+        // Raise, strike and follow through. A rogue's blow keeps its own beats.
+        int step = pose.Kind == PoseKind.AirStrike
+            ? Spread(pose, 0, 1, 2)
+            : SwingBeats.Combo[pose.Variant].Beat(pose.Progress) switch { 0 or 1 => 0, 2 => 1, _ => 2 };
+        return PlayerSheet.AerialStart + (leapt ? 3 : 0) + step;
     }
 
     // The arms change the weapon over while the legs carry on with whatever they are doing.
