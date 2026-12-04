@@ -1,9 +1,9 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>A place shown on the world map by a landmark.</summary>
+/// <summary>A major area of the world, cut off from the others, shown on the world map by a landmark.</summary>
 internal sealed record MapSite
 {
-    /// <summary>Gets the place.</summary>
+    /// <summary>Gets the place that is the area itself, where a journey to it ends.</summary>
     public required Location Place { get; init; }
 
     /// <summary>Gets what the map calls it.</summary>
@@ -18,6 +18,16 @@ internal sealed record MapSite
     /// <summary>Gets the part of the map the landmark's art covers.</summary>
     public required Rect2I Bounds { get; init; }
 
-    /// <summary>Gets the part of the map the place's name goes on.</summary>
-    public Rect2I Plate => new(Foot.X - 50, Foot.Y - 6, 100, 24);
+    /// <summary>Gets the places that are parts of the area.</summary>
+    public IReadOnlyList<MapZone> Zones { get; init; } = [];
+
+    /// <summary>Gets the pictures that make up the area: its own landmark, then those of its zones.</summary>
+    public IReadOnlyList<MapLandmark> Landmarks
+        => [new MapLandmark(Cell, Foot, Bounds), .. Zones.Where(zone => zone.Landmark is not null).Select(zone => zone.Landmark!.Value)];
+
+    /// <summary>Gets the part of the map the area's name and what is said of it go on.</summary>
+    public Rect2I Plate => new(Foot.X - 75, Foot.Y - 6, 150, 36);
+
+    /// <summary>Gets the part of the map the whole area takes up, its name included.</summary>
+    public Rect2I Reach => Landmarks.Aggregate(Plate, (reach, landmark) => reach.Merge(landmark.Bounds));
 }

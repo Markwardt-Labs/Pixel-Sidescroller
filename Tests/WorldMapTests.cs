@@ -18,7 +18,7 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
             (Location.Tavern, Location.Pit), (Location.Village, Location.Cave), (Location.Cave, Location.Village),
             (Location.Village, Location.Wilds), (Location.Wilds, Location.Village), (Location.Wilds, Location.Barrow),
             (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen),
-            (Location.Village, Location.Spire),
+            (Location.Village, Location.Spire), (Location.Spire, Location.Village),
         ]);
     }
 
@@ -40,47 +40,82 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>The cottage, tavern and pit are part of the village; every other place has a landmark of its own.</summary>
+    /// <summary>
+    /// Only the areas cut off from each other are on the map: buildings, caves and the like are zones of the one they are
+    /// in, with no road to them to tell of.
+    /// </summary>
     [Test]
-    public void ShowsEveryPlace()
+    public void ShowsOnlyMajorAreas()
     {
+        geography.Sites.Select(site => site.Place).ShouldBe([Location.Frostfell, Location.Mirefen, Location.Village, Location.Wilds]);
+        geography.SiteOf(Location.Village).Zones.Select(zone => zone.Place).ShouldBe([Location.Cottage, Location.Tavern, Location.Pit, Location.Cave, Location.Spire]);
+        geography.SiteOf(Location.Wilds).Zones.Select(zone => zone.Place).ShouldBe([Location.Barrow]);
         foreach (Location place in Enum.GetValues<Location>())
         {
-            Location shown = place is Location.Cottage or Location.Tavern or Location.Pit ? Location.Village : place;
-            geography.SiteOf(place).Place.ShouldBe(shown);
+            Location area = place switch
+            {
+                Location.Cottage or Location.Tavern or Location.Pit or Location.Cave or Location.Spire => Location.Village,
+                Location.Barrow => Location.Wilds,
+                _ => place,
+            };
+            geography.SiteOf(place).Place.ShouldBe(area);
         }
 
-        roads.ShouldBe(
-            [(Location.Village, Location.Cave), (Location.Village, Location.Wilds), (Location.Wilds, Location.Barrow), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen), (Location.Village, Location.Spire)],
-            true);
+        roads.ShouldBe([(Location.Village, Location.Wilds), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen)], true);
     }
 
-    /// <summary>Landmarks and their names stay clear of each other and of the strips over the top and foot of the map.</summary>
+    /// <summary>
+    /// The map is several screens large with its areas well apart, and the view of each holds all of it clear of the
+    /// strips over the top and foot of the screen.
+    /// </summary>
     [Test]
-    public void KeepsLandmarksApartAndInSight()
+    public void SpreadsAreasOverALargeMap()
     {
-        Image art = Sheet("Landmarks");
-        WorldMapPainter painter = new(geography, grid, new MapNoise());
+        geography.Size.X.ShouldBeGreaterThanOrEqualTo(2 * geography.Window.X);
+        geography.Size.Y.ShouldBeGreaterThanOrEqualTo(2 * geography.Window.Y);
         foreach (MapSite site in geography.Sites)
         {
-            site.Bounds.Position.Y.ShouldBeGreaterThanOrEqualTo(62, site.Name);
-            site.Plate.End.Y.ShouldBeLessThanOrEqualTo(318, site.Name);
-
-            // The part a landmark is said to cover is where its art is.
-            Rect2I drawn = art.GetRegion(painter.Cell(site)).GetUsedRect();
-            new Rect2I(drawn.Position + site.Foot - new Vector2I(64, 136), drawn.Size).ShouldBe(site.Bounds, site.Name);
+            Vector2I look = geography.Look(site);
+            new Rect2I(Vector2I.Zero, geography.Size).Encloses(new Rect2I(look, geography.Window)).ShouldBeTrue(site.Name);
+            new Rect2I(look + new Vector2I(0, 62), new Vector2I(640, 256)).Encloses(site.Reach).ShouldBeTrue(site.Name);
 
             foreach (MapSite other in geography.Sites.Where(other => other != site))
             {
-                other.Plate.Intersects(site.Plate).ShouldBeFalse($"{site.Name} and {other.Name}");
-                other.Bounds.Intersects(site.Bounds).ShouldBeFalse($"{site.Name} and {other.Name}");
+                other.Reach.Intersects(site.Reach.Grow(100)).ShouldBeFalse($"{site.Name} and {other.Name}");
+                ((Vector2)(other.Foot - site.Foot)).Length().ShouldBeGreaterThan(360, $"{site.Name} and {other.Name}");
             }
         }
 
         geography.Sites.Select(site => site.Foot.X).ShouldBeInOrder();
     }
 
-    /// <summary>Roads run unbroken from place to place, cobbled where they bridge the river.</summary>
+    /// <summary>Each landmark's art is where it is said to be, with nothing of an area hidden behind its name.</summary>
+    [Test]
+    public void PlacesLandmarksWhereTheyAreSaidToBe()
+    {
+        Image art = Sheet("Landmarks");
+        WorldMapPainter painter = new(geography, grid, new MapNoise());
+        foreach (MapSite site in geography.Sites)
+        {
+            foreach (MapLandmark landmark in site.Landmarks)
+            {
+                Rect2I drawn = art.GetRegion(painter.Cell(landmark)).GetUsedRect();
+                new Rect2I(drawn.Position + landmark.Foot - new Vector2I(64, 136), drawn.Size).ShouldBe(landmark.Bounds, $"{site.Name} {landmark.Cell}");
+            }
+
+            // The area's own landmark stands on its name; its zones keep off it and off each other.
+            foreach (MapZone zone in site.Zones.Where(zone => zone.Landmark is not null))
+            {
+                Rect2I bounds = zone.Landmark!.Value.Bounds;
+                bounds.Intersects(site.Plate).ShouldBeFalse(zone.Name);
+                site.Landmarks.Count(landmark => landmark.Bounds.Intersects(bounds)).ShouldBe(1, zone.Name);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Roads run unbroken from area to area and on to every zone that stands apart, cobbled where they bridge the river.
+    /// </summary>
     [Test]
     public void JoinsPlacesByRoad()
     {
@@ -100,9 +135,9 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
         }
 
         reached.Count.ShouldBe(laid.Count);
-        foreach (MapSite site in geography.Sites)
+        foreach (MapLandmark landmark in geography.Sites.SelectMany(site => site.Landmarks))
         {
-            laid.Keys.Min(cell => ((Vector2)(grid.ToMap(cell) - site.Foot)).Length()).ShouldBeLessThan(24, site.Name);
+            laid.Keys.Min(cell => ((Vector2)(grid.ToMap(cell) - landmark.Foot)).Length()).ShouldBeLessThan(24, $"landmark {landmark.Cell}");
         }
 
         List<Vector2I> wet = [.. laid.Keys.Where(cell => geography.Ground(cell) is MapGround.DeepWater or MapGround.ShallowWater)];
@@ -119,12 +154,20 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
 
         IReadOnlyList<MapProp> props = geography.Scatter(laid);
 
-        props.Count(prop => !prop.Rock).ShouldBeGreaterThan(40);
+        props.Count(prop => !prop.Rock).ShouldBeGreaterThan(200);
         foreach (MapProp tree in props.Where(prop => !prop.Rock))
         {
             Vector2I foot = new(tree.Corner.X + (tree.Source.Size.X / 2), tree.Base);
-            geography.Sites.ShouldAllBe(site => !site.Plate.HasPoint(foot) && !site.Bounds.HasPoint(foot));
+            geography.Sites.ShouldAllBe(site => !site.Plate.HasPoint(foot) && !site.Landmarks.Any(landmark => landmark.Bounds.HasPoint(foot)));
             laid.ContainsKey(grid.ToCell(foot)).ShouldBeFalse();
+            geography.Water(foot).ShouldNotBeOneOf(MapGround.DeepWater, MapGround.ShallowWater);
+        }
+
+        // Rocks and peaks are set by hand, clear of every area.
+        foreach (MapProp rock in props.Where(prop => prop.Rock))
+        {
+            Rect2I covers = new(rock.Corner, rock.Source.Size);
+            geography.Sites.ShouldAllBe(site => !covers.Grow(-12).Intersects(site.Reach), $"rock at {rock.Corner}");
         }
 
         geography.Scatter(laid).ShouldBe(props);
@@ -145,13 +188,75 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
         painter.Paint(art, roads).GetData().ShouldBe(pixels);
         painter.Paint(art, []).GetData().ShouldNotBe(pixels);
 
-        MapSite cave = geography.SiteOf(Location.Cave);
-        Image line = painter.Outline(art.Landmarks, cave, Colors.White);
-        Image landmark = art.Landmarks.GetRegion(painter.Cell(cave));
+        MapSite fen = geography.SiteOf(Location.Mirefen);
+        Image line = painter.Outline(art.Landmarks, fen, Colors.White);
+        Image landmark = art.Landmarks.GetRegion(painter.Cell(fen.Landmarks[0]));
         line.GetSize().ShouldBe(landmark.GetSize() + new Vector2I(4, 4));
         line.GetUsedRect().Size.ShouldBe(landmark.GetUsedRect().Size + new Vector2I(4, 4));
-        Vector2I middle = landmark.GetUsedRect().GetCenter();
-        line.GetPixelv(middle + new Vector2I(2, 2)).A.ShouldBe(0);
+
+        // An area with zones apart from it is outlined all together.
+        MapSite village = geography.SiteOf(Location.Village);
+        Image lines = painter.Outline(art.Landmarks, village, Colors.White);
+        lines.GetSize().ShouldBe(painter.Frame(village).Size + new Vector2I(4, 4));
+        Rect2I all = village.Landmarks.Select(one => one.Bounds).Aggregate((whole, next) => whole.Merge(next));
+        lines.GetUsedRect().ShouldBe(new Rect2I(all.Position - painter.Frame(village).Position, all.Size + new Vector2I(4, 4)));
+    }
+
+    /// <summary>
+    /// Each area picked is outlined at its own size, and the mouse can drag the map about without that counting as a
+    /// click on whatever it lets go over.
+    /// </summary>
+    [Test]
+    [Timeout(30000)]
+    public async Task OutlinesAndDragsThePage()
+    {
+        MapPage page = new()
+        {
+            Painter = new WorldMapPainter(geography, grid, new MapNoise()),
+            GroundArt = Art("Terrain"),
+            RoadArt = Art("Roads"),
+            TreeArt = Art("Trees"),
+            RockArt = Art("Rocks"),
+            LandmarkArt = Art("Landmarks"),
+        };
+        List<Location> asked = [];
+        page.TravelAsked += asked.Add;
+        TestScene.AddChild(page);
+        page.Present(new MapState { Here = Location.Village, Places = [.. Enum.GetValues<Location>()], Ways = [(Location.Village, Location.Wilds)], Stones = [] });
+        TextureRect picture = page.Find<TextureRect>("MapPicture");
+        while (picture.Texture is null)
+        {
+            await TestScene.ToSignal(TestScene.GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+
+        picture.Texture.GetSize().ShouldBe(geography.Size);
+        TextureRect outline = page.Find<TextureRect>("MapOutline");
+        for (int step = 0; step < geography.Sites.Count; step++)
+        {
+            page.Move(1);
+            outline.Size.ShouldBe(outline.Texture.GetSize(), page.Selected.ToString());
+        }
+
+        page.Selected.ShouldBe(Location.Village);
+        Vector2I opened = page.View;
+        Button spot = page.Find<Button>("WildsSpot");
+        page._Input(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = new Vector2(300, 200) });
+        page._Input(new InputEventMouseMotion { Position = new Vector2(200, 160) });
+        page._Input(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = new Vector2(200, 160) });
+        spot.EmitSignal(BaseButton.SignalName.Pressed);
+
+        page.View.ShouldBe(opened + new Vector2I(100, 40));
+        page.Find<Control>("MapLand").Position.ShouldBe(-(Vector2)page.View);
+        asked.ShouldBeEmpty();
+
+        // A press that hardly moves is a click.
+        page._Input(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = new Vector2(300, 200) });
+        page._Input(new InputEventMouseMotion { Position = new Vector2(302, 200) });
+        page._Input(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = new Vector2(302, 200) });
+        spot.EmitSignal(BaseButton.SignalName.Pressed);
+
+        asked.ShouldBe([Location.Wilds]);
+        page.Free();
     }
 
     /// <summary>Journeys start outdoors and out of trouble, and end at the door the road would bring the traveller to.</summary>
@@ -178,6 +283,13 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
         travel.Entrance(Location.Wilds, Location.Cave, ways).ShouldBe("West");
         travel.Entrance(Location.Village, Location.Village, ways).ShouldBeNull();
         travel.Entrance(Location.Village, Location.Pit, ways).ShouldBeNull();
+    }
+
+    private IAsset<Texture2D> Art(string name)
+    {
+        Mock<IAsset<Texture2D>> asset = new Mock<IAsset<Texture2D>>();
+        asset.Setup(art => art.Load()).Returns(Task.FromResult(GD.Load<Texture2D>($"res://Assets/Map/{name}.png")));
+        return asset.Object;
     }
 
     private Image Sheet(string name)

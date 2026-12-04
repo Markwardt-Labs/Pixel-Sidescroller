@@ -1,20 +1,28 @@
 namespace Markwardt.PixelSidescroller;
 
-/// <summary>The lie of the world map: where each place stands, what the land is, and where roads and trees go.</summary>
+/// <summary>The lie of the world map: where each area stands, what the land is, and where roads and trees go.</summary>
 internal interface IWorldGeography
 {
     /// <summary>Gets the size of the map, in art pixels.</summary>
     Vector2I Size { get; }
 
-    /// <summary>Gets the places with a landmark, from west to east.</summary>
+    /// <summary>Gets how much of the map is on screen at once.</summary>
+    Vector2I Window { get; }
+
+    /// <summary>Gets the major areas, from west to east.</summary>
     IReadOnlyList<MapSite> Sites { get; }
 
-    /// <summary>Gets the landmark a place is shown by; one that is part of the village shares the village's.</summary>
+    /// <summary>Gets the area a place is in: its own, or that of which it is a zone.</summary>
     /// <param name="place">The place.</param>
-    /// <returns>The landmark's site.</returns>
+    /// <returns>The area.</returns>
     MapSite SiteOf(Location place);
 
-    /// <summary>Gets the pairs of landmarks a road joins, given how the places join.</summary>
+    /// <summary>Gets where on the map the screen's corner goes to show an area, between the strips over the map.</summary>
+    /// <param name="site">The area.</param>
+    /// <returns>The corner, which keeps the screen on the map.</returns>
+    Vector2I Look(MapSite site);
+
+    /// <summary>Gets the pairs of areas a road joins, given how the places join.</summary>
     /// <param name="ways">Which place each doorway leads from and to.</param>
     /// <returns>Each joined pair once, the earlier place first.</returns>
     IReadOnlyList<(Location From, Location To)> Roads(IEnumerable<(Location From, Location To)> ways);
@@ -37,8 +45,11 @@ internal interface IWorldGeography
     /// <returns>The water or sand there, or null on dry land.</returns>
     MapGround? Water(Vector2 point);
 
-    /// <summary>Gets the cells roads run over, each next to the one before.</summary>
-    /// <param name="roads">The pairs of places to join.</param>
+    /// <summary>
+    /// Gets the cells roads run over, each next to the one before: the roads between areas, and the path within each
+    /// area to every zone that stands apart.
+    /// </summary>
+    /// <param name="roads">The pairs of areas to join.</param>
     /// <returns>The cells and the kind of road on each.</returns>
     IReadOnlyDictionary<Vector2I, MapRoad> Lay(IReadOnlyList<(Location From, Location To)> roads);
 
@@ -59,49 +70,73 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
     private readonly int[] firs = [8, 9];
     private readonly int[] snags = [7, 14];
 
-    // The points each road bends through, so that it keeps clear of the landmarks it is not going to.
+    // The points each road bends through, so that it keeps clear of the landmarks it is not going to. A road to a zone
+    // is the path to it within its area.
     private readonly Dictionary<(Location, Location), Vector2I[]> routes = new()
     {
-        [(Location.Village, Location.Frostfell)] = [new(264, 192), new(205, 222), new(150, 216), new(104, 192)],
-        [(Location.Village, Location.Wilds)] = [new(264, 192), new(350, 222), new(412, 214), new(455, 196), new(500, 184)],
-        [(Location.Village, Location.Cave)] = [new(264, 192), new(270, 250), new(348, 274)],
-        [(Location.Wilds, Location.Barrow)] = [new(500, 184), new(490, 240), new(544, 290)],
-        [(Location.Village, Location.Mirefen)] = [new(264, 192), new(244, 244), new(196, 262), new(150, 300)],
-        [(Location.Village, Location.Spire)] = [new(264, 192), new(340, 180), new(374, 148)],
+        [(Location.Village, Location.Frostfell)] = [new(602, 342), new(520, 370), new(430, 332), new(340, 300), new(262, 296), new(184, 244)],
+        [(Location.Village, Location.Wilds)] = [new(602, 342), new(672, 326), new(780, 338), new(856, 350), new(930, 336), new(998, 340), new(1058, 322)],
+        [(Location.Village, Location.Mirefen)] = [new(602, 342), new(568, 424), new(474, 448), new(438, 528), new(368, 556), new(302, 594)],
+        [(Location.Village, Location.Cave)] = [new(602, 342), new(612, 404), new(720, 402)],
+        [(Location.Village, Location.Spire)] = [new(602, 342), new(662, 298), new(712, 288)],
+        [(Location.Wilds, Location.Barrow)] = [new(1058, 322), new(1096, 384), new(1134, 430), new(1194, 434)],
     };
 
     private readonly (Vector2 Middle, Vector2 Reach)[] pools =
     [
-        (new(214, 304), new(28, 13)), (new(88, 262), new(24, 10)), (new(72, 322), new(34, 13)),
+        (new(372, 636), new(32, 14)), (new(176, 560), new(30, 13)), (new(206, 656), new(44, 16)), (new(330, 682), new(28, 10)),
+        (new(452, 118), new(58, 22)), (new(1004, 606), new(86, 32)), (new(1062, 628), new(48, 22)),
     ];
 
-    // Snowy peaks and bare rocks set where they frame the map, by the middle of their foot.
+    // Snowy peaks and bare rocks set where they frame the map and part its areas, by the middle of their foot.
     private readonly (int Column, int Row, Vector2I Foot)[] crags =
     [
-        (1, 2, new(18, 112)),
-        (0, 0, new(622, 236)), (0, 2, new(454, 316)), (0, 1, new(626, 112)),
+        (1, 2, new(30, 152)), (1, 0, new(52, 330)), (1, 1, new(300, 124)), (1, 2, new(364, 100)), (1, 0, new(346, 180)),
+        (1, 1, new(56, 78)),
+        (0, 0, new(742, 112)), (0, 2, new(804, 96)), (0, 1, new(920, 118)), (0, 0, new(1232, 168)),
+        (0, 1, new(520, 636)), (0, 0, new(584, 662)), (0, 2, new(712, 574)), (0, 2, new(1232, 548)), (0, 1, new(1216, 640)), (0, 0, new(1140, 686)),
     ];
 
     /// <inheritdoc />
-    public Vector2I Size { get; } = new(640, 360);
+    public Vector2I Size { get; } = new(1280, 720);
+
+    /// <inheritdoc />
+    public Vector2I Window { get; } = new(640, 360);
 
     /// <inheritdoc />
     public IReadOnlyList<MapSite> Sites { get; } =
     [
-        new MapSite { Place = Location.Frostfell, Name = "Frostfell", Cell = 4, Foot = new(100, 204), Bounds = new(38, 72, 124, 129) },
-        new MapSite { Place = Location.Mirefen, Name = "Mirefen", Cell = 5, Foot = new(150, 300), Bounds = new(96, 224, 110, 74) },
-        new MapSite { Place = Location.Village, Name = "Village", Cell = 0, Foot = new(262, 200), Bounds = new(204, 78, 119, 117) },
-        new MapSite { Place = Location.Cave, Name = "Cave", Cell = 1, Foot = new(350, 285), Bounds = new(314, 223, 75, 61) },
-        new MapSite { Place = Location.Spire, Name = "Windspire", Cell = 6, Foot = new(374, 148), Bounds = new(362, 71, 24, 75) },
-        new MapSite { Place = Location.Wilds, Name = "The Wilds", Cell = 2, Foot = new(500, 192), Bounds = new(440, 64, 119, 125) },
-        new MapSite { Place = Location.Barrow, Name = "The Barrow", Cell = 3, Foot = new(548, 300), Bounds = new(491, 203, 114, 96) },
+        new MapSite { Place = Location.Frostfell, Name = "Frostfell", Cell = 4, Foot = new(180, 250), Bounds = new(118, 118, 124, 129) },
+        new MapSite { Place = Location.Mirefen, Name = "Mirefen", Cell = 5, Foot = new(300, 600), Bounds = new(246, 524, 110, 74) },
+        new MapSite
+        {
+            Place = Location.Village, Name = "Village", Cell = 0, Foot = new(600, 350), Bounds = new(542, 228, 119, 117),
+            Zones =
+            [
+                new MapZone { Place = Location.Cottage, Name = "Cottage" },
+                new MapZone { Place = Location.Tavern, Name = "Tavern" },
+                new MapZone { Place = Location.Pit, Name = "Pit" },
+                new MapZone { Place = Location.Cave, Name = "Cave", Landmark = new MapLandmark(1, new(722, 408), new(686, 346, 75, 61)) },
+                new MapZone { Place = Location.Spire, Name = "Windspire", Landmark = new MapLandmark(6, new(712, 292), new(700, 215, 24, 75)) },
+            ],
+        },
+        new MapSite
+        {
+            Place = Location.Wilds, Name = "The Wilds", Cell = 2, Foot = new(1060, 330), Bounds = new(1000, 202, 119, 125),
+            Zones = [new MapZone { Place = Location.Barrow, Name = "The Barrow", Landmark = new MapLandmark(3, new(1196, 440), new(1139, 343, 114, 96)) }],
+        },
     ];
 
     /// <inheritdoc />
     public MapSite SiteOf(Location place)
+        => Sites.First(site => site.Place == place || site.Zones.Any(zone => zone.Place == place));
+
+    /// <inheritdoc />
+    public Vector2I Look(MapSite site)
     {
-        Location shown = place is Location.Cottage or Location.Tavern or Location.Pit ? Location.Village : place;
-        return Sites.First(site => site.Place == shown);
+        // The strips leave the middle of the screen, a little below its centre, in sight.
+        Vector2I middle = site.Reach.GetCenter() - new Vector2I(Window.X / 2, (Window.Y / 2) + 10);
+        return middle.Clamp(Vector2I.Zero, Size - Window);
     }
 
     /// <inheritdoc />
@@ -129,50 +164,50 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
             return MapGround.Snow;
         }
 
-        if (new Vector2(point.X - 132, (point.Y - 288) * 1.6f).Length() + (wander * 60) < 136)
+        if (new Vector2(point.X - 276, (point.Y - 604) * 1.5f).Length() + (wander * 90) < 230)
         {
             return MapGround.Mire;
         }
 
-        if (new Vector2(point.X - 548, (point.Y - 266) * 1.5f).Length() + (wander * 50) < 76)
+        if (new Vector2(point.X - 1196, (point.Y - 408) * 1.5f).Length() + (wander * 50) < 96)
         {
             return MapGround.Rock;
         }
 
         // The tower stands on a knuckle of bare rock.
-        if (new Vector2(point.X - 374, (point.Y - 146) * 1.7f).Length() + (wander * 24) < 36)
+        if (new Vector2(point.X - 712, (point.Y - 290) * 1.7f).Length() + (wander * 24) < 36)
         {
             return MapGround.Rock;
         }
 
-        if (new Vector2(point.X - 500, (point.Y - 160) * 1.4f).Length() + (wander * 50) < 72
-            || new Vector2(point.X - 262, (point.Y - 174) * 1.6f).Length() + (wander * 30) < 60)
+        if (new Vector2(point.X - 1060, (point.Y - 300) * 1.4f).Length() + (wander * 70) < 116
+            || new Vector2(point.X - 600, (point.Y - 324) * 1.6f).Length() + (wander * 36) < 78)
         {
             return MapGround.Dirt;
         }
 
-        return noise.Smooth(point, 52, 7) > 0.58f ? MapGround.Forest : MapGround.Grass;
+        return noise.Smooth(point, 76, 7) > 0.56f ? MapGround.Forest : MapGround.Grass;
     }
 
     /// <inheritdoc />
     public MapGround? Water(Vector2 point)
     {
-        // The river runs from north to south between the village and the Wilds, with the cave under its bank.
-        float river = Math.Abs(point.X - (416 + (9 * MathF.Sin(point.Y / 43)) + (3 * MathF.Sin(point.Y / 17))));
+        // The river runs from north to south between the village and the Wilds, with the cave on the village's bank.
+        float river = Math.Abs(point.X - (846 + (22 * MathF.Sin(point.Y / 86)) + (6 * MathF.Sin(point.Y / 31))));
 
-        // Standing water lies about the fen, with no sand to its banks.
+        // Standing water lies about with no sand to its banks.
         bool pooled = pools.Any(pool => ((point - pool.Middle) / pool.Reach).LengthSquared() < 1);
-        if (river < 8)
+        if (river < 10)
         {
             return MapGround.DeepWater;
         }
 
-        if (river < 17 || pooled)
+        if (river < 20 || pooled)
         {
             return MapGround.ShallowWater;
         }
 
-        return river < 24 && !Snowy(point) ? MapGround.Sand : null;
+        return river < 28 && !Snowy(point) ? MapGround.Sand : null;
     }
 
     /// <inheritdoc />
@@ -180,7 +215,8 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
     {
         Dictionary<Vector2I, MapRoad> laid = [];
         Vector2I village = SiteOf(Location.Village).Foot;
-        foreach ((Location from, Location to) in roads)
+        IEnumerable<(Location From, Location To)> paths = Sites.SelectMany(site => site.Zones.Where(zone => zone.Landmark is not null).Select(zone => (site.Place, zone.Place)));
+        foreach ((Location from, Location to) in roads.Concat(paths))
         {
             Vector2I[] bends = routes.TryGetValue((from, to), out Vector2I[]? known) ? known : [SiteOf(from).Foot, SiteOf(to).Foot];
             Vector2I at = grid.ToCell(bends[0]);
@@ -240,7 +276,7 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
             // Nudged off the middle of the cell, so that the grid does not show.
             Vector2I foot = grid.ToMap(cell) + new Vector2I((int)(noise.At(cell.X, cell.Y, 4) * 11) - 5, (int)(noise.At(cell.X, cell.Y, 5) * 5));
             Rect2I covers = new(foot.X - 13, foot.Y - 46, 26, 48);
-            if (Sites.Any(site => covers.Intersects(site.Bounds.Grow(2)) || covers.Intersects(site.Plate)))
+            if (Wet(foot) || Sites.Any(site => covers.Intersects(site.Plate) || site.Landmarks.Any(landmark => covers.Intersects(landmark.Bounds.Grow(2)))))
             {
                 continue;
             }
@@ -253,13 +289,18 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
 
         bool Beside(Vector2I cell)
             => Enumerable.Range(-1, 3).Any(x => Enumerable.Range(-1, 3).Any(y => roads.ContainsKey(cell + new Vector2I(x, y))));
+
+        // Banks are ragged, so a trunk keeps a little back from the water's edge.
+        bool Wet(Vector2I foot)
+            => new Vector2I[] { new(0, 0), new(-6, 0), new(6, 0), new(0, -5), new(0, 4) }
+                .Any(aside => Water(foot + aside) is MapGround.DeepWater or MapGround.ShallowWater);
     }
 
     private bool Snowy(Vector2 point)
     {
         float wander = noise.Smooth(point, 36, 1) - 0.5f;
 
-        // The snow gives out southward, where the fen begins.
-        return point.X < 190 - ((point.Y - 180) * 0.12f) + (wander * 60) && point.Y < 236 + (wander * 28);
+        // The snow gives out southward, well short of the fen.
+        return point.X < 396 - ((point.Y - 200) * 0.2f) + (wander * 90) && point.Y < 344 + (wander * 44);
     }
 }

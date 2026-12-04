@@ -35,7 +35,7 @@ recipe book's).
 
 `TabScreen` holds the screens about the character; `Game` fills it with the menus, an `ICharacterSheet` summary
 and a `MapState` of the loaded levels. Its map page draws what `IWorldGeography` lays out, painted by
-`IWorldMapPainter`, and raises the place chosen; `IWorldTravel` says whether a journey can start and at which door
+`IWorldMapPainter`, and raises the area chosen; `IWorldTravel` says whether a journey can start and at which door
 it ends.
 
 `IAngler` holds the rules of fishing from a `FishingSpot`, and the game scene's `FishingLine` draws it.

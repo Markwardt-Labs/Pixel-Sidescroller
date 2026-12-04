@@ -43,4 +43,4 @@ only what it needs.
   wears it and hands back the sheets for the character's picture and the preview, and saves when the screen closes.
 - Traits is a page of its own over `ITraits`, which it trains and untrains directly.
 - Map is the world map, which takes the whole view in place of the window, leaving strips for the tabs and the
-  keys. Up and down pick a landmark, and choosing one closes the screen and raises the journey to `Game`.
+  keys. Up and down pick an area, and choosing one closes the screen and raises the journey to `Game`.

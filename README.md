@@ -105,7 +105,7 @@ Tab opens the character screens, one tab each:
 | Traits | The trait trees, where points are spent and taken back |
 | Journal | Every quest |
 | Recipes | The potions you know, clues to the rest, and what the next forging costs |
-| Map | The world map: every place and the roads between them, where you are, and travel there from outdoors |
+| Map | The world map: the major areas and the roads between them, where you are, and travel there from outdoors |
 | Bestiary | What you have felled, what you know of it and what that is worth |
 
 A / D or Left / Right (or a click) change tab, W / S or Up / Down choose a line, E or Enter select, and Tab or Esc
@@ -557,12 +557,18 @@ Nine caches are buried, each dug once.
 
 ## World map
 
-Press M (or take the Map tab) for the land around: the village, with Frostfell to the west, the Mirefen below it,
-the Windspire and the cave on the near bank of the river, and the Wilds and the Barrow across it, each shown by its landmark and joined by road.
+Press M (or take the Map tab) for the land around. It has four areas, far apart and joined by road: the village,
+Frostfell to the northwest, the Mirefen to the southwest and the Wilds across the river to the east. What lies within
+an area is listed under its name: the cottage, tavern, pit, cave and Windspire in the village, and the Barrow in the
+Wilds.
 
-Outdoors, in the village, the Wilds, Frostfell or the Mirefen, you can leave from where you stand: click a landmark, or pick
-one with W / S and press E. You arrive where the road there would have brought you, and a mount comes along to
-places outdoors. There is no setting out from indoors or underground, or while an enemy close by is after you.
+The map is larger than the screen. It opens on the area you are in; W / S turn it to the next area west or east,
+signs at its edges point to those out of sight (click one to look there), and you can drag it with the mouse.
+
+Outdoors, in the village, the Wilds, Frostfell or the Mirefen, you can leave from where you stand: click another
+area, or pick it with W / S and press E. You arrive where the road there would have brought you, with your mount, and
+walk on from there to anything within the area. There is no setting out from indoors or underground, or while an
+enemy close by is after you.
 
 ## Waystones
 

@@ -1926,10 +1926,10 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
 
         MapPage chart = (MapPage)tabbed.FindChild("MapPage", true, false);
         ((Label)chart.FindChild("MapHeader", true, false)).Text.ShouldBe("You are in the cottage. 0 of 7 waystones attuned.");
-        chart.FindChildren("*Plate", nameof(PanelContainer), true, false).Count.ShouldBe(7);
-        chart.Roads.ShouldBe(
-            [(Location.Village, Location.Cave), (Location.Village, Location.Wilds), (Location.Wilds, Location.Barrow), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen), (Location.Village, Location.Spire)],
-            true);
+        chart.FindChildren("*Plate", nameof(PanelContainer), true, false).Count.ShouldBe(4);
+        ((Label)chart.FindChild("VillageZones", true, false)).Text.ShouldBe("Cottage, Tavern, Pit, Cave, Windspire");
+        ((Label)chart.FindChild("WildsZones", true, false)).Text.ShouldBe("The Barrow");
+        chart.Roads.ShouldBe([(Location.Village, Location.Wilds), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen)], true);
         ((Label)chart.FindChild("MapHint", true, false)).Text.ShouldBe("Step outside to travel");
         chart.Selected.ShouldBe(Location.Village);
 
@@ -1951,10 +1951,29 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         MapPage chart = (MapPage)tabbed.FindChild("MapPage", true, false);
         ((Label)chart.FindChild("MapHint", true, false)).Text.ShouldBe("Choose a place to travel to");
 
-        await PressKey(down => lowering = down);
-        await PressKey(down => lowering = down);
+        // The view opens on the area the player is in, with signs at its edge for those out of sight.
+        Control land = (Control)chart.FindChild("MapLand", true, false);
+        Vector2I opened = chart.View;
+        land.Position.ShouldBe(-(Vector2)opened);
+        ((Button)chart.FindChild("VillageSign", true, false)).Visible.ShouldBeFalse();
+        ((Button)chart.FindChild("WildsSign", true, false)).Text.ShouldBe("The Wilds →");
+        ((Button)chart.FindChild("FrostfellSign", true, false)).Visible.ShouldBeTrue();
+
         await PressKey(down => lowering = down);
         chart.Selected.ShouldBe(Location.Wilds);
+        chart.View.X.ShouldBeGreaterThan(opened.X);
+        await Frames(60);
+        land.Position.ShouldBe(-(Vector2)chart.View);
+        ((Button)chart.FindChild("WildsSign", true, false)).Visible.ShouldBeFalse();
+
+        // A sign turns the view to its area without setting out.
+        ((Button)chart.FindChild("VillageSign", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(10);
+        chart.Selected.ShouldBe(Location.Village);
+        chart.View.ShouldBe(opened);
+        ShownTab().ShouldBe(ScreenTab.Map);
+
+        await PressKey(down => lowering = down);
         await PressKey(down => accepting = down);
         await Frames(60);
 

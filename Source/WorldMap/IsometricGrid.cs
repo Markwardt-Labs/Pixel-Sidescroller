@@ -30,7 +30,7 @@ internal interface IIsometricGrid
 /// <inheritdoc />
 internal sealed class IsometricGrid : IIsometricGrid
 {
-    private readonly Vector2I origin = new(320, 0);
+    private readonly Vector2I origin = new(640, 0);
 
     /// <inheritdoc />
     public Vector2I Tile { get; } = new(32, 16);

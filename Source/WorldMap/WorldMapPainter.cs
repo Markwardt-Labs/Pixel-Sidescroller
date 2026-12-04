@@ -8,21 +8,28 @@ internal interface IWorldMapPainter
 {
     /// <summary>Paints the whole map.</summary>
     /// <param name="art">The sheets to paint from.</param>
-    /// <param name="roads">The pairs of places roads join.</param>
+    /// <param name="roads">The pairs of areas roads join.</param>
     /// <returns>The map.</returns>
     Image Paint(MapArt art, IReadOnlyList<(Location From, Location To)> roads);
 
-    /// <summary>Draws a line round a landmark, edged with a dark one, to show it is the one picked.</summary>
+    /// <summary>
+    /// Draws a line round each of an area's landmarks, edged with a dark one, to show it is the one picked.
+    /// </summary>
     /// <param name="landmarks">The sheet of landmarks.</param>
-    /// <param name="site">The landmark.</param>
+    /// <param name="site">The area.</param>
     /// <param name="color">The color of the line.</param>
-    /// <returns>An image four pixels wider and taller than the landmark's cell, clear but for the lines.</returns>
+    /// <returns>An image four pixels wider and taller than the area's <see cref="Frame"/>, clear but for the lines.</returns>
     Image Outline(Image landmarks, MapSite site, Color color);
 
-    /// <summary>Gets the part of the landmark sheet that shows a place.</summary>
-    /// <param name="site">The place.</param>
+    /// <summary>Gets the part of the landmark sheet that shows a landmark.</summary>
+    /// <param name="landmark">The landmark.</param>
     /// <returns>Its cell.</returns>
-    Rect2I Cell(MapSite site);
+    Rect2I Cell(MapLandmark landmark);
+
+    /// <summary>Gets the part of the map that the cells of an area's landmarks cover between them.</summary>
+    /// <param name="site">The area.</param>
+    /// <returns>The part of the map.</returns>
+    Rect2I Frame(MapSite site);
 }
 
 /// <inheritdoc />
@@ -49,7 +56,7 @@ internal sealed class WorldMapPainter(IWorldGeography geography, IIsometricGrid 
 
         IEnumerable<(int Base, Image Sheet, Rect2I Source, Vector2I Corner)> standing = geography.Scatter(laid)
             .Select(prop => (prop.Base, prop.Rock ? art.Rocks : art.Trees, prop.Source, prop.Corner))
-            .Concat(geography.Sites.Select(site => (site.Foot.Y, art.Landmarks, Cell(site), site.Foot - new Vector2I(cell.X / 2, cell.Y))));
+            .Concat(geography.Sites.SelectMany(site => site.Landmarks).Select(landmark => (landmark.Foot.Y, art.Landmarks, Cell(landmark), Corner(landmark))));
         foreach ((int _, Image sheet, Rect2I source, Vector2I corner) in standing.OrderBy(thing => thing.Base))
         {
             map.BlendRect(sheet, source, corner);
@@ -61,16 +68,22 @@ internal sealed class WorldMapPainter(IWorldGeography geography, IIsometricGrid 
     /// <inheritdoc />
     public Image Outline(Image landmarks, MapSite site, Color color)
     {
-        Image art = landmarks.GetRegion(Cell(site));
+        Rect2I frame = Frame(site);
+        Image art = Image.CreateEmpty(frame.Size.X, frame.Size.Y, false, Image.Format.Rgba8);
+        foreach (MapLandmark landmark in site.Landmarks.OrderBy(landmark => landmark.Foot.Y))
+        {
+            art.BlendRect(landmarks, Cell(landmark), Corner(landmark) - frame.Position);
+        }
+
         byte[] pixels = art.GetData();
-        Image line = Image.CreateEmpty(cell.X + 4, cell.Y + 4, false, Image.Format.Rgba8);
+        Image line = Image.CreateEmpty(frame.Size.X + 4, frame.Size.Y + 4, false, Image.Format.Rgba8);
         Vector2I[] sides = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
         Color edge = new(0.1f, 0.06f, 0.1f);
-        bool Solid(Vector2I at) => at.X >= 0 && at.Y >= 0 && at.X < cell.X && at.Y < cell.Y && pixels[(((at.Y * cell.X) + at.X) * 4) + 3] > 127;
+        bool Solid(Vector2I at) => at.X >= 0 && at.Y >= 0 && at.X < frame.Size.X && at.Y < frame.Size.Y && pixels[(((at.Y * frame.Size.X) + at.X) * 4) + 3] > 127;
         bool Lined(Vector2I at) => !Solid(at) && sides.Any(side => Solid(at + side));
-        for (int y = -2; y < cell.Y + 2; y++)
+        for (int y = -2; y < frame.Size.Y + 2; y++)
         {
-            for (int x = -2; x < cell.X + 2; x++)
+            for (int x = -2; x < frame.Size.X + 2; x++)
             {
                 Vector2I at = new(x, y);
                 if (Lined(at))
@@ -88,8 +101,16 @@ internal sealed class WorldMapPainter(IWorldGeography geography, IIsometricGrid 
     }
 
     /// <inheritdoc />
-    public Rect2I Cell(MapSite site)
-        => new(site.Cell * cell.X, 0, cell.X, cell.Y);
+    public Rect2I Cell(MapLandmark landmark)
+        => new(landmark.Cell * cell.X, 0, cell.X, cell.Y);
+
+    /// <inheritdoc />
+    public Rect2I Frame(MapSite site)
+        => site.Landmarks.Select(landmark => new Rect2I(Corner(landmark), cell)).Aggregate((frame, next) => frame.Merge(next));
+
+    // Where the top left of a landmark's cell goes, the middle of its bottom edge being on the landmark's foot.
+    private Vector2I Corner(MapLandmark landmark)
+        => landmark.Foot - new Vector2I(cell.X / 2, cell.Y);
 
     // Whole tiles of one ground would meet in straight diamond edges, so beside a change the ground is looked up at a
     // point nudged by noise, while the tile's own pixels are taken from where they are so that texture carries on.
