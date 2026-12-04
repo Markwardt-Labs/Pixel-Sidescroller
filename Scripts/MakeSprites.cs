@@ -40,6 +40,10 @@ using System.IO.Compression;
 // silvered), the Rime Troll (the brute recolored) and the guide (the miner in furs), and the snow imp, the strip of ice and
 // the rotten ledge drawn from scratch.
 //
+// The Mirefen: the mountains, forests, ground and growing things gone to marsh, the drowned (the skeleton gone green and
+// hung with weed) and Sedge (Gran under a reed hat), and the mire toad, Old Gulper, reeds, bog water, gas vent and cloud
+// and their item icons drawn from scratch.
+//
 // The pit: the shieldbearer (the skeleton given a cap and a shield), the keeper (the blacksmith gone grey) and the
 // backdrop, gong and cellar door drawn from scratch, with the Victor's Laurel's icon.
 //
@@ -401,6 +405,7 @@ Stowage.Slung("Assets/Hero/StowBow.png", "Assets/Hero/WeaponBow.png", 4, 0, true
 // This comes after the bodies are final, since the marks go on their pixels.
 Frost.Make();
 Pit.Make();
+Fen.Make();
 Arms.Mark(columns);
 
 // The firebolt's leading face was flat where two pixels should round it off.
@@ -6876,7 +6881,7 @@ internal static class Frost
         Ledge();
     }
 
-    private static (double Hue, double Saturation, double Value) Shade(uint pixel)
+    public static (double Hue, double Saturation, double Value) Shade(uint pixel)
     {
         double red = ((pixel >> 16) & 0xFF) / 255.0;
         double green = ((pixel >> 8) & 0xFF) / 255.0;
@@ -6893,10 +6898,10 @@ internal static class Frost
     }
 
     // The step of a ramp that stands for a brightness.
-    private static uint Step(uint[] ramp, double value)
+    public static uint Step(uint[] ramp, double value)
         => ramp[value < 0.12 ? 0 : value < 0.24 ? 1 : value < 0.38 ? 2 : value < 0.5 ? 3 : value < 0.62 ? 4 : value < 0.76 ? 5 : 6];
 
-    private static Image Repaint(Image source, Func<int, int, uint, uint> paint)
+    public static Image Repaint(Image source, Func<int, int, uint, uint> paint)
     {
         Image result = new(source.Width, source.Height);
         for (int y = 0; y < source.Height; y++)
@@ -6986,7 +6991,7 @@ internal static class Frost
         return Mix(pixel, 0xFF6F7FA8, value > 0.12 ? 0.3 : 0);
     }
 
-    private static uint Mix(uint from, uint to, double share)
+    public static uint Mix(uint from, uint to, double share)
     {
         uint Channel(int shift) => (uint)Math.Round((((from >> shift) & 0xFF) * (1 - share)) + (((to >> shift) & 0xFF) * share)) << shift;
         return 0xFF000000 | Channel(16) | Channel(8) | Channel(0);
@@ -7587,6 +7592,1081 @@ internal static class Frost
         }
 
         Png.Write("Assets/Props/Ledge.png", sheet);
+    }
+}
+
+// The Mirefen: the mountains, forests, ground and growing things gone to marsh, and the drowned (the skeleton gone
+// green and hung with weed) and Sedge (Gran under a reed hat) made from art already here, and the toads, reeds, bog,
+// marsh gas and the newer icons drawn from scratch.
+internal static class Fen
+{
+    private static readonly uint Line = 0xFF0C100B;
+
+    // Darkest to lightest: moss, leaves and the toads' hides.
+    private static readonly uint[] Moss = [0xFF0C100B, 0xFF1C2616, 0xFF2D3C1E, 0xFF435527, 0xFF5E7032, 0xFF808F40, 0xFFADB65C];
+
+    // Peat and rotting wood.
+    private static readonly uint[] Peat = [0xFF0C0A09, 0xFF191410, 0xFF271F17, 0xFF372C1F, 0xFF4A3D2A, 0xFF645439, 0xFF857253];
+
+    // The pale of what has been long under water.
+    private static readonly uint[] Pallid = [0xFF08100F, 0xFF182624, 0xFF2C423C, 0xFF486357, 0xFF6A8873, 0xFF93AE91, 0xFFC0D2B2];
+
+    public static void Make()
+    {
+        Ground();
+        Growth();
+        Landscape();
+        Bog();
+        Gas();
+        Toads.Make("Assets/Enemies/Toad.png", 192, 64, Toads.Mire);
+        Toads.Make("Assets/Enemies/Gulper.png", 320, 128, Toads.Gulper);
+        Drowned();
+        Sedge();
+        Icons("Assets/Items/Icons.png");
+    }
+
+    private static void Landscape()
+    {
+        Image mountains = Png.Read("Assets/Backgrounds/Mountains.png");
+        Png.Write("Assets/Backgrounds/FenMountains.png", Frost.Repaint(mountains, (_, _, pixel) => Frost.Mix(pixel, 0xFF6C7A5A, 0.55)));
+
+        // The far trees stand low, so that more of the murk behind them shows.
+        Image far = Png.Read("Assets/Backgrounds/ForestFar.png");
+        Image low = new(far.Width, far.Height);
+        for (int y = 40; y < far.Height; y++)
+        {
+            for (int x = 0; x < far.Width; x++)
+            {
+                if (far.Alpha(x, y - 40) != 0)
+                {
+                    low.Set(x, y, Frost.Mix(far.Get(x, y - 40), 0xFF56604A, 0.6));
+                }
+            }
+        }
+
+        Png.Write("Assets/Backgrounds/FenForestFar.png", low);
+        Png.Write("Assets/Backgrounds/FenForestNear.png", Drowning());
+    }
+
+    // The nearer wood is long dead: bare trunks hung with moss stand out of a bank of scrub and reed, with mist lying
+    // among them. It meets itself at the sides.
+    private static Image Drowning()
+    {
+        Image near = Png.Read("Assets/Backgrounds/ForestNear.png");
+        Image tree = Png.Read("Assets/Props/FenDeadTree.png");
+        Image reeds = Png.Read("Assets/Props/Reeds.png");
+        Image scene = new(near.Width, near.Height);
+        void Stand(Image picture, int left, int foot, bool turned, uint dark, uint light)
+        {
+            for (int y = 0; y < picture.Height; y++)
+            {
+                for (int x = 0; x < picture.Width; x++)
+                {
+                    int sx = turned ? picture.Width - 1 - x : x;
+                    int py = foot - picture.Height + y;
+                    if (picture.Alpha(sx, y) != 0 && py >= 0 && py < scene.Height)
+                    {
+                        scene.Set((left + x + scene.Width) % scene.Width, py, Frost.Shade(picture.Get(sx, y)).Value > 0.3 ? light : dark);
+                    }
+                }
+            }
+        }
+
+        // Those further back are paler.
+        foreach ((int x, int foot, bool turned) in new[] { (60, 126, true), (250, 116, false), (430, 130, false), (610, 118, true), (790, 128, false), (930, 114, true) })
+        {
+            Stand(tree, x, foot, turned, 0xFF3C4A3A, 0xFF465542);
+        }
+
+        Mist(scene, 88, 124);
+        foreach ((int x, int foot, bool turned) in new[] { (-30, 140, false), (150, 150, true), (345, 134, true), (520, 148, false), (700, 138, false), (860, 152, true) })
+        {
+            Stand(tree, x, foot, turned, 0xFF232E24, 0xFF2E3A2B);
+        }
+
+        // The scrub is the foot of the green wood, drawn up to where it shows over the ground, with a ragged top.
+        for (int x = 0; x < near.Width; x++)
+        {
+            int top = 130 + (int)Math.Round((4 * Math.Sin(x * Math.Tau * 23 / near.Width)) + (2 * Math.Sin(x * Math.Tau * 71 / near.Width)));
+            for (int y = top; y < near.Height; y++)
+            {
+                int from = Math.Min(y + 40, near.Height - 1 - ((near.Height - 1 - y) % 24));
+                double value = Frost.Shade(near.Get(x, from)).Value;
+                scene.Set(x, y, value > 0.36 ? 0xFF34432C : value > 0.24 ? 0xFF27342A : 0xFF1B2620);
+            }
+        }
+
+        for (int i = 0; i < 17; i++)
+        {
+            Stand(reeds, (i * 61) + ((i * i * 7) % 23), 148 + ((i * 5) % 14), i % 2 == 0, 0xFF1B2620, 0xFF3F4E2E);
+        }
+
+        return scene;
+    }
+
+    // Thin bands of mist, which thicken what lies behind them and show faintly where nothing does.
+    private static void Mist(Image scene, int top, int bottom)
+    {
+        for (int y = top; y < bottom; y++)
+        {
+            for (int x = 0; x < scene.Width; x++)
+            {
+                double drift = Math.Sin(x * Math.Tau * 3 / scene.Width) * 5;
+                double band = Math.Sin((y + drift) / 4.0);
+                if (band < 0.55)
+                {
+                    continue;
+                }
+
+                scene.Set(x, y, scene.Alpha(x, y) != 0 ? Frost.Mix(scene.Get(x, y), 0xFF9AAB8C, 0.35) : 0x389AAB8Cu);
+            }
+        }
+    }
+
+    // The same atlas as the grass, with moss for turf over black peat.
+    private static void Ground()
+    {
+        Image turf = Png.Read("Assets/Terrain/Terrain.png");
+        Png.Write("Assets/Terrain/Mire.png", Frost.Repaint(turf, (_, y, pixel) =>
+        {
+            (double hue, double saturation, double value) = Frost.Shade(pixel);
+            if (y < 32 && hue is > 0.17 and < 0.5 && saturation > 0.3)
+            {
+                return value > 0.8 ? Moss[6] : value > 0.62 ? Moss[5] : value > 0.45 ? Moss[4] : Moss[3];
+            }
+
+            // The planks of the walkways have greened.
+            if (y >= 128)
+            {
+                return Frost.Mix(pixel, 0xFF4D5A38, value > 0.14 ? 0.4 : 0);
+            }
+
+            return value < 0.07 ? Line : Frost.Mix(pixel, 0xFF12150E, 0.38);
+        }));
+    }
+
+    private static void Growth()
+    {
+        foreach ((string from, string to) in new[] { ("DeadTree", "FenDeadTree"), ("Rock", "FenRock"), ("RockPile", "FenRockPile"), ("Signpost", "FenSignpost") })
+        {
+            Image picture = Frost.Repaint(Png.Read($"Assets/Props/{from}.png"), (_, _, pixel) =>
+            {
+                (double _, double _, double value) = Frost.Shade(pixel);
+                return value < 0.1 ? Line : Frost.Mix(pixel, 0xFF3B4430, 0.42);
+            });
+            Hang(picture);
+            Png.Write($"Assets/Props/{to}.png", picture);
+        }
+
+        foreach ((string from, string to) in new[] { ("Bush", "FenBush"), ("TallGrass", "FenGrass") })
+        {
+            Png.Write($"Assets/Props/{to}.png", Frost.Repaint(Png.Read($"Assets/Props/{from}.png"), (_, _, pixel) =>
+            {
+                (double _, double _, double value) = Frost.Shade(pixel);
+                return value < 0.12 ? Line : Frost.Mix(Frost.Step(Moss, value), pixel, 0.25);
+            }));
+        }
+
+        // Mirebloom is moonflower's shape gone the sickly yellow of a will-o'-the-wisp.
+        Png.Write("Assets/Props/Mirebloom.png", Frost.Repaint(Png.Read("Assets/Props/Moonflower.png"), (_, _, pixel) =>
+        {
+            (double hue, double _, double value) = Frost.Shade(pixel);
+            return value < 0.12 ? Line
+                : hue is > 0.17 and < 0.45 ? Frost.Step(Moss, value)
+                : value > 0.95 ? 0xFFFFF29A : value > 0.7 ? 0xFFE6C830 : value > 0.5 ? 0xFFB4901C : 0xFF745812;
+        }));
+
+        Reeds();
+    }
+
+    // Moss trails from the undersides of whatever has stood here long.
+    private static void Hang(Image picture)
+    {
+        Image before = picture.Crop(0, 0, picture.Width, picture.Height);
+        for (int x = 2; x < picture.Width - 2; x += 5)
+        {
+            for (int y = 1; y < picture.Height - 12; y++)
+            {
+                if (before.Alpha(x, y) == 0 || before.Alpha(x, y + 1) != 0)
+                {
+                    continue;
+                }
+
+                int length = 3 + ((x * 7 + y * 3) % 7);
+                for (int down = 1; down <= length && before.Alpha(x, y + down) == 0; down++)
+                {
+                    picture.Set(x, y + down, down < length / 2 ? Moss[3] : Moss[4]);
+                }
+
+                break;
+            }
+        }
+    }
+
+    // Cattails, 48 by 48.
+    private static void Reeds()
+    {
+        Image reeds = new(48, 48);
+        (int Foot, int Height, int Lean, bool Head)[] stalks =
+        [
+            (6, 22, -3, false), (10, 36, -2, true), (14, 28, 1, false), (17, 44, -1, true), (22, 31, 3, false), (25, 40, 2, true),
+            (29, 24, -4, false), (32, 34, 1, true), (36, 27, 4, false), (40, 20, 2, false), (20, 18, -5, false), (34, 15, 5, false),
+        ];
+        foreach ((int foot, int height, int lean, bool head) in stalks)
+        {
+            Image layer = new(48, 48);
+            for (int up = 0; up < height; up++)
+            {
+                double along = up / (double)height;
+                int x = foot + (int)Math.Round(lean * along * along);
+                layer.Set(x, 47 - up, up < height / 3 ? Moss[3] : up < height * 2 / 3 ? Moss[4] : Moss[5]);
+            }
+
+            if (head)
+            {
+                int top = 47 - height;
+                int x = foot + lean;
+                for (int y = 0; y < 9; y++)
+                {
+                    layer.Set(x - 1, top + y + 1, y is 0 or 8 ? Peat[3] : Peat[4]);
+                    layer.Set(x, top + y + 1, y < 3 ? Peat[6] : Peat[5]);
+                }
+
+                layer.Set(x, top, Moss[6]);
+                layer.Set(x, top - 1, Moss[6]);
+            }
+
+            Over(reeds, layer);
+        }
+
+        Png.Write("Assets/Props/Reeds.png", reeds);
+    }
+
+    // Lays a layer over a picture with a dark edge round it, the bottom edge left to the ground.
+    private static void Over(Image target, Image layer)
+    {
+        for (int y = 0; y < target.Height; y++)
+        {
+            for (int x = 0; x < target.Width; x++)
+            {
+                if (layer.Alpha(x, y) != 0)
+                {
+                    target.Set(x, y, layer.Get(x, y));
+                }
+                else if (layer.Alpha(x - 1, y) != 0 || layer.Alpha(x + 1, y) != 0 || layer.Alpha(x, y - 1) != 0 || layer.Alpha(x, y + 1) != 0)
+                {
+                    target.Set(x, y, Line);
+                }
+            }
+        }
+    }
+
+    // A strip of black water that repeats every 32 pixels, to lie over the ground and the ankles of whoever wades it:
+    // four frames of 10 rows, in which scum drifts and a bubble swells and bursts.
+    private static void Bog()
+    {
+        Image strip = new(32, 40);
+        for (int frame = 0; frame < 4; frame++)
+        {
+            int top = frame * 10;
+            for (int x = 0; x < 32; x++)
+            {
+                int shifted = (x + (frame * 2)) % 32;
+                strip.Set(x, top + 2, shifted is >= 4 and <= 11 or >= 20 and <= 23 ? Moss[6] : Moss[5]);
+                strip.Set(x, top + 3, shifted is >= 6 and <= 9 ? Moss[5] : shifted is >= 17 and <= 27 ? Moss[4] : Moss[3]);
+                for (int y = 4; y < 10; y++)
+                {
+                    bool glint = (x + (y * 5) + frame) % 32 is 0 or 1 && y < 8;
+                    strip.Set(x, top + y, glint ? Moss[4] : y < 6 ? 0xFF33441C : y < 8 ? 0xFF243214 : Line);
+                }
+            }
+
+            // Duckweed adrift on it, and a lily pad.
+            foreach ((int x, int y) in new[] { (1, 2), (2, 2), (8, 1), (9, 1), (19, 2), (26, 1), (27, 1), (28, 2) })
+            {
+                strip.Set((x + (frame / 2)) % 32, top + y, y == 1 ? Moss[6] : Moss[5]);
+            }
+
+            for (int x = 21; x <= 26; x++)
+            {
+                strip.Set(x, top + 2, x is 23 ? Moss[2] : Moss[4]);
+                strip.Set(x, top + 1, x is > 21 and < 26 && x != 23 ? Moss[5] : strip.Get(x, top + 1));
+            }
+
+            // The bubble, at one place in the strip.
+            (int X, int Y, uint Color)[] bubble = frame switch
+            {
+                0 => [(14, 2, Pallid[5])],
+                1 => [(13, 2, Pallid[5]), (14, 1, Pallid[6]), (15, 2, Pallid[4])],
+                2 => [(13, 1, Pallid[5]), (14, 0, Pallid[6]), (15, 0, Pallid[6]), (16, 1, Pallid[4]), (13, 2, Pallid[4]), (16, 2, Pallid[4])],
+                _ => [(12, 0, Pallid[6]), (17, 0, Pallid[5]), (15, 1, Pallid[5])],
+            };
+            foreach ((int x, int y, uint color) in bubble)
+            {
+                strip.Set(x, top + y, color);
+            }
+        }
+
+        Png.Write("Assets/Terrain/Bog.png", strip);
+    }
+
+    // The vent, 24 by 10, and the cloud over it: four frames of 48 by 40 that roll round.
+    private static void Gas()
+    {
+        Image vent = new(24, 10);
+        for (int x = 1; x < 23; x++)
+        {
+            int high = (int)Math.Round(6 * Math.Sqrt(Math.Max(1 - Math.Pow((x - 11.5) / 11.0, 2), 0)));
+            for (int y = 9; y >= 9 - high; y--)
+            {
+                vent.Set(x, y, y == 9 - high ? Line : x is >= 9 and <= 14 && y <= 6 ? 0xFF050605 : x < 11 ? Peat[3] : Peat[4]);
+            }
+        }
+
+        foreach (int x in new[] { 9, 11, 13, 14 })
+        {
+            vent.Set(x, 3, x == 11 ? Moss[6] : Moss[5]);
+        }
+
+        Png.Write("Assets/Props/GasVent.png", vent);
+
+        Image cloud = new(48 * 4, 40);
+        (double X, double Y, double R)[] puffs = [(24, 30, 9), (15, 25, 8), (33, 24, 9), (22, 18, 10), (31, 13, 7), (14, 13, 6), (24, 7, 6), (38, 31, 6), (10, 32, 6)];
+        for (int frame = 0; frame < 4; frame++)
+        {
+            for (int y = 0; y < 40; y++)
+            {
+                for (int x = 0; x < 48; x++)
+                {
+                    int inside = 0;
+                    bool rim = false;
+                    for (int i = 0; i < puffs.Length; i++)
+                    {
+                        double turn = ((frame / 4.0) + (i * 0.31)) * Math.Tau;
+                        double px = puffs[i].X + (Math.Cos(turn) * 1.6);
+                        double py = puffs[i].Y + (Math.Sin(turn) * 1.4);
+                        double distance = Math.Sqrt(Math.Pow(x - px, 2) + Math.Pow(y - py, 2));
+                        if (distance <= puffs[i].R)
+                        {
+                            inside++;
+                            rim |= distance > puffs[i].R - 1.2 && y < py - 1;
+                        }
+                    }
+
+                    if (inside == 0)
+                    {
+                        continue;
+                    }
+
+                    // Thin, so that whoever stands in it still shows.
+                    uint color = inside > 2 ? 0xB0A8CA40u : rim ? 0xB8E2F87Au : inside > 1 ? 0x90909F34u : 0x70788E30u;
+                    cloud.Set((frame * 48) + x, y, color);
+                }
+            }
+        }
+
+        Png.Write("Assets/Effects/Gas.png", cloud);
+    }
+
+    // Skeletons that went into the mire: bone gone the pale green of drowned flesh, leather to black weed, with
+    // strands of it trailing from skull and shoulders. Rows are those of the skeleton, and a fifth: lying under the
+    // surface (columns 0 and 1) and coming up out of it.
+    private static void Drowned()
+    {
+        Image skeleton = Png.Read("Assets/Enemies/Skeleton.png");
+        Image green = Frost.Repaint(skeleton, (_, _, pixel) =>
+        {
+            (double _, double saturation, double value) = Frost.Shade(pixel);
+            return value < 0.1 ? Line
+                : value > 0.45 && saturation < 0.45 ? Frost.Step(Pallid, value + 0.04)
+                : saturation >= 0.4 ? Frost.Step(Moss, value * 0.95)
+                : Frost.Step(Pallid, value * 0.8);
+        });
+        Image sheet = new(96 * 6, 80 * 5);
+        for (int row = 0; row < 4; row++)
+        {
+            for (int column = 0; column < 6; column++)
+            {
+                Image cell = green.Crop(column * 96, row * 80, 96, 80);
+
+                // The last frames lie flat, where weed has nothing to hang from.
+                if (row < 3 || column < 3)
+                {
+                    Weeds(cell);
+                }
+
+                sheet.Paste(cell, column * 96, row * 80);
+            }
+        }
+
+        Image standing = green.Crop(0, 0, 96, 80);
+        Weeds(standing);
+        int head = Enumerable.Range(0, 80).First(y => Enumerable.Range(0, 96).Any(x => standing.Alpha(x, y) != 0));
+        int[] shown = [14, 15, 22, 31, 40, 47];
+        for (int column = 0; column < 6; column++)
+        {
+            Image cell = new(96, 80);
+            for (int down = 0; down < shown[column] && head + down < 80; down++)
+            {
+                for (int x = 0; x < 96; x++)
+                {
+                    if (standing.Alpha(x, head + down) != 0)
+                    {
+                        cell.Set(x, 80 - shown[column] + down, standing.Get(x, head + down));
+                    }
+                }
+            }
+
+            Ripple(cell, column);
+            sheet.Paste(cell, column * 96, 80 * 4);
+        }
+
+        Png.Write("Assets/Enemies/Drowned.png", sheet);
+    }
+
+    private static void Weeds(Image cell)
+    {
+        int top = Enumerable.Range(0, cell.Height).First(y => Enumerable.Range(0, cell.Width).Any(x => cell.Alpha(x, y) != 0));
+        List<int> crown = [.. Enumerable.Range(0, cell.Width).Where(x => cell.Alpha(x, top) != 0 || cell.Alpha(x, top + 1) != 0)];
+        int middle = (crown[0] + crown[^1]) / 2;
+        foreach ((int dx, int from, int length) in new[] { (-6, 3, 13), (-4, 1, 8), (-9, 13, 10), (-11, 15, 6), (2, 0, 4) })
+        {
+            int x = middle + dx;
+            if (x < 1 || x >= cell.Width - 1)
+            {
+                continue;
+            }
+
+            for (int i = 0; i < length && top + from + i < cell.Height - 2; i++)
+            {
+                cell.Set(x - (i % 6 >= 3 ? 1 : 0), top + from + i, i % 4 == 0 ? Moss[5] : Moss[3]);
+            }
+        }
+    }
+
+    private static void Ripple(Image cell, int stage)
+    {
+        int half = stage < 2 ? 13 + (stage * 2) : 18 - stage;
+        for (int x = -half; x <= half; x++)
+        {
+            int px = 48 + x;
+            bool broken = (x + (stage * 3) + 40) % 7 == 0;
+            cell.Set(px, 79, Math.Abs(x) >= half - 1 ? Line : Pallid[2]);
+            if (!broken)
+            {
+                cell.Set(px, 78, Math.Abs(x) >= half - 2 ? Pallid[3] : Pallid[4]);
+            }
+        }
+    }
+
+    // Gran's figure in a green shawl and a brown skirt, under a broad hat of plaited reed.
+    private static void Sedge()
+    {
+        Image gran = Png.Read("Assets/Characters/Grandmother.png");
+        Image recolored = Frost.Repaint(gran, (_, _, pixel) =>
+        {
+            (double hue, double saturation, double value) = Frost.Shade(pixel);
+            return value < 0.1 ? pixel
+                : hue is > 0.9 or < 0.012 && saturation > 0.4 ? Frost.Step(Moss, value * 1.05)
+                : hue is > 0.72 and <= 0.9 && saturation > 0.25 ? Frost.Step(Peat, value * 1.05)
+                : pixel;
+        });
+        Image sheet = new(gran.Width, gran.Height);
+        sheet.Paste(recolored, 0, 0);
+        for (int column = 0; column < gran.Width / 64; column++)
+        {
+            int left = column * 64;
+            int top = Enumerable.Range(0, 64).First(y => Enumerable.Range(0, 64).Any(x => gran.Alpha(left + x, y) != 0));
+            List<int> crown = [.. Enumerable.Range(0, 64).Where(x => Enumerable.Range(top, 8).Any(y => gran.Alpha(left + x, y) != 0))];
+            int middle = (crown[0] + crown[^1] + 1) / 2;
+            Image hat = new(64, 64);
+            (int Down, int Half)[] rows = [(0, 1), (1, 3), (2, 4), (3, 6), (4, 7), (5, 9), (6, 11), (7, 12)];
+            foreach ((int down, int half) in rows)
+            {
+                for (int x = -half; x <= half; x++)
+                {
+                    uint straw = down == 7 ? Peat[4] : (x + (down * 2) + 40) % 5 == 0 ? Peat[5] : x > half / 3 ? 0xFFD9C078 : 0xFFAE9250;
+                    hat.Set(middle + x, top - 2 + down, straw);
+                }
+            }
+
+            Image cell = sheet.Crop(left, 0, 64, 64);
+            Over(cell, hat);
+            sheet.Paste(cell, left, 0);
+        }
+
+        Png.Write("Assets/Characters/Sedge.png", sheet);
+    }
+
+    // Mirebloom, toad skin, the wading draught, the mud eel and the Heron Plume go after the icons already there.
+    private static void Icons(string path)
+    {
+        Image old = Png.Read(path);
+        Image sheet = new(57 * 18, 18);
+        sheet.Paste(old.Crop(0, 0, 52 * 18, 18), 0, 0);
+        Dictionary<char, uint> colors = new()
+        {
+            ['#'] = Line, ['g'] = Moss[4], ['G'] = Moss[5], ['d'] = Moss[2], ['y'] = 0xFFE6E45A, ['Y'] = 0xFFFBFFD0, ['o'] = 0xFFB9A62C,
+            ['t'] = 0xFFC2AE6E, ['c'] = 0xFF8A5A2E, ['k'] = 0xFFB9D6DE, ['w'] = 0xFFF4FFFF, ['b'] = Peat[4], ['B'] = Peat[5], ['n'] = Peat[6],
+            ['s'] = 0xFF5D6F86, ['S'] = 0xFF8FA4BC, ['p'] = 0xFFC9D8E6, ['r'] = 0xFFB8452E,
+        };
+        string[][] icons =
+        [
+            [
+                "..................",
+                "..................",
+                ".......####.......",
+                "......#yYYy#......",
+                "...###oyYYyo###...",
+                "..#yYy#oyyo#yYy#..",
+                "..#oyyo#oo#oyyo#..",
+                "...#oo#.##.#oo#...",
+                "....##.#g#..##....",
+                ".......#g#........",
+                "..##...#g#...##...",
+                ".#GG#..#g#..#GG#..",
+                ".#dgG#.#g#.#Ggd#..",
+                "..#dgG##g##Ggd#...",
+                "...##dgggggd##....",
+                ".....##dgd##......",
+                ".......###........",
+                "..................",
+            ],
+            [
+                "..................",
+                "..................",
+                "...###......###...",
+                "..#gGG#....#GGg#..",
+                "..#ggGG####GGgg#..",
+                "...#gGGGGGGGGg#...",
+                "...#gGdGGGGdGg#...",
+                "....#gGGGGGGg#....",
+                "....#gGGdGGGg#....",
+                "....#ggGGGGgg#....",
+                "...#ggdGGGGdgg#...",
+                "..#gGg#gGGg#gGg#..",
+                "..#gg#.#gg#.#gg#..",
+                "..###..#dd#..###..",
+                "........##........",
+                "..................",
+                "..................",
+                "..................",
+            ],
+            [
+                "..................",
+                "......######......",
+                "......#cccc#......",
+                ".......#kk#.......",
+                ".......#kk#.......",
+                "......#kwwk#......",
+                ".....#kwkkkk#.....",
+                "....#kwggggkk#....",
+                "...#kwGGGGGGgk#...",
+                "...#kgGwGGGGgk#...",
+                "...#kgGGGGyGgk#...",
+                "...#kgGyGGGGgk#...",
+                "...#kdgGGGGgdk#...",
+                "....#kddggddk#....",
+                ".....#kkkkkk#.....",
+                "......######......",
+                "..................",
+                "..................",
+            ],
+            [
+                "..................",
+                "..................",
+                "..........####....",
+                "........##nnBB#...",
+                ".......#nnBwBBb#..",
+                "......#nBB##Bbb#..",
+                "......#BBb#.###...",
+                "......#nBBb#......",
+                ".......#nBBb#.....",
+                "........#nBBb#....",
+                ".........#nBBb#...",
+                "....###...#BBb#...",
+                "...#nBB####BBb#...",
+                "..#nB#BBBBBbbb#...",
+                "..#B#.#bbbbb##....",
+                "...#...#####......",
+                "..................",
+                "..................",
+            ],
+            [
+                "..............##..",
+                "............##pp#.",
+                "..........##ppSp#.",
+                ".........#ppSSsp#.",
+                "........#pSSpSs#..",
+                ".......#pSSpSss#..",
+                "......#pSSpSss#...",
+                "......#SSpSss#....",
+                ".....#SSpSss#.....",
+                ".....#SpSss#......",
+                "....#SpSs##.......",
+                "....#rr##.........",
+                "...#rr#...........",
+                "...#c#............",
+                "..#c#.............",
+                "..##..............",
+                "..................",
+                "..................",
+            ],
+        ];
+        for (int i = 0; i < icons.Length; i++)
+        {
+            for (int y = 0; y < 18; y++)
+            {
+                for (int x = 0; x < 18; x++)
+                {
+                    if (colors.TryGetValue(icons[i][y][x], out uint color))
+                    {
+                        sheet.Set(((52 + i) * 18) + x, y, color);
+                    }
+                }
+            }
+        }
+
+        Png.Write(path, sheet);
+    }
+}
+
+// The toads, drawn from scratch at their own sizes. Rows are sitting, hopping, lashing out with the tongue, being
+// hurt then rolling over dead, and for the big one a fifth: rearing up and coming down on its belly.
+internal static class Toads
+{
+    public static readonly Hide Mire = new(
+        1,
+        0xFF2E3D1B, 0xFF55702A, 0xFF87A23C, 0xFF6C8233,
+        0xFFB7A262, 0xFFE0D098,
+        82,
+        false);
+
+    // Old and enormous: the colour of the bottom of a pond, with moss and reeds growing on its back.
+    public static readonly Hide Gulper = new(
+        2,
+        0xFF26261C, 0xFF454A2C, 0xFF6C7040, 0xFF8A5A66,
+        0xFF9C8A58, 0xFFCDBA84,
+        124,
+        true);
+
+    private static readonly uint Line = 0xFF0C100B;
+
+    private static readonly uint Tongue = 0xFFC8486A;
+
+    private static readonly uint TongueLight = 0xFFEC7E98;
+
+    public static void Make(string path, int width, int height, Hide hide)
+    {
+        int rows = hide.Overgrown ? 5 : 4;
+        Image sheet = new(width * 6, height * rows);
+        void Place(int column, int row, Pose pose)
+        {
+            Image cell = new(width, height);
+            Draw(cell, hide, pose);
+            sheet.Paste(cell, column * width, row * height);
+        }
+
+        // Sitting: the throat swells and falls, and once it blinks.
+        int[] throat = [0, 1, 2, 2, 1, 0];
+        for (int column = 0; column < 6; column++)
+        {
+            Place(column, 0, new Pose { Throat = throat[column], Shut = column == 4 });
+        }
+
+        // Hopping: crouch, push off, through the air twice, land, settle. It travels in the second to fourth.
+        Pose[] hop =
+        [
+            new() { Squash = 2 },
+            new() { Lift = 4, Reach = 1, Tilt = 2 },
+            new() { Lift = 9, Reach = 2, Tilt = 1 },
+            new() { Lift = 6, Reach = 1, Tilt = -2 },
+            new() { Squash = 3 },
+            new() { Squash = 1 },
+        ];
+        for (int column = 0; column < 6; column++)
+        {
+            Place(column, 1, hop[column]);
+        }
+
+        // The throat fills as it takes aim, then the tongue is out and in again.
+        Pose[] lash =
+        [
+            new() { Throat = 3, Tilt = 1 },
+            new() { Throat = 4, Tilt = 2, Squash = 1 },
+            new() { Throat = 5, Tilt = 3, Squash = 1 },
+            new() { Open = true, Tongue = hide.Lash, Tilt = -1 },
+            new() { Open = true, Tongue = hide.Lash / 2 },
+            new() { Throat = 1 },
+        ];
+        for (int column = 0; column < 6; column++)
+        {
+            Place(column, 2, lash[column]);
+        }
+
+        Place(0, 3, new Pose { Shut = true, Tilt = 3, Squash = 2 });
+        Place(1, 3, new Pose { Shut = true, Tilt = -2, Squash = 3, Open = true });
+        Place(2, 3, new Pose { Shut = true, Tilt = 4, Squash = 1, Lift = 3 });
+        Place(3, 3, new Pose { Belly = 1 });
+        Place(4, 3, new Pose { Belly = 2 });
+        Place(5, 3, new Pose { Belly = 3 });
+
+        if (rows == 5)
+        {
+            Pose[] slam =
+            [
+                new() { Tilt = 5, Throat = 2 },
+                new() { Tilt = 6, Lift = 14, Reach = 1, Throat = 3 },
+                new() { Tilt = 3, Lift = 30, Reach = 2, Throat = 3 },
+                new() { Squash = 6, Open = true },
+                new() { Squash = 4 },
+                new() { Squash = 1 },
+            ];
+            for (int column = 0; column < 6; column++)
+            {
+                Place(column, 4, slam[column]);
+            }
+        }
+
+        Png.Write(path, sheet);
+    }
+
+    // Facing right, its feet on the bottom row and its middle in the middle of the cell.
+    private static void Draw(Image cell, Hide hide, Pose pose)
+    {
+        int s = hide.Size;
+        int middle = cell.Width / 2;
+        int floor = cell.Height - 1;
+        if (pose.Belly > 0)
+        {
+            Upturned(cell, hide, pose.Belly);
+            return;
+        }
+
+        int lift = pose.Lift;
+        int squash = pose.Squash * (s == 1 ? 1 : 2);
+        int bodyY = floor - (13 * s) - lift + (squash / 2);
+        int headY = bodyY - (5 * s) - pose.Tilt + (squash / 2);
+        int headX = middle + (8 * s);
+
+        // The far legs, behind everything.
+        Leg(cell, hide, middle - (7 * s), bodyY + (3 * s), floor - lift, pose.Reach, true, true);
+        Arm(cell, hide, middle + (6 * s), bodyY + (4 * s), floor - lift, pose.Reach, true);
+
+        // Body, rising to the shoulders.
+        Blob(cell, middle - (3 * s), bodyY + (squash / 3), (15 * s) + (squash / 2), (10 * s) - (squash / 2), hide.Skin, hide.Light, hide.Dark);
+        Blob(cell, middle + (4 * s), bodyY - (2 * s) - (pose.Tilt / 2) + (squash / 2), 11 * s, (9 * s) - (squash / 2), hide.Skin, hide.Light, hide.Dark);
+
+        // The far eye stands up behind the head.
+        Eye(cell, hide, headX - (3 * s), headY - (6 * s), pose.Shut, true);
+        Blob(cell, headX, headY, 10 * s, (7 * s) - (squash / 3), hide.Skin, hide.Light, hide.Dark);
+
+        // The pale underside of chin and chest, and the throat when it fills.
+        Blob(cell, middle + (7 * s), bodyY + (4 * s), 8 * s, Math.Max((5 * s) - (squash / 2), 2), hide.Belly, hide.BellyLight, hide.Belly);
+        if (pose.Throat > 0)
+        {
+            Blob(cell, headX + (2 * s), headY + (6 * s), (4 + pose.Throat) * s, (2 + (pose.Throat * 2 / 3)) * s, hide.Belly, hide.BellyLight, hide.Belly);
+        }
+
+        // Warts down the back.
+        foreach ((int dx, int dy) in new[] { (-13, -2), (-9, -6), (-5, -3), (-1, -7), (-11, 3), (-3, 2), (3, -8) })
+        {
+            int x = middle + (dx * s);
+            int y = bodyY + (dy * s) + (squash / 2);
+            for (int i = 0; i < s; i++)
+            {
+                cell.Set(x + i, y, hide.Wart);
+                cell.Set(x + i + 1, y, hide.Wart);
+                cell.Set(x + i + 1, y + 1, hide.Dark);
+                y--;
+            }
+        }
+
+        if (hide.Overgrown)
+        {
+            Growth(cell, middle, bodyY + (squash / 2));
+        }
+
+        // The mouth: a long dark line, or a gape.
+        int mouthY = headY + (2 * s);
+        if (pose.Open)
+        {
+            Blob(cell, headX + (5 * s), mouthY + s, 5 * s, 3 * s, 0xFF5A1626, 0xFF7C2438, 0xFF3A0C18);
+        }
+        else
+        {
+            for (int x = headX - (4 * s); x <= headX + (9 * s); x++)
+            {
+                int y = mouthY + (x < headX - (2 * s) ? -s : 0) + (x > headX + (7 * s) ? -1 : 0);
+                cell.Set(x, y, Line);
+                if (s > 1)
+                {
+                    cell.Set(x, y + 1, Line);
+                }
+            }
+        }
+
+        cell.Set(headX + (8 * s), headY - (2 * s), Line);
+        Eye(cell, hide, headX + (2 * s), headY - (6 * s), pose.Shut, false);
+
+        // The near legs, in front.
+        Leg(cell, hide, middle - (8 * s), bodyY + (4 * s), floor - lift, pose.Reach, false, false);
+        Arm(cell, hide, middle + (9 * s), bodyY + (5 * s), floor - lift, pose.Reach, false);
+
+        if (pose.Tongue > 0)
+        {
+            Lick(cell, s, headX + (6 * s), mouthY + s, middle + pose.Tongue, floor - (13 * s));
+        }
+    }
+
+    private static void Eye(Image cell, Hide hide, int x, int y, bool shut, bool far)
+    {
+        int s = hide.Size;
+        Blob(cell, x, y, 4 * s, 4 * s, far ? hide.Dark : hide.Skin, far ? hide.Skin : hide.Light, hide.Dark);
+        if (far)
+        {
+            return;
+        }
+
+        if (shut)
+        {
+            for (int dx = -2 * s; dx <= 2 * s; dx++)
+            {
+                cell.Set(x + dx, y, Line);
+            }
+
+            return;
+        }
+
+        for (int dy = -2 * s; dy <= 2 * s; dy++)
+        {
+            for (int dx = -2 * s; dx <= 2 * s; dx++)
+            {
+                if ((dx * dx) + (dy * dy) <= (4 * s * s) + s)
+                {
+                    cell.Set(x + dx + s, y + dy, dy < 0 ? 0xFFFFE066 : 0xFFE8A81C);
+                }
+            }
+        }
+
+        // A level slit of a pupil.
+        for (int dx = -s; dx <= s; dx++)
+        {
+            for (int dy = 0; dy < s; dy++)
+            {
+                cell.Set(x + dx + s, y + dy, Line);
+            }
+        }
+
+        cell.Set(x + s + s, y - s, 0xFFFFFFFF);
+    }
+
+    // A hind leg: the folded thigh and the long foot along the ground, or stretched out behind in a leap.
+    private static void Leg(Image cell, Hide hide, int x, int y, int floor, int reach, bool far, bool behind)
+    {
+        int s = hide.Size;
+        uint skin = far ? hide.Dark : hide.Skin;
+        uint light = far ? hide.Skin : hide.Light;
+        int shift = behind ? 4 * s : 0;
+        Image layer = new(cell.Width, cell.Height);
+        if (reach == 0)
+        {
+            Blob(cell, x + shift, y, 7 * s, 6 * s, skin, light, hide.Dark);
+            Stroke(layer, x + shift - (4 * s), y + (4 * s), x + shift - (6 * s), floor - s, 3 * s, skin);
+            Stroke(layer, x + shift - (6 * s), floor - s, x + shift + (6 * s), floor - s, 3 * s, skin);
+        }
+        else
+        {
+            Blob(cell, x + shift, y + s, 5 * s, 4 * s, skin, light, hide.Dark);
+            int kneeX = x + shift - (7 * reach * s);
+            int kneeY = y + (4 * s);
+            Stroke(layer, x + shift - (2 * s), y + (2 * s), kneeX, kneeY, 4 * s, skin);
+            Stroke(layer, kneeX, kneeY, kneeX - (4 * reach * s), Math.Min(kneeY + (7 * s), floor), 3 * s, skin);
+            Stroke(layer, kneeX - (4 * reach * s), Math.Min(kneeY + (7 * s), floor), kneeX - (9 * reach * s), Math.Min(kneeY + (8 * s), floor), 2 * s, skin);
+        }
+
+        Over(cell, layer);
+    }
+
+    private static void Arm(Image cell, Hide hide, int x, int y, int floor, int reach, bool far)
+    {
+        int s = hide.Size;
+        uint skin = far ? hide.Dark : hide.Light;
+        int shift = far ? 5 * s : 0;
+        Image layer = new(cell.Width, cell.Height);
+        int footX = x + shift + (reach * 4 * s);
+        int footY = reach == 0 ? floor - s : Math.Min(y + (7 * s), floor - s);
+        Stroke(layer, x + shift, y, footX + s, footY, 3 * s, skin);
+        Stroke(layer, footX, footY, footX + (5 * s), footY, 2 * s, skin);
+        Over(cell, layer);
+    }
+
+    private static void Lick(Image cell, int s, int fromX, int fromY, int toX, int toY)
+    {
+        Image layer = new(cell.Width, cell.Height);
+        int steps = Math.Max(toX - fromX, 1);
+        for (int i = 0; i <= steps; i++)
+        {
+            double along = i / (double)steps;
+            int x = fromX + i;
+            int y = (int)Math.Round(fromY + ((toY - fromY) * along) + (Math.Sin(along * Math.PI) * 3 * s));
+            for (int t = 0; t < 2 + s; t++)
+            {
+                layer.Set(x, y + t - s, t == 0 ? TongueLight : Tongue);
+            }
+        }
+
+        // The sticky bulb at its end.
+        Blob(layer, toX - s, toY, 3 * s, 2 * s + 1, Tongue, TongueLight, 0xFF8E2A48);
+        Over(cell, layer);
+    }
+
+    // Moss over the shoulders, reeds standing up from it, and an old fish spear it never managed to shed.
+    private static void Growth(Image cell, int middle, int bodyY)
+    {
+        Image layer = new(cell.Width, cell.Height);
+        foreach ((int x, int height, int lean) in new[] { (-24, 16, -4), (-19, 24, -2), (-14, 13, 1), (-8, 20, 3), (-29, 9, -5) })
+        {
+            Stroke(layer, middle + x, bodyY - 14, middle + x + lean, bodyY - 14 - height, 2, 0xFF7C8C3A);
+            if (height > 15)
+            {
+                Stroke(layer, middle + x + lean, bodyY - 14 - height, middle + x + lean, bodyY - 9 - height, 4, 0xFF7A5A32);
+            }
+        }
+
+        Stroke(layer, middle - 30, bodyY - 6, middle - 46, bodyY - 28, 2, 0xFF9A7A4A);
+        Over(cell, layer);
+        for (int x = -28; x <= -2; x++)
+        {
+            int depth = 2 + ((x * x * 3) % 5);
+            int y = 0;
+            while (y < cell.Height - 1 && cell.Alpha(middle + x, y + 20) == 0)
+            {
+                y++;
+            }
+
+            for (int down = 0; down < depth; down++)
+            {
+                int at = bodyY - 17 + down + (Math.Abs(x + 12) * Math.Abs(x + 12) / 40);
+                if (cell.Alpha(middle + x, at) != 0)
+                {
+                    cell.Set(middle + x, at, down == 0 ? 0xFF8FA444 : 0xFF556B2A);
+                }
+            }
+        }
+    }
+
+    // Rolled onto its back, legs in the air, sinking flatter.
+    private static void Upturned(Image cell, Hide hide, int stage)
+    {
+        int s = hide.Size;
+        int middle = cell.Width / 2;
+        int floor = cell.Height - 1;
+        int tall = (11 - (stage * 2)) * s;
+        int wide = (15 + stage) * s;
+        int centre = floor - tall;
+        Image legs = new(cell.Width, cell.Height);
+        int kick = stage == 1 ? 3 * s : 0;
+        Stroke(legs, middle - (10 * s), centre - (2 * s), middle - (16 * s), centre - (9 * s) + (stage * 2 * s), 3 * s, hide.Dark);
+        Stroke(legs, middle - (16 * s), centre - (9 * s) + (stage * 2 * s), middle - (11 * s) + kick, centre - (14 * s) + (stage * 4 * s), 2 * s, hide.Dark);
+        Stroke(legs, middle + (6 * s), centre - (3 * s), middle + (10 * s), centre - (11 * s) + (stage * 3 * s), 3 * s, hide.Skin);
+        Stroke(legs, middle - (3 * s), centre - (3 * s), middle - (5 * s) - kick, centre - (12 * s) + (stage * 3 * s), 3 * s, hide.Skin);
+        Over(cell, legs);
+        Blob(cell, middle - (2 * s), floor - (tall / 2) - s, wide, (tall / 2) + (2 * s), hide.Skin, hide.Light, hide.Dark);
+        Blob(cell, middle - s, floor - tall + s, wide - (3 * s), Math.Max((tall / 2) - s, 2), hide.Belly, hide.BellyLight, hide.Belly);
+        Blob(cell, middle + (13 * s), floor - (4 * s), 7 * s, 4 * s, hide.Skin, hide.Light, hide.Dark);
+        foreach (int dx in new[] { -1, 0, 1 })
+        {
+            cell.Set(middle + (15 * s) + dx, floor - (5 * s) + dx, Line);
+            cell.Set(middle + (15 * s) - dx, floor - (5 * s) + dx, Line);
+        }
+    }
+
+    private static void Stroke(Image layer, int fromX, int fromY, int toX, int toY, int size, uint color)
+    {
+        int steps = Math.Max(Math.Max(Math.Abs(toX - fromX), Math.Abs(toY - fromY)), 1);
+        for (int i = 0; i <= steps; i++)
+        {
+            int x = (int)Math.Round(fromX + ((toX - fromX) * i / (double)steps)) - (size / 2);
+            int y = (int)Math.Round(fromY + ((toY - fromY) * i / (double)steps)) - (size / 2);
+            for (int dy = 0; dy < size; dy++)
+            {
+                for (int dx = 0; dx < size; dx++)
+                {
+                    if (x + dx >= 1 && y + dy >= 1 && x + dx < layer.Width - 1 && y + dy < layer.Height)
+                    {
+                        layer.Set(x + dx, y + dy, color);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void Over(Image target, Image layer)
+    {
+        for (int y = 0; y < target.Height; y++)
+        {
+            for (int x = 0; x < target.Width; x++)
+            {
+                if (layer.Alpha(x, y) != 0)
+                {
+                    target.Set(x, y, layer.Get(x, y));
+                }
+                else if (layer.Alpha(x - 1, y) != 0 || layer.Alpha(x + 1, y) != 0 || layer.Alpha(x, y - 1) != 0 || layer.Alpha(x, y + 1) != 0)
+                {
+                    target.Set(x, y, Line);
+                }
+            }
+        }
+    }
+
+    // A rounded shape lit from above and ahead, outlined, laid over what is there.
+    private static void Blob(Image cell, int middleX, int middleY, int radiusX, int radiusY, uint body, uint light, uint dim)
+    {
+        Image layer = new(cell.Width, cell.Height);
+        for (int y = -radiusY; y <= radiusY; y++)
+        {
+            for (int x = -radiusX; x <= radiusX; x++)
+            {
+                double across = x / (radiusX + 0.35);
+                double down = y / (radiusY + 0.35);
+                int px = middleX + x;
+                int py = middleY + y;
+                if ((across * across) + (down * down) > 1 || px < 1 || py < 1 || px >= cell.Width - 1 || py >= cell.Height)
+                {
+                    continue;
+                }
+
+                bool lit = ((across - 0.25) * (across - 0.25)) + ((down + 0.45) * (down + 0.45)) < 0.22;
+                bool shade = down > 0.45 || across < -0.72;
+                layer.Set(px, py, lit ? light : shade ? dim : body);
+            }
+        }
+
+        Over(cell, layer);
+    }
+
+    internal sealed record Hide(int Size, uint Dark, uint Skin, uint Light, uint Wart, uint Belly, uint BellyLight, int Lash, bool Overgrown);
+
+    private sealed record Pose
+    {
+        public int Throat { get; init; }
+
+        public int Squash { get; init; }
+
+        public int Lift { get; init; }
+
+        public int Reach { get; init; }
+
+        public int Tilt { get; init; }
+
+        public int Tongue { get; init; }
+
+        public int Belly { get; init; }
+
+        public bool Shut { get; init; }
+
+        public bool Open { get; init; }
     }
 }
 

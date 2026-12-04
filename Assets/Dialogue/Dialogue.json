@@ -1468,6 +1468,109 @@
           ]
         }
       }
+    },
+    "sedge": {
+      "name": "Sedge the Eel-catcher",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Mind the pot. Mind the net. Mind everything, really.",
+            "Sedge. I take eels out of the mire, and so far it hasn't taken me."
+          ],
+          "choices": [
+            {
+              "text": "What is this place?",
+              "goto": "mire"
+            },
+            {
+              "text": "What's that green fog?",
+              "goto": "gas"
+            },
+            {
+              "text": "Tell me about the toads.",
+              "goto": "toads"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Still above water. That's the whole trick."
+          ],
+          "choices": [
+            {
+              "text": "What is this place?",
+              "goto": "mire"
+            },
+            {
+              "text": "What's that green fog?",
+              "goto": "gas"
+            },
+            {
+              "text": "Tell me about the toads.",
+              "goto": "toads"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "What else? The traps can wait."
+          ],
+          "choices": [
+            {
+              "text": "What is this place?",
+              "goto": "mire"
+            },
+            {
+              "text": "What's that green fog?",
+              "goto": "gas"
+            },
+            {
+              "text": "Tell me about the toads.",
+              "goto": "toads"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "mire": {
+          "lines": [
+            "The Mirefen. Black water you wade, boards you don't, and things lying under both.",
+            "If you see a skull sitting in the bog, don't assume its owner has finished with it."
+          ],
+          "goto": "menu"
+        },
+        "gas": {
+          "lines": [
+            "Rot-breath, up from the vents. It comes and goes. Linger in it and you'll turn green.",
+            "Show it a flame and it goes up all at once. Very handy, from a distance."
+          ],
+          "goto": "menu"
+        },
+        "toads": {
+          "lines": [
+            "The tongue is the danger. It hooks you and reels you in to where the rest of the toad is.",
+            "Get your guard up, or be somewhere else when the throat finishes swelling."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Keep your feet dry. You won't, but keep them."
+          ]
+        }
+      }
     }
   }
 }

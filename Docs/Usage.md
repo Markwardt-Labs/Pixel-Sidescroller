@@ -73,7 +73,8 @@ Set `Character` to a key of the dialogue file to let the player talk to it.
 ## Placing enemies
 
 Add a `Node2D` with `Enemy.cs` under a level's `Enemies` node, where its feet go, with a child `Sprite2D`
-named `Sprite` using a sheet of `Assets/Enemies/` (6 columns, 4 rows, 5 for a frost wolf or a spider, `Centered` off, offset
+named `Sprite` using a sheet of `Assets/Enemies/` (6 columns, 4 rows, 5 for a frost wolf, a spider, the drowned or Old
+Gulper, `Centered` off, offset
 `(-cell width / 2, -cell height)`). Set `Kind`, `PatrolRange` and `FacesLeft`, and set the level's `Hostile`.
 Bushes or tall grass under a `Cover` node become hiding places. A bat is placed on the ground like the rest
 and hangs above it by itself. A spider is placed the same way, under rock high enough
@@ -115,6 +116,8 @@ slime and the ember slime (from the slime), the Slime Queen and her font, the Ba
 board, the waystone, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`), the
 item icons from slime gel on, everything of Frostfell (the snowbound landscape, ground and growth, the frost wolf
 from the dire wolf, the Rime Troll from the brute, Torvald from the miner, and the snow imp, ice and rotten ledge),
+everything of the Mirefen (its landscape, ground and growth, bog water, gas and vents, the mire toad, Old Gulper, the
+drowned, and Sedge from Gran),
 the hound that follows (from the village dog), the mound and hole of a buried cache and the art of each weapon put away (from its weapon sheet, or drawn as a scabbard).
 It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's
 spear and the wizard's staff held still), the firebolt and the top of the hero staff's smear. It also keeps the
@@ -175,6 +178,18 @@ Set the level's `Cold`: snow replaces rain, the far landscape turns white and th
   using `Assets/Props/Ledge.png` (2 `Hframes`, `Centered` off, offset `(-32, -2)`) and a `StaticBody2D` named `Body`
   holding a one-way `CollisionShape2D` named `Shape`, 64x8, 4 pixels down. One walked at a run holds long enough
   to cross.
+
+## Making a place a marsh
+
+Set the level's `Marsh`: the far landscape drowns and the sky takes a haze. Paint with `Assets/Terrain/Mire.tres`,
+which is laid out as the grass atlas is. Then:
+
+- Bog: a `Node2D` with `BogPatch.cs` under `Bog`, at the left end of the water at foot height, with its `Width`, and
+  a child `Sprite2D` named `Sprite` repeating `Assets/Terrain/Bog.png` over that width.
+- Gas: a `Node2D` with `GasVent.cs` under `Gas`, on level ground, with a `Delay` to stagger neighbours, a child
+  `Sprite` of `Assets/Props/GasVent.png` and a child `Cloud` of `Assets/Effects/Gas.png` (4 `Hframes`).
+
+Copy an existing vent or patch for the offsets and draw order. Keep both away from checkpoints and doorways.
 
 ## Filling the air
 

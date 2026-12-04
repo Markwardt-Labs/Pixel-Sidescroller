@@ -29,4 +29,7 @@ internal static class SceneKeys
 
     /// <summary>The fighting pit under the tavern.</summary>
     internal const string Pit = nameof(Pit);
+
+    /// <summary>The marsh southwest of the village.</summary>
+    internal const string Mirefen = nameof(Mirefen);
 }

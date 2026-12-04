@@ -97,7 +97,7 @@ internal sealed class FishingTests(Node testScene) : TestClass(testScene)
     public void PutsEveryBankByWater()
     {
         int spots = 0;
-        foreach (string name in new[] { "Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow", "Frostfell", "Pit" })
+        foreach (string name in new[] { "Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen", "Pit" })
         {
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             foreach (FishingSpot spot in level.Fishing)

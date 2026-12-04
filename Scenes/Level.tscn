@@ -1,5 +1,7 @@
 [gd_scene format=4]
 
+[ext_resource type="Texture2D" path="res://Assets/Props/FenSignpost.png" id="fen_sign"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Reeds.png" id="fen_reeds"]
 [ext_resource type="Script" path="res://Source/Crafting/Gatherable.cs" id="gather_script"]
 [ext_resource type="Script" path="res://Source/Crafting/Station.cs" id="station_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/AlchemyTable.png" id="craft_AlchemyTable"]
@@ -382,6 +384,18 @@ offset = Vector2(-15, -69)
 [node name="Signpost" type="Sprite2D" parent="Decor" unique_id=709994144]
 position = Vector2(1114, 359)
 texture = ExtResource("19_kg476")
+centered = false
+offset = Vector2(-16, -41)
+
+[node name="FenReeds" type="Sprite2D" parent="Decor"]
+position = Vector2(1334, 359)
+texture = ExtResource("fen_reeds")
+centered = false
+offset = Vector2(-24, -48)
+
+[node name="FenSign" type="Sprite2D" parent="Decor"]
+position = Vector2(1308, 359)
+texture = ExtResource("fen_sign")
 centered = false
 offset = Vector2(-16, -41)
 
@@ -901,6 +915,13 @@ script = ExtResource("door_script")
 Destination = 6
 DestinationDoor = "East"
 Prompt = "Take the pass to Frostfell"
+
+[node name="Mirefen" type="Marker2D" parent="Doors"]
+position = Vector2(1308, 358)
+script = ExtResource("door_script")
+Destination = 8
+DestinationDoor = "East"
+Prompt = "Take the boardwalk to the Mirefen"
 
 [node name="Wilds" type="Marker2D" parent="Doors"]
 position = Vector2(3796, 358)

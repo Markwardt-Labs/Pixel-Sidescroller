@@ -3,7 +3,7 @@ namespace Markwardt.PixelSidescroller.Tests;
 /// <summary>Checks attuning, the travel menu and where the stones stand.</summary>
 internal sealed class WaystoneTests(Node testScene) : TestClass(testScene)
 {
-    private readonly List<string> scenes = ["Level", "Wilds", "Cave", "Barrow", "Frostfell"];
+    private readonly List<string> scenes = ["Level", "Wilds", "Cave", "Barrow", "Frostfell", "Mirefen"];
     private Satchel satchel = null!;
     private Waystones waystones = null!;
     private WaystoneMenu menu = null!;
@@ -98,7 +98,7 @@ internal sealed class WaystoneTests(Node testScene) : TestClass(testScene)
             level.Free();
         }
 
-        ids.Count.ShouldBe(5);
+        ids.Count.ShouldBe(6);
         ids.Distinct().Count().ShouldBe(ids.Count);
     }
 }

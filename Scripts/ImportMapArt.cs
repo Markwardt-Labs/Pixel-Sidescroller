@@ -15,8 +15,8 @@ if (args.Length != 1 || !Directory.Exists(Path.Combine(args[0], "Assets", "Tiles
 
 Directory.CreateDirectory("Assets/Map");
 
-// Deep water, shallow water, sand, grass, forest floor, dirt, rock and snow, twelve looks of each.
-Save("Terrain", Source("Tiles", "Terrain").Crop(0, 0, 8 * 32, 192));
+// Deep water, shallow water, sand, grass, forest floor, dirt, rock, snow and mire, twelve looks of each.
+Save("Terrain", Source("Tiles", "Terrain").Crop(0, 0, 9 * 32, 192));
 
 // Four rows each of the dirt track, the cobbled road and the track worn through snow.
 Image roads = Source("Tiles", "Roads");
@@ -37,10 +37,11 @@ rocks.Paste(landmarks.Crop(3 * 96, 0, 96, 192), 0, 0);
 rocks.Paste(landmarks.Crop(13 * 96, 0, 96, 192), 96, 0);
 Save("Rocks", rocks);
 
-// A cell of 128 by 136 for each place, in the order village, cave, wilds, barrow, Frostfell, standing on its bottom edge.
+// A cell of 128 by 136 for each place, in the order village, cave, wilds, barrow, Frostfell, Mirefen, standing on its
+// bottom edge.
 Image places = Source("Buildings", "Places");
 Image homes = Source("Buildings", "Homes");
-Image sites = new(5 * 128, 136);
+Image sites = new(6 * 128, 136);
 
 // Houses of the plain style (the first four rows), the farthest first: column, row, and where its front corner stands
 // from the middle of the cell's bottom edge.
@@ -54,6 +55,14 @@ sites.Over(landmarks.Crop(12 * 96, 0, 96, 64), 128 + 16, 136 - 62);
 sites.Over(places.Crop(3 * 128, 56, 128, 136), 2 * 128, 0);
 sites.Over(places.Crop(1 * 128, 56, 128, 136), 3 * 128, 0);
 sites.Over(places.Crop(4 * 128, 56, 128, 136), 4 * 128, 0);
+
+// The Mirefen is an eel-catcher's hut on stilts, with drowned timber on one side of it and cattails on the other.
+Image fen = new(128, 136);
+fen.Over(landmarks.Crop(52 * 96, 0, 96, 64), -16, 136 - 74);
+fen.Over(Source("Buildings", "Lairs").Crop(9 * 96, 0, 96, 160), 64 - 42, 130 - 153);
+fen.Over(landmarks.Crop(10 * 96, 0, 96, 64), 52, 136 - 60);
+fen.Over(landmarks.Crop(48 * 96, 0, 96, 64), 4, 136 - 58);
+sites.Paste(fen, 5 * 128, 0);
 Save("Landmarks", sites);
 return 0;
 

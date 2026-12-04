@@ -44,4 +44,7 @@ internal enum PotionEffect
 
     /// <summary>Keeps the cold off for a while.</summary>
     Warmth,
+
+    /// <summary>Lets bog water be crossed freely for a while.</summary>
+    Wading,
 }

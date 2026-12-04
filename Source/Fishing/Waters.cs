@@ -11,4 +11,7 @@ internal enum Waters
 
     /// <summary>A hole cut in the ice of the high pass.</summary>
     Ice,
+
+    /// <summary>The brown channels of the mire.</summary>
+    Mire,
 }

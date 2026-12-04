@@ -173,6 +173,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     private readonly float stoneAside = 0.25f;
     private readonly float quakeReach = 100;
     private readonly float fistReach = 20;
+    private readonly float bellyReach = 44;
     private readonly double wetLasts = 8;
     private readonly double cooledFor = 8;
     private readonly float conducting = 1.5f;
@@ -184,6 +185,10 @@ internal sealed class EnemyBrain : IEnemyBrain
     private readonly float pounceFrom = 120;
     private readonly float pounceSpeed = 215;
     private readonly double leapTime = 0.5;
+    private readonly float surfaceFrom = 56;
+    private readonly double riseFor = 0.6;
+    private readonly float underBelly = 60;
+    private double rising;
     private double bared;
     private double wet;
     private double cooled;
@@ -237,7 +242,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     public bool Unaware => kind != EnemyKind.Dummy && State is EnemyState.Patrol or EnemyState.Suspicious;
 
     /// <inheritdoc />
-    public bool Disguised => kind == EnemyKind.Mimic && State == EnemyState.Patrol;
+    public bool Disguised => State == EnemyState.Patrol && (kind == EnemyKind.Mimic || (kind == EnemyKind.Drowned && Math.Abs(X - home) < 1));
 
     /// <inheritdoc />
     public bool Helpless => kind != EnemyKind.Dummy && State is EnemyState.Staggered or EnemyState.Frozen or EnemyState.Snared;
@@ -299,6 +304,9 @@ internal sealed class EnemyBrain : IEnemyBrain
             EnemyKind.Imp => new EnemyStats(28, 6, 64, 190, 0.7, 1.3, 220, Ranged: true, ColdBorn: true),
             EnemyKind.Troll => new EnemyStats(460, 24, 36, 52, 0.85, 1, 300, Sturdy: true, Boss: true, ColdBorn: true),
             EnemyKind.Shieldbearer => new EnemyStats(80, 15, 38, 40, 0.65, 1.1, 180),
+            EnemyKind.Toad => new EnemyStats(52, 11, 48, 84, 0.65, 1.1, 200),
+            EnemyKind.Drowned => new EnemyStats(95, 18, 30, 36, 0.7, 1, 140),
+            EnemyKind.Gulper => new EnemyStats(480, 22, 34, 120, 0.8, 1.1, 320, Sturdy: true, Boss: true),
             _ => new EnemyStats(1000, 0, 0, 0, 0, 0, 0, Sturdy: true),
         };
         Health = Stats.Health;
@@ -325,6 +333,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         wet = 0;
         cooled = 0;
         bared = 0;
+        rising = 0;
         Height = Stats.Flies ? hover : this.perch;
     }
 
@@ -379,6 +388,13 @@ internal sealed class EnemyBrain : IEnemyBrain
             return LieInWait(view);
         }
 
+        // Coming up out of the mire it can only be watched, and struck.
+        if (rising > 0)
+        {
+            rising -= delta;
+            return Pose(4, 2 + Math.Min((int)((1 - (rising / riseFor)) * 4), 3));
+        }
+
         if (State == EnemyState.WindUp)
         {
             return WindUp(view, delta);
@@ -397,7 +413,7 @@ internal sealed class EnemyBrain : IEnemyBrain
                 State = EnemyState.Alert;
             }
 
-            return Pose(2, 3 + Math.Min((int)((1 - (timer / length)) * 3), 2));
+            return Pose(AttackRow, 3 + Math.Min((int)((1 - (timer / length)) * 3), 2));
         }
 
         Sense(view, delta);
@@ -506,6 +522,7 @@ internal sealed class EnemyBrain : IEnemyBrain
             return false;
         }
 
+        rising = 0;
         Health -= hit.Damage;
         if (hit.Kind == HitKind.Burn)
         {
@@ -660,6 +677,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     {
         if (Alive && kind != EnemyKind.Dummy)
         {
+            rising = 0;
             State = EnemyState.Staggered;
             // However a shellback was thrown, it is a while getting back on its feet.
             timer = Stats.Boss ? Math.Min(seconds, 0.7) : kind == EnemyKind.Shellback ? upturnedFor : seconds;
@@ -722,6 +740,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     {
         if (Alive && kind != EnemyKind.Dummy)
         {
+            rising = kind == EnemyKind.Drowned && Disguised ? riseFor : rising;
             State = EnemyState.Alert;
             Awareness = 1;
             lastSeen = x;
@@ -806,13 +825,20 @@ internal sealed class EnemyBrain : IEnemyBrain
         return true;
     }
 
-    // A mimic neither looks nor listens: it waits to be stood by. Now and then its lid gives it away.
+    // A mimic neither looks nor listens: it waits to be stood by. Now and then its lid gives it away. The drowned wait
+    // the same way under the surface, where only the crown of a skull shows, and reach further.
     private EnemyStep LieInWait(EnemyView view)
     {
-        if (view.PlayerAlive && Math.Abs(view.PlayerX - X) <= springFrom && Math.Abs(view.PlayerDy) < 24)
+        bool drowned = kind == EnemyKind.Drowned;
+        if (view.PlayerAlive && Math.Abs(view.PlayerX - X) <= (drowned ? surfaceFrom : springFrom) && Math.Abs(view.PlayerDy) < 24)
         {
             Rouse(view.PlayerX);
-            return Stand();
+            return drowned ? Pose(4, 2) : Stand();
+        }
+
+        if (drowned)
+        {
+            return Pose(4, Cycle(1.5, 2));
         }
 
         // Settled again, it sits the way a chest does.
@@ -912,6 +938,13 @@ internal sealed class EnemyBrain : IEnemyBrain
             return Pose(1, Gait(8));
         }
 
+        // Old Gulper throws its weight about when crowded, which has to be leapt.
+        if (kind == EnemyKind.Gulper && unseen <= 0 && level && distance <= underBelly && slamWait <= 0 && cooldown <= 0)
+        {
+            BeginAttack(true);
+            return Pose(AttackRow, 0);
+        }
+
         if (unseen <= 0 && level && distance <= Stats.Range)
         {
             if (cooldown <= 0)
@@ -925,7 +958,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         if (Stats.Boss && unseen <= 0 && level && distance <= slamReach && slamWait <= 0 && cooldown <= 0)
         {
             BeginAttack(true);
-            return Pose(2, 0);
+            return Pose(AttackRow, 0);
         }
 
         bool moved = distance > 8 && Move(target, Stats.Speed, delta);
@@ -968,7 +1001,7 @@ internal sealed class EnemyBrain : IEnemyBrain
         if (timer > 0)
         {
             // One about to pounce holds its crouch: the frames after it are in the air.
-            return Pose(2, Stats.Pounces ? 0 : Math.Min((int)((1 - (timer / length)) * 3), 2));
+            return Pose(AttackRow, Stats.Pounces ? 0 : Math.Min((int)((1 - (timer / length)) * 3), 2));
         }
 
         if (Stats.Pounces || (Stats.Flies && !Stats.Ranged))
@@ -989,14 +1022,18 @@ internal sealed class EnemyBrain : IEnemyBrain
         {
             slamWait = Enraged ? 3.5 : 5;
 
-            // Whoever is right under a golem's fists is struck by them rather than by the wave, which starts beyond.
-            return Pose(2, 3) with { Slams = true, Strikes = kind == EnemyKind.Golem && Math.Abs(view.PlayerX - X) <= fistReach };
+            // Whoever is right under a golem's fists or Old Gulper's belly is struck by them rather than by the wave, which starts beyond.
+            float crush = kind switch { EnemyKind.Golem => fistReach, EnemyKind.Gulper => bellyReach, _ => -1 };
+            return Pose(AttackRow, 3) with { Slams = true, Strikes = Math.Abs(view.PlayerX - X) <= crush };
         }
 
         // A briar snaps at whoever has come too close to spit at.
         bool bites = !spitting && (!Stats.Ranged || (kind == EnemyKind.Briar && Math.Abs(view.PlayerX - X) <= biteReach));
         return Pose(2, 3) with { Strikes = bites, Shoots = !bites };
     }
+
+    // Old Gulper has a row of its own for coming down on its belly.
+    private int AttackRow => slamming && kind == EnemyKind.Gulper ? 4 : 2;
 
     private void Rest(double seconds, double pause)
     {
@@ -1190,7 +1227,7 @@ internal sealed class EnemyBrain : IEnemyBrain
     private bool Move(float target, float speed, double delta)
     {
         float before = X;
-        if (kind is EnemyKind.Slime or EnemyKind.EmberSlime or EnemyKind.Mimic or EnemyKind.SlimeQueen)
+        if (kind is EnemyKind.Slime or EnemyKind.EmberSlime or EnemyKind.Mimic or EnemyKind.SlimeQueen or EnemyKind.Toad or EnemyKind.Gulper)
         {
             // A hopper only gets anywhere while it is off the ground, so it covers more while it is.
             if (Math.Abs(Math.Clamp(target, minimum, maximum) - X) < 0.001f)
@@ -1202,6 +1239,8 @@ internal sealed class EnemyBrain : IEnemyBrain
             {
                 EnemyKind.Slime or EnemyKind.EmberSlime => (3, 2f),
                 EnemyKind.SlimeQueen => (3, 2.2f),
+                EnemyKind.Toad => (3, 2f),
+                EnemyKind.Gulper => (3, 2.2f),
                 _ => (4, 1.5f),
             };
             if (Gait(hopRate) is int frame && frame >= 1 && frame <= landing)
@@ -1222,9 +1261,9 @@ internal sealed class EnemyBrain : IEnemyBrain
         => Cycle(
             kind switch
             {
-                EnemyKind.Slime or EnemyKind.EmberSlime or EnemyKind.Mimic => hopRate,
-                // Her bulk makes a slower thing of every hop.
-                EnemyKind.SlimeQueen => slowHopRate,
+                EnemyKind.Slime or EnemyKind.EmberSlime or EnemyKind.Mimic or EnemyKind.Toad => hopRate,
+                // Bulk makes a slower thing of every hop.
+                EnemyKind.SlimeQueen or EnemyKind.Gulper => slowHopRate,
                 // Short legs have to scuttle to keep up, a spider's at the rate that keeps its planted feet from sliding.
                 EnemyKind.Shellback => framesPerSecond * 1.6,
                 EnemyKind.Spider => framesPerSecond * 2.25,

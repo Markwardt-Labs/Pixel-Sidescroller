@@ -54,7 +54,7 @@ and lights each level's `Glow`s.
 `IWaystones` records which `Waystone`s are attuned, and `WaystoneMenu` offers the others; `Game` does the travelling.
 
 `IExposure` holds how far the cold has got into the player, fed each step with the `Climate` round them. `IcePatch` and
-`Crumble` are the ice and rotten ledges of a level.
+`Crumble` are the ice and rotten ledges of a level, and `BogPatch` and `GasVent` the bog and marsh gas.
 
 `IProgression` turns experience into levels and trait points. `ITraits` trains and untrains `Trait`s and says what
 those held do: to `Boons`, to vitals, to coins found and to items used. A `TraitSet` carries the ones that count to
@@ -102,13 +102,14 @@ Sound effects are asked of `ISounds` and the music wanted is set on `ISoundtrack
 
 ## Level contract
 
-A level is a scene whose root is a `Level` with its pixel size, whether it is outdoors, hostile or cold, and a
+A level is a scene whose root is a `Level` with its pixel size, whether it is outdoors, hostile, cold or marsh, and a
 `Doors` node of `Door` markers. It may have an `Enemies` node of `Enemy` nodes and a `Cover` node of
 sprites to hide in, a `Mounts` node of `Steed`s, a `Gather` node of `Gatherable`s and a `Stations` node
 of `Station`s, a `Garden` node of `GardenBed`s, a `Chests` node of `TreasureChest`s, a `Caches` node of `Cache`s, a
 `Fishing` node of `FishingSpot`s and an `Ambience`. A `Shelters` node of `ReferenceRect`s keeps rain from under roofs.
 It may also have `Urns`, `Dripstones`, `Springs`, `Kegs` and `Traps` nodes of the scenery that answers back, an `Ice`
-node of `IcePatch`es, a `Hearths` node of markers to warm by and a `Crumbles` node of `Crumble`s. Enemies with a
+node of `IcePatch`es, a `Hearths` node of markers to warm by and a `Crumbles` node of `Crumble`s, and a `Bog` node of
+`BogPatch`es and a `Gas` node of `GasVent`s. Enemies with a
 `Trial` and `Wave` set are a trial's challengers. Mounts can be ridden only in outdoor levels. It may have a `Checkpoints` node of markers; the starting level also needs a `Spawn`
 marker. Doors and markers sit on the ground, because they are where the player's feet are placed. A level
 must cover the 640x360 view. `Glow` nodes anywhere in it light up after dark, and a `CanvasModulate` named

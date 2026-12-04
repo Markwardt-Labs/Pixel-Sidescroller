@@ -26,4 +26,7 @@ internal enum Charm
 
     /// <summary>Softens the harm done to whoever wears it.</summary>
     Laurel,
+
+    /// <summary>Lets its wearer cross bog water freely, and stand fast against a dragging tongue.</summary>
+    Heron,
 }

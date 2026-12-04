@@ -39,6 +39,12 @@ internal sealed record Boons
     /// <summary>Gets whether ice underfoot makes no difference to the player.</summary>
     public bool SureFooted { get; init; }
 
+    /// <summary>Gets whether bog water does not slow the player.</summary>
+    public bool Wading { get; init; }
+
+    /// <summary>Gets whether nothing can drag the player off their feet.</summary>
+    public bool Anchored { get; init; }
+
     /// <summary>Gets the traits that count just now, for what changes how a move works rather than how much it does.</summary>
     public TraitSet Traits { get; init; }
 

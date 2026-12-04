@@ -287,6 +287,7 @@ internal sealed partial class MapPage : Control
             Location.Cave => "the cave",
             Location.Wilds => "the Wilds",
             Location.Frostfell => "Frostfell",
+            Location.Mirefen => "the Mirefen",
             Location.Pit => "the pit",
             _ => "the Barrow",
         };

@@ -110,6 +110,7 @@ internal sealed class Angler : IAngler
         {
             Waters.Cave => [("glowfin", 65), ("minnow", 25), ("boot", 10)],
             Waters.Ice => [("char", 60), ("minnow", 28), ("boot", 12)],
+            Waters.Mire => [("mudeel", 56), ("minnow", 22), ("boot", 22)],
             _ => [("minnow", 50), ("trout", 33), ("boot", 12), ("goldscale", 5)],
         };
         if (rain && waters == Waters.River)

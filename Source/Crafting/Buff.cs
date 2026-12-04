@@ -26,4 +26,7 @@ internal enum Buff
 
     /// <summary>Warmed through, so that the cold only recedes.</summary>
     Warmth,
+
+    /// <summary>Light on the feet, so that bog water does not slow.</summary>
+    Wading,
 }

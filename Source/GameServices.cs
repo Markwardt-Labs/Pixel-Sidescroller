@@ -36,6 +36,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddScene(SceneKeys.Wilds, "res://Scenes/Wilds.tscn");
         services.AddScene(SceneKeys.Barrow, "res://Scenes/Barrow.tscn");
         services.AddScene(SceneKeys.Frostfell, "res://Scenes/Frostfell.tscn");
+        services.AddScene(SceneKeys.Mirefen, "res://Scenes/Mirefen.tscn");
         services.AddScene(SceneKeys.Pit, "res://Scenes/Pit.tscn");
         services.AddInputAxis(ActionKeys.Move, "move_left", "move_right");
         services.AddInput(ActionKeys.Jump, "jump");
@@ -173,6 +174,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<AudioStream>(SoundKeys.Howl, "res://Assets/Sounds/Howl.wav");
         services.AddAsset<AudioStream>(SoundKeys.Crack, "res://Assets/Sounds/Crack.wav");
         services.AddAsset<AudioStream>(SoundKeys.Gong, "res://Assets/Sounds/Gong.wav");
+        services.AddAsset<AudioStream>(SoundKeys.Croak, "res://Assets/Sounds/Croak.wav");
         services.AddAsset<AudioStream>(MusicKeys.VillageMusic, "res://Assets/Music/Village.wav");
         services.AddAsset<AudioStream>(MusicKeys.IndoorsMusic, "res://Assets/Music/Indoors.wav");
         services.AddAsset<AudioStream>(MusicKeys.CaveMusic, "res://Assets/Music/Cave.wav");
@@ -181,6 +183,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<AudioStream>(MusicKeys.BossMusic, "res://Assets/Music/Boss.wav");
         services.AddAsset<AudioStream>(MusicKeys.FrostMusic, "res://Assets/Music/Frost.wav");
         services.AddAsset<AudioStream>(MusicKeys.PitMusic, "res://Assets/Music/Pit.wav");
+        services.AddAsset<AudioStream>(MusicKeys.FenMusic, "res://Assets/Music/Fen.wav");
     }
 
 #if DEBUG

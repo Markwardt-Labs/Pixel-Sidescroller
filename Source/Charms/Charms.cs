@@ -74,6 +74,7 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
         [Charm.Jelly] = new() { Name = "Royal Jelly", Description = "Wounds slowly close: 1 health every second.", Icon = 39 },
         [Charm.Winter] = new() { Name = "Winter Heart", Description = "The cold cannot take you, and your feet hold on ice.", Icon = 50 },
         [Charm.Laurel] = new() { Name = "Victor's Laurel", Description = "Whatever strikes you does a sixth less harm.", Icon = 51 },
+        [Charm.Heron] = new() { Name = "Heron Plume", Description = "Bog water does not slow you, and no tongue can drag you.", Icon = 56 },
     };
 
     /// <inheritdoc />
@@ -149,6 +150,8 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
             CoinPull = Worn(Charm.Lodestone) ? pull : 1,
             PoisonProof = Worn(Charm.Toadstone),
             SureFooted = Worn(Charm.Winter),
+            Wading = boons.Wading || Worn(Charm.Heron),
+            Anchored = Worn(Charm.Heron),
             Taken = boons.Taken * (Worn(Charm.Laurel) ? laurel : 1),
         };
     }

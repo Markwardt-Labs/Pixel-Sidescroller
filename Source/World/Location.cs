@@ -26,4 +26,7 @@ internal enum Location
 
     /// <summary>The fighting pit in the cellar under the tavern, where trials are held.</summary>
     Pit,
+
+    /// <summary>The marsh southwest of the village, reached by the boardwalk.</summary>
+    Mirefen,
 }

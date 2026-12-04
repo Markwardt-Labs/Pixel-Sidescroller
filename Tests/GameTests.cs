@@ -210,6 +210,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.WildsScene = Scene("Wilds");
         game.BarrowScene = Scene("Barrow");
         game.FrostfellScene = Scene("Frostfell");
+        game.MirefenScene = Scene("Mirefen");
         game.Travel = new WorldTravel();
         game.PitScene = Scene("Pit");
         exposure = new Exposure();
@@ -1268,6 +1269,33 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.Position.X.ShouldBe(wilds.Door("Barrow").Position.X, 1);
     }
 
+    /// <summary>The boardwalk out of the village comes down into the fen, with its own music and sky, and leads back.</summary>
+    [Test]
+    public async Task TravelsToTheMirefenAndBack()
+    {
+        Soundtrack music = new();
+        game.Soundtrack = music;
+        CanvasItem reeds = game.GetNode<CanvasItem>("Background/Mountains/Fen");
+        await Frames(2);
+        reeds.Visible.ShouldBeFalse();
+
+        player.Position = level.Door("Mirefen").Position;
+        await Frames(10);
+        Offered().ShouldBe("E: Take the boardwalk to the Mirefen");
+        await Use();
+
+        game.Level.Name.ToString().ShouldBe("Mirefen");
+        player.IsOnFloor().ShouldBeTrue();
+        music.Track.ShouldBe(MusicTrack.Fen);
+        (reeds.Visible, game.GetNode<CanvasItem>("Background/Mountains/Sprite").Visible).ShouldBe((true, false));
+
+        await Use();
+
+        game.Level.ShouldBeSameAs(level);
+        player.Position.X.ShouldBe(level.Door("Mirefen").Position.X, 1);
+        reeds.Visible.ShouldBeFalse();
+    }
+
     /// <summary>The pass west of the village lies under snow, with its own music, and leads back.</summary>
     [Test]
     public async Task TravelsToFrostfellAndBack()
@@ -1357,6 +1385,36 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         player.Position = new Vector2(2640, 358);
         await Frames(250);
         exposure.Chill.ShouldBe(0);
+    }
+
+    /// <summary>Old Gulper's fall gives up the feather it swallowed, which keeps the bog from holding the legs.</summary>
+    [Test]
+    public async Task WinsTheHeronPlumeFromOldGulper()
+    {
+        ArmPlayer();
+        player.Position = level.Door("Mirefen").Position;
+        await Frames(10);
+        await Use();
+        game.Level.Name.ToString().ShouldBe("Mirefen");
+
+        // Injection would give each its wits in the real game.
+        foreach (Enemy enemy in game.Level.Enemies)
+        {
+            enemy.Brain = new EnemyBrain();
+            enemy.Revive(game.Level);
+        }
+
+        Enemy gulper = game.Level.Enemies.Single(enemy => enemy.Kind == EnemyKind.Gulper);
+        Battlefield battlefield = game.GetNode<Battlefield>("Battlefield");
+        Move blow = new() { Kind = (int)CombatEventKind.Strike, Damage = 1000, Reach = 60, Hit = (int)HitKind.Heavy };
+
+        battlefield.Perform(new Fighter { Id = battlefield.Self, Position = gulper.Position + new Vector2(50, 0), FacingRight = false }, new Deed { Move = blow });
+        await Frames(3);
+
+        gulper.Brain!.Alive.ShouldBeFalse();
+        game.Charms!.Worn(Charm.Heron).ShouldBeTrue();
+        battlefield.Boons.Wading.ShouldBeTrue();
+        battlefield.Boons.Anchored.ShouldBeTrue();
     }
 
     private async Task GoToFrostfell()
@@ -1866,10 +1924,10 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(2);
 
         MapPage chart = (MapPage)tabbed.FindChild("MapPage", true, false);
-        ((Label)chart.FindChild("MapHeader", true, false)).Text.ShouldBe("You are in the cottage. 0 of 5 waystones attuned.");
-        chart.FindChildren("*Plate", nameof(PanelContainer), true, false).Count.ShouldBe(5);
+        ((Label)chart.FindChild("MapHeader", true, false)).Text.ShouldBe("You are in the cottage. 0 of 6 waystones attuned.");
+        chart.FindChildren("*Plate", nameof(PanelContainer), true, false).Count.ShouldBe(6);
         chart.Roads.ShouldBe(
-            [(Location.Village, Location.Cave), (Location.Village, Location.Wilds), (Location.Wilds, Location.Barrow), (Location.Village, Location.Frostfell)],
+            [(Location.Village, Location.Cave), (Location.Village, Location.Wilds), (Location.Wilds, Location.Barrow), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen)],
             true);
         ((Label)chart.FindChild("MapHint", true, false)).Text.ShouldBe("Step outside to travel");
         chart.Selected.ShouldBe(Location.Village);
@@ -1994,7 +2052,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(2);
 
         tabbed.Current.ShouldBe(ScreenTab.Bestiary);
-        game.BestiaryMenu!.Header.ShouldBe("1 of 18 known, 0 mastered.");
+        game.BestiaryMenu!.Header.ShouldBe("1 of 21 known, 0 mastered.");
     }
 
     /// <summary>The cottage cauldron opens the alchemy menu.</summary>

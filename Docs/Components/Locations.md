@@ -46,8 +46,8 @@ their number and the time alone, with no state to keep.
 
 ## Seasons
 
-A cold level shows the snowbound copies of the far landscape, which `Background` keeps hidden beside the green ones,
-so that no level needs a background of its own.
+A cold or marsh level shows its own copies of the far landscape, snowbound or drowned, which `Background` keeps
+hidden beside the green ones, so that no level needs a background of its own.
 
 ## Rain
 

@@ -50,4 +50,7 @@ internal enum ProjectileKind
 
     /// <summary>A line of ice spikes driven along the ground by the Rime Troll, which has to be jumped.</summary>
     Rime,
+
+    /// <summary>A wash of mud thrown along the ground by Old Gulper's belly, which has to be jumped.</summary>
+    Wash,
 }

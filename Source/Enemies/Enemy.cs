@@ -92,13 +92,14 @@ internal sealed partial class Enemy : Node2D
     public float Footing
         => Kind switch
         {
+            EnemyKind.Gulper => 44,
             EnemyKind.SlimeQueen => 34,
             EnemyKind.Brute or EnemyKind.BarrowKing or EnemyKind.Golem or EnemyKind.Troll => 22,
             EnemyKind.FrostWolf => 30,
-            EnemyKind.Shellback or EnemyKind.Spider => 20,
+            EnemyKind.Shellback or EnemyKind.Spider or EnemyKind.Toad => 20,
             EnemyKind.Mimic => 19,
             EnemyKind.Slime or EnemyKind.EmberSlime => 18,
-            EnemyKind.Skeleton or EnemyKind.Bandit or EnemyKind.Shieldbearer => 15,
+            EnemyKind.Skeleton or EnemyKind.Bandit or EnemyKind.Shieldbearer or EnemyKind.Drowned => 15,
             EnemyKind.Imp => 14,
             _ => 12,
         };
@@ -110,6 +111,7 @@ internal sealed partial class Enemy : Node2D
             EnemyKind.BarrowKing => "The Barrow King",
             EnemyKind.SlimeQueen => "The Slime Queen",
             EnemyKind.Troll => "The Rime Troll",
+            EnemyKind.Gulper => "Old Gulper",
             _ => string.Empty,
         };
 
@@ -137,6 +139,11 @@ internal sealed partial class Enemy : Node2D
                 EnemyKind.Troll => (new Vector2(34, 60), 0f),
                 EnemyKind.FrostWolf => (new Vector2(46, 38), 0f),
                 EnemyKind.Imp => (new Vector2(22, 32), 0f),
+                EnemyKind.Toad => (new Vector2(34, 30), 0f),
+                EnemyKind.Gulper => (new Vector2(68, 58), 0f),
+
+                // Under the surface only the crown of its skull can be struck.
+                EnemyKind.Drowned when Brain?.Disguised == true => (new Vector2(20, 16), 0f),
                 _ => (new Vector2(20, 48), 0f),
             };
             return new Rect2(Position.X - (size.X / 2), Position.Y - size.Y - lift, size.X, size.Y);

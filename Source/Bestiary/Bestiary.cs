@@ -37,6 +37,8 @@ internal sealed class Bestiary(ISatchel satchel) : IBestiary
         Common(EnemyKind.Wisp, "Wisp", "A cold light that throws sparks from afar.", "Frail. One good shot ends it."),
         Common(EnemyKind.FrostWolf, "Frost wolf", "White hunters of the pass. One howl brings the pack.", "Jump its pounce. Fire sears it."),
         Common(EnemyKind.Imp, "Snow imp", "Small, spiteful and a very good shot with a snowball.", "Fire melts it. It will not stand its ground."),
+        Common(EnemyKind.Toad, "Mire toad", "A toad grown to the size of a hound, and as patient as the mud.", "Its tongue drags you in. Dodge or block it, then strike while it gathers itself."),
+        Tough(EnemyKind.Drowned, "Drowned", "One who walked into the mire and has not stopped walking.", "A skull showing above the bog is not a stone. Strike it first, or step back as it climbs out."),
         Tough(EnemyKind.Shieldbearer, "Shieldbearer", "A guard of the old king who never laid down their shield.", "Blows from the front glance off. Get behind it, break its guard with a heavy blow, or answer as it follows through."),
         Tough(EnemyKind.Brute, "Brute", "An orc with a club and no patience.", "A long windup. Dodge through it and punish the back."),
         Tough(EnemyKind.Golem, "Stone golem", "Boulders that got up and walked.", "Blades glance off. Use magic, and jump the wave."),
@@ -44,6 +46,7 @@ internal sealed class Bestiary(ISatchel satchel) : IBestiary
         Boss(EnemyKind.SlimeQueen, "The Slime Queen", "Mother of every slime in the cave.", "Mind the brood when she calls it."),
         Boss(EnemyKind.BarrowKing, "The Barrow King", "He has ruled his mound long past his death.", "Jump the shockwave. Clear what he calls up."),
         Boss(EnemyKind.Troll, "The Rime Troll", "A troll that wears the winter as armour.", "Melt its coat with fire, then strike while it is bare."),
+        Boss(EnemyKind.Gulper, "Old Gulper", "The oldest thing in the Mirefen, with reeds growing on its back.", "Leap the waves its belly sends out. Gas will burn under it as under anything."),
     ];
 
     /// <inheritdoc />

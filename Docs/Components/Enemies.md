@@ -136,6 +136,20 @@ The troll's armour is the golem's idea with a key: blades and arrows glance off 
 or recently set alight, and while its coat is melted everything bites hard. Whether it is bared is part of what a
 mirrored enemy is told. Its wave is the king's as spikes of ice, and its call wakes dormant wolves.
 
+## Of the mire
+
+A toad's blow is its tongue: long, and instead of knocking the player away it drags one standing off in toward it
+(`HitKind.Tongue`), which turns its reach into a reason to close first. One already close is left where they stand,
+so that it cannot be dragged through the toad and back.
+
+The drowned are the mimic's disguise in water: disguised exactly while at their post, so they sleep through noise
+and take a rogue's sneak attack. Unlike a mimic they take a moment to rise before they can do anything, which is
+the player's warning. Their sheet has a fifth row for lying under and standing up.
+
+Old Gulper is a boss with the toad's tongue and a belly flop of its own row. The flop is its slam: crowding is what
+brings it on, it crushes whoever is beneath and its wave starts beyond, as a golem's does. Its call wakes dormant
+toads and a drowned one.
+
 ## Noise
 
 Thrown stones and fighting send unaware enemies to look. A rogue's knife carries a much shorter way.

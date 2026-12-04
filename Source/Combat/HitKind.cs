@@ -41,4 +41,7 @@ internal enum HitKind
 
     /// <summary>A snowball, which stings a little and chills.</summary>
     Snow,
+
+    /// <summary>A lashing tongue, which drags whoever it catches towards its owner rather than knocking them away.</summary>
+    Tongue,
 }

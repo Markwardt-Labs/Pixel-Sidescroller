@@ -83,7 +83,7 @@ internal sealed class DialogueScriptTests(Node testScene) : TestClass(testScene)
     public void MatchesTheCharactersInTheScenes()
     {
         List<string> placed = [];
-        foreach (string name in new[] { "Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow", "Frostfell", "Pit" })
+        foreach (string name in new[] { "Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen", "Pit" })
         {
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             placed.AddRange((level.GetNodeOrNull("Npcs")?.GetChildren() ?? []).Cast<Npc>().Select(npc => npc.Character).Where(character => character.Length > 0));

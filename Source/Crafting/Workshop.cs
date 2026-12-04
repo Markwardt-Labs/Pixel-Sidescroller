@@ -101,6 +101,7 @@ internal sealed class Workshop(ISatchel satchel, IBuffs buffs) : IWorkshop
                 MountTaken = 1 - Bonus(UpgradeStat.Barding),
                 Insulation = Bonus(UpgradeStat.Warmth),
                 Veiled = buffs.Remaining(Buff.Veil) > 0,
+                Wading = buffs.Remaining(Buff.Wading) > 0,
                 Coating = buffs.Remaining(Buff.Cinder) > 0 ? Coating.Cinder : buffs.Remaining(Buff.Rime) > 0 ? Coating.Rime : Coating.None,
             };
         }

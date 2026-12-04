@@ -13,6 +13,7 @@ internal sealed partial class Game : Node2D
     private CanvasItem background = null!;
     private readonly Color nightfall = new(0.34f, 0.39f, 0.66f);
     private readonly Color deepSky = new(0.5f, 0.42f, 0.62f);
+    private readonly Color mireHaze = new(0.8f, 0.9f, 0.72f);
     private CanvasModulate shadow = null!;
     private Ambience fireflies = null!;
     private CanvasItem sky = null!;
@@ -111,6 +112,10 @@ internal sealed partial class Game : Node2D
     /// <summary>Gets or sets the snowbound pass's scene.</summary>
     [Inject(SceneKeys.Frostfell)]
     public IAsset<PackedScene>? FrostfellScene { get; set; }
+
+    /// <summary>Gets or sets the marsh's scene.</summary>
+    [Inject(SceneKeys.Mirefen)]
+    public IAsset<PackedScene>? MirefenScene { get; set; }
 
     /// <summary>Gets or sets the rules of travelling by the world map. Without them the map only shows.</summary>
     [Inject]
@@ -488,6 +493,7 @@ internal sealed partial class Game : Node2D
         await Load(Location.Barrow, BarrowScene);
         await Load(Location.Frostfell, FrostfellScene);
         await Load(Location.Pit, PitScene);
+        await Load(Location.Mirefen, MirefenScene);
         if (campaign is null || !IsInstanceValid(this) || !IsInsideTree())
         {
             return;
@@ -796,6 +802,7 @@ internal sealed partial class Game : Node2D
                 Location.Wilds => MusicTrack.Wilds,
                 Location.Barrow => MusicTrack.Barrow,
                 Location.Frostfell => MusicTrack.Frost,
+                Location.Mirefen => MusicTrack.Fen,
                 _ => MusicTrack.Indoors,
             };
         }
@@ -1003,8 +1010,8 @@ internal sealed partial class Game : Node2D
             }
         }
 
-        ShowSeason(level.Cold);
-        sky.Modulate = Colors.White.Lerp(deepSky, night);
+        ShowSeason(level.Cold, level.Marsh);
+        sky.Modulate = (level.Marsh ? mireHaze : Colors.White).Lerp(deepSky, night);
         clouds.Modulate = sky.Modulate;
         stars.Modulate = undimmed with { A = night };
         fireflies.Strength = level.Cold ? 0 : night * (1 - rain.Strength);
@@ -1026,13 +1033,14 @@ internal sealed partial class Game : Node2D
         wasDark = dark;
     }
 
-    // The far landscape lies under snow as seen from a cold place.
-    private void ShowSeason(bool cold)
+    // The far landscape lies under snow as seen from a cold place, and has gone to marsh as seen from the mire.
+    private void ShowSeason(bool cold, bool marsh)
     {
         foreach (string layer in new[] { "Mountains", "ForestFar", "ForestNear" })
         {
-            background.GetNodeOrNull<CanvasItem>($"{layer}/Sprite")?.Set(CanvasItem.PropertyName.Visible, !cold);
+            background.GetNodeOrNull<CanvasItem>($"{layer}/Sprite")?.Set(CanvasItem.PropertyName.Visible, !cold && !marsh);
             background.GetNodeOrNull<CanvasItem>($"{layer}/Snow")?.Set(CanvasItem.PropertyName.Visible, cold);
+            background.GetNodeOrNull<CanvasItem>($"{layer}/Fen")?.Set(CanvasItem.PropertyName.Visible, marsh);
         }
     }
 
@@ -1580,6 +1588,9 @@ internal sealed partial class Game : Node2D
             case PotionEffect.Warmth:
                 Buffs?.Apply(Buff.Warmth, item.Seconds);
                 break;
+            case PotionEffect.Wading:
+                Buffs?.Apply(Buff.Wading, item.Seconds);
+                break;
             case PotionEffect.Cinder:
                 // One oil wipes off the other.
                 Buffs?.End(Buff.Rime);
@@ -1644,6 +1655,13 @@ internal sealed partial class Game : Node2D
         {
             Sounds?.Play(Sound.QuestReady);
             Notice($"The Rime Troll has fallen. You found a charm: {Charms.Info(Charm.Winter).Name}");
+        }
+
+        // Old Gulper had swallowed more than was good for it.
+        if (enemy.Kind == EnemyKind.Gulper && Charms?.Grant(Charm.Heron) == true)
+        {
+            Sounds?.Play(Sound.QuestReady);
+            Notice($"Old Gulper has fallen. You found a charm: {Charms.Info(Charm.Heron).Name}");
         }
 
         int line = 0;
@@ -2273,6 +2291,7 @@ internal sealed partial class Game : Node2D
             wasMounted = false;
         }
         bool wasCold = level.Cold;
+        bool wasMarsh = level.Marsh;
         Show(destination);
         respawnPoint = at;
         lastStood = respawnPoint;
@@ -2283,6 +2302,11 @@ internal sealed partial class Game : Node2D
         if (level.Cold && !wasCold)
         {
             Notice("The air bites here. Keep near a fire");
+        }
+
+        if (level.Marsh && !wasMarsh)
+        {
+            Notice("Bog drags at the legs here, and the gas will burn");
         }
 
         battlefield.Enter(level, player);

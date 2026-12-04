@@ -17,7 +17,7 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
             (Location.Village, Location.Cottage), (Location.Cottage, Location.Village), (Location.Village, Location.Tavern),
             (Location.Tavern, Location.Pit), (Location.Village, Location.Cave), (Location.Cave, Location.Village),
             (Location.Village, Location.Wilds), (Location.Wilds, Location.Village), (Location.Wilds, Location.Barrow),
-            (Location.Village, Location.Frostfell),
+            (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen),
         ]);
     }
 
@@ -50,7 +50,7 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
         }
 
         roads.ShouldBe(
-            [(Location.Village, Location.Cave), (Location.Village, Location.Wilds), (Location.Wilds, Location.Barrow), (Location.Village, Location.Frostfell)],
+            [(Location.Village, Location.Cave), (Location.Village, Location.Wilds), (Location.Wilds, Location.Barrow), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen)],
             true);
     }
 
@@ -166,12 +166,14 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
         [
             (Location.Village, Location.Cave, "West"), (Location.Village, Location.Cave, "East"), (Location.Village, Location.Wilds, "West"),
             (Location.Village, Location.Frostfell, "East"), (Location.Frostfell, Location.Village, "Frostfell"),
+            (Location.Village, Location.Mirefen, "East"), (Location.Mirefen, Location.Village, "Mirefen"),
             (Location.Wilds, Location.Village, "Wilds"), (Location.Wilds, Location.Barrow, "Out"),
         ];
 
         travel.Entrance(Location.Village, Location.Wilds, ways).ShouldBe("West");
         travel.Entrance(Location.Wilds, Location.Village, ways).ShouldBe("Wilds");
         travel.Entrance(Location.Frostfell, Location.Barrow, ways).ShouldBe("Out");
+        travel.Entrance(Location.Wilds, Location.Mirefen, ways).ShouldBe("East");
         travel.Entrance(Location.Wilds, Location.Cave, ways).ShouldBe("West");
         travel.Entrance(Location.Village, Location.Village, ways).ShouldBeNull();
         travel.Entrance(Location.Village, Location.Pit, ways).ShouldBeNull();

@@ -66,12 +66,18 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
         [(Location.Village, Location.Wilds)] = [new(264, 192), new(350, 222), new(412, 214), new(455, 196), new(500, 184)],
         [(Location.Village, Location.Cave)] = [new(264, 192), new(270, 250), new(348, 274)],
         [(Location.Wilds, Location.Barrow)] = [new(500, 184), new(490, 240), new(544, 290)],
+        [(Location.Village, Location.Mirefen)] = [new(264, 192), new(244, 244), new(196, 262), new(150, 300)],
     };
+
+    private readonly (Vector2 Middle, Vector2 Reach)[] pools =
+    [
+        (new(214, 304), new(28, 13)), (new(88, 262), new(24, 10)), (new(72, 322), new(34, 13)),
+    ];
 
     // Snowy peaks and bare rocks set where they frame the map, by the middle of their foot.
     private readonly (int Column, int Row, Vector2I Foot)[] crags =
     [
-        (1, 0, new(30, 268)), (1, 2, new(62, 306)), (1, 2, new(18, 112)),
+        (1, 2, new(18, 112)),
         (0, 0, new(622, 236)), (0, 2, new(454, 316)), (0, 1, new(626, 112)),
     ];
 
@@ -82,6 +88,7 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
     public IReadOnlyList<MapSite> Sites { get; } =
     [
         new MapSite { Place = Location.Frostfell, Name = "Frostfell", Cell = 4, Foot = new(100, 204), Bounds = new(38, 72, 124, 129) },
+        new MapSite { Place = Location.Mirefen, Name = "Mirefen", Cell = 5, Foot = new(150, 300), Bounds = new(96, 224, 110, 74) },
         new MapSite { Place = Location.Village, Name = "Village", Cell = 0, Foot = new(262, 200), Bounds = new(204, 78, 119, 117) },
         new MapSite { Place = Location.Cave, Name = "Cave", Cell = 1, Foot = new(350, 285), Bounds = new(314, 223, 75, 61) },
         new MapSite { Place = Location.Wilds, Name = "The Wilds", Cell = 2, Foot = new(500, 192), Bounds = new(440, 64, 119, 125) },
@@ -120,6 +127,11 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
             return MapGround.Snow;
         }
 
+        if (new Vector2(point.X - 132, (point.Y - 288) * 1.6f).Length() + (wander * 60) < 136)
+        {
+            return MapGround.Mire;
+        }
+
         if (new Vector2(point.X - 548, (point.Y - 266) * 1.5f).Length() + (wander * 50) < 76)
         {
             return MapGround.Rock;
@@ -139,18 +151,20 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
     {
         // The river runs from north to south between the village and the Wilds, with the cave under its bank.
         float river = Math.Abs(point.X - (416 + (9 * MathF.Sin(point.Y / 43)) + (3 * MathF.Sin(point.Y / 17))));
-        float mere = new Vector2((point.X - 168) / 46, (point.Y - 292) / 22).LengthSquared();
+
+        // Standing water lies about the fen, with no sand to its banks.
+        bool pooled = pools.Any(pool => ((point - pool.Middle) / pool.Reach).LengthSquared() < 1);
         if (river < 8)
         {
             return MapGround.DeepWater;
         }
 
-        if (river < 17 || mere < 1)
+        if (river < 17 || pooled)
         {
             return MapGround.ShallowWater;
         }
 
-        return (river < 24 || mere < 1.7f) && !Snowy(point) ? MapGround.Sand : null;
+        return river < 24 && !Snowy(point) ? MapGround.Sand : null;
     }
 
     /// <inheritdoc />
@@ -207,6 +221,7 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
                 MapGround.Grass => (broadleaves, 0.06f),
                 MapGround.Snow => (firs, 0.2f),
                 MapGround.Dirt or MapGround.Rock => (snags, 0.09f),
+                MapGround.Mire => (snags, 0.17f),
                 _ => (woods, 0f),
             };
             if (noise.At(cell.X, cell.Y, 3) >= share || Beside(cell))
@@ -233,5 +248,10 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
     }
 
     private bool Snowy(Vector2 point)
-        => point.X < 190 - ((point.Y - 180) * 0.12f) + ((noise.Smooth(point, 36, 1) - 0.5f) * 60);
+    {
+        float wander = noise.Smooth(point, 36, 1) - 0.5f;
+
+        // The snow gives out southward, where the fen begins.
+        return point.X < 190 - ((point.Y - 180) * 0.12f) + (wander * 60) && point.Y < 236 + (wander * 28);
+    }
 }

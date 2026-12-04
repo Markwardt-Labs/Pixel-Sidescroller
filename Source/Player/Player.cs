@@ -20,6 +20,8 @@ internal sealed partial class Player : CharacterBody2D
     private int shakeStep;
     private readonly float webSpeed = 0.45f;
     private readonly float webJump = 0.65f;
+    private readonly float bogSpeed = 0.55f;
+    private readonly float bogJump = 0.8f;
     private readonly float numbSpeed = 0.8f;
     private readonly float iceGrip = 0.12f;
     private readonly float spring = 520;
@@ -148,6 +150,9 @@ internal sealed partial class Player : CharacterBody2D
     /// <summary>Gets or sets whether there is ice underfoot.</summary>
     public bool Slick { get; set; }
 
+    /// <summary>Gets or sets whether the player is wading bog water, which is slow going and leaves little spring to leap with.</summary>
+    public bool Bogged { get; set; }
+
     /// <summary>Gets or sets whether the player is concealed from enemies.</summary>
     public bool Concealed { get; set; }
 
@@ -215,7 +220,7 @@ internal sealed partial class Player : CharacterBody2D
         Rearm();
         command = Held ? default : command.Remembering(remembered);
         remembered = default;
-        if (Webbed)
+        if (Webbed || Bogged)
         {
             command = command with { Sprint = false };
         }
@@ -240,6 +245,12 @@ internal sealed partial class Player : CharacterBody2D
         {
             movement ??= Movement.Free;
             movement = movement with { SpeedFactor = movement.SpeedFactor * webSpeed, JumpFactor = movement.JumpFactor * webJump };
+        }
+
+        if (Bogged)
+        {
+            movement ??= Movement.Free;
+            movement = movement with { SpeedFactor = movement.SpeedFactor * bogSpeed, JumpFactor = movement.JumpFactor * bogJump };
         }
 
         if (Numb)
@@ -407,6 +418,7 @@ internal sealed partial class Player : CharacterBody2D
         remembered = default;
         Frozen = false;
         Slick = false;
+        Bogged = false;
         Motor?.Reset();
         ResetPhysicsInterpolation();
         camera.Offset = Vector2.Zero;

@@ -26,4 +26,7 @@ internal enum MusicTrack
 
     /// <summary>A trial in the pit.</summary>
     Pit,
+
+    /// <summary>The marsh.</summary>
+    Fen,
 }

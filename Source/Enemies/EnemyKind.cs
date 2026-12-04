@@ -59,4 +59,13 @@ internal enum EnemyKind
 
     /// <summary>A skeleton behind a shield, which blows from the front glance off until a heavy one breaks its guard.</summary>
     Shieldbearer,
+
+    /// <summary>A mire toad, which hops and drags prey in with its tongue.</summary>
+    Toad,
+
+    /// <summary>One lost to the mire, which lies under the surface until stood near.</summary>
+    Drowned,
+
+    /// <summary>Old Gulper, the great toad of the mire, and a boss.</summary>
+    Gulper,
 }

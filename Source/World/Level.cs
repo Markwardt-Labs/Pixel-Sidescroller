@@ -20,6 +20,10 @@ internal sealed partial class Level : Node2D
     [Export]
     public bool Cold { get; set; }
 
+    /// <summary>Gets or sets whether it lies in the mire, which shows in the landscape behind it.</summary>
+    [Export]
+    public bool Marsh { get; set; }
+
     /// <summary>Gets the enemies and practice targets placed here.</summary>
     public IEnumerable<Enemy> Enemies => GetNodeOrNull("Enemies")?.GetChildren().OfType<Enemy>() ?? [];
 
@@ -79,6 +83,14 @@ internal sealed partial class Level : Node2D
     /// <param name="feet">Where they stand.</param>
     /// <returns>Whether it is slippery there.</returns>
     public bool IceAt(Vector2 feet) => GetNodeOrNull("Ice")?.GetChildren().OfType<IcePatch>().Any(patch => patch.Covers(feet)) == true;
+
+    /// <summary>Gets whether someone stands in bog water.</summary>
+    /// <param name="feet">Where they stand.</param>
+    /// <returns>Whether they have to wade there.</returns>
+    public bool BogAt(Vector2 feet) => GetNodeOrNull("Bog")?.GetChildren().OfType<BogPatch>().Any(patch => patch.Covers(feet)) == true;
+
+    /// <summary>Gets the gas vents here.</summary>
+    public IEnumerable<GasVent> Vents => GetNodeOrNull("Gas")?.GetChildren().OfType<GasVent>() ?? [];
 
     /// <summary>Gets whether somewhere is near enough to a fire to be warmed by it.</summary>
     /// <param name="feet">The place.</param>

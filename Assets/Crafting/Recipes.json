@@ -254,6 +254,28 @@
       "name": "Rime heart",
       "description": "A lump of ice from the troll's chest that will not melt.",
       "icon": 49
+    },
+    "mirebloom": {
+      "name": "Mirebloom",
+      "description": "A yellow flower that glows faintly over the bog.",
+      "icon": 52
+    },
+    "toadskin": {
+      "name": "Toad hide",
+      "description": "Tough, oily and entirely waterproof.",
+      "icon": 53
+    },
+    "wader": {
+      "name": "Wader's draught",
+      "description": "Light on your feet: bog water cannot slow you for 90 seconds.",
+      "icon": 54,
+      "effect": "Wading",
+      "seconds": 90
+    },
+    "mudeel": {
+      "name": "Mud eel",
+      "description": "Brown, strong and very cross about it.",
+      "icon": 55
     }
   },
   "brews": [
@@ -315,6 +337,14 @@
       "ingredients": {
         "frostbloom": 1,
         "redleaf": 1
+      },
+      "known": true
+    },
+    {
+      "result": "wader",
+      "ingredients": {
+        "mirebloom": 1,
+        "toadskin": 1
       },
       "known": true
     },
@@ -590,6 +620,18 @@
       "pelt": 3,
       "crystal": 3,
       "rimeheart": 1
+    },
+    "Toad": {
+      "toadskin": 1
+    },
+    "Drowned": {
+      "bone": 1,
+      "iron": 1
+    },
+    "Gulper": {
+      "toadskin": 4,
+      "mirebloom": 3,
+      "crystal": 3
     }
   },
   "bounties": {
@@ -610,7 +652,10 @@
     "FrostWolf": 7,
     "Imp": 6,
     "Troll": 110,
-    "Shieldbearer": 9
+    "Shieldbearer": 9,
+    "Toad": 6,
+    "Drowned": 8,
+    "Gulper": 115
   },
   "market": {
     "stock": {
@@ -624,7 +669,8 @@
       "timber": 7,
       "iron": 14,
       "leather": 12,
-      "cider": 16
+      "cider": 16,
+      "wader": 18
     },
     "wanted": {
       "minnow": 3,
@@ -652,7 +698,10 @@
       "char": 12,
       "frostbloom": 4,
       "pelt": 9,
-      "rimeheart": 45
+      "rimeheart": 45,
+      "mudeel": 11,
+      "mirebloom": 4,
+      "toadskin": 8
     }
   }
 }

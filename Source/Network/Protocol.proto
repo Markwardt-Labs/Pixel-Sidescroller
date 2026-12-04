@@ -134,6 +134,8 @@ message WorldUpdate {
   int32 trial_waves = 10;
   int32 trial_stage = 11;
   float trial_seconds = 12;
+  // Gas vents, which are reported as kegs are.
+  repeated KegUpdate vents = 13;
 }
 
 message EnemyUpdate {

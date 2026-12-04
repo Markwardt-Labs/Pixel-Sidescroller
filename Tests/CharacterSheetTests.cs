@@ -82,7 +82,7 @@ internal sealed class CharacterSheetTests(Node testScene) : TestClass(testScene)
         RecipesMenu menu = new(workshop, satchel);
         menu.Open();
 
-        menu.Header.ShouldStartWith("8 of 18 potions known.");
+        menu.Header.ShouldStartWith("9 of 19 potions known.");
         menu.Rows.Count.ShouldBe(workshop.Book.Brews.Count + workshop.Book.Upgrades.Count);
         MenuRow healing = menu.Rows[0];
         (healing.Label, healing.Value, healing.Action).ShouldBe(("Healing draught", "have 2", string.Empty));

@@ -181,6 +181,9 @@ Save("Crack", Mix((Noise(0.05, 6500, 3500, 'h', 1, 0.001, 4), 0, 1), (Metal(0.09
 // The pit's gong: a mallet's thud, and bronze that beats against itself as it rings.
 Save("Gong", Mix((Tone(0.09, 190, 90, 's', 0.001, 4), 0, 0.9), (Noise(0.05, 900, 300, 'l', 1, 0.001, 5), 0, 0.7), (Tone(1.95, 98, 97, 's', 0.004, 2.2), 0, 0.9), (Tone(1.95, 101.5, 100.5, 's', 0.004, 2.4), 0, 0.7), (Tone(1.8, 197, 196, 's', 0.02, 2.8), 0, 0.5), (Tone(1.8, 263, 261, 's', 0.06, 2.8), 0, 0.45), (Tone(1.4, 411, 408, 's', 0.1, 3), 0, 0.25), (Tone(1.1, 587, 583, 's', 0.12, 3.5), 0, 0.14)), 0.6);
 
+// The mire: a toad's rattling croak, and the slap of its tongue after it.
+Save("Croak", Mix((Tone(0.24, 128, 96, 'q', 0.006, 2, 29, 0.28), 0, 0.5), (Tone(0.24, 256, 190, 'w', 0.01, 3, 29, 0.2), 0, 0.3), (Noise(0.1, 800, 2600, 'b', 2, swell: 0.7), 0.2, 0.8), (Noise(0.05, 2000, 500, 'l', 1.2, 0.001, 5), 0.29, 1)), 0.45);
+
 foreach (string path in Directory.GetFiles(folder, "*.wav").Order())
 {
     Console.WriteLine($"{path} {(new FileInfo(path).Length - 44) / 2.0 / rate:0.00}s");

@@ -543,6 +543,113 @@
         "Lovely. He'll be hopping mad, only on two feet this time."
       ],
       "reward": { "coins": 35, "items": { "iron": 3 } }
+    },
+    {
+      "id": "eeler",
+      "name": "Where are my eels?",
+      "giver": "innkeeper",
+      "receiver": "sedge",
+      "objective": { "kind": "Visit" },
+      "summary": "Marta has had no eels from Sedge, who traps them out in the Mirefen, off the boardwalk by the village.",
+      "goal": "Find Sedge",
+      "report": "Sedge works the Mirefen",
+      "offer": [
+        "Eel night is tonight, and I have no eels. Sedge hasn't been by since the rains.",
+        "Take the boardwalk out to the Mirefen and see what's keeping my supper, will you?"
+      ],
+      "accept": "I'll go and look.",
+      "accepted": ["Stay on firm ground where there is any. There isn't much."],
+      "waiting": ["Out past the boardwalk. Follow the frogs: they're the loud part."],
+      "thanks": [
+        "Marta sent you? Eels. Always eels. I'd bring them, if there were any left in my traps.",
+        "Here, take this before you go in any deeper. It keeps the mud from having you."
+      ],
+      "reward": { "coins": 15, "items": { "wader": 2 } }
+    },
+    {
+      "id": "traps",
+      "name": "Empty traps",
+      "giver": "sedge",
+      "objective": { "kind": "Defeat", "target": "Toad", "count": 3 },
+      "summary": "Toads the size of hounds are emptying the eel traps in the Mirefen. Put down three.",
+      "goal": "Mire toads",
+      "report": "Report to Sedge",
+      "offer": [
+        "Something has been at my traps, and it left slime on every one.",
+        "Toads. Grown fat as hounds. Thin them out: three would do for a start."
+      ],
+      "accept": "I'll see to your toads.",
+      "accepted": ["Watch the throat. When it swells, the tongue is coming, and it pulls."],
+      "waiting": ["Three toads. You'll know them. They'll certainly know you."],
+      "thanks": [
+        "Quieter already. I can hear myself think, which I'd forgotten I disliked.",
+        "Your coin, and something for your boots."
+      ],
+      "reward": { "coins": 40, "items": { "wader": 2 } }
+    },
+    {
+      "id": "catch",
+      "name": "Something for the smokehouse",
+      "giver": "sedge",
+      "after": "traps",
+      "objective": { "kind": "Collect", "target": "mudeel", "count": 2 },
+      "summary": "Sedge wants two mud eels. They rise in the channel by the hut.",
+      "goal": "Mud eels",
+      "report": "Take them to Sedge",
+      "offer": [
+        "My hands aren't what they were, and the line slips right through them.",
+        "Cast into the channel by the hut and fetch me two mud eels."
+      ],
+      "accept": "Two eels, then.",
+      "accepted": ["Strike when the float goes under. Not before. Eels notice."],
+      "waiting": ["Two mud eels. The channel's just there."],
+      "thanks": [
+        "Look at the temper on these. Perfect.",
+        "Take this. It was meant for a rainy day, and here they're all rainy."
+      ],
+      "reward": { "coins": 30, "items": { "antidote": 2, "stamina": 1 } }
+    },
+    {
+      "id": "lights",
+      "name": "Lights over the water",
+      "giver": "sedge",
+      "objective": { "kind": "Collect", "target": "mirebloom", "count": 3 },
+      "summary": "Sedge needs three mirebloom, the yellow flowers that glow over the bog.",
+      "goal": "Mirebloom",
+      "report": "Take them to Sedge",
+      "offer": [
+        "See those little yellow lights? Flowers. Mostly.",
+        "Pick me three. With a toad hide they make a draught that walks you over the worst of the mud."
+      ],
+      "accept": "I'll pick them.",
+      "accepted": ["Don't dawdle by the vents. Breathe that long enough and you'll be sorry."],
+      "waiting": ["Three mirebloom. The yellow ones that glow."],
+      "thanks": [
+        "Lovely and foul. Here, some I made earlier."
+      ],
+      "reward": { "coins": 20, "items": { "wader": 3 } }
+    },
+    {
+      "id": "gulper",
+      "name": "Old Gulper",
+      "giver": "sedge",
+      "after": "traps",
+      "objective": { "kind": "Defeat", "target": "Gulper", "count": 1 },
+      "summary": "The oldest toad in the Mirefen squats at its far west end. Sedge wants it gone.",
+      "goal": "Old Gulper",
+      "report": "Report to Sedge",
+      "offer": [
+        "The little ones come from somewhere. There's an old one at the far end, big as my hut.",
+        "It swallowed my grandmother's heron feather, and nobody has crossed the mire easily since."
+      ],
+      "accept": "I'll deal with Old Gulper.",
+      "accepted": ["Jump the waves. And the gas pools out there burn very nicely, if you take my meaning."],
+      "waiting": ["West, past the last of the dead trees. Listen for something that sounds like a barrel being sick."],
+      "thanks": [
+        "Gone? Truly? I'll sleep with the shutters open tonight.",
+        "The feather's yours, you earned it. And this besides."
+      ],
+      "reward": { "coins": 130, "items": { "healing": 2, "strength": 1 } }
     }
   ]
 }

@@ -401,3 +401,47 @@ for (int bar = 0; bar < 8; bar++)
 Melody(0, "D4:0.5 D4:0.5 F4:1 A4:2 -:4 C4:0.5 C4:0.5 E4:1 G4:2 -:1 F4:0.5 E4:0.5 D4:2 A#3:0.5 D4:0.5 F4:1 A#4:2 C5:1.5 A#4:0.5 G4:2 A4:1.5 F4:0.5 D4:2 E4:1 C#4:1 A3:2", (at, length, note) => Brass(at, length, note, 0.17));
 Save("Pit", 0.55);
 
+// The mire: a slow, low walk in E with a reedy tune that bends, frogs answering one another and bubbles coming up.
+Begin(66, 32);
+foreach ((double at, string[] chord) in new[] { (0.0, new[] { "E2", "B2", "G3" }), (8.0, ["C2", "G2", "E3"]), (16.0, ["A2", "E3", "C4"]), (24.0, ["B1", "F#2", "D#3"]) })
+{
+    foreach (string note in chord)
+    {
+        Pad(at, 8, note, 0.13);
+    }
+}
+
+for (int bar = 0; bar < 8; bar++)
+{
+    string root = new[] { "E2", "C2", "A2", "B1" }[bar / 2];
+    Bass(bar * 4, 1.5, root, 0.22);
+    Bass((bar * 4) + 2.5, 1, root, 0.13);
+    Pluck((bar * 4) + 1.5, new[] { "B3", "G3", "E3", "F#3" }[bar / 2], 0.1);
+
+    // A frog on this bank, and another that answers it from further off.
+    double call = (bar * 4) + (bar % 2 == 0 ? 3 : 1);
+    foreach ((double after, double pitch, double gain) in new[] { (0.0, 190.0, 0.07), (0.18, 180.0, 0.055), (0.7, 142.0, 0.035) })
+    {
+        Voice(call + after, 0.12, gain, 0.008, 0.05, 6, time => Sine(pitch * time) * (Sine(31 * time) > 0 ? 1 : 0.15));
+    }
+
+    // Bubbles: little notes that rise as they burst.
+    foreach (double at in new[] { 0.75, 2.2 })
+    {
+        double low = 300 + (random.NextDouble() * 200);
+        Voice((bar * 4) + at + (random.NextDouble() * 0.4), 0.08, 0.035, 0.004, 0.04, 8, time => Sine((low * time) + (2200 * time * time)));
+    }
+}
+
+Melody(0, "E4:2 G4:1 F#4:1 E4:3 -:1 C4:2 E4:1 G4:1 F#4:3 -:1 A4:2 G4:1 E4:1 C4:2 D4:2 B3:3 D#4:1 F#4:2 -:2", (at, length, note) =>
+{
+    double pitch = Pitch(note);
+    Voice(at, length * 0.92, 0.12, 0.09, 0.18, 0.4, time =>
+    {
+        // It slides up into each note, and wavers there.
+        double phase = (pitch * time) - (pitch * 0.003 * Math.Exp(-9 * time)) + (Math.Min(time, 1) * 0.006 * pitch / 4.6 * Math.Sin(2 * Math.PI * 4.6 * time));
+        return Sine(phase) + (Sine(phase * 3) * 0.22) + (Sine(phase * 5) * 0.07);
+    });
+});
+Save("Fen", 0.5);
+

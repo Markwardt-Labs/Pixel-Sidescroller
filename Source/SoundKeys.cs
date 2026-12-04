@@ -134,4 +134,7 @@ internal static class SoundKeys
 
     /// <summary>The <see cref="Sound.Gong"/> effect.</summary>
     internal const string Gong = nameof(Gong);
+
+    /// <summary>The <see cref="Sound.Croak"/> effect.</summary>
+    internal const string Croak = nameof(Croak);
 }

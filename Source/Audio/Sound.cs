@@ -134,4 +134,7 @@ internal enum Sound
 
     /// <summary>The pit's gong struck.</summary>
     Gong,
+
+    /// <summary>A toad's croak and the slap of its tongue.</summary>
+    Croak,
 }

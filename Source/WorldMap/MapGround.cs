@@ -26,4 +26,7 @@ internal enum MapGround
 
     /// <summary>Snow.</summary>
     Snow,
+
+    /// <summary>Sodden fen.</summary>
+    Mire,
 }

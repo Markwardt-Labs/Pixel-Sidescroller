@@ -55,7 +55,7 @@ internal sealed partial class Projectile : Node2D
     public double Age { get; set; }
 
     /// <summary>Gets whether it has flown too long to matter.</summary>
-    public bool Spent => Age > (Kind is ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Rime ? 1.6 : 3);
+    public bool Spent => Age > (Kind is ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Rime or ProjectileKind.Wash ? 1.6 : 3);
 
     /// <summary>Flies for one step.</summary>
     /// <param name="delta">Seconds since the previous step.</param>
@@ -73,7 +73,7 @@ internal sealed partial class Projectile : Node2D
             sprite.Frame = (int)(Age * 14) % sprite.Hframes;
             sprite.FlipH = Velocity.X < 0;
         }
-        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob or ProjectileKind.Snowball or ProjectileKind.Rime)
+        else if (Shaft is not null || Kind is ProjectileKind.Shockwave or ProjectileKind.Quake or ProjectileKind.Seed or ProjectileKind.ReturnedSeed or ProjectileKind.Mote or ProjectileKind.Web or ProjectileKind.Snare or ProjectileKind.Glob or ProjectileKind.Snowball or ProjectileKind.Rime or ProjectileKind.Wash)
         {
             QueueRedraw();
         }
@@ -127,6 +127,12 @@ internal sealed partial class Projectile : Node2D
         if (Kind == ProjectileKind.Rime)
         {
             Spikes();
+            return;
+        }
+
+        if (Kind == ProjectileKind.Wash)
+        {
+            Wash();
             return;
         }
 
@@ -337,6 +343,44 @@ internal sealed partial class Projectile : Node2D
         }
 
         DrawRect(new Rect2(-12, -2, 24, 2), new Color(0.55f, 0.47f, 0.38f));
+    }
+
+    // A curl of muddy water, its lip breaking over the front, with drops thrown up behind it.
+    private void Wash()
+    {
+        float ahead = Math.Sign(Velocity.X);
+        int slop = (int)(Age * 16);
+        Color line = new(0.09f, 0.06f, 0.03f);
+        Color mud = new(0.42f, 0.3f, 0.14f);
+        Color wet = new(0.6f, 0.47f, 0.22f);
+        Color foam = new(0.86f, 0.86f, 0.62f);
+        int[] heights = [9, 13, 14, 11, 8, 6, 4, 3];
+        for (int pass = 0; pass < 2; pass++)
+        {
+            for (int i = 0; i < heights.Length; i++)
+            {
+                float x = ((9 - (i * 3)) * ahead) - 2;
+                int height = heights[i] + (((i * 2) + slop) % 3 == 0 ? 1 : 0);
+                if (pass == 0)
+                {
+                    DrawRect(new Rect2(x - 1, -height - 1, 5, height + 1), line);
+                    continue;
+                }
+
+                DrawRect(new Rect2(x, -height, 3, height), mud);
+                DrawRect(new Rect2(x, -height, 3, 3), wet);
+                DrawRect(new Rect2(x, -height, 3, i < 4 ? 2 : 1), foam);
+            }
+        }
+
+        DrawRect(new Rect2((12 * ahead) - 2, -12, 4, 4), line);
+        DrawRect(new Rect2((12 * ahead) - 1, -11, 2, 2), foam);
+        for (int i = 0; i < 3; i++)
+        {
+            float x = (-4 - (i * 7)) * ahead;
+            int lift = 12 + (((i * 5) + slop) % 7);
+            DrawRect(new Rect2(x, -lift, 2, 2), i == 1 ? foam : wet);
+        }
     }
 
     // Flickering tongues, tallest at the front, drawn in whole pixels with the position on the ground.

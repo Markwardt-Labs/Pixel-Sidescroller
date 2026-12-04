@@ -11,12 +11,13 @@ Choose the adventurer's body (masculine or feminine), outfit, colors, skin, hair
 animals you meet, ride a horse, dire wolf or war boar, and take the road east to the Wilds to fight as a
 warrior, mage, ranger or rogue, on foot or from the saddle. Beyond the ruins lies a barrow, with great bats
 and a dead king to unseat, and west of the village a snowbound pass, Frostfell, where the cold is as much an enemy
-as the troll at its head. Under the tavern is a fighting pit, where trials come in waves. Gain levels and train traits, gather materials, forge better gear and brew
+as the troll at its head. Southwest lies the Mirefen, a marsh of black water and burning gas ruled by a toad as
+big as a hut. Under the tavern is a fighting pit, where trials come in waves. Gain levels and train traits, gather materials, forge better gear and brew
 potions, grow herbs, wear charms, fish the streams and the cave lake, trade at the village stall, hunt for treasure, take
 bounties and run errands for the people you meet, by day or night, in sun or rain, alone or with up to three
 friends joining over the network. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). Most of the art was made with an AI image generator and then
-reduced to a true pixel grid, Frostfell's and the pit's were drawn or recolored from it by script, the world map's tiles and landmarks are from
+reduced to a true pixel grid, Frostfell's, the Mirefen's and the pit's were drawn or recolored from it by script, the world map's tiles and landmarks are from
 the City-Builder project, and the sound effects and music are synthesized by scripts. The interface is drawn at the screen's own resolution, in the Cinzel and
 Alegreya Sans fonts.
 
@@ -159,7 +160,8 @@ slower, spears reach further). The other styles carry their own staff, bow or da
 
 Practise on the dummy by the smithy; it never hits back. Slimes, ember slimes, shellbacks and cave spiders haunt the cave, and the Wilds hold
 skeletons, bandit archers, spitting briars, a brute and a stone golem (another stands in the Barrow), and wisps at night. Frost
-wolves, snow imps and the Rime Troll hold Frostfell. A shieldbearer stands guard in the Wilds and another in the Barrow. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
+wolves, snow imps and the Rime Troll hold Frostfell, and mire toads, the drowned and Old Gulper the Mirefen, with
+wisps there too at night. A shieldbearer stands guard in the Wilds and another in the Barrow. A boss's health shows across the top while you fight it. If you are defeated you return to the last checkpoint with the enemies restored, and any place
 without enemies restores your health, stamina and mana.
 
 In a conversation, E, Enter or Space finish the line and then continue, W / S or Up / Down pick a reply, and
@@ -218,6 +220,31 @@ At the head of the pass sits **the Rime Troll**:
 - It cannot be harmed from outside its ground.
 
 Its fall leaves the Winter Heart behind.
+
+## The Mirefen
+
+A boardwalk at the west side of the village goes down into the Mirefen, where Sedge the Eel-catcher keeps a landing.
+
+- **Bog.** Black water lies in long stretches. Wading it, on foot or in the saddle, you cannot sprint, are slow and
+  jump low. Take the ledges over it, drink a wader's draught, or win the Heron Plume.
+- **Marsh gas.** Vents gather a green cloud by turns, with a thin wisp first. Linger in one and you are poisoned.
+  Any flame sets it off (a firebolt, a fire flask, a cinder-oiled weapon, a powder keg), and the blast hurts
+  whoever is near, enemies far more than you. A spent vent is quiet for a while.
+
+**Mire toads** hop after you and lash with their tongues from well beyond a blade's reach, dragging in whoever
+stands off. Block it, dodge it or close in first. **The drowned** lie under the water with only the crown of a skull
+showing, and stand up when you come close. A rogue can strike one before it wakes.
+
+At the far west end squats **Old Gulper**:
+
+- Its tongue reaches further than any toad's.
+- Crowd it and it comes down on its belly, crushing whoever is under it and throwing a wash of mud along the
+  ground: jump the wash, dodge through or block.
+- From further off it flops too, to send the wash after you.
+- At half health it quickens, sends mud both ways and croaks up more toads and a drowned one.
+- It cannot be harmed from outside its ground.
+
+Beating it gives the Heron Plume.
 
 ## Stone golems
 
@@ -308,6 +335,7 @@ wear one at first and two from level 5.
 | Royal Jelly | You heal 1 health every second | The Slime Queen |
 | Winter Heart | The cold cannot take you, and you keep your feet on ice | The Rime Troll |
 | Victor's Laurel | Whatever strikes you does a sixth less harm | Your first win of the champion's trial |
+| Heron Plume | Bog water does not slow you, and no tongue drags you | Old Gulper |
 
 ## Bounties
 
@@ -328,6 +356,8 @@ at a time, fell what it asks for, and return to claim its coins and experience. 
 | Wolf pack | 4 frost wolves |
 | Snowball fight | 3 snow imps |
 | Shield wall | 2 shieldbearers |
+| Too many toads | 4 mire toads |
+| Restless water | 3 of the drowned |
 | Big game | The brute |
 
 ## The fighting pit
@@ -360,14 +390,14 @@ beat it and has your blows, arrows and spells hurt it 8% more; fell more and you
 
 ## Fishing
 
-Stand on a bank at the first stream, the pool by the cave mouth, the near side of the cave lake or the hole in the
-ice at Frostfell, and press E
-to cast. The float dips when something only nibbles: wait. When it goes under and a `!` shows over it, press E again.
+Stand on a bank at the first stream, the pool by the cave mouth, the near side of the cave lake, the hole in the
+ice at Frostfell or the channel by Sedge's landing, and press E to cast. The float dips when something only nibbles: wait. When it goes under and a `!` shows over it, press E again.
 Pulling early scares the fish and waiting too long loses it. Moving, or Esc, puts the rod away.
 
 | Catch | Where | Sells for |
 |-------|-------|-----------|
 | Silver minnow | Anywhere | 3 |
+| Mud eel | The Mirefen | 11 |
 | Frost char | Frostfell | 12 |
 | Brook trout | Village waters | 7 |
 | Storm eel | Village waters, only in rain | 14 |
@@ -445,6 +475,7 @@ Journal tab (J) lists every quest. Quests are saved with your game.
 | Innkeeper, miner, wizard | Tavern, cave and the wizard's camp |
 | Torvald the Guide | The camp in Frostfell (the hill guard sends you) |
 | Brannoch the Pitmaster | The pit under the tavern |
+| Sedge the Eel-catcher | The landing in the Mirefen (the innkeeper sends you) |
 | Village cat, Lark the bard | The village and the tavern: both are after fish |
 
 The forest guard has further errands once their first one is done, and so has the miner: slimes in the cave, then
@@ -452,7 +483,8 @@ the spiders there and then the Slime Queen, and the bats of the Barrow. The wiza
 grave relics, and the smith, once his word is carried, for a heartstone. Gran Elsbeth wants ember jelly for her stove
 once she has her pot, and the farmer, once the fence is mended, has a friend for you. Torvald wants the wolves
 thinned, then three frost pelts (for which they line your coat) and the troll gone. Brannoch wants shieldbearers
-beaten, then old bones.
+beaten, then old bones. Sedge wants toads thinned, then two mud eels and Old Gulper gone, and has a use for
+mirebloom.
 
 ## Biscuit and buried caches
 
@@ -460,24 +492,25 @@ Take the farmer three bones and the village dog, Biscuit, comes everywhere with 
 
 - coins that fall near the dog fly to you;
 - it growls when a chest nearby is not a chest;
-- it smells out caches buried in the village, the Wilds, the cave, the Barrow and Frostfell. Pass one by, on level ground, and
+- it smells out caches buried in the village, the Wilds, the cave, the Barrow, Frostfell and the Mirefen. Pass one by, on level ground, and
   Biscuit runs to it and barks, leaving a mound. Press E there to dig it up.
 
-Seven caches are buried, each dug once.
+Eight caches are buried, each dug once.
 
 ## World map
 
-Press M (or take the Map tab) for the land around: the village, with Frostfell to the west, the cave on the near
+Press M (or take the Map tab) for the land around: the village, with Frostfell to the west, the Mirefen below it,
+the cave on the near
 bank of the river, and the Wilds and the Barrow across it, each shown by its landmark and joined by road.
 
-Outdoors, in the village, the Wilds or Frostfell, you can leave from where you stand: click a landmark, or pick
+Outdoors, in the village, the Wilds, Frostfell or the Mirefen, you can leave from where you stand: click a landmark, or pick
 one with W / S and press E. You arrive where the road there would have brought you, and a mount comes along to
 places outdoors. There is no setting out from indoors or underground, or while an enemy close by is after you.
 
 ## Waystones
 
 Carved stones stand in the village square, at the camp at the start of the Wilds, by the cave lake, just
-inside the Barrow and at the camp in Frostfell. Press E at one to attune it, which sets its carving glowing, and again to travel to any other
+inside the Barrow, at the camp in Frostfell and at the Mirefen landing. Press E at one to attune it, which sets its carving glowing, and again to travel to any other
 you have attuned. A mount comes with you to places outdoors. Attuned stones are saved with your game.
 
 ## Mounts
@@ -485,7 +518,7 @@ you have attuned. A mount comes with you to places outdoors. Attuned stones are 
 The paddock east of the first stream holds three animals; press E by one to ride it. From then on R calls
 your chosen mount anywhere outdoors (it is the horse until you pick another) and R again gets off, leaving it
 standing there. At an indoor or underground doorway it waits outside; it comes with you along the roads to the
-Wilds and Frostfell.
+Wilds, Frostfell and the Mirefen.
 
 | Mount | Character | Own attack (F) |
 |-------|-----------|----------------|
@@ -511,7 +544,8 @@ Press E beside a plant, ore vein, log pile or crystal to gather it; it grows bac
 Enemies leave materials behind when they fall: bones from skeletons, leather and timber from bandits, a
 tusk and iron from the brute, leather from great bats, gel from slimes, ember jelly from ember slimes, chitin from shellbacks, silk from cave spiders, redleaf and timber from briars, a crystal
 shard and iron from mimics, embers from wisps, iron and a heartstone from golems, a frost pelt from frost wolves,
-frostbloom from snow imps, pelts, crystal and a rime heart from the Rime Troll, and a hoard from the Barrow King.
+frostbloom from snow imps, pelts, crystal and a rime heart from the Rime Troll, toad hide from mire toads, bone
+and iron from the drowned, hide, mirebloom and crystal from Old Gulper, and a hoard from the Barrow King.
 
 | Material | Where |
 |----------|-------|
@@ -519,6 +553,7 @@ frostbloom from snow imps, pelts, crystal and a rime heart from the Rime Troll, 
 | Frostbloom, timber, iron ore, crystal shard | Frostfell |
 | Glowcap, crystal shard, iron ore | The cave (crystal also grows in the Wilds) |
 | Crystal shard, iron ore | The Barrow |
+| Mirebloom, toad hide, glowcap, timber, iron ore | The Mirefen |
 | Bone, leather, orc tusk, slime gel, ember jelly, chitin, spider silk | Fallen enemies |
 | Heartstone (sell it, or take it to the smith) | Stone golems |
 | Frost pelt (for the lining) | Frost wolves and the Rime Troll |
@@ -537,7 +572,7 @@ plants in your saved game.
 last of those needs a tusk (the lining's, a rime heart).
 
 **Brew** at the cauldron in Gran's cottage or at the wizard's camp. Put up to three ingredients in the pot
-and boil them. Eight recipes are in the book from the start; the others you discover, helped by a clue for
+and boil them. Nine recipes are in the book from the start; the others you discover, helped by a clue for
 each. A mixture that makes nothing is lost.
 
 | Potion | Effect |
@@ -557,6 +592,7 @@ each. A mixture that makes nothing is lost.
 | Eel broth (eel) | Hit harder for 45 seconds |
 | Ironhide draught (chitin) | Be hurt less for 45 seconds |
 | Hearth cider (frostbloom and redleaf) | The cold cannot gain on you for 120 seconds |
+| Wader's draught (mirebloom and toad hide) | Bog water cannot slow you for 90 seconds |
 
 Using a potion takes a moment and then a second before the next. You start with two healing draughts. The
 satchel, coins, opened chests, upgrades, discovered recipes, quests, bounties, charms, experience, traits, the
@@ -565,11 +601,12 @@ bestiary and trial records are kept through defeat.
 ## Coins, trade and treasure
 
 Fallen enemies scatter coins, which fly to you when you are close, and quests pay them. At the market stall
-in the village you can buy potions, antidotes, hearth cider, fire and water flasks, cinder oil, timber, iron, leather and two charms, and sell the
+in the village you can buy potions, antidotes, hearth cider, wader's draught, fire and water flasks, cinder oil, timber, iron, leather and two charms, and sell the
 materials and fish you carry.
 
-Five treasure chests, each with coins and something more, are hidden about: up in the village's heights, on a
-high ledge in the cave, at the far end of the Wilds, in the Barrow King's hall and beyond the Rime Troll. Each opens
+Six treasure chests, each with coins and something more, are hidden about: up in the village's heights, on a
+high ledge in the cave, at the far end of the Wilds, in the Barrow King's hall, beyond the Rime Troll and beyond
+Old Gulper. Each opens
 once.
 
 ## Display
