@@ -41,7 +41,8 @@ using System.IO.Compression;
 // Weapons put away: the sword's and dagger's scabbards are drawn from scratch, and the large weapons slung on the
 // back are cut from their own sheets.
 //
-// The outer arm of each hero body is marked where a scabbard at the hip can reach it, so that it can be drawn over one.
+// The arms of each hero body are marked as near or far, so that the game can layer gear, hair and weapons between them
+// and the rest of the body.
 //
 // Hero: the same head is put on every pose of every body, and the head anchors are rewritten to match it, so that
 // the face does not change from frame to frame and hair and hats sit on it exactly. A row for walking with a weapon
@@ -1445,6 +1446,8 @@ internal static class Leaping
     private static readonly Dictionary<(string Outfit, int Frame), (int Column, int Row)> Dangling = new() { [("Armor", 5)] = (70, 76) };
 
     public static int Upper(int column) => Frames[column].Upper;
+
+    public static int First(int columns) => Row * columns;
 
     // The new poses whose upper body comes from any of these.
     public static IEnumerable<int> Built(int[] poses, int columns)
@@ -5437,10 +5440,12 @@ internal static class Stowage
     }
 }
 
-// The outer arm is drawn in front of the torso in the body art, with nothing to tell it from the torso: the sleeve and
-// the shirt are often one color, and the lines between them have gaps. Each pose it can cross a scabbard in has the arm
-// outlined by hand, and what lies inside is marked for the game to draw over a scabbard: a marker pixel by a blue of
-// 254, any other by an alpha of 253.
+// The body art is flat, with nothing to tell an arm from the torso: the sleeve and the shirt are often one color, and
+// the lines between them have gaps. So that the game can layer things by depth, the two arms are marked: a marker pixel
+// by its blue (254 near, 253 far), any other by its alpha (253 near, 252 far). The near arm is outlined by hand in each
+// pose where something could be layered across it. The far arm, which only shows where nothing is in front of it, is
+// whatever joins its hand within a band beside the torso without crossing a line, or is outlined by hand where that
+// cannot find it.
 internal static class Arms
 {
     // The corners of each outline, in pixels from the head anchor. A pixel on the line is inside it.
@@ -5477,6 +5482,11 @@ internal static class Arms
             new([34], "-13,14 -10,13 -9,17 -10,20 -6,21 -6,25 -8,26 -11,26 -12,23 -13,20 -14,17"),
             new([35], "-15,10 -9,10 -9,16 -11,20 -9,22 -8,27 -12,27 -12,23 -14,21 -15,16"),
             new([36], "-12,15 -6,14 -1,15 0,16 0,19 -3,20 -9,20 -12,18"),
+            new([37], "-13,12 -8,10 -2,11 -2,15 -7,16 -13,16"),
+            new([38], "-12,7 -7,7 -6,5 -5,5 -3,8 -3,11 -8,13 -12,12"),
+            new([39], "-12,7 -10,6 -9,6 -7,8 -8,11 -5,12 -5,15 -9,16 -13,16 -13,11 -12,10"),
+            new([40], "-7,6 -6,7 -4,8 -4,10 -7,11 -6,12 -6,15 -9,17 -12,16 -12,12 -10,9"),
+            new([41], "-13,7 -11,7 -9,9 -9,12 -6,13 -6,16 -9,17 -12,15 -14,11 -14,8"),
             new([42], "-10,13 -6,12 -5,16 -4,15 -1,15 0,16 0,19 -3,20 -8,21 -10,19"),
             new([44], "-12,16 -8,15 -9,18 -5,19 -5,24 -7,24 -10,23 -10,21 -12,20"),
             new([47, 57], "-22,7 -18,7 -12,4 -8,6 -8,11 -14,12 -18,12 -22,11"),
@@ -5526,6 +5536,11 @@ internal static class Arms
             new([34], "-13,14 -10,13 -9,16 -9,20 -8,22 -9,24 -12,25 -13,21 -14,16"),
             new([35], "-13,13 -9,13 -9,22 -13,22 -14,19"),
             new([36], "-10,13 -6,12 -5,16 -1,16 -1,19 -9,19 -11,17 -11,15"),
+            new([37], "-10,10 -7,9 -3,9 -2,12 -2,15 -7,17 -11,16 -11,13"),
+            new([38], "-12,8 -7,7 -6,5 -4,6 -3,8 -3,11 -7,13 -11,13"),
+            new([39], "-11,7 -9,5 -7,6 -6,8 -6,12 -8,14 -11,14 -12,10"),
+            new([40], "-8,6 -6,6 -4,8 -4,11 -7,12 -7,14 -11,14 -12,10"),
+            new([41], "-11,6 -9,5 -7,6 -7,9 -6,13 -8,16 -11,16 -12,11"),
             new([42], "-10,12 -6,12 -5,16 0,16 0,19 -6,19 -9,16"),
             new([44], "-9,13 -6,13 -5,16 0,16 1,19 -8,19 -11,17 -10,14"),
             new([47, 57], "-22,8 -17,6 -11,6 -11,9 -16,11 -18,13 -22,12"),
@@ -5572,6 +5587,11 @@ internal static class Arms
             new([34], "-10,13 -7,12 -6,17 -6,21 -4,22 -4,25 -7,26 -11,26 -11,22 -11,16"),
             new([35], "-16,14 -12,14 -12,18 -8,20 -8,25 -12,26 -16,26 -17,22 -17,16"),
             new([36], "-8,13 -5,13 -4,17 -4,20 -1,21 -1,25 -3,27 -7,26 -7,22 -10,20 -10,17"),
+            new([37], "-12,14 -7,13 -2,13 -2,16 -7,18 -9,20 -12,20 -13,15"),
+            new([38], "-12,9 -8,8 -6,7 -5,6 -3,8 -3,10 -6,11 -6,15 -11,17 -13,14"),
+            new([39], "-9,5 -8,5 -7,6 -7,12 -5,13 -5,16 -9,17 -13,15 -13,11 -11,9 -10,6"),
+            new([40], "-6,7 -4,8 -4,11 -6,13 -7,16 -11,18 -12,12 -8,10 -7,8"),
+            new([41], "-11,8 -9,8 -8,9 -8,13 -6,14 -6,17 -9,19 -12,19 -13,12"),
             new([42], "-7,12 -4,12 -4,16 -1,13 1,13 2,17 -2,18 -3,22 -7,21 -8,17"),
             new([44], "-9,13 -6,13 -5,17 -4,19 -3,21 -3,24 -6,25 -9,24 -9,21 -11,19 -11,16"),
             new([47, 57], "-20,11 -17,9 -13,5 -9,8 -10,12 -14,12 -15,15 -20,15"),
@@ -5619,6 +5639,11 @@ internal static class Arms
             new([34], "-10,13 -8,12 -8,18 -8,20 -5,22 -5,25 -8,26 -13,26 -14,23 -12,17"),
             new([35], "-9,9 -7,9 -8,18 -6,20 -4,23 -4,26 -8,26 -10,23 -11,18 -10,12"),
             new([36], "-6,12 -4,12 -4,16 -1,16 0,17 0,19 -5,19 -8,18 -8,14"),
+            new([37], "-9,12 -5,10 -5,13 -2,13 -2,16 -10,16"),
+            new([38], "-11,8 -3,8 -2,10 -6,12 -11,12"),
+            new([39], "-9,5 -8,5 -6,7 -7,9 -6,11 -5,13 -11,14 -12,12 -11,10 -10,7"),
+            new([40], "-5,8 -3,9 -3,11 -5,12 -6,15 -10,15 -10,12 -7,10"),
+            new([41], "-8,6 -6,6 -5,8 -8,11 -5,12 -5,14 -8,16 -11,16 -11,9"),
             new([42], "-5,10 -3,10 -3,14 1,13 2,15 0,17 -6,18 -6,13"),
             new([43], "-3,10 -1,10 -1,15 -2,18 -3,20 -3,25 -7,25 -7,22 -6,20 -5,17 -4,14"),
             new([44], "-5,11 -4,11 -4,19 -3,21 -3,23 -7,23 -8,21 -7,15"),
@@ -5638,6 +5663,35 @@ internal static class Arms
         ],
     };
 
+    // The poses that strike with the near arm, whose hand therefore holds the weapon in front of everything.
+    private static readonly int[] Swinging = [21, 22, 46, 54, 58];
+
+    // The poses that show the far hand as well as, or instead of, the one that usually holds the weapon.
+    private static readonly int[] Bare = [20, 21, 22, 43, 46, 54, 58, 59];
+
+    // The far arm where filling from the hand does not reach it: a sleeve swung back, or a gauntlet, which has no skin
+    // to start from.
+    private static readonly Dictionary<string, Outline[]> Hidden = new()
+    {
+        ["Armor"] =
+        [
+            new([21, 54], "-14,10 -11,8 -9,8 -9,12 -10,13 -7,15 -5,17 -7,19 -10,18 -14,16 -15,13"),
+            new([22, 58], "-15,11 -12,9 -10,10 -10,13 -9,15 -9,18 -12,18 -15,15"),
+            new([43], "6,12 9,12 11,13 11,19 8,20 6,19"),
+            new([46], "1,15 7,14 9,15 9,20 5,21 1,19"),
+        ],
+        ["Robe"] =
+        [
+            new([21, 54], "-10,11 -8,12 -8,17 -12,19 -13,22 -17,23 -17,18 -16,14 -13,12"),
+            new([22, 58], "-10,11 -8,11 -8,16 -11,19 -11,23 -13,25 -16,24 -16,21 -13,18 -13,14 -12,12"),
+        ],
+        ["Dress"] =
+        [
+            new([21, 54], "-8,10 -5,10 -5,13 -7,14 -7,19 -9,20 -11,19 -11,16 -10,12"),
+            new([22, 58], "-10,10 -7,10 -7,13 -9,15 -9,18 -12,18 -12,13"),
+        ],
+    };
+
     private sealed record Outline(int[] Poses, string Corners);
 
     public static void Clear()
@@ -5651,7 +5705,7 @@ internal static class Arms
                 for (int x = 0; x < sheet.Width; x++)
                 {
                     uint pixel = sheet.Get(x, y);
-                    if (pixel >> 24 == 253)
+                    if (pixel >> 24 is 252 or 253)
                     {
                         sheet.Set(x, y, pixel | 0xFF000000);
                     }
@@ -5697,21 +5751,134 @@ internal static class Arms
                             {
                                 uint pixel = sheet.Get(left + x, top + y);
 
-                                // The far hand, which holds weapons, is behind the scabbard.
+                                // The far hand, which usually holds the weapon, can fall inside an outline.
                                 bool farHand = pixel >> 24 == 254 && ((pixel >> 16) & 0xFF) / 40 == 4;
                                 if (pixel >> 24 != 0 && !farHand && Inside(corners, x - heads[pose].X, y - heads[pose].Y))
                                 {
-                                    sheet.Set(left + x, top + y, pixel >> 24 == 254 ? (pixel & 0xFFFFFF00) | 254 : (pixel & 0x00FFFFFF) | (253u << 24));
+                                    sheet.Set(left + x, top + y, Marked(pixel, 254, 253));
                                 }
                             }
                         }
                     }
                 }
 
+                foreach (int pose in Swinging.Concat(Leaping.Built(Swinging, columns)))
+                {
+                    Lead(sheet, pose % columns * 128, pose / columns * 96);
+                }
+
+                for (int pose = 0; pose < heads.Length; pose++)
+                {
+                    bool leaping = pose >= Leaping.First(columns);
+                    int drawn = leaping ? Leaping.Upper(pose - Leaping.First(columns)) : pose;
+                    Beyond(sheet, outfit, drawn, leaping, pose % columns * 128, pose / columns * 96, heads[pose]);
+                }
+
                 Png.Write(path, sheet);
             }
         }
     }
+
+    private static uint Marked(uint pixel, uint blue, uint alpha)
+        => pixel >> 24 == 254 ? (pixel & 0xFFFFFF00) | blue : (pixel & 0x00FFFFFF) | (alpha << 24);
+
+    private static void Lead(Image sheet, int left, int top)
+    {
+        for (int y = top; y < top + 96; y++)
+        {
+            for (int x = left; x < left + 128; x++)
+            {
+                if (Zone(sheet.Get(x, y)) == 4)
+                {
+                    sheet.Set(x, y, Marked(sheet.Get(x, y), 254, 253));
+                }
+            }
+        }
+    }
+
+    // A leaping frame is told by the pose its upper body comes from, with legs below that are not to be filled into.
+    private static void Beyond(Image sheet, string outfit, int pose, bool leaping, int left, int top, (int X, int Y) head)
+    {
+        // The poses that swing the far arm back show it behind the torso, every other in front.
+        bool back = pose is 9 or 10 or 11;
+        int cut = (outfit, pose) switch
+        {
+            ("Dress", 33) => 128,
+            (not "Dress", >= 48 and <= 53) => -3,
+            (_, >= 37 and <= 39) => 8,
+            _ => back ? -4 : 5,
+        };
+
+        // A dress has folds that join the hand and are not it.
+        int bottom = leaping ? 26 : outfit == "Dress" && pose <= 5 ? 28 : 34;
+        uint At(int x, int y) => sheet.Get(left + x, top + y);
+        bool Near(uint pixel) => pixel >> 24 == 253 || (pixel >> 24 == 254 && (pixel & 0xFF) == 254);
+        bool Line(uint pixel) => pixel >> 24 == 255 && ((pixel >> 16) & 0xFF) < 46 && ((pixel >> 8) & 0xFF) < 46 && (pixel & 0xFF) < 46;
+        bool Hand(int x, int y)
+            => At(x, y) >> 24 != 0 && !Near(At(x, y))
+                && (Zone(At(x, y)) == 4 || (Bare.Contains(pose) && Zone(At(x, y)) == 1 && y >= head.Y + 12 && y <= head.Y + (leaping ? 24 : 28)));
+
+        List<(int X, int Y)> arm = [];
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                if (Hand(x, y))
+                {
+                    arm.Add((x, y));
+                }
+            }
+        }
+
+        HashSet<(int X, int Y)> seen = [.. arm];
+        for (int at = 0; at < arm.Count; at++)
+        {
+            foreach ((int x, int y) in new[] { (arm[at].X + 1, arm[at].Y), (arm[at].X - 1, arm[at].Y), (arm[at].X, arm[at].Y + 1), (arm[at].X, arm[at].Y - 1) })
+            {
+                bool within = x is >= 0 and < 128 && y >= head.Y + 7 && y <= head.Y + bottom && y < 96
+                    && (back ? x <= head.X + cut : x >= head.X + cut);
+                if (within && At(x, y) >> 24 != 0 && !Near(At(x, y)) && !Line(At(x, y)) && seen.Add((x, y)))
+                {
+                    arm.Add((x, y));
+                }
+            }
+        }
+
+        // The line round the arm is part of it.
+        foreach ((int x, int y) in arm.ToArray())
+        {
+            for (int near = 0; near < 9; near++)
+            {
+                (int toX, int toY) = (x + (near % 3) - 1, y + (near / 3) - 1);
+                if (toX is >= 0 and < 128 && toY is >= 0 and < 96 && Line(At(toX, toY)) && seen.Add((toX, toY)))
+                {
+                    arm.Add((toX, toY));
+                }
+            }
+        }
+
+        foreach (Outline outline in Hidden.GetValueOrDefault(outfit, []).Where(outline => outline.Poses.Contains(pose)))
+        {
+            (int X, int Y)[] corners = Corners(outline);
+            for (int y = 0; y < 96; y++)
+            {
+                for (int x = 0; x < 128; x++)
+                {
+                    if (At(x, y) >> 24 != 0 && !Near(At(x, y)) && Inside(corners, x - head.X, y - head.Y) && seen.Add((x, y)))
+                    {
+                        arm.Add((x, y));
+                    }
+                }
+            }
+        }
+
+        foreach ((int x, int y) in arm)
+        {
+            sheet.Set(left + x, top + y, Marked(At(x, y), 253, 252));
+        }
+    }
+
+    private static int Zone(uint pixel) => pixel >> 24 == 254 ? (int)((pixel >> 16) & 0xFF) / 40 : 0;
 
     private static (int X, int Y)[] Corners(Outline outline)
         => outline.Corners.Split(' ')

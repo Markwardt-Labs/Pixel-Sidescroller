@@ -91,7 +91,7 @@ and `Cold` for a pale light. Under an enemy, a child named `Glow` goes out when 
 
 `Scripts/MakeSprites.cs` writes some of the art: the stand and walk rows of enemy and mount sheets (from each
 sheet's first frame), the skeleton's flinch and fall, the head on every hero body pose (with `BodyAnchors`), the row
-of each hero body for running armed, walking behind a guard and striking in mid-air, the feminine hero bodies, the marks on the outer arm of every hero body, the
+of each hero body for running armed, walking behind a guard and striking in mid-air, the feminine hero bodies, the near and far arm marks on every hero body, the
 head of the walking farmer and dog (and the dog's coat), the sitting cat (all but its tail from one frame), the
 slime and the ember slime (from the slime), the Slime Queen and her font, the Barrow King's planted boot, the briar, the shellback, the wisp, the spider, the stone golem, the flames and ice laid over enemies, the cobweb, the urns, the powder keg (from the barrel), the floor spikes, the dripstone, the springcap, the mimic (from the treasure chest), the bounty
 board, the waystone, the garden bed, the stars and moon of the night sky, its clouds (cut from `Sky.png`), the
@@ -192,13 +192,15 @@ key and case like the weapon's own) and its place, back or hip, in `Weapon.Stows
 ## Adding an outfit
 
 An outfit is a body sheet of the masculine figure, drawn with color markers and bald (10 rows of 6 frames), plus the
-head and hand position of each frame in `BodyAnchors`, followed by six more entries of any value for the armed run,
-which the script writes, and where its belt holds a scabbard in each of the 66 frames in `HipAnchors` (the last six
-are those of the run). In `Scripts/MakeSprites.cs`, add its name to the bodies where heads are put on and where the
+head and hand position of each frame in `BodyAnchors`, followed by eighteen more entries of any value for the rows
+the script writes (armed run, guard walk, mid-air strikes), and where its belt holds a scabbard in each of the 78
+frames in `HipAnchors` (the armed run's are those of the run, the guard walk's that of the standing guard, and the
+script writes the last six). In `Scripts/MakeSprites.cs`, add its name to the bodies where heads are put on and where the
 feminine sheet is made, and describe its run to `Carrying` (where the body ends in each frame without the weapon arm,
-and which forearm to carry), and to `Arms` an outline of its outer arm for each pose where that arm crosses a
-scabbard at the hip, then run it. Then add the `Outfit` value, a texture
-key for each of the two sheets, and their cases in `Outfitter` and `HeroComposer`. An outfit for one figure only
+and which forearm to carry), and to `Arms` an outline of its near arm for each pose where something could cross it,
+with outlines of the far arm wherever filling from its hand misses it, then run it and check the figure facing both
+ways. Then add the `Outfit` value, a texture key for each of the two sheets, and their cases in `Outfitter` and
+`HeroComposer`. An outfit for one figure only
 says so in `Outfit.Fits`, and needs a texture key for that figure's sheet alone; the script still draws a feminine
 sheet from the masculine drawing.
 

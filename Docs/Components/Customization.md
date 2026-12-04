@@ -1,6 +1,6 @@
 # Customization
 
-`WardrobePage`, `Customizer`, `Appearance`, `Outfitter`, `HeroComposer`, `Palette`, `BodyAnchors` and
+`WardrobePage`, `Customizer`, `Appearance`, `Outfitter`, `HeroComposer`, `HeroDepth`, `Palette`, `BodyAnchors` and
 `HipAnchors`: choosing and drawing the player's look.
 
 ## Two figures
@@ -30,18 +30,31 @@ chosen color. Flushed skin has no shades: there 0 is a blush and 1 the lips, bot
 they suit every tone. All other pixels are drawn unchanged. The textures must stay losslessly imported or the markers are lost.
 The weapon hand takes the skin color, or gauntlet grey in armor.
 
-Body art also marks its outer arm, the one drawn in front of the torso, where a scabbard at the hip can reach it: a
-marker pixel by a blue of 254 instead of 255, any other pixel by an alpha of 253. Nothing in the art itself tells
-that arm from the torso (sleeve and shirt are often one color, and the lines between them have gaps), so `Arms` in
-`Scripts/MakeSprites.cs` holds an outline of it, drawn by hand from the head anchor, for each outfit and each pose in
-which the two cross. The weapon hand is never part of it, being on the far side.
+## Arm marks
+
+Body art is a flat picture per pose, so it also marks which pixels are the near arm and which the far one, for other
+things to be layered between them and the rest of the body: a marker pixel by a blue of 254 (near) or 253 (far)
+instead of 255, any other pixel by an alpha of 253 (near) or 252 (far). Nothing in the art itself tells an arm from the
+torso (sleeve and shirt are often one color, and the lines between them have gaps), so `Arms` in
+`Scripts/MakeSprites.cs` works it out:
+
+- The near arm is outlined by hand, from the head anchor, in each outfit and pose where something could cross it. In
+  the swings made with that arm, the weapon hand is marked near too.
+- The far arm only shows where nothing is in front of it. It is whatever joins its hand within a band beside the torso
+  without crossing a line, with outlines by hand where that cannot find it (a sleeve swung back, a gauntlet).
 
 ## Layer order
 
-Body, hair, hat, weapon, then the weapon hand again so that it wraps the grip (a weapon put away is covered
-under its own heading). The weapon is instead drawn
-first, behind everything, in the wound-up frames of a swing, throughout the run and throughout the sprint, as the
-far hand holds it and the legs and the free arm pass in front. The bow is a weapon sheet like any other, but belongs to
+Every part is drawn at a `HeroDepth`, and covers only what is farther than it, so the order parts are put on the canvas
+in makes no difference. The rule is where the part would be in space, seen from the viewer's side: a new part of a
+figure is given its place in that enum, never layered by drawing it at the right moment. From the farthest: a weapon
+passing behind the figure; the far arm; what is worn between that arm and the body; the body; what is worn on the near
+hip; hair and hat; the weapon held out by the far hand, and that hand wrapped round the grip; the near arm.
+
+A weapon passes behind in the wound-up frames of a swing, throughout the run and throughout the sprint, as the far hand
+holds it and the legs and the near arm pass in front. A weapon held out by the far hand is drawn over the body it
+reaches past, but still under the near arm. In the swings made with the near arm, the weapon and its hand are in front
+of that arm: a weapon is never behind the arm that holds it. The bow is a weapon sheet like any other, but belongs to
 the ranger and is not offered in the wardrobe. `Game` composes the sheet with whatever the style carries; the
 wardrobe's preview shows the chosen melee weapon. A hat hides the rows of hair above its brim. Where that would leave
 the rest hanging in the air, as with a ponytail cut off from its tie, the hair image holds a second picture beside the
@@ -49,19 +62,18 @@ first, drawn for wearing under such a hat. The crown hides nothing and sits on t
 
 ## Weapons put away
 
-Axe, spear, hammer, staff and bow are slung on the back, drawn behind the body; sword and dagger hang in a
-scabbard at the hip, and the empty scabbard stays there while they are out. Each has its own art (`Stow*`) of two
-pictures, put away and left behind. A weapon on the back is pinned to the spine from the pose's head position. A belt
-does not stay put under the head: a body that leans, folds or squats carries it well back and up from where it is
-standing. So `HipAnchors` records, for every pose of every outfit, where the mouth of the scabbard sits, and whether
-it trails: the art of a hip weapon has a second row, nearly level, for crouched, bent and sprinting poses, where a
-scabbard hanging as it does standing would cut through the legs. A figure joined from two poses takes the anchor of
-the upper one.
+Axe, spear, hammer, staff and bow are slung on the back; sword and dagger hang in a scabbard at the hip, and the empty
+scabbard stays there while they are out. Each has its own art (`Stow*`) of two pictures, put away and left behind. A
+weapon on the back is pinned to the spine from the pose's head position. A belt does not stay put under the head: a
+body that leans, folds or squats carries it well back and up from where it is standing. So `HipAnchors` records, for
+every pose of every outfit, where the mouth of the scabbard sits, and whether it trails: the art of a hip weapon has a
+second row, nearly level, for crouched, bent and sprinting poses, where a scabbard hanging as it does standing would
+cut through the legs. A figure joined from two poses takes the anchor of the upper one.
 
-A scabbard hangs at one hip only, between the body and the outer arm. Facing right that is the near side: it is drawn
-over the body, and the outer arm is drawn again over it. Facing left it is on the far side, in the background: it is
-drawn first so that the body covers it, then once more wherever it crosses the outer arm, which is behind it from
-here. A blade just leaving the scabbard is layered the same way.
+A weapon on the back lies between the far arm and the body, whichever way the figure faces. A scabbard hangs at one hip
+only. Facing right that is the near side, in front of the body and behind the near arm. Facing left it is the far side,
+behind the body and in front of the far arm; a blade just leaving it is at the same depth. A hand taking hold of a
+weapon put away is wrapped round it on either side.
 
 The composed sheet holds every pose with the weapon in hand, every pose again with it put away, then the three
 pictures of changing it over for each way the legs can be (standing, each running, crouching and creeping frame,
@@ -84,8 +96,8 @@ change would otherwise stall the game. Several changes can be in flight; only th
 ## Riders
 
 The seated sheet draws the body only above the waist, then a seated-legs image (`Seat*`, in the same color
-markers) joined at the middle of the clothing there, and the outer arm is drawn again over those legs, which its hand
-hangs in front of. Hair, hat and weapon are drawn as for a standing figure.
+markers) joined at the middle of the clothing there, and the near arm is drawn over those legs, which its hand hangs in
+front of. Hair, hat and weapon are drawn as for a standing figure.
 
 Seated boots hang lower than standing feet, so the whole rider is put together `PlayerSheet.RiderRise` rows higher in
 its frame and the player draws it that much lower. Without that the soles are cut off at the edge of the cell.

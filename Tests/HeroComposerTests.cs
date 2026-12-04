@@ -155,41 +155,117 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
     }
 
     /// <summary>
-    /// A scabbard hangs between the body and the outer arm: facing right the arm lies over it, and facing left it lies
-    /// over the arm, with the rest of the body over it.
+    /// A scabbard on the near hip lies over the body and the far arm and under the near one. On the far hip it lies
+    /// over the far arm and under the body and the near arm.
     /// </summary>
     [Test]
-    public void HangsTheScabbardOnOneSide()
+    public void LayersTheScabbardByTheSideItHangsOn()
     {
         (int x, int y) = Mouth(0);
         Color cloth = Color.Color8(9, 9, 9);
         Color plate = Color.Color8(120, 120, 130);
         Color leather = Color.Color8(130, 80, 50);
         PixelImage body = Sheet();
-        Put(body, 0, x, y, cloth);
+        Put(body, 0, x - 2, y, Color.Color8(40, 2, 253, 254));
         Put(body, 0, x - 1, y, Color.Color8(40, 2, 254, 254));
+        Put(body, 0, x, y, cloth);
         Put(body, 0, x + 1, y, Color.Color8(120, 120, 130, 253));
+        Put(body, 0, x + 2, y, Color.Color8(120, 120, 130, 252));
         PixelImage stow = Image(PlayerSheet.StowCell * 2, PlayerSheet.StowCell * 2);
-        foreach (int across in new[] { -1, 0, 1 })
+        foreach (int across in new[] { -2, -1, 0, 1, 2 })
         {
             Set(stow, (PlayerSheet.StowCell / 2) + across, PlayerSheet.StowCell / 2, leather);
         }
 
         PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Stow = stow });
 
-        int near = PlayerSheet.Facing(PlayerSheet.Stowed, true);
-        int far = PlayerSheet.Facing(PlayerSheet.Stowed, false);
         Color skin = Rounded(palette.Of(SkinTone.Fair));
-        new[] { Get(result, near, x - 1, y), Get(result, near, x, y), Get(result, near, x + 1, y) }.ShouldBe([skin, leather, plate]);
-        new[] { Get(result, far, x - 1, y), Get(result, far, x, y), Get(result, far, x + 1, y) }.ShouldBe([leather, cloth, leather]);
+        Color[] Row(bool right) => [.. Enumerable.Range(x - 2, 5).Select(at => Get(result, PlayerSheet.Facing(PlayerSheet.Stowed, right), at, y))];
+        Row(true).ShouldBe([leather, skin, leather, plate, leather]);
+        Row(false).ShouldBe([leather, skin, cloth, plate, leather]);
+    }
+
+    /// <summary>A weapon on the back lies over the far arm and under the body and the near arm, facing either way.</summary>
+    [Test]
+    public void LayersAWeaponOnTheBackBetweenTheFarArmAndTheBody()
+    {
+        int x = BodyAnchors.Tunic[0].HeadX - 5;
+        int y = BodyAnchors.Tunic[0].HeadY + 17;
+        Color cloth = Color.Color8(9, 9, 9);
+        Color plate = Color.Color8(120, 120, 130);
+        Color wood = Color.Color8(130, 80, 50);
+        PixelImage body = Sheet();
+        Put(body, 0, x - 1, y, Color.Color8(120, 120, 130, 252));
+        Put(body, 0, x, y, cloth);
+        Put(body, 0, x + 1, y, Color.Color8(120, 120, 130, 253));
+        PixelImage stow = Image(PlayerSheet.StowCell * 2, PlayerSheet.StowCell);
+        foreach (int across in new[] { -1, 0, 1 })
+        {
+            Set(stow, (PlayerSheet.StowCell / 2) + across, PlayerSheet.StowCell / 2, wood);
+        }
+
+        PixelImage result = new HeroComposer(palette).Compose(appearance with { Weapon = Weapon.Axe }, new HeroLayers { Body = body, Stow = stow });
+
+        new[] { Get(result, PlayerSheet.Stowed, x - 1, y), Get(result, PlayerSheet.Stowed, x, y), Get(result, PlayerSheet.Stowed, x + 1, y) }
+            .ShouldBe([wood, cloth, plate]);
+    }
+
+    /// <summary>The near arm is in front of the hair and of the weapon held out by the far one.</summary>
+    [Test]
+    public void KeepsTheNearArmOverHairAndTheWeaponInTheFarHand()
+    {
+        FrameAnchor anchor = BodyAnchors.Tunic[0];
+        Color cloth = Color.Color8(9, 9, 9);
+        Color plate = Color.Color8(120, 120, 130);
+        Color steel = Color.Color8(200, 200, 210);
+        PixelImage body = Sheet();
+        Put(body, 0, anchor.HandX, anchor.HandY, Color.Color8(120, 120, 130, 253));
+        Put(body, 0, anchor.HandX + 1, anchor.HandY, cloth);
+        Put(body, 0, anchor.HeadX, anchor.HeadY, Color.Color8(120, 120, 130, 253));
+        Put(body, 0, anchor.HeadX + 1, anchor.HeadY, cloth);
+        PixelImage weapon = Image(PlayerSheet.WeaponCell * PlayerSheet.Columns, PlayerSheet.WeaponCell * PlayerSheet.Rows);
+        Set(weapon, PlayerSheet.WeaponGrip.X, PlayerSheet.WeaponGrip.Y, steel);
+        Set(weapon, PlayerSheet.WeaponGrip.X + 1, PlayerSheet.WeaponGrip.Y, steel);
+        PixelImage hair = Image(PlayerSheet.PartCell, PlayerSheet.PartCell);
+        Set(hair, PlayerSheet.PartAnchor.X, PlayerSheet.PartAnchor.Y, steel);
+        Set(hair, PlayerSheet.PartAnchor.X + 1, PlayerSheet.PartAnchor.Y, steel);
+
+        PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Weapon = weapon, Hair = hair });
+
+        new[] { Get(result, 0, anchor.HandX, anchor.HandY), Get(result, 0, anchor.HandX + 1, anchor.HandY) }.ShouldBe([plate, steel]);
+        new[] { Get(result, 0, anchor.HeadX, anchor.HeadY), Get(result, 0, anchor.HeadX + 1, anchor.HeadY) }.ShouldBe([plate, steel]);
     }
 
     /// <summary>
-    /// A blade just leaving its scabbard on the far side passes over the outer arm, as the scabbard does, and under
-    /// the rest of the body.
+    /// Where the near hand is the one striking, the weapon is in front of that arm, with the hand wrapped round it.
     /// </summary>
     [Test]
-    public void DrawsABladeLeavingTheScabbardOverTheFarArm()
+    public void HoldsAWeaponInFrontOfTheNearArmThatSwingsIt()
+    {
+        int strike = (PlayerSheet.AttackRow * PlayerSheet.Columns) + 3;
+        FrameAnchor anchor = BodyAnchors.Tunic[strike];
+        Color steel = Color.Color8(200, 200, 210);
+        PixelImage body = Sheet();
+        Put(body, strike, anchor.HandX, anchor.HandY, Color.Color8(160, 2, 254, 254));
+        Put(body, strike, anchor.HandX - 1, anchor.HandY, Color.Color8(120, 120, 130, 253));
+        PixelImage weapon = Image(PlayerSheet.WeaponCell * PlayerSheet.Columns, PlayerSheet.WeaponCell * PlayerSheet.Rows);
+        int left = ((strike % PlayerSheet.Columns) * PlayerSheet.WeaponCell) + PlayerSheet.WeaponGrip.X;
+        int top = ((strike / PlayerSheet.Columns) * PlayerSheet.WeaponCell) + PlayerSheet.WeaponGrip.Y;
+        Set(weapon, left - 1, top, steel);
+        Set(weapon, left, top, steel);
+
+        PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Weapon = weapon });
+
+        new[] { Get(result, strike, anchor.HandX - 1, anchor.HandY), Get(result, strike, anchor.HandX, anchor.HandY) }
+            .ShouldBe([steel, Rounded(palette.Of(SkinTone.Fair))]);
+    }
+
+    /// <summary>
+    /// A blade just leaving the scabbard on the far side passes over the far arm and under the body, with the hand
+    /// drawing it wrapped round it.
+    /// </summary>
+    [Test]
+    public void DrawsABladeLeavingTheFarScabbardUnderTheBody()
     {
         int frame = PlayerSheet.Switching(PlayerSheet.SwitchStanding, 1);
         FramePlan plan = PlayerSheet.Plan(frame, Weapon.Sword);
@@ -201,11 +277,12 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Color cloth = Color.Color8(9, 9, 9);
         Color steel = Color.Color8(200, 200, 210);
         PixelImage body = Sheet();
-        Put(body, plan.Pose, anchor.HandX + 1, anchor.HandY, Color.Color8(120, 120, 130, 253));
+        Put(body, plan.Pose, anchor.HandX, anchor.HandY, Color.Color8(160, 2, 253, 254));
+        Put(body, plan.Pose, anchor.HandX + 1, anchor.HandY, Color.Color8(120, 120, 130, 252));
         Put(body, plan.Pose, anchor.HandX + 2, anchor.HandY, cloth);
         PixelImage weapon = Image(PlayerSheet.WeaponCell * PlayerSheet.Columns, PlayerSheet.WeaponCell * PlayerSheet.Rows);
         int held = plan.Held.ShouldNotBeNull();
-        foreach (int across in new[] { 1, 2 })
+        foreach (int across in new[] { 0, 1, 2 })
         {
             Set(weapon, ((held % PlayerSheet.Columns) * PlayerSheet.WeaponCell) + PlayerSheet.WeaponGrip.X + across, ((held / PlayerSheet.Columns) * PlayerSheet.WeaponCell) + PlayerSheet.WeaponGrip.Y, steel);
         }
@@ -215,7 +292,8 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         PixelImage result = new HeroComposer(palette).Compose(appearance, new HeroLayers { Body = body, Weapon = weapon, Stow = stow });
 
         int far = PlayerSheet.Facing(frame, false);
-        new[] { Get(result, far, x + 1, y), Get(result, far, x + 2, y) }.ShouldBe([steel, cloth]);
+        new[] { Get(result, far, x, y), Get(result, far, x + 1, y), Get(result, far, x + 2, y) }
+            .ShouldBe([Rounded(palette.Of(SkinTone.Fair)), steel, cloth]);
     }
 
     /// <summary>
@@ -283,9 +361,9 @@ internal sealed class HeroComposerTests(Node testScene) : TestClass(testScene)
         Get(armor, changing, 40, BodyAnchors.Armor[0].HeadY + PlayerSheet.TorsoHeight + 1).ShouldBe(hanging);
     }
 
-    /// <summary>A rider's outer arm hangs below the waist, in front of the seated legs.</summary>
+    /// <summary>A rider's near arm hangs below the waist, in front of the seated legs.</summary>
     [Test]
-    public void KeepsTheOuterArmOverTheSeatedLegs()
+    public void KeepsTheNearArmOverTheSeatedLegs()
     {
         int below = BodyAnchors.Tunic[0].HeadY + PlayerSheet.TorsoHeight + 4;
         Color arm = Color.Color8(9, 9, 9, 253);

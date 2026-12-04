@@ -14,17 +14,18 @@ internal interface IHeroComposer
 /// <remarks>
 /// A pixel with alpha 254 is a marker: red / 40 names what it is (1 skin, 2 outfit color, 3 trim color,
 /// 4 weapon hand, 5 hair, 6 flushed skin) and green is its shade level. Every other pixel is drawn as it is.
-/// A marker with blue 254, and any other pixel with alpha 253, is part of the outer arm where it can cross a scabbard
-/// at the hip. The scabbard hangs between that arm and the body, from the point of the belt that
-/// <see cref="HipAnchors"/> gives for the pose: facing right the arm lies over it, and facing left it lies over the arm,
-/// with the rest of the body over it. The art of a blade put away has a second row, for the poses
-/// where it trails.
+/// The arms of the body art are marked by which side they are on: a marker by its blue (254 near, 253 far), any other
+/// pixel by its alpha (253 near, 252 far). Parts are layered by the <see cref="HeroDepth"/> each is drawn at, not by
+/// the order they are drawn in. A scabbard hangs from the point of the belt that <see cref="HipAnchors"/> gives for the
+/// pose, and the art of a blade put away has a second row, for the poses where it trails.
 /// </remarks>
 internal sealed class HeroComposer(IPalette palette) : IHeroComposer
 {
     private readonly byte markerAlpha = 254;
-    private readonly byte armAlpha = 253;
-    private readonly byte armBlue = 254;
+    private readonly byte nearAlpha = 253;
+    private readonly byte nearBlue = 254;
+    private readonly byte farAlpha = 252;
+    private readonly byte farBlue = 253;
     private readonly int handZone = 4;
     private readonly int flushZone = 6;
 
@@ -34,14 +35,15 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         int width = PlayerSheet.CellWidth * PlayerSheet.Columns;
         int height = PlayerSheet.CellHeight * PlayerSheet.Rows;
         byte[] canvas = new byte[width * height * 4];
+        HeroDepth[] depths = new HeroDepth[width * height];
         Color[] zones = Zones(appearance);
         bool atHip = layers.Stow is not null && !appearance.Weapon.StowsOnBack;
         for (int frame = 0; frame < PlayerSheet.Frames; frame++)
         {
-            Figure(canvas, width, appearance, layers, zones, frame, true);
+            Figure(canvas, depths, width, appearance, layers, zones, frame, true);
             if (atHip)
             {
-                Figure(canvas, width, appearance, layers, zones, frame, false);
+                Figure(canvas, depths, width, appearance, layers, zones, frame, false);
             }
         }
 
@@ -55,7 +57,7 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
     }
 
     // Near: whether this is the side a scabbard at the hip is seen on, which is the case facing right.
-    private void Figure(byte[] canvas, int width, Appearance appearance, HeroLayers layers, Color[] zones, int frame, bool near)
+    private void Figure(byte[] canvas, HeroDepth[] depths, int width, Appearance appearance, HeroLayers layers, Color[] zones, int frame, bool near)
     {
         IReadOnlyList<FrameAnchor> anchors = Anchors(appearance.Outfit);
         bool onBack = appearance.Weapon.StowsOnBack;
@@ -78,87 +80,41 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         Vector2I head = origin + crown - PlayerSheet.PartAnchor;
         Vector2I hand = origin + new Vector2I(anchor.HandX, anchor.HandY) + shift - PlayerSheet.WeaponGrip;
 
-        // A weapon on the back hangs from the spine at the chest, a scabbard from the belt.
-        HipAnchor hip = Hips(appearance.Outfit)[plan.Pose];
-        Vector2I stowed = onBack
-            ? new Vector2I(((anchor.HeadX + middle) / 2) + shift.X - 5, crown.Y + 17)
-            : crown + new Vector2I(hip.X, hip.Y);
-        Vector2I stow = origin + stowed - (Vector2I.One * (PlayerSheet.StowCell / 2));
-        Rect2I stowFrame = new(
-            plan.Held is null ? 0 : PlayerSheet.StowCell,
-            !onBack && hip.Trailing ? PlayerSheet.StowCell : 0,
-            PlayerSheet.StowCell,
-            PlayerSheet.StowCell);
-        bool behind = plan.Behind || (plan.Pulling && !near);
-
-        // Whatever is on the far side of the body goes down first.
-        if (layers.Stow is PixelImage under && (onBack || !near))
-        {
-            Draw(canvas, width, cell, under, stowFrame, stow, zones);
-        }
-
-        if (layers.Weapon is PixelImage back && behind && plan.Held is int hidden)
-        {
-            Draw(canvas, width, cell, back, WeaponFrame(hidden), hand, zones);
-        }
-
         if (layers.Seat is PixelImage seat)
         {
             // A rider keeps the body above the waist; the legs are swapped for seated ones.
-            Draw(canvas, width, cell, layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist)), origin + shift, zones);
+            Put(layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist)), origin + shift, HeroDepth.Body, arms: true);
             Vector2I seated = origin + shift + new Vector2I(middle, waist) - PlayerSheet.SeatHip;
-            Draw(canvas, width, cell, seat, new Rect2I(0, 0, seat.Width, seat.Height), seated, zones);
+            Put(seat, new Rect2I(0, 0, seat.Width, seat.Height), seated, HeroDepth.Body);
+
+            // A rider's near hand hangs below the waist, over the seated legs.
+            Put(layers.Body, pose, origin + shift, HeroDepth.NearArm, onlyNear: true);
         }
         else if (plan.Pose != plan.Legs)
         {
             int cut = Math.Min(anchors[plan.Legs].HeadY + PlayerSheet.TorsoHeight + overlap, PlayerSheet.CellHeight);
             Rect2I legs = Cell(plan.Legs);
-            Draw(canvas, width, cell, layers.Body, new Rect2I(legs.Position + new Vector2I(0, cut), new Vector2I(legs.Size.X, legs.Size.Y - cut)), origin + new Vector2I(0, cut), zones);
-            Draw(canvas, width, cell, layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist + overlap)), origin + shift, zones);
+            Put(layers.Body, new Rect2I(legs.Position + new Vector2I(0, cut), new Vector2I(legs.Size.X, legs.Size.Y - cut)), origin + new Vector2I(0, cut), HeroDepth.Body, arms: true);
+            Put(layers.Body, new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist + overlap)), origin + shift, HeroDepth.Body, arms: true);
         }
         else
         {
-            Draw(canvas, width, cell, layers.Body, pose, origin, zones);
+            Put(layers.Body, pose, origin, HeroDepth.Body, arms: true);
         }
 
-        // A rider's hand hangs below the waist, over the seated legs.
-        if (layers.Seat is not null)
+        if (layers.Stow is PixelImage stowed)
         {
-            Draw(canvas, width, cell, layers.Body, pose, origin + shift, zones, onlyArm: true);
-        }
-
-        // Facing left the scabbard is in the background, still between the body and that arm, which is now behind it.
-        if (!near && !onBack && layers.Stow is PixelImage crossing)
-        {
-            foreach ((Rect2I source, Vector2I at) in Showing())
-            {
-                Draw(canvas, width, cell, crossing, stowFrame, stow, zones, behindArm: (layers.Body, source, at));
-                if (plan.Pulling && layers.Weapon is PixelImage drawn && plan.Held is int blade)
-                {
-                    Draw(canvas, width, cell, drawn, WeaponFrame(blade), hand, zones, behindArm: (layers.Body, source, at));
-                }
-            }
-        }
-
-        bool wielded = false;
-        if (near && !onBack && layers.Stow is PixelImage hung)
-        {
-            Draw(canvas, width, cell, hung, stowFrame, stow, zones);
-            if (plan.Gripping)
-            {
-                Draw(canvas, width, cell, layers.Body, pose, origin + shift, zones, handZone);
-            }
-
-            if (plan.Pulling)
-            {
-                Wield();
-                wielded = true;
-            }
-
-            // The outer arm goes back over the scabbard, and over whatever is coming out of it.
-            bool whole = layers.Seat is not null || plan.Pose == plan.Legs;
-            Rect2I upper = whole ? pose : new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist + overlap));
-            Draw(canvas, width, cell, layers.Body, upper, origin + shift, zones, onlyArm: true);
+            // A weapon on the back hangs from the spine at the chest, a scabbard from the belt.
+            HipAnchor hip = Hips(appearance.Outfit)[plan.Pose];
+            Vector2I hung = onBack
+                ? new Vector2I(((anchor.HeadX + middle) / 2) + shift.X - 5, crown.Y + 17)
+                : crown + new Vector2I(hip.X, hip.Y);
+            Rect2I source = new(
+                plan.Held is null ? 0 : PlayerSheet.StowCell,
+                !onBack && hip.Trailing ? PlayerSheet.StowCell : 0,
+                PlayerSheet.StowCell,
+                PlayerSheet.StowCell);
+            Put(stowed, source, origin + hung - (Vector2I.One * (PlayerSheet.StowCell / 2)), onBack || !near ? HeroDepth.FarGear : HeroDepth.NearGear);
         }
 
         if (layers.Hair is PixelImage hair)
@@ -168,51 +124,39 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             // A style that would be left hanging in the air by the cut has a picture of its own for wearing a hat.
             int worn = cut > 0 && hair.Width >= PlayerSheet.PartCell * 2 ? PlayerSheet.PartCell : 0;
             Rect2I shown = new(worn, cut, Math.Min(hair.Width, PlayerSheet.PartCell), hair.Height - cut);
-            Draw(canvas, width, cell, hair, shown, head + new Vector2I(0, cut), zones);
+            Put(hair, shown, head + new Vector2I(0, cut), HeroDepth.Hair);
         }
 
         if (layers.Hat is PixelImage hat)
         {
-            Draw(canvas, width, cell, hat, new Rect2I(0, 0, hat.Width, hat.Height), head, zones);
+            Put(hat, new Rect2I(0, 0, hat.Width, hat.Height), head, HeroDepth.Hat);
         }
 
-        if (!behind && !wielded)
+        // A hand on a weapon, put away or not, goes over it so that it wraps the grip.
+        if (plan.Gripping)
         {
-            Wield();
+            Put(layers.Body, pose, origin + shift, HeroDepth.Reach, onlyZone: handZone);
         }
 
-        // The parts of the body art that are on show, and where, which is where an outer arm can be.
-        (Rect2I Source, Vector2I At)[] Showing()
+        if (layers.Weapon is PixelImage weapon && plan.Held is int held)
         {
-            if (layers.Seat is not null)
+            bool leading = LeadsWith(layers.Body, pose);
+            (HeroDepth blade, HeroDepth? fist) = plan switch
             {
-                return [(pose, origin + shift)];
-            }
-
-            if (plan.Pose == plan.Legs)
+                { Behind: true } => (HeroDepth.Behind, (HeroDepth?)null),
+                { Pulling: true } => (near ? HeroDepth.Reach : HeroDepth.FarGear, HeroDepth.Reach),
+                _ when leading => (HeroDepth.NearWeapon, HeroDepth.NearFist),
+                _ => (HeroDepth.Weapon, HeroDepth.Fist),
+            };
+            Put(weapon, WeaponFrame(held), hand, blade);
+            if (fist is HeroDepth wrapped)
             {
-                return [(pose, origin)];
-            }
-
-            int cut = Math.Min(anchors[plan.Legs].HeadY + PlayerSheet.TorsoHeight + overlap, PlayerSheet.CellHeight);
-            Rect2I legs = Cell(plan.Legs);
-            return
-            [
-                (new Rect2I(pose.Position, new Vector2I(pose.Size.X, waist + overlap)), origin + shift),
-                (new Rect2I(legs.Position + new Vector2I(0, cut), new Vector2I(legs.Size.X, legs.Size.Y - cut)), origin + new Vector2I(0, cut)),
-            ];
-        }
-
-        void Wield()
-        {
-            if (layers.Weapon is PixelImage front && plan.Held is int shown)
-            {
-                Draw(canvas, width, cell, front, WeaponFrame(shown), hand, zones);
-
-                // The fist goes back on top so that it wraps the grip.
-                Draw(canvas, width, cell, layers.Body, pose, origin + shift, zones, handZone);
+                Put(layers.Body, pose, origin + shift, wrapped, onlyZone: handZone);
             }
         }
+
+        void Put(PixelImage image, Rect2I source, Vector2I at, HeroDepth depth, bool arms = false, int? onlyZone = null, bool onlyNear = false)
+            => this.Draw(canvas, depths, width, cell, image, source, at, zones, depth, arms, onlyZone, onlyNear);
     }
 
     private Rect2I Cell(int frame)
@@ -289,29 +233,38 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
             _ => 0,
         };
 
-    private bool IsArm(uint pixel)
+    private bool IsNear(uint pixel) => IsMarked(pixel, nearAlpha, nearBlue);
+
+    private bool IsFar(uint pixel) => IsMarked(pixel, farAlpha, farBlue);
+
+    private bool IsMarked(uint pixel, byte raw, byte blue)
     {
         byte alpha = (byte)(pixel >> 24);
-        return alpha == armAlpha || (alpha == markerAlpha && (byte)(pixel >> 16) == armBlue);
+        return alpha == raw || (alpha == markerAlpha && (byte)(pixel >> 16) == blue);
     }
 
-    // Whether a part of the body art, placed on the canvas, has its outer arm at a point of the canvas.
-    private bool HasArm((PixelImage Body, Rect2I Source, Vector2I At) part, Vector2I point)
+    // Whether a pose strikes with the near arm, which its art says by marking the weapon hand as near.
+    private bool LeadsWith(PixelImage body, Rect2I pose)
     {
-        Vector2I within = point - part.At;
-        if (within.X < 0 || within.Y < 0 || within.X >= part.Source.Size.X || within.Y >= part.Source.Size.Y)
+        ReadOnlySpan<uint> pixels = MemoryMarshal.Cast<byte, uint>(body.Pixels.Span);
+        for (int y = pose.Position.Y; y < pose.End.Y; y++)
         {
-            return false;
+            foreach (uint pixel in pixels.Slice((y * body.Width) + pose.Position.X, pose.Size.X))
+            {
+                if ((byte)(pixel >> 24) == markerAlpha && (byte)pixel / 40 == handZone && IsNear(pixel))
+                {
+                    return true;
+                }
+            }
         }
 
-        Vector2I from = part.Source.Position + within;
-        return IsArm(MemoryMarshal.Cast<byte, uint>(part.Body.Pixels.Span)[(from.Y * part.Body.Width) + from.X]);
+        return false;
     }
 
     // This runs for every pixel of every layer of every frame, so the clipping is worked out once and runs of clear
-    // pixels, which most of the art is, are skipped whole. Given the outer arm that something passes in front of, only
-    // what crosses that arm is drawn.
-    private void Draw(Span<byte> canvas, int canvasWidth, Rect2I clip, PixelImage image, Rect2I source, Vector2I at, Color[] zones, int? onlyZone = null, bool onlyArm = false, (PixelImage Body, Rect2I Source, Vector2I At)? behindArm = null)
+    // pixels, which most of the art is, are skipped whole. A pixel goes down only where nothing nearer is already, and
+    // with arms the marked pixels of the body art take the depth of their arm in place of the one given.
+    private void Draw(Span<byte> canvas, Span<HeroDepth> depths, int canvasWidth, Rect2I clip, PixelImage image, Rect2I source, Vector2I at, Color[] zones, HeroDepth depth, bool arms, int? onlyZone, bool onlyNear)
     {
         ReadOnlySpan<uint> pixels = MemoryMarshal.Cast<byte, uint>(image.Pixels.Span);
         Span<uint> target = MemoryMarshal.Cast<byte, uint>(canvas);
@@ -321,7 +274,9 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
         for (int y = Math.Max(clip.Position.Y - at.Y, 0); y < bottom && left < right; y++)
         {
             ReadOnlySpan<uint> row = pixels.Slice(((source.Position.Y + y) * image.Width) + source.Position.X + left, right - left);
-            Span<uint> onto = target.Slice(((at.Y + y) * canvasWidth) + at.X + left, right - left);
+            int start = ((at.Y + y) * canvasWidth) + at.X + left;
+            Span<uint> onto = target.Slice(start, right - left);
+            Span<HeroDepth> nearest = depths.Slice(start, right - left);
             for (int x = row.IndexOfAnyExcept(0u); x >= 0 && x < row.Length; x++)
             {
                 uint pixel = row[x];
@@ -341,16 +296,18 @@ internal sealed class HeroComposer(IPalette palette) : IHeroComposer
                 byte alpha = (byte)(pixel >> 24);
                 bool marker = alpha == markerAlpha;
                 int zone = marker ? (byte)pixel / 40 : 0;
-                if (alpha == 0 || (onlyZone is int wanted && zone != wanted) || (onlyArm && !IsArm(pixel)))
+                if (alpha == 0 || (onlyZone is int wanted && zone != wanted) || (onlyNear && !IsNear(pixel)))
                 {
                     continue;
                 }
 
-                if (behindArm is (PixelImage, Rect2I, Vector2I) crossed && !HasArm(crossed, new Vector2I(at.X + left + x, at.Y + y)))
+                HeroDepth own = !arms ? depth : IsNear(pixel) ? HeroDepth.NearArm : IsFar(pixel) ? HeroDepth.FarArm : depth;
+                if (own < nearest[x])
                 {
                     continue;
                 }
 
+                nearest[x] = own;
                 if (marker)
                 {
                     int level = (byte)(pixel >> 8);

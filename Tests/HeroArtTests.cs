@@ -365,43 +365,66 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
     }
 
     /// <summary>
-    /// With a blade put away, its scabbard hangs between the body and whatever is marked as the outer arm, which every
-    /// body has standing, running, crouching, creeping, sprinting and in the combo. Facing right it lies over the body
-    /// and under that arm. Facing left it lies under the body and over that arm.
+    /// In every pose with the weapon put away, the near arm is in front of it. A scabbard on the near hip lies over the
+    /// rest of the figure; on the far hip, or slung on the back, it shows only past the figure and over the far arm.
     /// </summary>
     [Test]
     [Timeout(60000)]
-    public async Task HangsAScabbardUnderTheOuterArmOnOneSide()
+    public async Task LayersGearPutAwayByDepthInEveryPose()
     {
         Outfitter outfitter = new(new HeroComposer(new Palette()), Services());
         foreach ((BodyType body, Outfit outfit) in Enum.GetValues<BodyType>().SelectMany(body => Enum.GetValues<Outfit>().Where(outfit => outfit.Fits(body)).Select(outfit => (body, outfit))))
         {
             Appearance look = new() { Body = body, Outfit = outfit, Hair = HairStyle.Bald, Weapon = Weapon.None };
             using Image bare = (await outfitter.Dress(look)).GetImage();
-            using Image armed = (await outfitter.Dress(look with { Weapon = Weapon.Sword })).GetImage();
+            using Image hip = (await outfitter.Dress(look with { Weapon = Weapon.Sword })).GetImage();
+            using Image back = (await outfitter.Dress(look with { Weapon = Weapon.Spear })).GetImage();
             string suffix = body == BodyType.Feminine ? "Feminine" : "";
             using Image art = GD.Load<Texture2D>($"res://Assets/Hero/Body{outfit}{suffix}.png").GetImage();
-            foreach (int pose in new[] { 0, 9, 12, 26, 48, 54 })
+            bool coversFarArm = false;
+            for (int pose = 0; pose < PlayerSheet.Stowed; pose++)
             {
                 string which = $"{body} {outfit} pose {pose}";
                 Vector2I source = Corner(pose);
                 Vector2I near = Corner(PlayerSheet.Facing(PlayerSheet.Stowed + pose, true));
                 Vector2I far = Corner(PlayerSheet.Facing(PlayerSheet.Stowed + pose, false));
-                Vector2I[] solid = [.. Pixels().Where(at => bare.GetPixelv(far + at).A8 > 0)];
-                Vector2I[] arm = [.. Pixels().Where(at => IsOuterArm(art.GetPixelv(source + at)))];
+                Vector2I[] nearArm = [.. Pixels().Where(at => IsNear(art.GetPixelv(source + at)))];
+                Vector2I[] farArm = [.. Pixels().Where(at => IsFar(art.GetPixelv(source + at)))];
+                Vector2I[] torso = [.. Pixels().Where(at => bare.GetPixelv(near + at).A8 > 0).Except(farArm)];
 
-                arm.Length.ShouldBeGreaterThan(20, which);
-                solid.Except(arm).ToArray().ShouldAllBe(at => armed.GetPixelv(far + at) == bare.GetPixelv(far + at), which);
-
-                // Standing and keeping low, the arm hangs right where the scabbard goes.
-                if (pose is 0 or 26)
-                {
-                    arm.ShouldContain(at => armed.GetPixelv(far + at) != bare.GetPixelv(far + at), which);
-                }
-                Pixels().ShouldContain(at => armed.GetPixelv(far + at) != bare.GetPixelv(far + at), which);
-                solid.ShouldContain(at => armed.GetPixelv(near + at) != bare.GetPixelv(near + at), which);
-                arm.ShouldAllBe(at => armed.GetPixelv(near + at) == bare.GetPixelv(near + at), which);
+                nearArm.ShouldAllBe(at => hip.GetPixelv(near + at) == bare.GetPixelv(near + at), which);
+                nearArm.ShouldAllBe(at => hip.GetPixelv(far + at) == bare.GetPixelv(far + at), which);
+                torso.ShouldAllBe(at => hip.GetPixelv(far + at) == bare.GetPixelv(far + at), which);
+                torso.ShouldAllBe(at => back.GetPixelv(near + at) == bare.GetPixelv(near + at), which);
+                torso.ShouldContain(at => hip.GetPixelv(near + at) != bare.GetPixelv(near + at), which);
+                Pixels().ShouldContain(at => hip.GetPixelv(far + at) != bare.GetPixelv(far + at), which);
+                coversFarArm |= farArm.Any(at => hip.GetPixelv(far + at) != bare.GetPixelv(far + at));
             }
+
+            coversFarArm.ShouldBeTrue($"{body} {outfit}");
+        }
+    }
+
+    /// <summary>
+    /// Every pose that shows the weapon hand marks it on the far side, but for the swings made with the near arm, where
+    /// it is marked on the near side. Standing, both arms are marked.
+    /// </summary>
+    [Test]
+    public void MarksEachArmByItsSide()
+    {
+        int[] swinging = [21, 22, 46, 54, 58, 73, 74, 75];
+        foreach ((string name, _) in Bodies)
+        {
+            using Image image = GD.Load<Texture2D>($"res://Assets/Hero/Body{name}.png").GetImage();
+            for (int pose = 0; pose < Poses; pose++)
+            {
+                Color[] hand = [.. Pixels().Select(at => image.GetPixelv(Corner(pose) + at)).Where(IsHand)];
+
+                hand.ShouldAllBe(color => swinging.Contains(pose) ? IsNear(color) : IsFar(color), $"{name} pose {pose}");
+            }
+
+            Pixels().Count(at => IsNear(image.GetPixelv(at))).ShouldBeGreaterThan(20, name);
+            Pixels().Count(at => IsFar(image.GetPixelv(at))).ShouldBeGreaterThan(10, name);
         }
     }
 
@@ -477,7 +500,9 @@ internal sealed class HeroArtTests(Node testScene) : TestClass(testScene)
 
     private bool IsHand(Color color) => color.A8 == 254 && color.R8 == 160;
 
-    private bool IsOuterArm(Color color) => color.A8 == 253 || (color.A8 == 254 && color.B8 == 254);
+    private bool IsNear(Color color) => color.A8 == 253 || (color.A8 == 254 && color.B8 == 254);
+
+    private bool IsFar(Color color) => color.A8 == 252 || (color.A8 == 254 && color.B8 == 253);
 
     private Vector2I Corner(int frame)
         => new((frame % PlayerSheet.Columns) * PlayerSheet.CellWidth, (frame / PlayerSheet.Columns) * PlayerSheet.CellHeight);
