@@ -9,13 +9,13 @@ internal sealed partial class Steed : Node2D
     [Export]
     public MountKind Kind { get; set; }
 
-    /// <summary>Gets the animal's name and what sets it apart.</summary>
-    public string Description
+    /// <summary>Gets what the animal is called.</summary>
+    public string Animal
         => Kind switch
         {
-            MountKind.Horse => "horse (fastest, rears to kick)",
-            MountKind.Wolf => "dire wolf (leaps high, pounces)",
-            _ => "war boar (tough, gores)",
+            MountKind.Horse => "horse",
+            MountKind.Wolf => "dire wolf",
+            _ => "war boar",
         };
 
     /// <summary>Gets whether the player stands close enough to take it.</summary>

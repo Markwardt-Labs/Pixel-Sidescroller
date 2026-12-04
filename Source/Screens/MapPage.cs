@@ -171,8 +171,8 @@ internal sealed partial class MapPage : Control
     public void Present(MapState shown)
     {
         state = shown;
-        header.Text = $"You are in {Phrase(shown.Here)}. {shown.Stones.Count(stone => stone.Attuned)} of {shown.Stones.Count} waystones attuned.";
-        hint.Text = shown.Refusal ?? "Choose a place to travel to";
+        header.Text = $"{shown.Stones.Count(stone => stone.Attuned)} of {shown.Stones.Count} waystones attuned.";
+        hint.Text = shown.Refusal ?? string.Empty;
         foreach (Node old in chart.GetChildren().Concat(compass.GetChildren()))
         {
             old.GetParent().RemoveChild(old);
@@ -428,19 +428,4 @@ internal sealed partial class MapPage : Control
         label.Size = new Vector2(width, 11);
         return label;
     }
-
-    private string Phrase(Location place)
-        => place switch
-        {
-            Location.Village => "the village",
-            Location.Cottage => "the cottage",
-            Location.Tavern => "the tavern",
-            Location.Cave => "the cave",
-            Location.Wilds => "the Wilds",
-            Location.Frostfell => "Frostfell",
-            Location.Mirefen => "the Mirefen",
-            Location.Spire => "the Windspire",
-            Location.Pit => "the pit",
-            _ => "the Barrow",
-        };
 }

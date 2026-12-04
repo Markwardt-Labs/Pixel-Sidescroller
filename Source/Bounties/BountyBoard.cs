@@ -48,22 +48,22 @@ internal sealed class BountyBoard(ISatchel satchel, ICharms charms) : IBountyBoa
     /// <inheritdoc />
     public IReadOnlyList<Contract> Contracts { get; } =
     [
-        new() { Id = "bones", Name = "Rattling bones", Target = EnemyKind.Skeleton, Count = 4, Goal = "Skeletons", Summary = "The dead walk the Wilds again. Lay them down.", Coins = 40, Experience = 60 },
+        new() { Id = "bones", Name = "Rattling bones", Target = EnemyKind.Skeleton, Count = 4, Goal = "Skeletons", Summary = "The dead walk the Wilds again.", Coins = 40, Experience = 60 },
         new() { Id = "highwaymen", Name = "Highwaymen", Target = EnemyKind.Bandit, Count = 3, Goal = "Bandits", Summary = "Bandit archers have been robbing the east road.", Coins = 45, Experience = 60 },
-        new() { Id = "weeding", Name = "Weeding", Target = EnemyKind.Briar, Count = 3, Goal = "Briars", Summary = "Spitting briars have taken root in the Wilds. Fire helps.", Coins = 35, Experience = 50 },
-        new() { Id = "ooze", Name = "Slime clearing", Target = EnemyKind.Slime, Count = 5, Goal = "Slimes", Summary = "The cave is thick with slimes. Mind the venom.", Coins = 30, Experience = 45 },
-        new() { Id = "shells", Name = "Hard shells", Target = EnemyKind.Shellback, Count = 2, Goal = "Shellbacks", Summary = "Beetles are chewing the cave props. Strike hard, or from behind.", Coins = 45, Experience = 60 },
-        new() { Id = "cobwebs", Name = "Cobwebs", Target = EnemyKind.Spider, Count = 3, Goal = "Cave spiders", Summary = "Spiders are dropping on the miners. Look up, or tread softly.", Coins = 45, Experience = 60 },
+        new() { Id = "weeding", Name = "Weeding", Target = EnemyKind.Briar, Count = 3, Goal = "Briars", Summary = "Spitting briars have taken root in the Wilds.", Coins = 35, Experience = 50 },
+        new() { Id = "ooze", Name = "Slime clearing", Target = EnemyKind.Slime, Count = 5, Goal = "Slimes", Summary = "The cave is thick with slimes.", Coins = 30, Experience = 45 },
+        new() { Id = "shells", Name = "Hard shells", Target = EnemyKind.Shellback, Count = 2, Goal = "Shellbacks", Summary = "Beetles are chewing the cave props.", Coins = 45, Experience = 60 },
+        new() { Id = "cobwebs", Name = "Cobwebs", Target = EnemyKind.Spider, Count = 3, Goal = "Cave spiders", Summary = "Spiders are dropping on the miners.", Coins = 45, Experience = 60 },
         new() { Id = "wings", Name = "Night wings", Target = EnemyKind.Bat, Count = 4, Goal = "Great bats", Summary = "Something in the Barrow is breeding great bats.", Coins = 40, Experience = 55 },
-        new() { Id = "stones", Name = "Walking stones", Target = EnemyKind.Golem, Count = 2, Goal = "Stone golems", Summary = "Boulders have got up and walked, in the Wilds and the Barrow. Break two.", Coins = 60, Experience = 80 },
-        new() { Id = "embers", Name = "Live coals", Target = EnemyKind.EmberSlime, Count = 2, Goal = "Ember slimes", Summary = "Something hot is creeping about the cave and the Barrow. Cool it, then crush it.", Coins = 45, Experience = 60 },
+        new() { Id = "stones", Name = "Walking stones", Target = EnemyKind.Golem, Count = 2, Goal = "Stone golems", Summary = "Boulders have got up and walked, in the Wilds and the Barrow.", Coins = 60, Experience = 80 },
+        new() { Id = "embers", Name = "Live coals", Target = EnemyKind.EmberSlime, Count = 2, Goal = "Ember slimes", Summary = "Something hot is creeping about the cave and the Barrow.", Coins = 45, Experience = 60 },
         new() { Id = "wolfpack", Name = "Wolf pack", Target = EnemyKind.FrostWolf, Count = 4, Goal = "Frost wolves", Summary = "White wolves are harrying the pass west of the village.", Coins = 55, Experience = 75 },
-        new() { Id = "snowfight", Name = "Snowball fight", Target = EnemyKind.Imp, Count = 3, Goal = "Snow imps", Summary = "Something in the pass pelts every traveller. Put a stop to it.", Coins = 40, Experience = 55 },
-        new() { Id = "shieldwall", Name = "Shield wall", Target = EnemyKind.Shieldbearer, Count = 2, Goal = "Shieldbearers", Summary = "The old guard has taken up its shields, in the Wilds and the Barrow. Get round them, or through them.", Coins = 55, Experience = 75 },
+        new() { Id = "snowfight", Name = "Snowball fight", Target = EnemyKind.Imp, Count = 3, Goal = "Snow imps", Summary = "Something in the pass pelts every traveller.", Coins = 40, Experience = 55 },
+        new() { Id = "shieldwall", Name = "Shield wall", Target = EnemyKind.Shieldbearer, Count = 2, Goal = "Shieldbearers", Summary = "The old guard has taken up its shields, in the Wilds and the Barrow.", Coins = 55, Experience = 75 },
         new() { Id = "toadpool", Name = "Too many toads", Target = EnemyKind.Toad, Count = 4, Goal = "Mire toads", Summary = "The eel traps are coming up empty. The toads of the Mirefen are why.", Coins = 45, Experience = 60 },
-        new() { Id = "restless", Name = "Restless water", Target = EnemyKind.Drowned, Count = 3, Goal = "Drowned", Summary = "Things stand up out of the bog and walk. Put them back down.", Coins = 55, Experience = 75 },
-        new() { Id = "powder", Name = "Powder monkeys", Target = EnemyKind.Sapper, Count = 3, Goal = "Goblin sappers", Summary = "Something is blowing holes in the Windspire. Stop the goblins at it.", Coins = 55, Experience = 75 },
-        new() { Id = "biggame", Name = "Big game", Target = EnemyKind.Brute, Count = 1, Goal = "Brute", Summary = "An orc holds the old ruins. Bring it down.", Coins = 55, Experience = 70 },
+        new() { Id = "restless", Name = "Restless water", Target = EnemyKind.Drowned, Count = 3, Goal = "Drowned", Summary = "Things stand up out of the bog and walk.", Coins = 55, Experience = 75 },
+        new() { Id = "powder", Name = "Powder monkeys", Target = EnemyKind.Sapper, Count = 3, Goal = "Goblin sappers", Summary = "Goblins are blowing holes in the Windspire.", Coins = 55, Experience = 75 },
+        new() { Id = "biggame", Name = "Big game", Target = EnemyKind.Brute, Count = 1, Goal = "Brute", Summary = "An orc holds the old ruins.", Coins = 55, Experience = 70 },
     ];
 
     /// <inheritdoc />

@@ -54,7 +54,7 @@ internal sealed partial class WardrobePage : Control
         Customizer?.Open(appearance);
         canDress = allowed;
         dressing.Visible = allowed;
-        header.Text = allowed ? "Your looks. Weapons, outfits and hats are equipped under Gear." : "Dismount to change your look.";
+        header.Text = allowed ? string.Empty : "Dismount to change your look.";
         Inside = false;
         clock = 0;
         Refresh();

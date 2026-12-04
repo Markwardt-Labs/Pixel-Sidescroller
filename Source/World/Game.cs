@@ -761,7 +761,7 @@ internal sealed partial class Game : Node2D
         {
             battlefield.Announce(player.Position + new Vector2(0, -26), "FROSTBITTEN", new Color(0.6f, 0.85f, 1));
             Sounds?.Play(Sound.Frost);
-            Notice("Frostbitten: get to a fire");
+            Notice("Frostbitten");
         }
 
         frostbitten = Exposure.Frostbitten;
@@ -1221,7 +1221,7 @@ internal sealed partial class Game : Node2D
             seenLevel = Progression.Level;
             Sounds?.Play(Sound.QuestReady);
             battlefield.Announce(player.Position + new Vector2(0, -14), "LEVEL UP", new Color(0.65f, 1, 0.55f));
-            levelWord = Traits?.Points > 0 ? $"Level {Progression.Level}: press T to train a trait" : $"Level {Progression.Level}";
+            levelWord = $"Level {Progression.Level}";
         }
     }
 
@@ -1540,7 +1540,7 @@ internal sealed partial class Game : Node2D
     {
         Sounds?.Play(Sound.QuestReady);
         battlefield.Announce(player.Position + new Vector2(0, -28), "BOUNTY FILLED", bountyColor);
-        Notice("Bounty filled: claim it at the board in the village");
+        Notice("Bounty filled");
     }
 
     private void OnItemUsed()
@@ -1625,7 +1625,7 @@ internal sealed partial class Game : Node2D
         if (Bestiary?.Record(enemy.Kind) is int rank && Bestiary.Entries.First(entry => entry.Kind == enemy.Kind) is BestiaryEntry known)
         {
             Sounds?.Play(Sound.QuestReady);
-            Notice($"{known.Name} {(rank < MasterySet.Highest ? "studied" : "mastered")}: you hurt it more now");
+            Notice($"{known.Name} {(rank < MasterySet.Highest ? "studied" : "mastered")}");
         }
 
         // The fallen do not drink.
@@ -1650,7 +1650,7 @@ internal sealed partial class Game : Node2D
         if (enemy.Kind == EnemyKind.BarrowKing && Equipment?.Grant(GearPiece.Of(Hat.Crown)) == true)
         {
             Sounds?.Play(Sound.QuestReady);
-            Notice("The Barrow King has fallen. You take the crown: equip it under Gear");
+            Notice("The Barrow King has fallen. You take the crown");
         }
 
         // So does the troll leave the cold of its own heart behind.
@@ -2156,7 +2156,7 @@ internal sealed partial class Game : Node2D
         }
         else
         {
-            prompt.Say("E", "Pull when the float goes under. Move to stop");
+            prompt.Say(string.Empty, "Waiting for a bite");
         }
     }
 
@@ -2208,7 +2208,7 @@ internal sealed partial class Game : Node2D
     private void OfferSteed(Steed steed, IMount mount)
     {
         prompt.Visible = true;
-        prompt.Say("E", $"Ride the {steed.Description}");
+        prompt.Say("E", $"Ride the {steed.Animal}");
         if (Interact?.IsJustPressed() == true)
         {
             mount.Choose(steed.Kind);
@@ -2326,9 +2326,6 @@ internal sealed partial class Game : Node2D
             waitingAt = player.Position;
             wasMounted = false;
         }
-        bool wasCold = level.Cold;
-        bool wasMarsh = level.Marsh;
-        bool wasStoreyed = level.Storeyed;
         Show(destination);
         respawnPoint = at;
         lastStood = respawnPoint;
@@ -2336,21 +2333,6 @@ internal sealed partial class Game : Node2D
         player.LimitCamera(level.Size);
         player.Respawn(respawnPoint);
         noticeLeft = 0;
-        if (level.Cold && !wasCold)
-        {
-            Notice("The air bites here. Keep near a fire");
-        }
-
-        if (level.Marsh && !wasMarsh)
-        {
-            Notice("Bog drags at the legs here, and the gas will burn");
-        }
-
-        if (level.Storeyed && !wasStoreyed)
-        {
-            Notice("The old works still turn: pull, push and ring them");
-        }
-
         Muster();
         battlefield.Enter(level, player);
         player.ShowMount();

@@ -101,7 +101,7 @@ internal sealed class TraitsPageTests(Node testScene) : TestClass(testScene)
         page.Use();
         page.Use();
         page.Selected.ShouldBe(Trait.SteadyAim);
-        Find<Label>("TraitStatus").Text.ShouldBe("Ready to train");
+        Find<Label>("TraitStatus").Text.ShouldBeEmpty();
         Find<Label>("TraitStanding").Text.ShouldBe("Costs 1 point. Counts as a ranger.");
 
         heard.Clear();
@@ -126,7 +126,7 @@ internal sealed class TraitsPageTests(Node testScene) : TestClass(testScene)
     {
         Press("Node5");
         page.Selected.ShouldBe(Trait.ArrowStorm);
-        Find<Label>("TraitStatus").Text.ShouldBe("Train what is below it first");
+        Find<Label>("TraitStatus").Text.ShouldBe("Locked");
         Find<Label>("TraitNeeds").Text.ShouldBe("Needs Piercing Arrows and Wide Fan");
         Find<Button>("TraitAct").Disabled.ShouldBeTrue();
         traits.Points.ShouldBe(22);
@@ -134,11 +134,11 @@ internal sealed class TraitsPageTests(Node testScene) : TestClass(testScene)
         satchel.Restore(new SatchelState());
         Press("Node0");
         Find<Label>("TraitStatus").Text.ShouldBe("Not enough points");
-        Find<Label>("TraitsHeader").Text.ShouldStartWith("No trait points yet");
+        Find<Label>("TraitsHeader").Text.ShouldBe("No trait points yet.");
 
         satchel.Train(60);
         page.Watch();
-        Find<Label>("TraitStatus").Text.ShouldBe("Ready to train");
+        Find<Label>("TraitStatus").Text.ShouldBeEmpty();
     }
 
     /// <summary>The mouse picks paths, and trains with a click on a trait or on the card.</summary>

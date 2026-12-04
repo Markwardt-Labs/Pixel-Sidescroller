@@ -20,8 +20,8 @@ internal sealed class AlchemyMenu(IWorkshop workshop, ISatchel satchel) : MenuBa
         =>
         [
             .. Ingredients().Select(Ingredient),
-            new MenuRow { Label = "Brew the mixture", Enabled = pot.Count > 0, Detail = "Boil what is in the pot. A mixture that makes nothing is lost, so mind the clues.", Action = "Brew", Sound = Sound.Brew, Choose = Boil },
-            new MenuRow { Label = "Empty the pot", Enabled = pot.Count > 0, Detail = "Take everything back out.", Action = "Empty", Choose = Empty },
+            new MenuRow { Label = "Brew the mixture", Enabled = pot.Count > 0, Detail = "A mixture that makes nothing is lost.", Action = "Brew", Sound = Sound.Brew, Choose = Boil },
+            new MenuRow { Label = "Empty the pot", Enabled = pot.Count > 0, Action = "Empty", Choose = Empty },
             .. workshop.Book.Brews.Select(Recipe),
             new MenuRow { Label = "Leave", Action = "Leave" },
         ];

@@ -38,7 +38,7 @@ internal sealed class BountyMenu(IBountyBoard board, ICharms charms) : MenuBase,
             return row with
             {
                 Enabled = free,
-                Detail = free ? row.Detail : $"{row.Detail}\n\nFinish or give up the one in hand first.",
+                Detail = free ? row.Detail : $"{row.Detail}\n\nOne contract at a time.",
                 Action = "Take",
                 Sound = Sound.QuestAccept,
                 Choose = () => board.Take(contract) ? $"Took the contract: {contract.Name}." : string.Empty,

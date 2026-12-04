@@ -125,7 +125,7 @@ internal sealed class CombatHudTests(Node testScene) : TestClass(testScene)
 
         hud.Find<Label>("Quest2").Text.ShouldBe("Quest 3");
         hud.Find<Label>("Progress0").ThemeTypeVariation.ToString().ShouldBe("Muted");
-        hud.Find<Label>("Untracked").Text.ShouldBe("and 2 more in the journal");
+        hud.Find<Label>("Untracked").Text.ShouldBe("+2 more");
 
         hud.ShowQuests([]);
 
@@ -143,21 +143,6 @@ internal sealed class CombatHudTests(Node testScene) : TestClass(testScene)
 
         hud.Refresh(PlayStyle.Rogue);
         named.Text.ShouldBe("Rogue");
-    }
-
-    /// <summary>A change of style brings a tip that fades away.</summary>
-    [Test]
-    public void TipsFadeAway()
-    {
-        hud.Refresh(PlayStyle.Ranger);
-        hud._Process(0);
-        Label tip = hud.Find<Label>("Tip");
-        tip.Text.ShouldStartWith("Hold left click to draw");
-        tip.IsVisibleInTree().ShouldBeTrue();
-
-        hud._Process(30);
-
-        tip.IsVisibleInTree().ShouldBeFalse();
     }
 
     /// <summary>With nothing usable the belt says so, and without potion effects none are listed.</summary>

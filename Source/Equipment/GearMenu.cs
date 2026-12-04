@@ -12,8 +12,8 @@ internal sealed class GearMenu(IEquipment equipment) : MenuBase, IGearMenu
     /// <inheritdoc />
     public override string Header
         => equipment.Weapon == Weapon.None
-            ? "Bare handed, you fight as a warrior."
-            : $"You fight as a {Called(equipment.Weapon.Style)}, for the weapon in your hand.";
+            ? "Fighting as a warrior."
+            : $"Fighting as a {Called(equipment.Weapon.Style)}.";
 
     /// <inheritdoc />
     public override IReadOnlyList<MenuRow> Rows

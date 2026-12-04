@@ -17,9 +17,6 @@ internal sealed class GardenMenu(IGarden garden, IWorkshop workshop, ISatchel sa
     public override string Title => "Garden bed";
 
     /// <inheritdoc />
-    public override string Header => "Plant one, and harvest more when it is ripe. Rain hurries it along.";
-
-    /// <inheritdoc />
     public override IReadOnlyList<MenuRow> Rows => [.. garden.Crops.Select(Seed), new MenuRow { Label = "Close", Action = "Close" }];
 
     /// <inheritdoc />

@@ -45,7 +45,6 @@ internal sealed class WaystoneMenu(IWaystones waystones) : MenuBase, IWaystoneMe
             ? new MenuRow
             {
                 Label = stone.Title,
-                Detail = $"Step into the stone here and out of the one at {stone.Title}. A mount comes too, where there is room for it.",
                 Action = "Travel",
                 Sound = Sound.Heal,
                 Closes = true,
@@ -58,7 +57,6 @@ internal sealed class WaystoneMenu(IWaystones waystones) : MenuBase, IWaystoneMe
             : new MenuRow
             {
                 Label = "??? (not yet attuned)",
-                Detail = "Find the stone and touch it, and you will be able to travel there.",
                 Enabled = false,
             };
 }

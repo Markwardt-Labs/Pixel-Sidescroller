@@ -437,7 +437,7 @@ internal sealed partial class MainMenu : Control
             crosses[i].ThemeTypeVariation = i == selected && removing ? "RowSelected" : "Arrow";
         }
 
-        note.Text = doomed >= 0 ? "Choose the cross again to delete this save for good"
+        note.Text = doomed >= 0 ? "Choose again to delete for good"
             : campaigns.Count == 0 ? "There are no saved games" : string.Empty;
     }
 

@@ -267,18 +267,18 @@ internal sealed class EquipmentTests(Node testScene) : TestClass(testScene)
                 ("Tunic", "equipped", string.Empty),
                 ("Dress", "outfit", string.Empty),
             ]);
-        menu.Header.ShouldBe("You fight as a warrior, for the weapon in your hand.");
+        menu.Header.ShouldBe("Fighting as a warrior.");
         menu.Rows[1].Detail.ShouldContain("Fights as a mage.");
         menu.Rows[6].Detail.ShouldContain("does not fit");
 
         menu.Select(1);
         menu.Accept().ShouldBeTrue();
         menu.Status.ShouldBe("You equip the crystal staff.");
-        menu.Header.ShouldBe("You fight as a mage, for the weapon in your hand.");
+        menu.Header.ShouldBe("Fighting as a mage.");
 
         menu.Accept();
         menu.Status.ShouldBe("You take off the crystal staff.");
-        menu.Header.ShouldBe("Bare handed, you fight as a warrior.");
+        menu.Header.ShouldBe("Fighting as a warrior.");
 
         menu.Select(4);
         menu.Accept();

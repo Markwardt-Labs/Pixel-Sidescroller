@@ -78,7 +78,7 @@ internal sealed partial class HostingPage : FormPage
         {
             port.Text = $"{Coop!.Port}";
             string where = addresses.Length > 0 ? $"\nOn your network: {addresses}" : string.Empty;
-            status.Text = $"Open on UDP port {Coop.Port}\nPlayers: {Coop.Guests.Count + 1} of {Coop.Capacity}{where}\nAcross the internet, forward the port to this machine";
+            status.Text = $"Open on UDP port {Coop.Port}\nPlayers: {Coop.Guests.Count + 1} of {Coop.Capacity}{where}";
         }
         else if (visiting)
         {
@@ -86,7 +86,7 @@ internal sealed partial class HostingPage : FormPage
         }
         else
         {
-            status.Text = failure.Length > 0 ? failure : "Others cannot join until you open the game to them. Anyone who can reach the port may then join.";
+            status.Text = failure.Length > 0 ? failure : "Anyone who can reach the port can join.";
         }
 
         Highlight();

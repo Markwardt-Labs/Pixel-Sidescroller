@@ -6,7 +6,6 @@ namespace Markwardt.PixelSidescroller;
 /// </summary>
 internal sealed partial class CombatHud : Control
 {
-    private readonly double tipSeconds = 7;
     private readonly float dangerBelow = 0.25f;
     private readonly int trackedCount = 3;
     private readonly List<(Label Name, Label Progress)> tracked = [];
@@ -32,19 +31,15 @@ internal sealed partial class CombatHud : Control
     private Label purse = null!;
     private PanelContainer mountPanel = null!;
     private PanelContainer effectsPanel = null!;
-    private PanelContainer tipPanel = null!;
     private PanelContainer questPanel = null!;
     private Label untracked = null!;
     private Label mountName = null!;
     private Label belt = null!;
     private Label beltCount = null!;
     private Label effects = null!;
-    private Label tip = null!;
     private Label styleName = null!;
     private TextureRect beltIcon = null!;
     private Texture2D? icons;
-    private (PlayStyle Style, bool Mounted)? tipFor;
-    private double tipLeft;
     private double pulse;
     private TextureRect warning = null!;
 
@@ -84,9 +79,6 @@ internal sealed partial class CombatHud : Control
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        tipLeft = Math.Max(tipLeft - delta, 0);
-        tipPanel.Visible = tipLeft > 0;
-        tipPanel.Modulate = new Color(1, 1, 1, (float)Math.Min(tipLeft, 1));
         pulse += delta;
         resolve.SelfModulate = Vitals is not null && Vitals.Resolve >= Vitals.Mettle && (int)(pulse * 4) % 2 == 0 ? new Color(1.3f, 1.3f, 1.15f) : Colors.White;
         warning.Modulate = new Color(1, 1, 1, 0.7f + (0.3f * (float)Math.Sin(pulse * 5)));
@@ -189,7 +181,7 @@ internal sealed partial class CombatHud : Control
         }
 
         untracked.Visible = quests.Count > tracked.Count;
-        untracked.Text = $"and {quests.Count - tracked.Count} more in the journal";
+        untracked.Text = $"+{quests.Count - tracked.Count} more";
         questPanel.ResetSize();
     }
 
@@ -226,24 +218,15 @@ internal sealed partial class CombatHud : Control
             stamina.Measure(Vitals.Stamina, Vitals.Max);
             mana.Measure(Vitals.Mana, Vitals.Max);
 
-            // Full, it says what can be done with it.
+            // Full, it names the art and its key.
             bool ready = Vitals.Resolve >= Vitals.Mettle;
-            resolve.Measure(Mathf.Floor(Vitals.Resolve), Vitals.Mettle, ready ? $"{style.ArtName}: press 5" : null);
+            resolve.Measure(Mathf.Floor(Vitals.Resolve), Vitals.Mettle, ready ? $"{style.ArtName} (5)" : null);
         }
 
         warning.Visible = Vitals is { Health: > 0 } && Vitals.Health < Vitals.Max * dangerBelow;
 
         ShowMount(mount);
         styleName.Text = style.ToString();
-
-        bool mounted = mount?.Mounted == true;
-        if (tipFor != (style, mounted))
-        {
-            tipFor = (style, mounted);
-            tip.Text = Tip(style, mounted);
-            tipLeft = tipSeconds;
-            tipPanel.ResetSize();
-        }
     }
 
     private void ShowMount(IMount? mount)
@@ -276,17 +259,6 @@ internal sealed partial class CombatHud : Control
             MountKind.Horse => "Horse",
             MountKind.Wolf => "Dire wolf",
             _ => "War boar",
-        };
-
-    private string Tip(PlayStyle style, bool mounted)
-        => (style, mounted) switch
-        {
-            (PlayStyle.Warrior, true) => "Gallop into a foe to charge it",
-            (_, true) => "F uses your mount's own attack",
-            (PlayStyle.Warrior, _) => "Block late to parry. Attack while sprinting to lunge",
-            (PlayStyle.Mage, _) => "Spells spend mana, which returns slowly",
-            (PlayStyle.Ranger, _) => "Hold left click to draw, aim with the mouse, release",
-            _ => "Sneak and hide in bushes, then execute from behind",
         };
 
     // Red closing in from the edges, behind everything else on the display.
@@ -352,9 +324,6 @@ internal sealed partial class CombatHud : Control
         column.AddThemeConstantOverride("separation", 3);
         PanelContainer slot = column.Add(new PanelContainer { Name = "Style", ThemeTypeVariation = "SlotSelected", CustomMinimumSize = new Vector2(60, 16), SizeFlagsHorizontal = SizeFlags.ShrinkEnd, MouseFilter = MouseFilterEnum.Ignore });
         styleName = slot.Add(new Label { Name = "StyleName", ThemeTypeVariation = "Strong", HorizontalAlignment = HorizontalAlignment.Center });
-
-        tipPanel = column.Add(new PanelContainer { ThemeTypeVariation = "Pill", SizeFlagsHorizontal = SizeFlags.ShrinkEnd, MouseFilter = MouseFilterEnum.Ignore, Visible = false });
-        tip = tipPanel.Add(new Label { Name = "Tip", ThemeTypeVariation = "Muted" });
 
         questPanel = column.Add(new PanelContainer { Name = "Quests", ThemeTypeVariation = "Glass", SizeFlagsHorizontal = SizeFlags.ShrinkEnd, MouseFilter = MouseFilterEnum.Ignore, Visible = false });
         VBoxContainer list = Stack(questPanel);

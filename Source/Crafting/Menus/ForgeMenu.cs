@@ -10,9 +10,6 @@ internal sealed class ForgeMenu(IWorkshop workshop, ISatchel satchel) : MenuBase
     public override string Title => "The anvil";
 
     /// <inheritdoc />
-    public override string Header => "Forge better gear. Upgrades are permanent.";
-
-    /// <inheritdoc />
     public override IReadOnlyList<MenuRow> Rows => [.. workshop.Book.Upgrades.Select(Line), new MenuRow { Label = "Leave", Action = "Leave" }];
 
     private MenuRow Line(ForgeUpgrade upgrade)

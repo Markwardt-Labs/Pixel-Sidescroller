@@ -18,13 +18,12 @@ internal sealed class JournalMenuTests(Node testScene) : TestClass(testScene)
         menu.Open();
     }
 
-    /// <summary>With nothing taken on there are no lines, only a word on where to look.</summary>
+    /// <summary>With nothing taken on there are no lines, only the count finished.</summary>
     [Test]
     public void StartsEmpty()
     {
         menu.Rows.ShouldBeEmpty();
-        menu.Header.ShouldStartWith("0 of 3");
-        menu.Header.ShouldContain("!");
+        menu.Header.ShouldBe("0 of 3 quests finished.");
         menu.Move(1);
         menu.Selected.ShouldBe(0);
         menu.Accept().ShouldBeTrue();

@@ -10,7 +10,7 @@ internal sealed class RecipesMenu(IWorkshop workshop, ISatchel satchel) : MenuBa
     public override string Title => "Recipes";
 
     /// <inheritdoc />
-    public override string Header => $"{workshop.Book.Brews.Count(workshop.Knows)} of {workshop.Book.Brews.Count} potions known. Brew at a cauldron, forge at an anvil.";
+    public override string Header => $"{workshop.Book.Brews.Count(workshop.Knows)} of {workshop.Book.Brews.Count} potions known.";
 
     /// <inheritdoc />
     public override IReadOnlyList<MenuRow> Rows => [.. workshop.Book.Brews.Select(Brew), .. workshop.Book.Upgrades.Select(Gear)];

@@ -13,7 +13,6 @@ internal sealed partial class DefeatScreen : Control
             this.Add(new ColorRect { Color = new Color(0.75f, 0.35f, 0.3f, 0.8f), Position = new Vector2(0, y), Size = new Vector2(640, 0.67f), MouseFilter = MouseFilterEnum.Ignore });
         }
 
-        this.Add(new Label { Text = "You were defeated", ThemeTypeVariation = "Banner", Position = new Vector2(0, 148), Size = new Vector2(640, 36), HorizontalAlignment = HorizontalAlignment.Center });
-        this.Add(new Label { Text = "Returning to the last safe place", ThemeTypeVariation = "Overlay", Position = new Vector2(0, 190), Size = new Vector2(640, 14), HorizontalAlignment = HorizontalAlignment.Center });
+        this.Add(new Label { Text = "You were defeated", ThemeTypeVariation = "Banner", Position = new Vector2(0, 160), Size = new Vector2(640, 36), HorizontalAlignment = HorizontalAlignment.Center });
     }
 }

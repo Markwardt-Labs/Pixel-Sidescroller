@@ -16,11 +16,11 @@ internal sealed partial class ControlsPage : Control
         this.Add(new Label { Text = "Controls", ThemeTypeVariation = "Title", Position = new Vector2(56, 42), Size = new Vector2(300, 20) });
         Column(
             56,
-            ("Moving", [("A/D", "Move"), ("Space", "Jump, hold for higher"), ("Shift", "Sprint or gallop"), ("S", "Sneak or crouch")]),
+            ("Moving", [("A/D", "Move"), ("Space", "Jump"), ("Shift", "Sprint or gallop"), ("S", "Sneak or crouch")]),
             ("World", [("E", "Talk, enter, gather, use"), ("R", "Ride or dismount"), ("X/Z", "Use item, next item"), ("C", "Wardrobe")]));
         Column(
             238,
-            ("Fighting", [("LMB", "Attack"), ("RMB", "Second move"), ("Q", "Special move"), ("V", "Heal or smoke"), ("F", "Dodge; mount attacks"), ("Mouse", "Aim the bow"), ("G", "Sheathe or draw"), ("5", "Style art, when full")]));
+            ("Fighting", [("LMB", "Attack"), ("RMB", "Second move"), ("Q", "Special move"), ("V", "Heal or smoke"), ("F", "Dodge; mount attacks"), ("Mouse", "Aim the bow"), ("G", "Sheathe or draw"), ("5", "Style art")]));
         Column(
             420,
             ("Screens", [("Tab", "Character screens"), ("B/T", "Inventory, traits"), ("J/M", "Journal, map"), ("W/S", "Choose"), ("A/D", "Change tab or choice"), ("Enter", "Select"), ("Esc", "Back")]),

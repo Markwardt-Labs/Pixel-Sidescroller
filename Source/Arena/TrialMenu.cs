@@ -30,7 +30,7 @@ internal sealed class TrialMenu(ITrials trials, ICharms charms) : MenuBase, ITri
             {
                 Label = trial.Name,
                 Value = "barred",
-                Detail = $"{trial.Description}\n\nWin the trial before it first.",
+                Detail = $"{trial.Description}\n\nNeeds the trial before it.",
                 Enabled = false,
             };
         }

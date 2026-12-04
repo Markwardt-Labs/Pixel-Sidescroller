@@ -12,7 +12,7 @@ internal sealed record BestiaryEntry
     /// <summary>Gets what is known of it once one has been felled.</summary>
     public required string Lore { get; init; }
 
-    /// <summary>Gets how to beat it, which is only learned by studying it.</summary>
+    /// <summary>Gets where it is weak, which is only learned by studying it.</summary>
     public required string Weakness { get; init; }
 
     /// <summary>Gets how many must fall before it is studied.</summary>

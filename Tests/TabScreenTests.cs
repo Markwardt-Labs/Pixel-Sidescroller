@@ -365,8 +365,8 @@ internal sealed class TabScreenTests(Node testScene) : TestClass(testScene)
         Step();
 
         Find<MapPage>("MapPage").Roads.ShouldBe([(Location.Village, Location.Wilds)]);
-        Find<Label>("MapHeader").Text.ShouldBe("You are in the village. 1 of 3 waystones attuned.");
-        Find<Label>("MapHint").Text.ShouldBe("Choose a place to travel to");
+        Find<Label>("MapHeader").Text.ShouldBe("1 of 3 waystones attuned.");
+        Find<Label>("MapHint").Text.ShouldBeEmpty();
         Find<Label>("VillageZones").Text.ShouldBe("Cave");
         Find<Label>("VillageStone").Text.ShouldBe("1 of 2 waystones attuned");
         Find<Label>("WildsStone").Text.ShouldBe("Waystone not attuned");

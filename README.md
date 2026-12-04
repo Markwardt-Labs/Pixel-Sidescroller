@@ -90,7 +90,7 @@ version of the game.
 
 Health, stamina, mana and the resolve for your style's art are at the top left, with your level and the way to the
 next under them, then the mount's health and wind while you ride, and then your coins. The edges of the view pulse red when your health is low.
-The way you fight is named at the top right, followed by a short tip when it changes, with your bounty and quests
+The way you fight is named at the top right, with your bounty and quests
 listed beneath. The item at hand is
 at the bottom left, and what you can do where you stand is offered at the bottom of the view. The keys are not
 kept on screen: the pause menu lists them all.
@@ -493,8 +493,8 @@ the pit fights the same trial and each is paid for their own record.
 
 ## Bestiary
 
-The Bestiary tab names each enemy once you have felled one. Fell enough and you **study** it, which tells you how to
-beat it and has your blows, arrows and spells hurt it 8% more; fell more and you **master** it, for 16% more.
+The Bestiary tab names each enemy once you have felled one. Fell enough and you **study** it, which tells you where it
+is weak and has your blows, arrows and spells hurt it 8% more; fell more and you **master** it, for 16% more.
 
 | Enemy | Studied | Mastered |
 |-------|---------|----------|

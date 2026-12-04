@@ -29,23 +29,23 @@ internal sealed class BestiaryMenu(IBestiary bestiary) : MenuBase, IBestiaryMenu
         int slain = bestiary.Slain(entry.Kind);
         if (slain == 0)
         {
-            return new MenuRow { Label = "???", Detail = "Fell one to learn what it is." };
+            return new MenuRow { Label = "???" };
         }
 
         MasterySet mastery = bestiary.Mastery;
         int rank = mastery.Rank(entry.Kind);
         int bonus = Mathf.RoundToInt((mastery.Share(entry.Kind) - 1) * 100);
         string standing = rank == 0
-            ? $"Study it: {slain} of {entry.Studied} felled."
+            ? $"{slain} of {entry.Studied} felled to study."
             : rank < MasterySet.Highest
-                ? $"Studied: you hurt it {bonus}% more. Master it: {slain} of {entry.Mastered} felled."
+                ? $"Studied: you hurt it {bonus}% more.\n{slain} of {entry.Mastered} felled to master."
                 : $"Mastered: you hurt it {bonus}% more.";
-        string advice = rank > 0 ? $"\n\n{entry.Weakness}" : string.Empty;
+        string weakness = rank > 0 ? $"\n\n{entry.Weakness}" : string.Empty;
         return new MenuRow
         {
             Label = entry.Name,
             Value = rank == 0 ? $"{slain}" : rank < MasterySet.Highest ? $"{slain} studied" : $"{slain} mastered",
-            Detail = $"{entry.Lore}{advice}\n\n{standing}",
+            Detail = $"{entry.Lore}{weakness}\n\n{standing}",
         };
     }
 }

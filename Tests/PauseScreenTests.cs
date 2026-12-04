@@ -193,15 +193,12 @@ internal sealed class PauseScreenTests(Node testScene) : TestClass(testScene)
         quits.ShouldBe(1);
     }
 
-    /// <summary>Leaving for the main menu closes the pause menu and says the game is saved.</summary>
+    /// <summary>Leaving for the main menu closes the pause menu.</summary>
     [Test]
     public void AsksForTheMainMenu()
     {
         int menus = 0;
         screen.MainMenuChosen += () => menus++;
-        screen.Find<Button>("MainMenu").EmitSignal(Control.SignalName.MouseEntered);
-        screen.Find<Label>("Note").Text.ShouldContain("saved");
-
         screen.Find<Button>("MainMenu").EmitSignal(BaseButton.SignalName.Pressed);
 
         (menus, closes).ShouldBe((1, 1));

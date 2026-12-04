@@ -824,7 +824,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         HudText("Progress0").ShouldBe("Count bones 1 / 2");
     }
 
-    /// <summary>Enough experience is a new level, announced with its trait points, and traits take effect at once.</summary>
+    /// <summary>Enough experience is a new level, which is announced, and traits take effect at once.</summary>
     [Test]
     public async Task LevelsUpAndTrainsATrait()
     {
@@ -832,7 +832,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         satchel.Train(60);
         await Frames(3);
         HudText("Level").ShouldBe("Level 2");
-        Offered().ShouldBe("Level 2: press T to train a trait");
+        Offered().ShouldBe("Level 2");
 
         training = true;
         await Frames(1);
@@ -1074,7 +1074,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(3);
 
         board.Filled.ShouldBeTrue();
-        Offered().ShouldBe("Bounty filled: claim it at the board in the village");
+        Offered().ShouldBe("Bounty filled");
         board.Claim().ShouldBe("Paid 55 coins and 70 XP, and the Wellspring Pearl!");
         await Frames(3);
         vitals.Haste.ShouldBeGreaterThan(1);
@@ -1598,7 +1598,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
 
         bar.Visible.ShouldBeFalse();
         music.Track.ShouldBe(MusicTrack.Barrow);
-        Offered().ShouldBe("The Barrow King has fallen. You take the crown: equip it under Gear");
+        Offered().ShouldBe("The Barrow King has fallen. You take the crown");
         satchel.Count("crystal").ShouldBe(2);
     }
 
@@ -1658,7 +1658,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         Steed wolf = level.GetNode<Steed>("Mounts/Wolf");
         player.Position = wolf.Position;
         await Frames(10);
-        Offered().ShouldBe("E: Ride the dire wolf (leaps high, pounces)");
+        Offered().ShouldBe("E: Ride the dire wolf");
 
         await Use();
 
@@ -1774,7 +1774,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(30);
         combat.Sheathed.ShouldBeTrue();
         line.Out.ShouldBeTrue();
-        Offered().ShouldStartWith("E: Pull when the float goes under");
+        Offered().ShouldBe("Waiting for a bite");
 
         await UntilBitten();
         Offered().ShouldBe("E: Pull!");
@@ -2050,7 +2050,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await Frames(2);
 
         MapPage chart = (MapPage)tabbed.FindChild("MapPage", true, false);
-        ((Label)chart.FindChild("MapHeader", true, false)).Text.ShouldBe("You are in the cottage. 0 of 7 waystones attuned.");
+        ((Label)chart.FindChild("MapHeader", true, false)).Text.ShouldBe("0 of 7 waystones attuned.");
         chart.FindChildren("*Plate", nameof(PanelContainer), true, false).Count.ShouldBe(4);
         ((Label)chart.FindChild("VillageZones", true, false)).Text.ShouldBe("Cottage, Tavern, Pit, Cave, Windspire");
         ((Label)chart.FindChild("WildsZones", true, false)).Text.ShouldBe("The Barrow");
@@ -2074,7 +2074,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         tabbed.FindChild("MapTab", true, false).EmitSignal(BaseButton.SignalName.Pressed);
         await Frames(2);
         MapPage chart = (MapPage)tabbed.FindChild("MapPage", true, false);
-        ((Label)chart.FindChild("MapHint", true, false)).Text.ShouldBe("Choose a place to travel to");
+        ((Label)chart.FindChild("MapHint", true, false)).Text.ShouldBeEmpty();
 
         // The view opens on the area the player is in, with signs at its edge for those out of sight.
         Control land = (Control)chart.FindChild("MapLand", true, false);

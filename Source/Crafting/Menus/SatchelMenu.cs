@@ -25,7 +25,7 @@ internal sealed class SatchelMenu(IWorkshop workshop, ISatchel satchel, ICharms 
     {
         CharmInfo info = charms.Info(charm);
         bool worn = charms.Worn(charm);
-        string room = charms.Slots == 1 ? "One charm can be worn at a time; a second from level 5." : "Two charms can be worn at a time.";
+        string room = charms.Slots == 1 ? "Charm slots: 1 (2 from level 5)." : "Charm slots: 2.";
         return new MenuRow
         {
             Label = info.Name,
@@ -45,7 +45,7 @@ internal sealed class SatchelMenu(IWorkshop workshop, ISatchel satchel, ICharms 
             Label = info.Name,
             Value = $"x{satchel.Count(id)}",
             Icon = info.Icon,
-            Detail = info.Description + (usable ? "\n\nChoose to keep it at hand." : string.Empty),
+            Detail = info.Description,
             Action = usable ? "Keep at hand" : string.Empty,
             Choose = () =>
             {
@@ -55,7 +55,7 @@ internal sealed class SatchelMenu(IWorkshop workshop, ISatchel satchel, ICharms 
                 }
 
                 satchel.Selected = id;
-                return $"{info.Name} is at hand. Press X to use it.";
+                return $"{info.Name} is at hand.";
             },
         };
     }

@@ -487,7 +487,7 @@
       "giver": "guide",
       "after": "wolves",
       "objective": { "kind": "Defeat", "target": "Troll", "count": 1 },
-      "summary": "A troll in a coat of ice holds the head of the pass. Fire melts its armor.",
+      "summary": "A troll in a coat of ice holds the head of the pass.",
       "goal": "Rime Troll",
       "report": "Report to Torvald",
       "offer": [
@@ -733,7 +733,7 @@
       "giver": "ansel",
       "after": "powder",
       "objective": { "kind": "Defeat", "target": "Warden", "count": 1 },
-      "summary": "The Brass Warden at the top of the Windspire will let nobody near the great bell. It can only be hurt while a bell has it reeling.",
+      "summary": "The Brass Warden at the top of the Windspire will let nobody near the great bell.",
       "goal": "The Brass Warden",
       "report": "Report to Ansel",
       "offer": [

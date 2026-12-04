@@ -14,12 +14,12 @@ internal sealed partial class TraitsPage : Control
     private readonly Vector2[] places = [new(204, 262), new(126, 206), new(126, 150), new(282, 206), new(282, 150), new(204, 94)];
     private readonly Dictionary<TraitPath, string> about = new()
     {
-        [TraitPath.Warrior] = "Blade, hammer and shield. These count while you fight as a warrior.",
-        [TraitPath.Mage] = "Fire, frost and lightning. These count while you fight as a mage.",
-        [TraitPath.Ranger] = "The bow. These count while you fight as a ranger.",
-        [TraitPath.Rogue] = "Shadows and knives. These count while you fight as a rogue.",
-        [TraitPath.Rider] = "You and your mount. These always count.",
-        [TraitPath.Wayfarer] = "Body, purse and satchel. These always count.",
+        [TraitPath.Warrior] = "Counts while you fight as a warrior.",
+        [TraitPath.Mage] = "Counts while you fight as a mage.",
+        [TraitPath.Ranger] = "Counts while you fight as a ranger.",
+        [TraitPath.Rogue] = "Counts while you fight as a rogue.",
+        [TraitPath.Rider] = "Always counts.",
+        [TraitPath.Wayfarer] = "Always counts.",
     };
     private TraitPath? seen;
     private int place;
@@ -262,8 +262,8 @@ internal sealed partial class TraitsPage : Control
         }
 
         shownPoints = Traits.Points;
-        header.Text = Traits.Earned == 0 ? "No trait points yet. Every level brings two."
-            : $"{Traits.Points} of {Traits.Earned} trait points to spend. Every level brings two.";
+        header.Text = Traits.Earned == 0 ? "No trait points yet."
+            : $"{Traits.Points} of {Traits.Earned} trait points to spend.";
         foreach (TraitPath path in Enum.GetValues<TraitPath>())
         {
             int trained = Traits.Of(path).Count(Traits.Trained);
@@ -321,8 +321,7 @@ internal sealed partial class TraitsPage : Control
         needs.Visible = false;
         along.Visible = false;
         action.Visible = false;
-        status.Text = "Higher traits need those below them. Give any up at any time to have its points back.";
-        status.AddThemeColorOverride("font_color", GetThemeColor("muted", "Palette"));
+        status.Text = string.Empty;
     }
 
     private void ShowTrait(Trait trait)
@@ -340,7 +339,7 @@ internal sealed partial class TraitsPage : Control
         IReadOnlyList<Trait> dependents = trained ? Traits.Dependents(trait) : [];
         along.Visible = dependents.Count > 0;
         along.Text = $"Also gives up {string.Join(", ", dependents.Select(other => Traits.Info(other).Name))}.";
-        status.Text = trained ? "Trained" : !open ? "Train what is below it first" : info.Cost > Traits.Points ? "Not enough points" : "Ready to train";
+        status.Text = trained ? "Trained" : !open ? "Locked" : info.Cost > Traits.Points ? "Not enough points" : string.Empty;
         status.AddThemeColorOverride("font_color", GetThemeColor("gold", "Palette"));
         action.Visible = true;
         action.Text = trained ? "Untrain" : "Train";

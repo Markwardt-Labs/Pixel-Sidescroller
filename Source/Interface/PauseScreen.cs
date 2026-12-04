@@ -7,7 +7,6 @@ internal sealed partial class PauseScreen : Control
     private Control main = null!;
     private ControlsPage controls = null!;
     private HostingPage hosting = null!;
-    private Label note = null!;
     private int selected;
     private bool opening;
     private bool quitting;
@@ -243,8 +242,6 @@ internal sealed partial class PauseScreen : Control
         {
             choices[i].ThemeTypeVariation = i == selected ? "RowSelected" : "Button";
         }
-
-        note.Text = quitting || selected == (int)PauseChoice.MainMenu ? "Your game is saved on the way out" : string.Empty;
     }
 
     private void BuildMain()
@@ -267,7 +264,6 @@ internal sealed partial class PauseScreen : Control
             choices.Add(button);
         }
 
-        note = main.Add(new Label { Name = "Note", ThemeTypeVariation = "Small", Position = new Vector2(220, 260), Size = new Vector2(200, 10), HorizontalAlignment = HorizontalAlignment.Center });
         HBoxContainer keys = main.Add(new HBoxContainer { Position = new Vector2(220, 274), Size = new Vector2(200, 12), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore });
         keys.AddThemeConstantOverride("separation", 9);
         keys.AddChild(new KeyHint { Cap = "W/S", Text = "Choose" });

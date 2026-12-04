@@ -10,7 +10,7 @@ internal sealed class JournalMenu(IQuestLog log, IWorkshop workshop) : MenuBase,
     public override string Title => "Journal";
 
     /// <inheritdoc />
-    public override string Header => $"{Done().Count} of {log.List.Quests.Count} quests finished. People with ! over their heads have more.";
+    public override string Header => $"{Done().Count} of {log.List.Quests.Count} quests finished.";
 
     /// <inheritdoc />
     public override IReadOnlyList<MenuRow> Rows
