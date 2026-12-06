@@ -1110,3 +1110,16 @@ position = Vector2(1308, 359)
 texture = ExtResource("x8")
 centered = false
 offset = Vector2(-17, -75)
+
+[node name="Icefall" type="Marker2D" parent="Doors"]
+position = Vector2(404, 358)
+script = ExtResource("25_of4vu")
+Destination = 24
+DestinationDoor = "West"
+Prompt = "Take the road to the Icefall"
+
+[node name="IcefallSign" type="Sprite2D" parent="Decor"]
+position = Vector2(370, 359)
+texture = ExtResource("8_h37tp")
+centered = false
+offset = Vector2(-16, -41)

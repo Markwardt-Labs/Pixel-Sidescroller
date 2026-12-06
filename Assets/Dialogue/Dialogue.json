@@ -8880,6 +8880,873 @@
           "goto": "held_circle"
         }
       ]
+    },
+    "sigrun": {
+      "name": "Sigrun, Keeper of the Longhouse",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Shut the door behind you, the cold gets ideas.",
+            "Sigrun. I keep this hearth, and the names of everyone who ever sat at it."
+          ],
+          "choices": [
+            {
+              "text": "Who lives on the Icefall?",
+              "goto": "folk"
+            },
+            {
+              "text": "What is this house?",
+              "goto": "house"
+            },
+            {
+              "text": "The old one on the glacier?",
+              "goto": "elder"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "The fire's still lit. Sit if you like."
+          ],
+          "choices": [
+            {
+              "text": "Who lives on the Icefall?",
+              "goto": "folk"
+            },
+            {
+              "text": "What is this house?",
+              "goto": "house"
+            },
+            {
+              "text": "The old one on the glacier?",
+              "goto": "elder"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "What would you ask?"
+          ],
+          "choices": [
+            {
+              "text": "Who lives on the Icefall?",
+              "goto": "folk"
+            },
+            {
+              "text": "What is this house?",
+              "goto": "house"
+            },
+            {
+              "text": "The old one on the glacier?",
+              "goto": "elder"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "folk": {
+          "lines": [
+            "Fewer than there were. We hunt the ridge and keep the road lamps.",
+            "The wolves are patient, so we have to be more patient."
+          ],
+          "goto": "menu"
+        },
+        "house": {
+          "lines": [
+            "The longhouse has stood through eleven winters that tried to flatten it.",
+            "Every beam was carried here by someone whose name is burned into it."
+          ],
+          "choices": [
+            {
+              "text": "Take a place at the hearth.",
+              "goto": "hearth",
+              "if": [
+                "!icefall:hearth",
+                "!icefall:road"
+              ],
+              "sets": [
+                "icefall:hearth"
+              ],
+              "shift": {
+                "wardens": 1
+              }
+            },
+            {
+              "text": "I keep to the road.",
+              "goto": "road",
+              "if": [
+                "!icefall:hearth",
+                "!icefall:road"
+              ],
+              "sets": [
+                "icefall:road"
+              ],
+              "shift": {
+                "league": 1
+              }
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "hearth": {
+          "lines": [
+            "Then you are fed and warm and owed a bed. That is how it works here.",
+            "The Wardens ought to see more of this fire."
+          ]
+        },
+        "road": {
+          "lines": [
+            "The road keeps. Take bread for it, at least.",
+            "Someone has to carry word and goods between the ice and the lowland."
+          ]
+        },
+        "elder": {
+          "lines": [
+            "Hrimgar. He was the first to winter here, long before the longhouse.",
+            "The ice kept him. Then it began to speak with his voice, and it was not kind."
+          ],
+          "goto": "menu"
+        },
+        "elder_done": {
+          "sets": [
+            "heard:sigrun:elder_done"
+          ],
+          "lines": [
+            "The glacier's gone quiet. I stood at the door and heard nothing for a whole hour.",
+            "Hrimgar's name goes on the beam. You may have your own beside it."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Mind the ice. It forgives nothing, and it forgets nothing either."
+          ]
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "icefall:elder",
+            "!heard:sigrun:elder_done"
+          ],
+          "goto": "elder_done"
+        }
+      ]
+    },
+    "ulf": {
+      "name": "Ulf the Ridge Guard",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Halt. No, carry on. Nothing out here is worth halting for.",
+            "Ulf. I watch the ridge, and the ridge watches back."
+          ],
+          "choices": [
+            {
+              "text": "What do you watch for?",
+              "goto": "watch"
+            },
+            {
+              "text": "Where does the road go?",
+              "goto": "road"
+            },
+            {
+              "text": "Tell me about the elder.",
+              "goto": "elder"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Still walking. Good."
+          ],
+          "choices": [
+            {
+              "text": "What do you watch for?",
+              "goto": "watch"
+            },
+            {
+              "text": "Where does the road go?",
+              "goto": "road"
+            },
+            {
+              "text": "Tell me about the elder.",
+              "goto": "elder"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Well?"
+          ],
+          "choices": [
+            {
+              "text": "What do you watch for?",
+              "goto": "watch"
+            },
+            {
+              "text": "Where does the road go?",
+              "goto": "road"
+            },
+            {
+              "text": "Tell me about the elder.",
+              "goto": "elder"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "watch": {
+          "lines": [
+            "White wolves, mostly. They come down off the ice in packs now.",
+            "And the cold itself. It takes the unlucky first and the stubborn after."
+          ],
+          "goto": "menu"
+        },
+        "road": {
+          "lines": [
+            "West is the Wilds and the village beyond. East, the ice runs out of anything friendly.",
+            "The longhouse is the only roof for a day's walk."
+          ],
+          "goto": "menu"
+        },
+        "elder": {
+          "lines": [
+            "A thing of ice and old fury, up at the east end. Troll-big, and it remembers every trespass.",
+            "The wolves answer to it. Or it answers to them. I have not stayed to find out."
+          ],
+          "goto": "menu"
+        },
+        "elder_done": {
+          "lines": [
+            "The ridge is quiet. I can hear my own breathing, and nobody else's.",
+            "I'd offer you a drink, but I already drank it."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:ulf:elder_done"
+          ]
+        },
+        "bye": {
+          "lines": [
+            "Keep your hands warm and your blade drier than your boots."
+          ]
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "icefall:elder",
+            "!heard:ulf:elder_done"
+          ],
+          "goto": "elder_done"
+        }
+      ]
+    },
+    "maren": {
+      "name": "Maren the Lamp-keeper",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Mind the stairs, there are a hundred and forty and they all slope the wrong way.",
+            "Maren. I keep the lamp, and the lamp keeps the dark honest."
+          ],
+          "choices": [
+            {
+              "text": "What is the lamp for?",
+              "goto": "lamp"
+            },
+            {
+              "text": "What washes up here?",
+              "goto": "wrecks"
+            },
+            {
+              "text": "What lives in the water?",
+              "goto": "water"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Back up the stairs? You're braver than I am."
+          ],
+          "choices": [
+            {
+              "text": "What is the lamp for?",
+              "goto": "lamp"
+            },
+            {
+              "text": "What washes up here?",
+              "goto": "wrecks"
+            },
+            {
+              "text": "What lives in the water?",
+              "goto": "water"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "What else?"
+          ],
+          "choices": [
+            {
+              "text": "What is the lamp for?",
+              "goto": "lamp"
+            },
+            {
+              "text": "What washes up here?",
+              "goto": "wrecks"
+            },
+            {
+              "text": "What lives in the water?",
+              "goto": "water"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "lamp": {
+          "lines": [
+            "It was lit for ships once. Now it is lit for whatever is still looking for a shore.",
+            "I do not ask which."
+          ],
+          "choices": [
+            {
+              "text": "Light it for the drowned.",
+              "goto": "dead",
+              "if": [
+                "!coast:dead",
+                "!coast:ledger"
+              ],
+              "sets": [
+                "coast:dead"
+              ],
+              "shift": {
+                "covenant": 1
+              }
+            },
+            {
+              "text": "Keep a ledger of the wrecks.",
+              "goto": "ledger",
+              "if": [
+                "!coast:dead",
+                "!coast:ledger"
+              ],
+              "sets": [
+                "coast:ledger"
+              ],
+              "shift": {
+                "circle": 1
+              }
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "dead": {
+          "lines": [
+            "A lamp for the lost. Yes. That is what the old keepers did, before the oil bills.",
+            "I will burn it a little brighter tonight. For them."
+          ]
+        },
+        "ledger": {
+          "lines": [
+            "Names, dates, cargoes, tides. A wreck without a record is just wood.",
+            "The Circle would want my books. I have thirty years of them."
+          ]
+        },
+        "wrecks": {
+          "lines": [
+            "Timber, rope, boots, the occasional barrel with something still in it.",
+            "I do not open the barrels. I have learnt that much."
+          ],
+          "goto": "menu"
+        },
+        "water": {
+          "lines": [
+            "The drowned come in on the ebb and walk back out on the flood.",
+            "And something large breathes under the east end of the strand. It makes the lamp flicker."
+          ],
+          "goto": "menu"
+        },
+        "mother_done": {
+          "lines": [
+            "The strand is still. The water moves, but only the way water should.",
+            "Whatever lived under it has let go of the shore."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:maren:mother_done"
+          ]
+        },
+        "bye": {
+          "lines": [
+            "The lamp will be lit. It always is."
+          ]
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "coast:mother",
+            "!heard:maren:mother_done"
+          ],
+          "goto": "mother_done"
+        }
+      ]
+    },
+    "pell": {
+      "name": "Pell the Wreck-picker",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Careful, that plank was somebody's deck.",
+            "Pell. I pick the strand clean, before the tide takes it back."
+          ],
+          "choices": [
+            {
+              "text": "What do you find?",
+              "goto": "finds"
+            },
+            {
+              "text": "Who walks the strand?",
+              "goto": "drowned"
+            },
+            {
+              "text": "What is under the east end?",
+              "goto": "mother"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Anything good in your pockets? Never mind. Mine are empty."
+          ],
+          "choices": [
+            {
+              "text": "What do you find?",
+              "goto": "finds"
+            },
+            {
+              "text": "Who walks the strand?",
+              "goto": "drowned"
+            },
+            {
+              "text": "What is under the east end?",
+              "goto": "mother"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Go on."
+          ],
+          "choices": [
+            {
+              "text": "What do you find?",
+              "goto": "finds"
+            },
+            {
+              "text": "Who walks the strand?",
+              "goto": "drowned"
+            },
+            {
+              "text": "What is under the east end?",
+              "goto": "mother"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "finds": {
+          "lines": [
+            "Rope, nails, buttons, and once a whole piano. It was not in tune.",
+            "The sea does not keep much. It only borrows."
+          ],
+          "goto": "menu"
+        },
+        "drowned": {
+          "lines": [
+            "Sailors, mostly. They stand up when the tide goes out and look for the ship.",
+            "I give them a nod. It costs nothing, and it keeps them civil."
+          ],
+          "goto": "menu"
+        },
+        "mother": {
+          "lines": [
+            "Something swallows the tide and gives it back, twice a day, with teeth.",
+            "The old toads in the mire are its children. I think it is the mother of the lot."
+          ],
+          "goto": "menu"
+        },
+        "mother_done": {
+          "lines": [
+            "The strand is quiet. I found a ship's bell in the surf this morning, and it did not ring.",
+            "I think that means the sea is done complaining."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:pell:mother_done"
+          ]
+        },
+        "bye": {
+          "lines": [
+            "Watch the tide line. It moves faster than it looks."
+          ]
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "coast:mother",
+            "!heard:pell:mother_done"
+          ],
+          "goto": "mother_done"
+        }
+      ]
+    },
+    "orsolya": {
+      "name": "Orsolya the Glassblower",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Do not touch anything that is glowing, and most things here are glowing.",
+            "Orsolya. I blow glass from what the mountain forgot to bury."
+          ],
+          "choices": [
+            {
+              "text": "How is glass made from ash?",
+              "goto": "glass"
+            },
+            {
+              "text": "What is the black stone?",
+              "goto": "stone"
+            },
+            {
+              "text": "Who buys it?",
+              "goto": "buyers"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Still have all your fingers? Good. Most visitors leave one."
+          ],
+          "choices": [
+            {
+              "text": "How is glass made from ash?",
+              "goto": "glass"
+            },
+            {
+              "text": "What is the black stone?",
+              "goto": "stone"
+            },
+            {
+              "text": "Who buys it?",
+              "goto": "buyers"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Ask quickly, the glass will not wait."
+          ],
+          "choices": [
+            {
+              "text": "How is glass made from ash?",
+              "goto": "glass"
+            },
+            {
+              "text": "What is the black stone?",
+              "goto": "stone"
+            },
+            {
+              "text": "Who buys it?",
+              "goto": "buyers"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "glass": {
+          "lines": [
+            "Ash, sand, and heat. The heat is the part the Ashlands supplies for free.",
+            "What comes out is clear as water and sharper than a knife."
+          ],
+          "goto": "menu"
+        },
+        "stone": {
+          "lines": [
+            "Obsidian. The mountain's own glass, cooled before it could be shaped.",
+            "I could make lenses from it. Or sell it by the sack. I have not decided."
+          ],
+          "choices": [
+            {
+              "text": "Sell it to the League.",
+              "goto": "sold",
+              "if": [
+                "!glass:sold",
+                "!glass:lens"
+              ],
+              "sets": [
+                "glass:sold"
+              ],
+              "shift": {
+                "league": 1
+              }
+            },
+            {
+              "text": "Grind it into lenses.",
+              "goto": "lens",
+              "if": [
+                "!glass:sold",
+                "!glass:lens"
+              ],
+              "sets": [
+                "glass:lens"
+              ],
+              "shift": {
+                "circle": 1
+              }
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "sold": {
+          "lines": [
+            "Sacks it is. Coin is warm too, in its way.",
+            "The League will have its stone by the next cart."
+          ]
+        },
+        "lens": {
+          "lines": [
+            "Lenses, then. They will see further than anyone has wanted to.",
+            "I will send the first one to the orrery."
+          ]
+        },
+        "buyers": {
+          "lines": [
+            "Whoever comes. Travelling cooks, an orrery, a lamp-keeper on the coast.",
+            "Nobody haggles twice. The glass is hot, and so am I."
+          ],
+          "goto": "menu"
+        },
+        "colossus_done": {
+          "lines": [
+            "The ground is still. I could blow a thousand cups before the next quake.",
+            "That thing out in the glass was the mountain's own temper. You have taken the edge off."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:orsolya:colossus_done"
+          ]
+        },
+        "bye": {
+          "lines": [
+            "Gloves. Always gloves."
+          ]
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "glass:colossus",
+            "!heard:orsolya:colossus_done"
+          ],
+          "goto": "colossus_done"
+        }
+      ]
+    },
+    "kest": {
+      "name": "Kest the Shard-gatherer",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Easy. Every step out here is a step on something sharp.",
+            "Kest. I gather shards, the good ones, before the colossus stamps them to dust."
+          ],
+          "choices": [
+            {
+              "text": "Where does glass come from here?",
+              "goto": "shards"
+            },
+            {
+              "text": "What lives in the glass?",
+              "goto": "beasts"
+            },
+            {
+              "text": "The great thing at the far end?",
+              "goto": "colossus"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Still unscratched? Give it a minute."
+          ],
+          "choices": [
+            {
+              "text": "Where does glass come from here?",
+              "goto": "shards"
+            },
+            {
+              "text": "What lives in the glass?",
+              "goto": "beasts"
+            },
+            {
+              "text": "The great thing at the far end?",
+              "goto": "colossus"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Make it quick, I am losing light."
+          ],
+          "choices": [
+            {
+              "text": "Where does glass come from here?",
+              "goto": "shards"
+            },
+            {
+              "text": "What lives in the glass?",
+              "goto": "beasts"
+            },
+            {
+              "text": "The great thing at the far end?",
+              "goto": "colossus"
+            },
+            {
+              "text": "I'll be going.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "shards": {
+          "lines": [
+            "The mountain spat, and the sand went to sheets. It lies in plates, black and green.",
+            "I fill a sack by dusk. The sack does not last the night."
+          ],
+          "goto": "menu"
+        },
+        "beasts": {
+          "lines": [
+            "Hounds that cut their paws and keep running, and imps that throw molten drops.",
+            "The slimes melt through everything but each other."
+          ],
+          "goto": "menu"
+        },
+        "colossus": {
+          "lines": [
+            "It is walking glass. Tall as the lighthouse, and it hums when it hunts.",
+            "You hear it before you see it. That is the best warning there is."
+          ],
+          "goto": "menu"
+        },
+        "colossus_done": {
+          "lines": [
+            "It is down. The plain has gone silent, and I can hear my own pulse.",
+            "You took a monster the size of a house. I took three shards. We are not the same."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:kest:colossus_done"
+          ]
+        },
+        "bye": {
+          "lines": [
+            "Walk softly. The ground here has an edge."
+          ]
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "glass:colossus",
+            "!heard:kest:colossus_done"
+          ],
+          "goto": "colossus_done"
+        }
+      ]
     }
   }
 }

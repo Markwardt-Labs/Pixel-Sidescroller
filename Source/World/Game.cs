@@ -156,6 +156,30 @@ internal sealed partial class Game : Node2D
     [Inject(SceneKeys.Belfry)]
     public IAsset<PackedScene>? BelfryScene { get; set; }
 
+    /// <summary>Gets or sets the Icefall scene.</summary>
+    [Inject(SceneKeys.Icefall)]
+    public IAsset<PackedScene>? IcefallScene { get; set; }
+
+    /// <summary>Gets or sets the coast scene.</summary>
+    [Inject(SceneKeys.Coast)]
+    public IAsset<PackedScene>? CoastScene { get; set; }
+
+    /// <summary>Gets or sets the Glasslands scene.</summary>
+    [Inject(SceneKeys.Glasslands)]
+    public IAsset<PackedScene>? GlasslandsScene { get; set; }
+
+    /// <summary>Gets or sets the scene of the Icefall's longhouse.</summary>
+    [Inject(SceneKeys.Longhouse)]
+    public IAsset<PackedScene>? LonghouseScene { get; set; }
+
+    /// <summary>Gets or sets the scene of the coast's lighthouse.</summary>
+    [Inject(SceneKeys.Lighthouse)]
+    public IAsset<PackedScene>? LighthouseScene { get; set; }
+
+    /// <summary>Gets or sets the scene of the Glasslands' glassworks.</summary>
+    [Inject(SceneKeys.Glassworks)]
+    public IAsset<PackedScene>? GlassworksScene { get; set; }
+
     /// <summary>Gets or sets the rules of the Old Workings.</summary>
     [Inject]
     public IDelve? Delve { get; set; }
@@ -548,6 +572,12 @@ internal sealed partial class Game : Node2D
         await Load(Location.Kiln, KilnScene);
         await Load(Location.Orrery, OrreryScene);
         await Load(Location.Belfry, BelfryScene);
+        await Load(Location.Icefall, IcefallScene);
+        await Load(Location.Coast, CoastScene);
+        await Load(Location.Glasslands, GlasslandsScene);
+        await Load(Location.Longhouse, LonghouseScene);
+        await Load(Location.Lighthouse, LighthouseScene);
+        await Load(Location.Glassworks, GlassworksScene);
         await Generate();
         if (campaign is null || !IsInstanceValid(this) || !IsInsideTree())
         {
@@ -861,10 +891,10 @@ internal sealed partial class Game : Node2D
                 Location.Cave => MusicTrack.Cave,
                 Location.Wilds => MusicTrack.Wilds,
                 Location.Barrow => MusicTrack.Barrow,
-                Location.Frostfell => MusicTrack.Frost,
-                Location.Mirefen => MusicTrack.Fen,
+                Location.Frostfell or Location.Icefall => MusicTrack.Frost,
+                Location.Mirefen or Location.Coast => MusicTrack.Fen,
                 Location.Spire => MusicTrack.Spire,
-                Location.Ashlands => MusicTrack.Ash,
+                Location.Ashlands or Location.Glasslands => MusicTrack.Ash,
                 Location.Workings => MusicTrack.Workings,
                 Location.Belfry => MusicTrack.Spire,
                 _ => MusicTrack.Indoors,
@@ -2129,6 +2159,9 @@ internal sealed partial class Game : Node2D
             [Location.Frostfell] = FrostfellScene,
             [Location.Mirefen] = MirefenScene,
             [Location.Ashlands] = AshlandsScene,
+            [Location.Icefall] = IcefallScene,
+            [Location.Coast] = CoastScene,
+            [Location.Glasslands] = GlasslandsScene,
         };
         string world = campaign?.World ?? campaign?.Id ?? string.Empty;
         foreach (Road road in Network.Roads)

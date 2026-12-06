@@ -447,19 +447,6 @@ Radius = 58.0
 [node name="Bog" type="Node2D" parent="."]
 z_index = 3
 
-[node name="Pool" type="Node2D" parent="Bog"]
-position = Vector2(64, 358)
-script = ExtResource("bog_script")
-Width = 128.0
-
-[node name="Sprite" type="Sprite2D" parent="Bog/Pool"]
-texture_repeat = 2
-texture = ExtResource("bog")
-centered = false
-offset = Vector2(0, -5)
-region_enabled = true
-region_rect = Rect2(0, 0, 128, 10)
-
 [node name="Wallow" type="Node2D" parent="Bog"]
 position = Vector2(416, 358)
 script = ExtResource("bog_script")
@@ -688,7 +675,7 @@ position = Vector2(2790, 358)
 [node name="Chests" type="Node2D" parent="."]
 
 [node name="Pool" type="Node2D" parent="Chests"]
-position = Vector2(40, 358)
+position = Vector2(416, 358)
 script = ExtResource("chest_script")
 Id = "mire_pool"
 Coins = 110
@@ -933,7 +920,7 @@ hframes = 6
 vframes = 5
 
 [node name="Spawn" type="Node2D" parent="Enemies"]
-position = Vector2(112, 358)
+position = Vector2(196, 358)
 script = ExtResource("enemy")
 Kind = 19
 Dormant = true
@@ -1248,3 +1235,13 @@ position = Vector2(2728, 359)
 texture = ExtResource("x6")
 centered = false
 offset = Vector2(-17, -75)
+
+[node name="Coast" type="Marker2D" parent="Doors"]
+position = Vector2(72, 358)
+script = ExtResource("door")
+Destination = 25
+DestinationDoor = "West"
+Prompt = "Take the boardwalk to the Coast"
+
+[node name="Far" type="Marker2D" parent="Checkpoints"]
+position = Vector2(96, 358)

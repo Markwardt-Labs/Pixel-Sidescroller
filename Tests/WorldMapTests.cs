@@ -19,7 +19,7 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
             (Location.Village, Location.Wilds), (Location.Wilds, Location.Village), (Location.Wilds, Location.Barrow),
             (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen),
             (Location.Village, Location.Spire), (Location.Spire, Location.Village),
-            (Location.Wilds, Location.Ashlands),
+            (Location.Wilds, Location.Ashlands), (Location.Wilds, Location.Icefall), (Location.Mirefen, Location.Coast), (Location.Ashlands, Location.Glasslands),
         ]);
     }
 
@@ -48,10 +48,13 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ShowsOnlyMajorAreas()
     {
-        geography.Sites.Select(site => site.Place).ShouldBe([Location.Frostfell, Location.Mirefen, Location.Village, Location.Wilds, Location.Ashlands]);
+        geography.Sites.Select(site => site.Place).ShouldBe([Location.Frostfell, Location.Mirefen, Location.Village, Location.Coast, Location.Wilds, Location.Ashlands, Location.Icefall, Location.Glasslands]);
         geography.SiteOf(Location.Village).Zones.Select(zone => zone.Place).ShouldBe([Location.Cottage, Location.Tavern, Location.Garrison, Location.Exchange, Location.Pit, Location.Cave, Location.Workings, Location.Spire, Location.Belfry]);
         geography.SiteOf(Location.Wilds).Zones.Select(zone => zone.Place).ShouldBe([Location.Barrow, Location.Orrery]);
         geography.SiteOf(Location.Ashlands).Zones.Select(zone => zone.Place).ShouldBe([Location.Kiln]);
+        geography.SiteOf(Location.Icefall).Zones.Select(zone => zone.Place).ShouldBe([Location.Longhouse]);
+        geography.SiteOf(Location.Coast).Zones.Select(zone => zone.Place).ShouldBe([Location.Lighthouse]);
+        geography.SiteOf(Location.Glasslands).Zones.Select(zone => zone.Place).ShouldBe([Location.Glassworks]);
         foreach (Location place in Enum.GetValues<Location>().Where(place => new AreaNetwork().RoadAt(place) is null))
         {
             Location area = place switch
@@ -59,12 +62,15 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
                 Location.Cottage or Location.Tavern or Location.Garrison or Location.Exchange or Location.Pit or Location.Cave or Location.Workings or Location.Spire or Location.Belfry => Location.Village,
                 Location.Barrow or Location.Orrery => Location.Wilds,
                 Location.Kiln => Location.Ashlands,
+                Location.Longhouse => Location.Icefall,
+                Location.Lighthouse => Location.Coast,
+                Location.Glassworks => Location.Glasslands,
                 _ => place,
             };
             geography.SiteOf(place).Place.ShouldBe(area);
         }
 
-        roads.ShouldBe([(Location.Village, Location.Wilds), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen), (Location.Wilds, Location.Ashlands)], true);
+        roads.ShouldBe([(Location.Village, Location.Wilds), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen), (Location.Wilds, Location.Ashlands), (Location.Wilds, Location.Icefall), (Location.Mirefen, Location.Coast), (Location.Ashlands, Location.Glasslands)], true);
     }
 
     /// <summary>

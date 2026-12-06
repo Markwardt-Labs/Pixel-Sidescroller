@@ -14,6 +14,13 @@ The four halls' rooms (garrison, exchange, kiln, orrery) and the belfry are ordi
 and `Location`. The belfry is hostile so that its enemy can wake, and a fall there returns to the Windspire's belfry
 door rather than to a checkpoint of its own.
 
+## The far countries
+
+The Icefall (past the Wilds), the Coast (past the Mirefen) and the Glasslands (past the Ashlands) are each an outdoor
+area of one country, built from its neighbour's tile set and enemies, with their own boss at the far end. The boss's
+`Marks` flag is what its keeper's quest waits on. Each holds one building, an interior reached by a door and answered by an
+`Exit` door that names its country explicitly, since an interior's door otherwise leads to the village.
+
 ## Transitions
 
 The player is frozen for the whole fade, and the swap happens on the one step where the screen is fully

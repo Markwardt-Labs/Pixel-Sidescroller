@@ -29,7 +29,7 @@ internal interface IAreaNetwork
 internal sealed class AreaNetwork : IAreaNetwork
 {
     /// <inheritdoc />
-    public IReadOnlyList<Location> Areas { get; } = [Location.Village, Location.Wilds, Location.Frostfell, Location.Mirefen, Location.Ashlands];
+    public IReadOnlyList<Location> Areas { get; } = [Location.Village, Location.Wilds, Location.Frostfell, Location.Mirefen, Location.Ashlands, Location.Icefall, Location.Coast, Location.Glasslands];
 
     /// <inheritdoc />
     public IReadOnlyList<Road> Roads { get; } =
@@ -38,6 +38,9 @@ internal sealed class AreaNetwork : IAreaNetwork
         new Road { Way = Location.Boardwalk, West = Location.Mirefen, East = Location.Village, WestDoor = "East", EastDoor = "Mirefen", Blessing = Buff.Wading },
         new Road { Way = Location.EastRoad, West = Location.Village, East = Location.Wilds, WestDoor = "Wilds", EastDoor = "West", Blessing = Buff.Strength },
         new Road { Way = Location.AshRoad, West = Location.Wilds, East = Location.Ashlands, WestDoor = "Ashlands", EastDoor = "West", Blessing = Buff.Fireward },
+        new Road { Way = Location.IceRoad, West = Location.Wilds, East = Location.Icefall, WestDoor = "Icefall", EastDoor = "West", Blessing = Buff.Warmth },
+        new Road { Way = Location.CoastRoad, West = Location.Mirefen, East = Location.Coast, WestDoor = "Coast", EastDoor = "West", Blessing = Buff.Wading },
+        new Road { Way = Location.GlassRoad, West = Location.Ashlands, East = Location.Glasslands, WestDoor = "Glass", EastDoor = "West", Blessing = Buff.Fireward },
     ];
 
     /// <inheritdoc />
@@ -55,6 +58,9 @@ internal sealed class AreaNetwork : IAreaNetwork
             Location.Wilds => "the Wilds",
             Location.Mirefen => "the Mirefen",
             Location.Ashlands => "the Ashlands",
+            Location.Icefall => "the Icefall",
+            Location.Coast => "the Coast",
+            Location.Glasslands => "the Glasslands",
             _ => area.ToString(),
         };
 }

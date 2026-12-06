@@ -11879,6 +11879,12 @@ internal static class Factions
         Garb("Ansel", "Osk", 0.0, 0.05, 1.1);
         Garb("Wenna", "Tamsin", 0.47, 0.55, 0.9);
         Garb("Wizard", "Hollow", 0.80, 0.45, 0.45);
+        Garb("Grandmother", "Sigrun", 0.54, 0.40, 1.10);
+        Garb("Guard", "Ulf", 0.07, 0.45, 0.90);
+        Garb("Wenna", "Maren", 0.50, 0.50, 1.05);
+        Garb("Sedge", "Pell", 0.34, 0.50, 0.90);
+        Garb("Baker", "Orsolya", 0.48, 0.60, 1.00);
+        Garb("Orla", "Kest", 0.52, 0.55, 0.90);
         foreach ((string name, double hue, double saturation) in new[] { ("Wardens", 0.60, 0.62), ("League", 0.115, 0.78), ("Covenant", 0.0, 0.85), ("Circle", 0.77, 0.55) })
         {
             Banner(name, hue, saturation);
@@ -11886,6 +11892,8 @@ internal static class Factions
 
         Cairn();
         Vesper();
+        Lighthouse();
+        Lodges();
         Icons("Assets/Items/Icons.png");
     }
 
@@ -11940,6 +11948,53 @@ internal static class Factions
             return s > 0.45 && (h < 0.06 || h > 0.9) ? FromHsv(hue, saturation, v) : pixel;
         });
         Png.Write($"Assets/Props/Banner{name}.png", result);
+    }
+
+    // The cottage roofed in snow for the Icefall's longhouse, and in dark slate for the Glasslands' glassworks.
+    private static void Lodges()
+    {
+        Image source = Png.Read("Assets/Props/Cottage.png");
+        foreach ((string name, Func<double, uint> roof) in new (string, Func<double, uint>)[]
+        {
+            ("Longhouse", v => FromHsv(0.58, 0.10, Math.Clamp(0.55 + ((v - 0.35) * 0.9), 0, 0.97))),
+            ("Glassworks", v => FromHsv(0.50, 0.42, Math.Clamp(v * 0.62, 0, 1))),
+        })
+        {
+            Image result = Frost.Repaint(source, (_, _, pixel) =>
+            {
+                (double h, double s, double v) = Frost.Shade(pixel);
+                return h is > 0.03 and < 0.18 && s > 0.5 && y < 76 && v > 0.3 ? roof(v) : pixel;
+            });
+            Png.Write($"Assets/Props/{name}.png", result);
+        }
+    }
+
+    // The Windspire's tower whitewashed, with a red cap and a lamp where its bell hung.
+    private static void Lighthouse()
+    {
+        Image source = Png.Read("Assets/Props/SpireTower.png");
+        Image result = Frost.Repaint(source, (x, y, pixel) =>
+        {
+            (double h, double s, double v) = Frost.Shade(pixel);
+            bool window = x is >= 36 and <= 59 && y is >= 66 and <= 93;
+            if (window)
+            {
+                return v < 0.3 ? 0xFFFFE9A0 : v < 0.55 ? 0xFFFFC85A : 0xFFFFF6D0;
+            }
+
+            if (h is > 0.68 and < 0.85 && s > 0.35 && y < 40)
+            {
+                return FromHsv(0.01, 0.72, Math.Clamp(v * 1.25, 0, 1));
+            }
+
+            if (s < 0.3 && v > 0.12 && y > 45)
+            {
+                return FromHsv(0.09, 0.10, Math.Clamp((v * 1.15) + 0.4, 0, 0.95));
+            }
+
+            return pixel;
+        });
+        Png.Write("Assets/Props/Lighthouse.png", result);
     }
 
     // A heap of stones, laid where something was put to rest.

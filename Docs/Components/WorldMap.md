@@ -5,15 +5,15 @@
 
 ## Areas and zones
 
-Only the major areas, cut off from each other, are places on the map: the village, the Wilds, Frostfell, the Ashlands and the
-Mirefen. A building, cave or the like within one is a zone of it, listed under the area's name rather than being a
-destination: the cottage, tavern, garrison, exchange, pit, cave, Old Workings, Windspire and belfry of the village, the Barrow and orrery of the Wilds, and the kiln of the Ashlands. A zone with a
+Only the major areas, cut off from each other, are places on the map: the village, the Wilds, Frostfell, the Ashlands, the
+Mirefen, the Icefall, the Coast and the Glasslands. A building, cave or the like within one is a zone of it, listed under the area's name rather than being a
+destination: the cottage, tavern, garrison, exchange, pit, cave, Old Workings, Windspire and belfry of the village, the Barrow and orrery of the Wilds, the kiln of the Ashlands, the longhouse of the Icefall, the lighthouse of the Coast and the glassworks of the Glasslands. A zone with a
 landmark stands near its area's own, joined by a path, and is picked, outlined and clicked as part of the area. The
 map only shows: every place is reached on foot.
 
 ## The map
 
-The map is an isometric picture of 1360x720, one art pixel to a canvas unit, so four screens large with its areas far
+The map is an isometric picture of 1700x900, one art pixel to a canvas unit, so about three screens wide with its areas far
 apart. The view glides to the area picked with the keys, opens on where the player is (part way along the road while
 crossing a wilderness) and can be dragged with the mouse; a sign at its edge points to each area whose name is out of
 sight, and turns the view there. The mouse picks what it moves over without turning the view, which would carry the

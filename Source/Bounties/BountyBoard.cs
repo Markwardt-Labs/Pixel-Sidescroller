@@ -65,6 +65,9 @@ internal sealed class BountyBoard(ISatchel satchel, ICharms charms) : IBountyBoa
         new() { Id = "powder", Name = "Powder monkeys", Target = EnemyKind.Sapper, Count = 3, Goal = "Goblin sappers", Summary = "Goblins are blowing holes in the Windspire.", Coins = 55, Experience = 75 },
         new() { Id = "coalpack", Name = "Coal pack", Target = EnemyKind.CinderHound, Count = 4, Goal = "Cinder hounds", Summary = "Red hounds are coming down the road out of the east.", Coins = 60, Experience = 80, Country = Location.Ashlands },
         new() { Id = "pyres", Name = "Small fires", Target = EnemyKind.PyreImp, Count = 3, Goal = "Pyre imps", Summary = "Something in the Ashlands throws coals at anyone passing.", Coins = 55, Experience = 70, Country = Location.Ashlands },
+        new() { Id = "icerunners", Name = "Ice runners", Target = EnemyKind.FrostWolf, Count = 5, Goal = "Frost wolves", Summary = "Wolf packs run the Icefall in daylight.", Coins = 65, Experience = 85, Country = Location.Icefall },
+        new() { Id = "ebbtide", Name = "Ebb tide", Target = EnemyKind.Drowned, Count = 4, Goal = "Drowned", Summary = "The drowned stand up on the Coast with every low tide.", Coins = 65, Experience = 85, Country = Location.Coast },
+        new() { Id = "moltenpools", Name = "Molten pools", Target = EnemyKind.EmberSlime, Count = 3, Goal = "Ember slimes", Summary = "Slimes of live glass crawl the Glasslands.", Coins = 60, Experience = 80, Country = Location.Glasslands },
         new() { Id = "biggame", Name = "Big game", Target = EnemyKind.Brute, Count = 1, Goal = "Brute", Summary = "An orc holds the old ruins.", Coins = 55, Experience = 70 },
     ];
 

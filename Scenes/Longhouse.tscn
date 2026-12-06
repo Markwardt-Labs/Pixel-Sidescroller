@@ -1,0 +1,171 @@
+[gd_scene format=4]
+
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/TavernRoom.png" id="bg"]
+[ext_resource type="Script" path="res://Source/World/Npc.cs" id="npc"]
+[ext_resource type="Script" path="res://Source/World/Door.cs" id="door"]
+[ext_resource type="Script" path="res://Source/World/Level.cs" id="level"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Door.png" id="t0"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Bed.png" id="t1"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Chest.png" id="t2"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Chair.png" id="t3"]
+[ext_resource type="Texture2D" path="res://Assets/Props/DiningTable.png" id="t4"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Brazier.png" id="t5"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Crate.png" id="t6"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Barrels.png" id="t7"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Sigrun.png" id="t8"]
+
+[sub_resource type="AtlasTexture" id="BrazierFrame0"]
+atlas = ExtResource("t5")
+region = Rect2(0, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="BrazierFrame1"]
+atlas = ExtResource("t5")
+region = Rect2(27, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="BrazierFrame2"]
+atlas = ExtResource("t5")
+region = Rect2(54, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="BrazierFrame3"]
+atlas = ExtResource("t5")
+region = Rect2(81, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="BrazierFrame4"]
+atlas = ExtResource("t5")
+region = Rect2(108, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="BrazierFrame5"]
+atlas = ExtResource("t5")
+region = Rect2(135, 0, 27, 53)
+
+[sub_resource type="SpriteFrames" id="BrazierFrames"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("BrazierFrame0")
+}, {
+"duration": 1.0,
+"texture": SubResource("BrazierFrame1")
+}, {
+"duration": 1.0,
+"texture": SubResource("BrazierFrame2")
+}, {
+"duration": 1.0,
+"texture": SubResource("BrazierFrame3")
+}, {
+"duration": 1.0,
+"texture": SubResource("BrazierFrame4")
+}, {
+"duration": 1.0,
+"texture": SubResource("BrazierFrame5")
+}],
+"loop": true,
+"name": &"default",
+"speed": 9.0
+}]
+
+[sub_resource type="RectangleShape2D" id="floor"]
+size = Vector2(1024, 44)
+
+[sub_resource type="RectangleShape2D" id="wall"]
+size = Vector2(16, 720)
+
+[node name="Longhouse" type="Node2D"]
+script = ExtResource("level")
+Size = Vector2i(960, 360)
+
+[node name="Backdrop" type="Sprite2D" parent="."]
+modulate = Color(0.82, 0.9, 1, 1)
+texture = ExtResource("bg")
+centered = false
+
+[node name="Furniture" type="Node2D" parent="."]
+
+[node name="Staged" type="Node2D" parent="."]
+
+[node name="Npcs" type="Node2D" parent="."]
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="Door" type="Sprite2D" parent="Furniture"]
+position = Vector2(40, 301)
+texture = ExtResource("t0")
+centered = false
+offset = Vector2(-22, -66)
+
+[node name="Bed" type="Sprite2D" parent="Furniture"]
+position = Vector2(150, 310)
+texture = ExtResource("t1")
+centered = false
+offset = Vector2(-37, -51)
+
+[node name="Chest" type="Sprite2D" parent="Furniture"]
+position = Vector2(215, 310)
+texture = ExtResource("t2")
+centered = false
+offset = Vector2(-20, -31)
+
+[node name="Chair" type="Sprite2D" parent="Furniture"]
+position = Vector2(400, 310)
+texture = ExtResource("t3")
+centered = false
+offset = Vector2(-14, -47)
+
+[node name="DiningTable" type="Sprite2D" parent="Furniture"]
+position = Vector2(456, 310)
+texture = ExtResource("t4")
+centered = false
+offset = Vector2(-34, -47)
+
+[node name="Brazier" type="AnimatedSprite2D" parent="Furniture"]
+position = Vector2(640, 316)
+sprite_frames = SubResource("BrazierFrames")
+autoplay = "default"
+centered = false
+offset = Vector2(-13, -53)
+
+[node name="Crate" type="Sprite2D" parent="Furniture"]
+position = Vector2(820, 316)
+texture = ExtResource("t6")
+centered = false
+offset = Vector2(-14, -27)
+
+[node name="Barrels" type="Sprite2D" parent="Furniture"]
+position = Vector2(906, 316)
+texture = ExtResource("t7")
+centered = false
+offset = Vector2(-26, -55)
+
+[node name="Sigrun" type="Node2D" parent="Npcs"]
+position = Vector2(560, 314)
+script = ExtResource("npc")
+Character = "sigrun"
+FramesPerSecond = 3.0
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Sigrun"]
+texture = ExtResource("t8")
+centered = false
+offset = Vector2(-32, -64)
+flip_h = true
+hframes = 5
+
+[node name="Exit" type="Marker2D" parent="Doors"]
+position = Vector2(40, 316)
+script = ExtResource("door")
+Destination = 21
+DestinationDoor = "Longhouse"
+Prompt = "Leave the longhouse"
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="Floor" type="CollisionShape2D" parent="Walls"]
+position = Vector2(480, 338)
+shape = SubResource("floor")
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-8, 180)
+shape = SubResource("wall")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(968, 180)
+shape = SubResource("wall")

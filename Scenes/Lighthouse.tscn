@@ -1,0 +1,113 @@
+[gd_scene format=4]
+
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/TavernRoom.png" id="bg"]
+[ext_resource type="Script" path="res://Source/World/Npc.cs" id="npc"]
+[ext_resource type="Script" path="res://Source/World/Door.cs" id="door"]
+[ext_resource type="Script" path="res://Source/World/Level.cs" id="level"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Door.png" id="t0"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Bookshelf.png" id="t1"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Chest.png" id="t2"]
+[ext_resource type="Texture2D" path="res://Assets/Props/AlchemyTable.png" id="t3"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Chair.png" id="t4"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Bed.png" id="t5"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Barrels.png" id="t6"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Maren.png" id="t7"]
+
+[sub_resource type="RectangleShape2D" id="floor"]
+size = Vector2(1024, 44)
+
+[sub_resource type="RectangleShape2D" id="wall"]
+size = Vector2(16, 720)
+
+[node name="Lighthouse" type="Node2D"]
+script = ExtResource("level")
+Size = Vector2i(960, 360)
+
+[node name="Backdrop" type="Sprite2D" parent="."]
+modulate = Color(0.84, 0.94, 1, 1)
+texture = ExtResource("bg")
+centered = false
+
+[node name="Furniture" type="Node2D" parent="."]
+
+[node name="Staged" type="Node2D" parent="."]
+
+[node name="Npcs" type="Node2D" parent="."]
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="Door" type="Sprite2D" parent="Furniture"]
+position = Vector2(40, 301)
+texture = ExtResource("t0")
+centered = false
+offset = Vector2(-22, -66)
+
+[node name="Bookshelf" type="Sprite2D" parent="Furniture"]
+position = Vector2(150, 304)
+texture = ExtResource("t1")
+centered = false
+offset = Vector2(-32, -91)
+
+[node name="Chest" type="Sprite2D" parent="Furniture"]
+position = Vector2(230, 310)
+texture = ExtResource("t2")
+centered = false
+offset = Vector2(-20, -31)
+
+[node name="Table" type="Sprite2D" parent="Furniture"]
+position = Vector2(420, 316)
+texture = ExtResource("t3")
+centered = false
+offset = Vector2(-30, -53)
+
+[node name="Chair" type="Sprite2D" parent="Furniture"]
+position = Vector2(480, 310)
+texture = ExtResource("t4")
+centered = false
+offset = Vector2(-14, -47)
+
+[node name="Bed" type="Sprite2D" parent="Furniture"]
+position = Vector2(760, 310)
+texture = ExtResource("t5")
+centered = false
+offset = Vector2(-37, -51)
+
+[node name="Barrels" type="Sprite2D" parent="Furniture"]
+position = Vector2(906, 316)
+texture = ExtResource("t6")
+centered = false
+offset = Vector2(-26, -55)
+
+[node name="Maren" type="Node2D" parent="Npcs"]
+position = Vector2(590, 314)
+script = ExtResource("npc")
+Character = "maren"
+FramesPerSecond = 3.0
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Maren"]
+texture = ExtResource("t7")
+centered = false
+offset = Vector2(-32, -64)
+flip_h = true
+hframes = 5
+
+[node name="Exit" type="Marker2D" parent="Doors"]
+position = Vector2(40, 316)
+script = ExtResource("door")
+Destination = 22
+DestinationDoor = "Lighthouse"
+Prompt = "Leave the lighthouse"
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="Floor" type="CollisionShape2D" parent="Walls"]
+position = Vector2(480, 338)
+shape = SubResource("floor")
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-8, 180)
+shape = SubResource("wall")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(968, 180)
+shape = SubResource("wall")

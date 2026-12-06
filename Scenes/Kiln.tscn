@@ -119,6 +119,7 @@ hframes = 5
 [node name="Exit" type="Marker2D" parent="Doors"]
 position = Vector2(40, 316)
 script = ExtResource("r11")
+Destination = 13
 DestinationDoor = "Kiln"
 Prompt = "Leave the kiln"
 

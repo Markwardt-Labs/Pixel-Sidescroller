@@ -5,7 +5,7 @@ namespace Markwardt.PixelSidescroller.Tests;
 /// <summary>Checks the story the dialogue, quests and scenes tell between them: what they ask of it and what they can set.</summary>
 internal sealed partial class StoryDataTests(Node testScene) : TestClass(testScene)
 {
-    private readonly string[] scenes = ["Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen", "Pit", "Spire", "Ashlands", "Workings", "Garrison", "Exchange", "Kiln", "Orrery", "Belfry"];
+    private readonly string[] scenes = ["Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen", "Pit", "Spire", "Ashlands", "Workings", "Garrison", "Exchange", "Kiln", "Orrery", "Belfry", "Icefall", "Coast", "Glasslands", "Longhouse", "Lighthouse", "Glassworks"];
     private readonly HashSet<string> set = [];
     private readonly HashSet<string> counted = [];
     private readonly List<(string Where, string Condition)> read = [];

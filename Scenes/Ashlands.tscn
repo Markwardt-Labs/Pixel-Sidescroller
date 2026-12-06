@@ -442,7 +442,7 @@ offset = Vector2(-20, -44)
 hframes = 2
 
 [node name="End" type="Node2D" parent="Chests"]
-position = Vector2(3140, 358)
+position = Vector2(3112, 358)
 script = ExtResource("chest_script")
 Id = "ash_end"
 Coins = 120
@@ -921,7 +921,7 @@ hframes = 6
 vframes = 4
 
 [node name="Spawn2" type="Node2D" parent="Enemies"]
-position = Vector2(3100, 358)
+position = Vector2(3040, 358)
 script = ExtResource("enemy")
 Kind = 14
 FacesLeft = true
@@ -1261,3 +1261,13 @@ position = Vector2(678, 359)
 texture = ExtResource("x6")
 centered = false
 offset = Vector2(-17, -75)
+
+[node name="Glass" type="Marker2D" parent="Doors"]
+position = Vector2(3180, 358)
+script = ExtResource("door")
+Destination = 26
+DestinationDoor = "West"
+Prompt = "Take the road to the Glasslands"
+
+[node name="Beyond" type="Marker2D" parent="Checkpoints"]
+position = Vector2(3150, 358)

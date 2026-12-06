@@ -142,7 +142,8 @@ everything of the Mirefen (its landscape, ground and growth, bog water, gas and 
 drowned, and Sedge from Gran), everything of the Windspire (its brickwork, wall and contraptions, the tower seen from
 the village, its door and rope, the goblin sapper from the snow imp, the Brass Warden from the stone golem and Ansel
 from the miner), everything of the Ashlands (its sky, clouds and landscape, ground and growth, lava, flame vents, the
-wayside shrine, the cinder hound, pyre imp, Slag Colossus, Orla and their materials), the Old Workings' winch, boon
+wayside shrine, the cinder hound, pyre imp, Slag Colossus, Orla and their materials), the Icefall, Coast and Glasslands'
+people (Sigrun, Ulf, Maren, Pell, Orsolya and Kest, each recolored from a villager), the lighthouse (from the Windspire's tower) and the longhouse and glassworks (re-roofed from the cottage), the Old Workings' winch, boon
 stone, timbering, lamp and rail, Wenna and the icons of star iron and the Foreman's Lamp,
 the halls' people (Marr, Dobb, Pip, Thatch, Vael, Ash, Neris, Osk, Tamsin and the Hollow, each recolored from a villager), their banners, the cairn, the silent Vesper bell and the four halls' charm icons, the hound that follows (from the village dog), the mound and hole of a buried cache, the book on its stand and the art of each weapon put away (from its weapon sheet, with the slants of one on the back, or drawn as a
 scabbard).

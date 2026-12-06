@@ -1,0 +1,156 @@
+[gd_scene format=4]
+
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/TavernRoom.png" id="bg"]
+[ext_resource type="Script" path="res://Source/World/Npc.cs" id="npc"]
+[ext_resource type="Script" path="res://Source/World/Door.cs" id="door"]
+[ext_resource type="Script" path="res://Source/World/Level.cs" id="level"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Door.png" id="t0"]
+[ext_resource type="Texture2D" path="res://Assets/Props/AlchemyTable.png" id="t1"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Brazier.png" id="t2"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Bookshelf.png" id="t3"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Crate.png" id="t4"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Barrels.png" id="t5"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Orsolya.png" id="t6"]
+
+[sub_resource type="AtlasTexture" id="BrazierFrame0"]
+atlas = ExtResource("t2")
+region = Rect2(0, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="BrazierFrame1"]
+atlas = ExtResource("t2")
+region = Rect2(27, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="BrazierFrame2"]
+atlas = ExtResource("t2")
+region = Rect2(54, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="BrazierFrame3"]
+atlas = ExtResource("t2")
+region = Rect2(81, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="BrazierFrame4"]
+atlas = ExtResource("t2")
+region = Rect2(108, 0, 27, 53)
+
+[sub_resource type="AtlasTexture" id="BrazierFrame5"]
+atlas = ExtResource("t2")
+region = Rect2(135, 0, 27, 53)
+
+[sub_resource type="SpriteFrames" id="BrazierFrames"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("BrazierFrame0")
+}, {
+"duration": 1.0,
+"texture": SubResource("BrazierFrame1")
+}, {
+"duration": 1.0,
+"texture": SubResource("BrazierFrame2")
+}, {
+"duration": 1.0,
+"texture": SubResource("BrazierFrame3")
+}, {
+"duration": 1.0,
+"texture": SubResource("BrazierFrame4")
+}, {
+"duration": 1.0,
+"texture": SubResource("BrazierFrame5")
+}],
+"loop": true,
+"name": &"default",
+"speed": 9.0
+}]
+
+[sub_resource type="RectangleShape2D" id="floor"]
+size = Vector2(1024, 44)
+
+[sub_resource type="RectangleShape2D" id="wall"]
+size = Vector2(16, 720)
+
+[node name="Glassworks" type="Node2D"]
+script = ExtResource("level")
+Size = Vector2i(960, 360)
+
+[node name="Backdrop" type="Sprite2D" parent="."]
+modulate = Color(1, 0.88, 0.8, 1)
+texture = ExtResource("bg")
+centered = false
+
+[node name="Furniture" type="Node2D" parent="."]
+
+[node name="Staged" type="Node2D" parent="."]
+
+[node name="Npcs" type="Node2D" parent="."]
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="Door" type="Sprite2D" parent="Furniture"]
+position = Vector2(40, 301)
+texture = ExtResource("t0")
+centered = false
+offset = Vector2(-22, -66)
+
+[node name="Table" type="Sprite2D" parent="Furniture"]
+position = Vector2(250, 316)
+texture = ExtResource("t1")
+centered = false
+offset = Vector2(-30, -53)
+
+[node name="Brazier" type="AnimatedSprite2D" parent="Furniture"]
+position = Vector2(480, 316)
+sprite_frames = SubResource("BrazierFrames")
+autoplay = "default"
+centered = false
+offset = Vector2(-13, -53)
+
+[node name="Bookshelf" type="Sprite2D" parent="Furniture"]
+position = Vector2(700, 304)
+texture = ExtResource("t3")
+centered = false
+offset = Vector2(-32, -91)
+
+[node name="Crate" type="Sprite2D" parent="Furniture"]
+position = Vector2(820, 316)
+texture = ExtResource("t4")
+centered = false
+offset = Vector2(-14, -27)
+
+[node name="Barrels" type="Sprite2D" parent="Furniture"]
+position = Vector2(906, 316)
+texture = ExtResource("t5")
+centered = false
+offset = Vector2(-26, -55)
+
+[node name="Orsolya" type="Node2D" parent="Npcs"]
+position = Vector2(360, 314)
+script = ExtResource("npc")
+Character = "orsolya"
+FramesPerSecond = 3.0
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Orsolya"]
+texture = ExtResource("t6")
+centered = false
+offset = Vector2(-32, -64)
+hframes = 5
+
+[node name="Exit" type="Marker2D" parent="Doors"]
+position = Vector2(40, 316)
+script = ExtResource("door")
+Destination = 23
+DestinationDoor = "Glassworks"
+Prompt = "Leave the glassworks"
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="Floor" type="CollisionShape2D" parent="Walls"]
+position = Vector2(480, 338)
+shape = SubResource("floor")
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-8, 180)
+shape = SubResource("wall")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(968, 180)
+shape = SubResource("wall")

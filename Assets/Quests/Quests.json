@@ -1828,6 +1828,319 @@
       "requires": [
         "met:league"
       ]
+    },
+    {
+      "id": "iceruns",
+      "name": "Wolves on the ice",
+      "giver": "ulf",
+      "objective": {
+        "kind": "Defeat",
+        "target": "FrostWolf",
+        "count": 4
+      },
+      "summary": "Ulf says the wolves of the Icefall have grown bold on the glacier.",
+      "goal": "Frost wolves",
+      "report": "Report to Ulf",
+      "offer": [
+        "The packs run the glacier now, and they run it in daylight.",
+        "Thin them, and I'll sleep through a watch."
+      ],
+      "accept": "I'll thin them.",
+      "accepted": [
+        "They hunt along the ridge. Keep your back to something solid."
+      ],
+      "waiting": [
+        "East along the ice. Listen for the snow squeaking."
+      ],
+      "thanks": [
+        "Fewer eyes in the dark. Thank you.",
+        "Take this. It was meant for my own cold nights."
+      ],
+      "reward": {
+        "coins": 60,
+        "items": {
+          "rimeoil": 2
+        }
+      }
+    },
+    {
+      "id": "hrimgar",
+      "name": "The elder of the ice",
+      "giver": "ulf",
+      "after": "iceruns",
+      "objective": {
+        "kind": "Flag",
+        "target": "icefall:elder",
+        "count": 1
+      },
+      "summary": "A troll of old ice holds the east end of the Icefall. Ulf wants it quieted.",
+      "goal": "Hrimgar the Elder",
+      "report": "Report to Ulf",
+      "offer": [
+        "The wolves answer to something at the east end. Big, old, and cold to the bone.",
+        "Put it down, and the ridge is ours again."
+      ],
+      "accept": "I'll go to the east end.",
+      "accepted": [
+        "Bring something warm. You will not be warm there."
+      ],
+      "waiting": [
+        "The far east, past the last cairn. Follow the quiet."
+      ],
+      "thanks": [
+        "It's done? The ridge is already lighter.",
+        "Here. You have earned a share of the pelts I kept."
+      ],
+      "reward": {
+        "coins": 180,
+        "items": {
+          "pelt": 3,
+          "rimeheart": 1
+        }
+      }
+    },
+    {
+      "id": "token",
+      "name": "A token for Marr",
+      "giver": "sigrun",
+      "receiver": "marr",
+      "objective": {
+        "kind": "Visit"
+      },
+      "summary": "Sigrun has a carved token for Marr of the Wardens, who holds the garrison.",
+      "goal": "Find Marr",
+      "report": "Marr keeps the garrison",
+      "offer": [
+        "The Wardens once wintered here, and left a debt that I would like to forget kindly.",
+        "Take this token to Marr. Say the longhouse remembers."
+      ],
+      "accept": "I'll take it.",
+      "accepted": [
+        "She will pretend not to know what it means."
+      ],
+      "waiting": [
+        "The garrison. Ask for Marr."
+      ],
+      "thanks": [
+        "Sigrun sent this? Then the longhouse does remember.",
+        "Tell her the debt is paid. And take this for the road."
+      ],
+      "reward": {
+        "coins": 35,
+        "items": {
+          "healing": 1
+        }
+      },
+      "requires": [
+        "met:wardens"
+      ]
+    },
+    {
+      "id": "drownedtide",
+      "name": "Tide walkers",
+      "giver": "pell",
+      "objective": {
+        "kind": "Defeat",
+        "target": "Drowned",
+        "count": 3
+      },
+      "summary": "Pell wants the drowned off the strand before the tide turns.",
+      "goal": "Drowned",
+      "report": "Report to Pell",
+      "offer": [
+        "The sailors have been standing up earlier each night. I can't pick the strand with them watching.",
+        "Send a few of them back down, would you?"
+      ],
+      "accept": "I'll see them off.",
+      "accepted": [
+        "They walk slowly. That does not make them gentle."
+      ],
+      "waiting": [
+        "Along the strand. They gather near the water."
+      ],
+      "thanks": [
+        "Quiet beach. Better pickings already.",
+        "Take these. The sea gave them up to me and I never needed them."
+      ],
+      "reward": {
+        "coins": 65,
+        "items": {
+          "wader": 1,
+          "toadskin": 2
+        }
+      }
+    },
+    {
+      "id": "mother",
+      "name": "The Brine Mother",
+      "giver": "pell",
+      "after": "drownedtide",
+      "objective": {
+        "kind": "Flag",
+        "target": "coast:mother",
+        "count": 1
+      },
+      "summary": "Something huge breathes under the east end of the strand. Pell wants it gone.",
+      "goal": "The Brine Mother",
+      "report": "Report to Pell",
+      "offer": [
+        "Every toad in the mire answers to the thing at the east end.",
+        "If it stays, the tide never leaves. Make it leave."
+      ],
+      "accept": "I'll face it.",
+      "accepted": [
+        "Mind the waves. They hit harder than they look."
+      ],
+      "waiting": [
+        "East end of the strand. You will hear it first."
+      ],
+      "thanks": [
+        "It's gone? The tide is out, and it's staying out!",
+        "The sea owes you. Take what I can scrape together."
+      ],
+      "reward": {
+        "coins": 190,
+        "items": {
+          "mudeel": 2,
+          "strength": 1
+        }
+      }
+    },
+    {
+      "id": "lampoil",
+      "name": "Lamp oil for Sedge",
+      "giver": "maren",
+      "receiver": "sedge",
+      "objective": {
+        "kind": "Visit"
+      },
+      "summary": "Maren has a flask of lamp oil for Sedge, the eel-catcher of the Mirefen.",
+      "goal": "Find Sedge",
+      "report": "Sedge works the Mirefen",
+      "offer": [
+        "Sedge traded me eels for oil, once. It has been a year, and I still owe him the oil.",
+        "Carry this to him. He will complain, and that is how you will know he is well."
+      ],
+      "accept": "I'll carry it.",
+      "accepted": [
+        "He keeps to the boardwalks. Follow the frogs."
+      ],
+      "waiting": [
+        "Back the way you came, along the road to the Mirefen."
+      ],
+      "thanks": [
+        "Maren's oil? At last. I had given up on honest debts.",
+        "Here, a bit of bog-eel for the road. Do not ask."
+      ],
+      "reward": {
+        "coins": 30,
+        "items": {
+          "eel": 2
+        }
+      }
+    },
+    {
+      "id": "cinders",
+      "name": "Small fires, large panic",
+      "giver": "kest",
+      "objective": {
+        "kind": "Defeat",
+        "target": "PyreImp",
+        "count": 4
+      },
+      "summary": "Kest cannot gather shards with imps throwing coals.",
+      "goal": "Pyre imps",
+      "report": "Report to Kest",
+      "offer": [
+        "The imps throw coals at anything that bends over. I bend over a lot.",
+        "Make them stop, and I will let you keep one of the sharp ones."
+      ],
+      "accept": "I'll stop them.",
+      "accepted": [
+        "They hide behind the pools. Leave them no lee."
+      ],
+      "waiting": [
+        "Among the glass and the green fire."
+      ],
+      "thanks": [
+        "Quiet enough to hear the glass cool. Good work.",
+        "Here. A shard, as promised. Handle it like it can see you."
+      ],
+      "reward": {
+        "coins": 60,
+        "items": {
+          "obsidian": 2
+        }
+      }
+    },
+    {
+      "id": "glassgiant",
+      "name": "The Obsidian Colossus",
+      "giver": "kest",
+      "after": "cinders",
+      "objective": {
+        "kind": "Flag",
+        "target": "glass:colossus",
+        "count": 1
+      },
+      "summary": "A giant of black glass walks the far end of the Glasslands. Kest wants the plain safe.",
+      "goal": "The Obsidian Colossus",
+      "report": "Report to Kest",
+      "offer": [
+        "The big one hums when it hunts. It has crushed three of my sacks and one of my friends.",
+        "Put it still. Whatever it is, it is not natural."
+      ],
+      "accept": "I'll go.",
+      "accepted": [
+        "Bring water. It is hotter by the colossus than you would think."
+      ],
+      "waiting": [
+        "East end, past the last of the fire. It hums."
+      ],
+      "thanks": [
+        "The humming has stopped. I keep checking my ears.",
+        "Everything I gathered is yours. I am keeping the shards for myself."
+      ],
+      "reward": {
+        "coins": 200,
+        "items": {
+          "obsidian": 3,
+          "slagheart": 1
+        }
+      }
+    },
+    {
+      "id": "glassforge",
+      "name": "Glass for the charburner",
+      "giver": "orsolya",
+      "receiver": "orla",
+      "objective": {
+        "kind": "Visit"
+      },
+      "summary": "Orsolya has a fire-glass flask for Orla, who burns charcoal in the Ashlands.",
+      "goal": "Find Orla",
+      "report": "Orla camps in the Ashlands",
+      "offer": [
+        "Orla's old lantern cracked in the last quake. I have made a new one, and she does not know.",
+        "Take it to her, and mind the handle, it is still warm."
+      ],
+      "accept": "I'll take it.",
+      "accepted": [
+        "She will say she does not need it. She does."
+      ],
+      "waiting": [
+        "The Ashlands, west along the glass road."
+      ],
+      "thanks": [
+        "A new lantern? From Orsolya? She still remembers the old one.",
+        "It is a good one. Here, take a pinch of what the ground gave me."
+      ],
+      "reward": {
+        "coins": 30,
+        "items": {
+          "char": 2
+        }
+      }
     }
   ]
 }

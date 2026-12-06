@@ -79,6 +79,7 @@ Smaller choices change a line, a prize or a point of standing, and none blocks t
 - Bram is told what his brother said: that the hammer will come back, or that Bram can keep rotting.
 - Lark offers a verse about the hall the player has sworn to.
 - Orla may be vouched for to the Covenant, or left alone.
+- Sigrun of the Icefall's longhouse may be joined at the hearth or left to the road, Maren of the Coast's lighthouse lights her lamp for the drowned or keeps a ledger of wrecks, and Orsolya of the Glasslands sells her obsidian to the League or grinds it into lenses.
 - Ansel asks whether to melt the Brass Warden for the bell fund or leave it standing.
 - Sentry Ivo hands over a report for Marr: carry it, or keep it back.
 - Old Garrick, Biscuit and the cats remark on Osk, the cairns and the ending, without anything changing.

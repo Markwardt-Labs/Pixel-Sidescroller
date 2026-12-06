@@ -36,6 +36,24 @@ internal static class SceneKeys
     /// <summary>The burnt country east of the Wilds.</summary>
     internal const string Ashlands = nameof(Ashlands);
 
+    /// <summary>The glacier country north of the Wilds.</summary>
+    internal const string Icefall = nameof(Icefall);
+
+    /// <summary>The drowned shore south of the village.</summary>
+    internal const string Coast = nameof(Coast);
+
+    /// <summary>The country of black glass east of the Ashlands.</summary>
+    internal const string Glasslands = nameof(Glasslands);
+
+    /// <summary>The Icefall's longhouse scene.</summary>
+    internal const string Longhouse = nameof(Longhouse);
+
+    /// <summary>The coast's lighthouse scene.</summary>
+    internal const string Lighthouse = nameof(Lighthouse);
+
+    /// <summary>The Glasslands' glassworks scene.</summary>
+    internal const string Glassworks = nameof(Glassworks);
+
     /// <summary>The mine workings below the cave.</summary>
     internal const string Workings = nameof(Workings);
 

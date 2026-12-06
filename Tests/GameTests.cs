@@ -225,6 +225,12 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.KilnScene = Scene("Kiln");
         game.OrreryScene = Scene("Orrery");
         game.BelfryScene = Scene("Belfry");
+        game.IcefallScene = Scene("Icefall");
+        game.CoastScene = Scene("Coast");
+        game.GlasslandsScene = Scene("Glasslands");
+        game.LonghouseScene = Scene("Longhouse");
+        game.LighthouseScene = Scene("Lighthouse");
+        game.GlassworksScene = Scene("Glassworks");
         game.Wilderness = new WildernessBuilder(new WildernessPlanner(), new BlendedTiles());
         game.VillageScene = Scene("Level");
         game.PitScene = Scene("Pit");
@@ -2209,10 +2215,10 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         await PressKey(down => screening = down);
         tabbed.FindChild("MapTab", true, false).EmitSignal(BaseButton.SignalName.Pressed);
         await Frames(2);
-        chart.FindChildren("*Plate", nameof(PanelContainer), true, false).Count.ShouldBe(5);
+        chart.FindChildren("*Plate", nameof(PanelContainer), true, false).Count.ShouldBe(8);
         ((Label)chart.FindChild("VillageZones", true, false)).Text.ShouldBe("Cottage, Tavern, Garrison, Exchange, Pit, Cave, Old Workings, Windspire, Belfry");
         ((Label)chart.FindChild("WildsZones", true, false)).Text.ShouldBe("The Barrow, Orrery");
-        chart.Roads.ShouldBe([(Location.Village, Location.Wilds), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen), (Location.Wilds, Location.Ashlands)], true);
+        chart.Roads.ShouldBe([(Location.Village, Location.Wilds), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen), (Location.Wilds, Location.Ashlands), (Location.Wilds, Location.Icefall), (Location.Mirefen, Location.Coast), (Location.Ashlands, Location.Glasslands)], true);
         chart.Selected.ShouldBe(Location.Village);
 
         ((Button)chart.FindChild("WildsSpot", true, false)).EmitSignal(BaseButton.SignalName.Pressed);

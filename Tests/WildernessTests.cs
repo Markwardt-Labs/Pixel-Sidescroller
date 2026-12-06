@@ -23,8 +23,12 @@ internal sealed class WildernessTests(Node testScene) : TestClass(testScene)
         }
 
         network.Neighbors(Location.Village).ShouldBe([Location.Frostfell, Location.Mirefen, Location.Wilds], true);
-        network.Neighbors(Location.Wilds).ShouldBe([Location.Village, Location.Ashlands], true);
-        network.Neighbors(Location.Ashlands).ShouldBe([Location.Wilds]);
+        network.Neighbors(Location.Wilds).ShouldBe([Location.Village, Location.Ashlands, Location.Icefall], true);
+        network.Neighbors(Location.Ashlands).ShouldBe([Location.Wilds, Location.Glasslands], true);
+        network.Neighbors(Location.Mirefen).ShouldBe([Location.Village, Location.Coast], true);
+        network.Neighbors(Location.Icefall).ShouldBe([Location.Wilds]);
+        network.Neighbors(Location.Coast).ShouldBe([Location.Mirefen]);
+        network.Neighbors(Location.Glasslands).ShouldBe([Location.Ashlands]);
         network.Neighbors(Location.Cave).ShouldBeEmpty();
         network.Areas.ShouldAllBe(area => network.RoadAt(area) == null);
     }

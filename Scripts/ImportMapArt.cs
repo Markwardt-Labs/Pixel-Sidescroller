@@ -44,10 +44,10 @@ rocks.Paste(landmarks.Crop(13 * 96, 0, 96, 192), 96, 0);
 Save("Rocks", rocks);
 
 // A cell of 128 by 136 for each place, in the order village, cave, wilds, barrow, Frostfell, Mirefen, Windspire,
-// Ashlands, standing on its bottom edge.
+// Ashlands, Icefall, Coast, Glasslands, standing on its bottom edge.
 Image places = Source("Buildings", "Places");
 Image homes = Source("Buildings", "Homes");
-Image sites = new(8 * 128, 136);
+Image sites = new(11 * 128, 136);
 
 // Houses of the plain style (the first four rows), the farthest first: column, row, and where its front corner stands
 // from the middle of the cell's bottom edge.
@@ -88,6 +88,41 @@ foreach ((int row, int x, int y) in new[] { (0, 2, -52), (1, 34, -48) })
 }
 
 sites.Paste(burnt, 7 * 128, 0);
+
+// The Icefall is a hunters' tent hung with antlers, under a pair of snowy peaks.
+Image lairs = Source("Buildings", "Lairs");
+Image ice = new(128, 136);
+ice.Over(landmarks.Crop(13 * 96, 128, 96, 64), 4, 0);
+ice.Over(landmarks.Crop(13 * 96, 0, 96, 64), 40, 14);
+ice.Over(lairs.Crop(10 * 96, 160, 96, 160), 64 - 48, 130 - 153);
+sites.Paste(ice, 8 * 128, 0);
+
+// The coast is a longship run aground, with cattails at the water's edge.
+Image shore = new(128, 136);
+shore.Over(lairs.Crop(6 * 96, 160, 96, 160), 64 - 48, 130 - 153);
+shore.Over(landmarks.Crop(48 * 96, 0, 96, 64), 24, 136 - 50);
+shore.Over(landmarks.Crop(10 * 96, 0, 96, 64), 54, 136 - 56);
+sites.Paste(shore, 9 * 128, 0);
+
+// The Glasslands are the black crags of the Ashlands gone cold and glassy, with the pools of tar turned to green fire.
+Image glass = new(128, 136);
+Image crag = landmarks.Crop(41 * 96, 0, 96, 64);
+crag.Repaint(pixel => Shade(pixel, 0.62, 1.0, 1.1));
+glass.Over(crag, 16, 136 - 92);
+Image crag2 = landmarks.Crop(41 * 96, 128, 96, 64);
+crag2.Repaint(pixel => Shade(pixel, 0.62, 1.0, 1.1));
+glass.Over(crag2, -12, 136 - 72);
+Image crag3 = landmarks.Crop(41 * 96, 64, 96, 64);
+crag3.Repaint(pixel => Shade(pixel, 0.62, 1.0, 1.1));
+glass.Over(crag3, 44, 136 - 70);
+foreach ((int row, int x, int y) in new[] { (0, 2, -52), (1, 34, -48) })
+{
+    Image pool = landmarks.Crop(42 * 96, row * 64, 96, 64);
+    pool.Repaint(pixel => Light(pixel) switch { > 90 => pixel, > 48 => 0xFF9CF2C8, > 24 => 0xFF3CC090, _ => 0xFF14705A });
+    glass.Over(pool, x, 136 + y);
+}
+
+sites.Paste(glass, 10 * 128, 0);
 Save("Landmarks", sites);
 return 0;
 

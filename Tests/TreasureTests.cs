@@ -18,7 +18,7 @@ internal sealed class TreasureTests(Node testScene) : TestClass(testScene)
     {
         CraftingBook book = await Books.Load();
         List<string> names = [];
-        foreach (string scene in new[] { "Level", "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen", "Spire", "Ashlands", "Workings" })
+        foreach (string scene in new[] { "Level", "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen", "Spire", "Ashlands", "Workings", "Icefall", "Coast", "Glasslands" })
         {
             Level level = GD.Load<PackedScene>($"res://Scenes/{scene}.tscn").Instantiate<Level>();
             TestScene.AddChild(level);

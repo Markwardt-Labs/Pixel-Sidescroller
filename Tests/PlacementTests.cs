@@ -40,7 +40,7 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
     {
         // Rock mouths of caves are meant to run into the slopes beside them.
         List<string> built = ["CaveMouthWest", "CaveMouthEast"];
-        foreach (string name in new[] { "Level", "Wilds", "Cave", "Barrow", "Frostfell", "Mirefen", "Spire", "Ashlands", "Workings" })
+        foreach (string name in new[] { "Level", "Wilds", "Cave", "Barrow", "Frostfell", "Mirefen", "Spire", "Ashlands", "Workings", "Icefall", "Coast", "Glasslands" })
         {
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             TileMapLayer terrain = level.GetNode<TileMapLayer>("Terrain");
@@ -97,7 +97,7 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
     [Test]
     public void PostsEveryEnemyWithRoomToStand()
     {
-        foreach (string name in new[] { "Level", "Wilds", "Cave", "Barrow", "Frostfell", "Mirefen", "Pit", "Spire", "Workings" })
+        foreach (string name in new[] { "Level", "Wilds", "Cave", "Barrow", "Frostfell", "Mirefen", "Pit", "Spire", "Workings", "Icefall", "Coast", "Glasslands" })
         {
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             foreach (Enemy enemy in level.Enemies)

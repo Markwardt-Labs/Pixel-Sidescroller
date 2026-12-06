@@ -8,7 +8,8 @@ parts of `Game`: the areas as a network, and the country that lies between two c
 Areas are nodes and each connection is a `Road`, whose wilderness is a `Location` of its own. An area's door leads
 into the wilderness and the wilderness's two doors lead back out, so a crossing is made of ordinary doors, and fades,
 saving and shared games need nothing of their own. There is no other way between areas. The village is connected to
-Frostfell, the Mirefen and the Wilds, the Wilds also to the Ashlands, and no others are connected.
+Frostfell, the Mirefen and the Wilds, the Wilds also to the Ashlands and the Icefall, the Mirefen also to the Coast and
+the Ashlands also to the Glasslands, and no others are connected.
 
 ## Discovery
 

@@ -65,4 +65,31 @@ internal enum Location
 
     /// <summary>The belfry above the Windspire, where the Vesper hangs.</summary>
     Belfry,
+
+    /// <summary>The glacier country north of the Wilds, where the ice comes down off the high peaks.</summary>
+    Icefall,
+
+    /// <summary>The drowned shore south of the village, where the marsh meets the sea.</summary>
+    Coast,
+
+    /// <summary>The country of black glass east of the Ashlands, where the fire has run itself out.</summary>
+    Glasslands,
+
+    /// <summary>The wilderness between the Wilds and the Icefall.</summary>
+    IceRoad,
+
+    /// <summary>The wilderness between the Mirefen and the Coast.</summary>
+    CoastRoad,
+
+    /// <summary>The wilderness between the Ashlands and the Glasslands.</summary>
+    GlassRoad,
+
+    /// <summary>The longhouse of the Icefall, where its hunters winter.</summary>
+    Longhouse,
+
+    /// <summary>The lighthouse on the drowned coast.</summary>
+    Lighthouse,
+
+    /// <summary>The glassworks in the Glasslands, where the glass is still blown.</summary>
+    Glassworks,
 }

@@ -15,12 +15,12 @@ and a dead king to unseat. Further east are the Ashlands, a burnt country of lav
 mountain. West of the village a snowbound pass, Frostfell, where the cold is as much an enemy
 as the troll at its head. Southwest lies the Mirefen, a marsh of black water and burning gas ruled by a toad as
 big as a hut. On the eastern heights stands the Windspire, a bell tower of levers, bells and rising winds, with a
-brass guardian at the top. Under the tavern is a fighting pit, where trials come in waves. Gain levels, discover and train traits, gather materials, forge better gear and brew
+brass guardian at the top. Past the Wilds lies the Icefall, a glacier country of wolves and an old ice troll, past the Mirefen the Coast, where the drowned walk the strand, and past the Ashlands the Glasslands, a plain of black glass with a giant on it. Under the tavern is a fighting pit, where trials come in waves. Gain levels, discover and train traits, gather materials, forge better gear and brew
 potions, grow herbs, wear charms, fish the streams and the cave lake, trade at the village stall, hunt for treasure, take
 bounties and take the side of one of four halls in the story of a silent bell, by day or night, in sun or rain, alone or with up to three
 friends joining over the network. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). Most of the art was made with an AI image generator and then
-reduced to a true pixel grid, Frostfell's, the Mirefen's, the Windspire's, the Ashlands' and the pit's were drawn or recolored from it by script, the world map's tiles and landmarks are from
+reduced to a true pixel grid, Frostfell's, the Mirefen's, the Windspire's, the Ashlands', the Icefall's, the Coast's, the Glasslands' and the pit's were drawn or recolored from it by script, the world map's tiles and landmarks are from
 the City-Builder project, and the sound effects and music are synthesized by scripts. The interface is drawn at the screen's own resolution, in the Cinzel and
 Alegreya Sans fonts.
 
@@ -483,6 +483,19 @@ At the far end waits **the Slag Colossus**:
 
 Its fall leaves the Salamander Scale behind.
 
+## The Icefall, the Coast and the Glasslands
+
+Each lies at the far end of a road: the Icefall past the Wilds, the Coast past the Mirefen and the Glasslands past the
+Ashlands. Each has a building with a keeper, a ridge chest and another at the far end, and a boss.
+
+| Country | Building and keeper | Others | Boss |
+|---------|-----------------|--------|------|
+| The Icefall | The longhouse, Sigrun | Ulf the Ridge Guard | Hrimgar the Elder, a troll of old ice, with frost wolves and snow imps about |
+| The Coast | The lighthouse, Maren | Pell the Wreck-picker | The Brine Mother, with the toads, the drowned and wisps |
+| The Glasslands | The glassworks, Orsolya | Kest the Shard-gatherer | The Obsidian Colossus, with cinder hounds, pyre imps and ember slimes |
+
+Their keepers and guides have errands, and a word of what you have done once the boss falls.
+
 ## Charms
 
 A charm is a relic that does one thing while you wear it. Put one on or take it off in the inventory (B). You can
@@ -511,7 +524,7 @@ wear one at first and two from level 5.
 
 The board between the cottage and the smithy posts hunting contracts that can be taken again and again. Take one
 at a time, fell what it asks for, and return to claim its coins and experience. Giving one up loses its count.
-Contracts for the Ashlands are posted once you have been there.
+Contracts for the Ashlands, the Icefall, the Coast and the Glasslands are posted once you have been there.
 
 | Contract | Asks for |
 |----------|----------|
@@ -532,6 +545,9 @@ Contracts for the Ashlands are posted once you have been there.
 | Powder monkeys | 3 goblin sappers |
 | Coal pack | 4 cinder hounds |
 | Put out the pyres | 3 pyre imps |
+| Ice runners | 5 frost wolves |
+| Ebb tide | 4 of the drowned |
+| Molten pools | 3 ember slimes |
 | Big game | The brute |
 
 ## The fighting pit
@@ -685,6 +701,9 @@ The people with errands of their own, outside the story's halls:
 | Baker | Outdoors: wants to know why the great bell is silent |
 | Ansel the Watchwarden | The foot of the Windspire (the baker sends you) |
 | Orla the Charburner | The camp in the Ashlands (the forest guard sends you) |
+| Sigrun, Ulf | The longhouse and the ridge of the Icefall |
+| Maren, Pell | The lighthouse and the strand of the Coast |
+| Orsolya, Kest | The glassworks and the plain of the Glasslands |
 
 ## The story and the four halls
 
@@ -738,7 +757,7 @@ gather and a chest lie along the way. A defeat there sends you back to the area 
 Along each road are also:
 
 - **A shrine.** Press E to pray (not from the saddle) for a blessing of 150 seconds, once each time you take the
-  road: Strength on the road to the Wilds, Warmth to Frostfell, Wading to the Mirefen, Fireward to the Ashlands.
+  road: Strength on the road to the Wilds, Warmth to Frostfell, Wading to the Mirefen, Fireward to the Ashlands, Warmth to the Icefall, Wading to the Coast, Fireward to the Glasslands.
 - **An ambush.** Enemies lie hidden past half way and spring from both sides.
 
 ## Mounts
@@ -746,7 +765,7 @@ Along each road are also:
 The paddock east of the first stream holds three animals; press E by one to ride it. From then on R calls
 your chosen mount anywhere outdoors (it is the horse until you pick another) and R again gets off, leaving it
 standing there. At an indoor or underground doorway it waits outside; it comes with you along the roads to the
-Wilds, Frostfell, the Mirefen and the Ashlands.
+Wilds, Frostfell, the Mirefen, the Ashlands and the countries beyond them.
 
 | Mount | Character | Own attack (F) |
 |-------|-----------|----------------|
@@ -843,9 +862,9 @@ Fallen enemies scatter coins, which fly to you when you are close, and quests pa
 in the village you can buy potions, antidotes, hearth cider, wader's draught, fire and water flasks, cinder oil, timber, iron, leather, two charms and most gear, and sell the
 materials and fish you carry.
 
-Twelve treasure chests, each with coins and something more, are hidden about: up in the village's heights, on a
+Eighteen treasure chests, each with coins and something more, are hidden about: up in the village's heights, on a
 high ledge in the cave, at the far end of the Wilds, in the Barrow King's hall, beyond the Rime Troll, beyond
-Old Gulper, three on the way up the Windspire, two in the Ashlands and one past the last gate of the Old Workings. Each opens once.
+Old Gulper, three on the way up the Windspire, two in the Ashlands, two each in the Icefall, the Coast and the Glasslands and one past the last gate of the Old Workings. Each opens once.
 
 ## Display
 
