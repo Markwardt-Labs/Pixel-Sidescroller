@@ -844,6 +844,10 @@
               "goto": "bread"
             },
             {
+              "text": "*Throw a stick.*",
+              "goto": "stick"
+            },
+            {
               "text": "*Back away slowly.*"
             }
           ]
@@ -863,6 +867,10 @@
               "goto": "bread"
             },
             {
+              "text": "*Throw a stick.*",
+              "goto": "stick"
+            },
+            {
               "text": "*Wave goodbye.*"
             }
           ]
@@ -880,6 +888,11 @@
         "after": {
           "lines": [
             "*Biscuit sniffs the air for a long time, then lies down in the doorway with a sigh.*"
+          ]
+        },
+        "stick": {
+          "lines": [
+            "*He brings it back. Then he brings back a different, larger stick, and is very proud.*"
           ]
         }
       },
@@ -908,6 +921,10 @@
               "goto": "come"
             },
             {
+              "text": "*Sit beside the cat.*",
+              "goto": "sit"
+            },
+            {
               "text": "Fine, be like that."
             }
           ]
@@ -920,6 +937,10 @@
             {
               "text": "Here, puss.",
               "goto": "come"
+            },
+            {
+              "text": "*Sit beside the cat.*",
+              "goto": "sit"
             },
             {
               "text": "*Leave the cat be.*"
@@ -935,6 +956,11 @@
         "after": {
           "lines": [
             "*Soot watches you from the roof, unimpressed, then looks at the bell tower.*"
+          ]
+        },
+        "sit": {
+          "lines": [
+            "*Soot permits it for exactly as long as it takes you to stop being interesting. Then the cat leaves.*"
           ]
         }
       },
@@ -2069,6 +2095,10 @@
               "goto": "scratch"
             },
             {
+              "text": "*Sit by the fire.*",
+              "goto": "sit"
+            },
+            {
               "text": "*Let her rest.*"
             }
           ]
@@ -2083,6 +2113,10 @@
               "goto": "scratch"
             },
             {
+              "text": "*Sit by the fire.*",
+              "goto": "sit"
+            },
+            {
               "text": "*Let her rest.*"
             }
           ]
@@ -2095,6 +2129,11 @@
         "after": {
           "lines": [
             "*Pumpkin is asleep on the stove and does not intend to discuss it.*"
+          ]
+        },
+        "sit": {
+          "lines": [
+            "*Pumpkin stretches one paw until it touches your boot, and keeps it there as a claim.*"
           ]
         }
       },
@@ -7249,7 +7288,16 @@
             "Osk. He rang the bell every dusk. The night it cracked he went down into the old mine and never came back.",
             "Everyone says he is dead. I say he would not be so polite about it."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Do you think he is alive?",
+              "goto": "father_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "letters": {
           "lines": [
@@ -7263,7 +7311,16 @@
             "Four places where the bell held the Hollow down. If they fall, the cold comes up the valley.",
             "One in the pass, one in the fen, one in the Wilds, one in the ash."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Why do they need an honest hand?",
+              "goto": "cairns_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "bye": {
           "lines": [
@@ -7372,6 +7429,20 @@
         "lie": {
           "lines": [
             "Of course. It was a foolish question. Thank you for being kind about it."
+          ],
+          "goto": "menu"
+        },
+        "father_more": {
+          "lines": [
+            "I think he is stubborn. It is the same thing, in my family.",
+            "If he is under the ground, he is still ringing something."
+          ],
+          "goto": "menu"
+        },
+        "cairns_more": {
+          "lines": [
+            "Because the cairns listen. A hand that lies leaves something behind in the stone.",
+            "Father said that the bell held the Hollow down, and the cairns hold the bell."
           ],
           "goto": "menu"
         }
