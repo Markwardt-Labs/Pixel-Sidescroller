@@ -42,6 +42,10 @@
 [ext_resource type="TileSet" path="res://Assets/Terrain/Ash.tres" id="ash_tiles"]
 [ext_resource type="Texture2D" path="res://Assets/Props/BannerCovenant.png" id="x1"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Cairn.png" id="x2"]
+[ext_resource type="Script" path="res://Source/Story/Staged.cs" id="x3"]
+[ext_resource type="Texture2D" path="res://Assets/Props/BannerWardens.png" id="x4"]
+[ext_resource type="Texture2D" path="res://Assets/Props/BannerLeague.png" id="x5"]
+[ext_resource type="Texture2D" path="res://Assets/Props/BannerCircle.png" id="x6"]
 
 [sub_resource type="AtlasTexture" id="fire_frames_0"]
 atlas = ExtResource("campfire")
@@ -1211,3 +1215,49 @@ Character = "cairn_ash"
 texture = ExtResource("x2")
 centered = false
 offset = Vector2(-13, -22)
+
+[node name="Staged" type="Node2D" parent="."]
+
+[node name="Ward_wardens" type="Node2D" parent="Staged"]
+position = Vector2(0, 0)
+script = ExtResource("x3")
+Appears = "ward:ash:wardens"
+
+[node name="Banner" type="Sprite2D" parent="Staged/Ward_wardens"]
+position = Vector2(678, 359)
+texture = ExtResource("x4")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Ward_league" type="Node2D" parent="Staged"]
+position = Vector2(0, 0)
+script = ExtResource("x3")
+Appears = "ward:ash:league"
+
+[node name="Banner" type="Sprite2D" parent="Staged/Ward_league"]
+position = Vector2(678, 359)
+texture = ExtResource("x5")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Ward_covenant" type="Node2D" parent="Staged"]
+position = Vector2(0, 0)
+script = ExtResource("x3")
+Appears = "ward:ash:covenant"
+
+[node name="Banner" type="Sprite2D" parent="Staged/Ward_covenant"]
+position = Vector2(678, 359)
+texture = ExtResource("x1")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Ward_circle" type="Node2D" parent="Staged"]
+position = Vector2(0, 0)
+script = ExtResource("x3")
+Appears = "ward:ash:circle"
+
+[node name="Banner" type="Sprite2D" parent="Staged/Ward_circle"]
+position = Vector2(678, 359)
+texture = ExtResource("x6")
+centered = false
+offset = Vector2(-17, -75)

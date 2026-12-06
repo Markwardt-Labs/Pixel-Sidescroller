@@ -668,7 +668,7 @@ materials, free upgrades, recipes and charms. Your bounty and the first quests a
 lines in all, and the Journal tab (J) lists those you have taken on, telling what a finished one paid. Quests are saved
 with your game.
 
-A quest may also wait on what you have done: it is offered only once a hall has been met or sworn to, a cairn settled
+A hall that trusts you has one more errand of its own. A quest may also wait on what you have done: it is offered only once a hall has been met or sworn to, a cairn settled
 or the Moot won, and a choice made in talk can end one (such as what is done with a guard who missed his watch).
 
 The people with errands of their own, outside the story's halls:

@@ -621,8 +621,21 @@
           "lines": [
             "*He looks at you as though you have personally wronged him.*"
           ]
+        },
+        "after": {
+          "lines": [
+            "*Biscuit sniffs the air for a long time, then lies down in the doorway with a sigh.*"
+          ]
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "ending:done"
+          ],
+          "goto": "after"
+        }
+      ]
     },
     "village_cat": {
       "name": "Soot",
@@ -663,8 +676,21 @@
             "*The cat does not come. The cat has never come.*",
             "...Purr."
           ]
+        },
+        "after": {
+          "lines": [
+            "*Soot watches you from the roof, unimpressed, then looks at the bell tower.*"
+          ]
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "ending:done"
+          ],
+          "goto": "after"
+        }
+      ]
     },
     "forest_guard": {
       "name": "Corporal Hale",
@@ -1020,8 +1046,75 @@
           "lines": [
             "Oh. Right. Safe travels."
           ]
+        },
+        "report_in": {
+          "lines": [
+            "A report for Captain Marr, if you are going to the garrison. The post counts nine arrows spent this month. I am not sure she wants to hear it."
+          ],
+          "choices": [
+            {
+              "text": "I will take it to her.",
+              "goto": "report_yes",
+              "if": [
+                "!ivo:report",
+                "!ivo:burned"
+              ],
+              "sets": [
+                "ivo:report"
+              ],
+              "shift": {
+                "wardens": 1
+              }
+            },
+            {
+              "text": "Keep it. She has enough to worry about.",
+              "goto": "report_no",
+              "if": [
+                "!ivo:report",
+                "!ivo:burned"
+              ],
+              "sets": [
+                "ivo:burned"
+              ]
+            }
+          ]
+        },
+        "report_yes": {
+          "lines": [
+            "Thank you. Honest numbers keep a post alive. I hope."
+          ],
+          "goto": "menu"
+        },
+        "report_no": {
+          "lines": [
+            "Hm. Maybe. I will sleep better, and the post will be one arrow short, and nobody will know why."
+          ],
+          "goto": "menu"
+        },
+        "report_after_y": {
+          "lines": [
+            "Marr read it and did not shout. I did not know she could do that."
+          ],
+          "goto": "menu"
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "met:wardens",
+            "!ivo:report",
+            "!ivo:burned"
+          ],
+          "goto": "report_in"
+        },
+        {
+          "if": [
+            "ivo:report",
+            "done:muster"
+          ],
+          "goto": "report_after_y"
+        }
+      ]
     },
     "grandmother": {
       "name": "Gran Elsbeth",
@@ -1359,8 +1452,21 @@
           "lines": [
             "*The purring becomes loud enough to rattle the jars.*"
           ]
+        },
+        "after": {
+          "lines": [
+            "*Pumpkin is asleep on the stove and does not intend to discuss it.*"
+          ]
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "ending:done"
+          ],
+          "goto": "after"
+        }
+      ]
     },
     "smith_brother": {
       "name": "Tobb",
@@ -2331,8 +2437,43 @@
           "lines": [
             "I've lasted this long."
           ]
+        },
+        "osk_in": {
+          "lines": [
+            "You found Osk? Old Osk, down the Workings. We drank together before the bell cracked.",
+            "He would not thank you for telling me. But I am glad he is not alone."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:garrick:osk"
+          ]
+        },
+        "ward_in": {
+          "lines": [
+            "Someone has been at the cairns. The ground feels different. I have been digging forty years, and I notice these things."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:garrick:ward"
+          ]
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "osk:decided",
+            "!heard:garrick:osk"
+          ],
+          "goto": "osk_in"
+        },
+        {
+          "if": [
+            "count:wards>=2",
+            "!heard:garrick:ward"
+          ],
+          "goto": "ward_in"
+        }
+      ]
     },
     "guide": {
       "name": "Torvald the Guide",

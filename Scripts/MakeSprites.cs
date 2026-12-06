@@ -11873,11 +11873,11 @@ internal static class Factions
         Garb("PitMaster", "Dobb", 0.60, 0.45, 1.0);
         Garb("Bard", "Pip", 0.115, 0.80, 1.0);
         Garb("Grandmother", "Thatch", 0.105, 0.70, 1.05);
-        Garb("Orla", "Vael", 0.995, 0.65, 0.85);
+        Garb("Orla", "Vael", 0.985, 0.85, 0.8);
         Garb("Baker", "Ash", 0.02, 0.55, 0.95);
         Garb("Wizard", "Neris", 0.77, 0.50, 1.1);
         Garb("Ansel", "Osk", 0.0, 0.05, 1.1);
-        Garb("Guide", "Tamsin", 0.44, 0.50, 0.9);
+        Garb("Wenna", "Tamsin", 0.47, 0.55, 0.9);
         Garb("Wizard", "Hollow", 0.80, 0.45, 0.45);
         foreach ((string name, double hue, double saturation) in new[] { ("Wardens", 0.60, 0.62), ("League", 0.115, 0.78), ("Covenant", 0.0, 0.85), ("Circle", 0.77, 0.55) })
         {
@@ -11946,30 +11946,34 @@ internal static class Factions
     private static void Cairn()
     {
         Image picture = new(26, 22);
-        foreach ((int cx, int cy, int radius, int tone) in new[] { (7, 17, 6, 3), (18, 17, 7, 4), (12, 11, 6, 4), (13, 5, 4, 5) })
-        {
-            for (int y = cy - radius; y <= cy + radius; y++)
-            {
-                for (int x = cx - radius - 2; x <= cx + radius + 2; x++)
-                {
-                    double dx = (x - cx) / (radius + 2.0);
-                    double dy = (y - cy) / (double)radius;
-                    double d = (dx * dx) + (dy * dy);
-                    if (d > 1 || x < 0 || y < 0 || x >= 26 || y >= 22)
-                    {
-                        continue;
-                    }
-
-                    int shade = d > 0.72 ? 0 : Math.Clamp(tone + (dx < -0.2 && dy < 0 ? 1 : dx > 0.3 ? -1 : 0), 1, 6);
-                    picture.Set(x, y, shade == 0 ? Line : Stone[shade]);
-                }
-            }
-        }
-
+        Slab(picture, 0, 12, 13, 21, 3);
+        Slab(picture, 12, 11, 25, 21, 4);
+        Slab(picture, 4, 6, 19, 13, 4);
+        Slab(picture, 8, 1, 16, 7, 5);
         Png.Write("Assets/Props/Cairn.png", picture);
     }
 
-    // Vesper hangs from its yoke with nothing in it: the tongue is gone.
+    private static void Slab(Image picture, int left, int top, int right, int bottom, int tone)
+    {
+        for (int y = top; y <= bottom; y++)
+        {
+            for (int x = left; x <= right; x++)
+            {
+                bool corner = (x == left || x == right) && (y == top || y == bottom);
+                if (corner)
+                {
+                    continue;
+                }
+
+                bool edge = x == left || x == right || y == top || y == bottom
+                    || ((x == left + 1 || x == right - 1) && (y == top + 1 || y == bottom - 1) && right - left > 8);
+                int shade = tone + (y <= top + 2 ? 1 : 0) - (y >= bottom - 2 ? 1 : 0) - (x >= right - 2 ? 1 : 0) + (x <= left + 2 ? 1 : 0);
+                picture.Set(x, y, edge ? Line : Stone[Math.Clamp(shade, 1, 6)]);
+            }
+        }
+    }
+
+    // Vesper hangs from its yoke with nothing in it: the tongue is gone, and a crack runs up from the lip.
     private static void Vesper()
     {
         Image picture = new(72, 96);
@@ -11993,8 +11997,7 @@ internal static class Factions
 
         for (int y = 12; y < 84; y++)
         {
-            double t = (y - 12) / 71.0;
-            double half = 9 + (26 * Math.Pow(t, 1.5));
+            double half = y <= 76 ? 9 + (18 * Math.Pow((y - 12) / 64.0, 2.2)) : 27 + ((y - 76) * 0.45);
             for (int x = 0; x < 72; x++)
             {
                 double across = (x - 35.5) / half;
@@ -12003,28 +12006,40 @@ internal static class Factions
                     continue;
                 }
 
-                bool edge = Math.Abs(across) > 0.9 || y == 83;
+                bool edge = Math.Abs(across) > 0.9 || y == 83 || y == 12;
                 int tone = across < -0.55 ? 6 : across < -0.1 ? 5 : across < 0.4 ? 4 : across < 0.75 ? 3 : 2;
-                if (y is 40 or 41 or 66 or 67)
+                if (y is 46 or 47 or 76 or 77)
                 {
                     tone = Math.Max(tone - 2, 1);
+                }
+
+                if (y > 77)
+                {
+                    tone = Math.Max(tone - 1, 1);
                 }
 
                 picture.Set(x, y, edge ? Line : Brass[tone]);
             }
         }
 
-        for (int x = 7; x < 65; x++)
+        for (int y = 83; y > 48; y--)
         {
-            double across = (x - 35.5) / 29.0;
-            if (Math.Abs(across) < 1)
+            int x = 46 + (((y / 3) % 2 == 0) ? 0 : 1) + ((y - 48) / 14);
+            picture.Set(x, y, Brass[0]);
+            if (y < 80 && y > 52)
             {
-                int dip = (int)(4 * (1 - (across * across)));
-                picture.Set(x, 84, Line);
-                picture.Set(x, 85, Line);
-                if (x > 10 && x < 62)
+                picture.Set(x + 1, y, Brass[2]);
+            }
+        }
+
+        for (int y = 84; y < 91; y++)
+        {
+            for (int x = 6; x < 66; x++)
+            {
+                double d = (Math.Pow((x - 35.5) / 29.5, 2)) + Math.Pow((y - 84) / 6.0, 2);
+                if (d <= 1)
                 {
-                    picture.Set(x, 85 + dip, Line);
+                    picture.Set(x, y, d > 0.8 ? Line : Brass[1]);
                 }
             }
         }
@@ -12109,21 +12124,21 @@ internal static class Factions
             ],
             [
                 "..................",
-                "..................",
-                "......######......",
-                "....##PPPPPP##....",
-                "...#PqqqPPPPpP#...",
-                "..#PqwwqPPPPPpP#..",
-                "..#PqwwqPppPPpP#..",
-                "..#PPqqPPppPPpP#..",
-                "..#pPPPPPPPPPpp#..",
-                "...#pPPPPPPPpp#...",
-                "....##pppppp##....",
-                "......######......",
-                "..................",
-                "..................",
-                "..................",
-                "..................",
+                ".....########.....",
+                "....#OOOOOOOO#....",
+                "...#OPPPPPPPPO#...",
+                "..#OPqqqPPPPPpO#..",
+                "..#OPqwwPPPPPpO#..",
+                "..#OPqwPPPPPPpO#..",
+                "..#OPPPPPPPPppO#..",
+                "..#OPPPPPPPpppO#..",
+                "...#OPPPPPppoO#...",
+                "....#oooOOoo#.....",
+                ".....########.....",
+                ".......#oo#.......",
+                ".......#oO#.......",
+                "........#o#.......",
+                ".........##.......",
                 "..................",
                 "..................",
             ],

@@ -33,6 +33,9 @@ act with a hall's favour.
 5. **What the bell is for.** Striking the Vesper wakes the Hollow's Echo, fought in the belfry. Once it falls, the
    Hollow speaks, and the player says what the bell is for.
 
+A hall that Trusts the player (three points) gives one further errand: the Barrow watch for the Wardens, the ash road
+for the League, ash for the Covenant's kiln and a listening trip into the deep for the Circle.
+
 Quests are driven by the story and by relationships. Besides the story's own, the older errands that remain are those of
 people the player comes to know (the smith and his brother, the farmer's dog, the Winchwright, the Watchwarden, the
 charburner) and the fights that open the way on: bandits, the Brute and the Barrow King, the Rime Troll, Old Gulper, the
@@ -46,7 +49,7 @@ Brass Warden, the Slag Colossus, the Slime Queen, the deepest gate of the Old Wo
   cottage; telling a hall places them in its seat and earns two points with it. The choice changes who Tamsin finds.
 - **The four cairns.** Each cairn can be mended by hand, or handed to a hall: the Wardens restore it by rite, the League
   leases it and hangs a lantern, the Covenant burns it clean, the Circle prises it open to listen. Each hall asked
-  earns a point, and banners and lamps of the hall chosen stand at the cairn afterwards.
+  earns a point, and the banner of the hall chosen stands at the cairn afterwards.
 - **The Moot.** The player fights under one hall's banner, or none, and earns two points with it. The winning banner then
   flies in the village square, and those who live there remark on it.
 - **The Vesper.** After the Echo falls the Hollow offers an ending for each hall the player is Trusted by (three points),
@@ -77,6 +80,8 @@ Smaller choices change a line, a prize or a point of standing, and none blocks t
 - Lark offers a verse about the hall the player has sworn to.
 - Orla may be vouched for to the Covenant, or left alone.
 - Ansel asks whether to melt the Brass Warden for the bell fund or leave it standing.
+- Sentry Ivo hands over a report for Marr: carry it, or keep it back.
+- Old Garrick, Biscuit and the cats remark on Osk, the cairns and the ending, without anything changing.
 - Tamsin asks about the Workings, and may be told the truth about Osk or not.
 
 Talking to the rest of the village after the Moot, after a pledge or after an ending brings a reaction once.

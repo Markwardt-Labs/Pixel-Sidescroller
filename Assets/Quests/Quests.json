@@ -1612,6 +1612,153 @@
         "done:moot"
       ],
       "scene": "finale_end"
+    },
+    {
+      "id": "watch",
+      "name": "The Barrow watch",
+      "giver": "marr",
+      "objective": {
+        "kind": "Defeat",
+        "target": "Skeleton",
+        "count": 5
+      },
+      "summary": "Marr trusts the player with the Barrow watch: five of its dead put down.",
+      "goal": "Skeletons",
+      "report": "Report to Captain Marr",
+      "offer": [
+        "You have the garrison's trust. I want it spent where it counts.",
+        "The Barrow dead walk their posts again. Put five of them down."
+      ],
+      "accept": "I will walk the watch.",
+      "accepted": [
+        "They keep to the ruins. They do not keep quiet."
+      ],
+      "waiting": [
+        "Five of the Barrow dead."
+      ],
+      "thanks": [
+        "The watch is thinner. Take this from the armoury. It was never meant for strangers."
+      ],
+      "reward": {
+        "coins": 90,
+        "items": {
+          "healing": 2,
+          "strength": 1
+        }
+      },
+      "requires": [
+        "wardens>=3"
+      ]
+    },
+    {
+      "id": "caravan",
+      "name": "The ash caravan",
+      "giver": "pip",
+      "objective": {
+        "kind": "Arrive",
+        "target": "Ashlands"
+      },
+      "summary": "Pip wants to know whether a caravan could reach the Ashlands.",
+      "goal": "Reach the Ashlands",
+      "report": "Tell Pip",
+      "offer": [
+        "Friends of the Lantern get the good routes. The best of them leads east.",
+        "Walk the road to the Ashlands and tell me if a wagon could follow."
+      ],
+      "accept": "I will walk it.",
+      "accepted": [
+        "Past the Wilds, along the ash road. Mind the imps."
+      ],
+      "waiting": [
+        "The ash road, and an honest answer."
+      ],
+      "thanks": [
+        "Wagons, if the imps are bribed. I can bribe imps. Thank you."
+      ],
+      "reward": {
+        "coins": 120,
+        "items": {
+          "iron": 3,
+          "crystal": 1
+        }
+      },
+      "requires": [
+        "league>=3"
+      ]
+    },
+    {
+      "id": "ashes",
+      "name": "Ash for the kiln",
+      "giver": "vael",
+      "objective": {
+        "kind": "Defeat",
+        "target": "EmberSlime",
+        "count": 5
+      },
+      "summary": "Vael wants five ember slimes put out so the kiln can have their ash.",
+      "goal": "Ember slimes",
+      "report": "Report to Vael",
+      "offer": [
+        "The Brand-bearers have my trust. The kiln is hungry for something that has already burned.",
+        "Five ember slimes from the caves. Put them out and bring their ash."
+      ],
+      "accept": "I will bring it.",
+      "accepted": [
+        "They gutter in the damp. Do not let them climb you."
+      ],
+      "waiting": [
+        "Five ember slimes."
+      ],
+      "thanks": [
+        "Good ash. It will make a clean fire. Take something against the heat."
+      ],
+      "reward": {
+        "coins": 90,
+        "items": {
+          "fireward": 2,
+          "strength": 1
+        }
+      },
+      "requires": [
+        "covenant>=3"
+      ]
+    },
+    {
+      "id": "echoes",
+      "name": "Echoes below",
+      "giver": "neris",
+      "objective": {
+        "kind": "Delve",
+        "target": "Workings",
+        "count": 3
+      },
+      "summary": "Neris wants three gates of the Old Workings opened in one trip, to listen at the deep.",
+      "goal": "Chambers in one trip",
+      "report": "Report to Neris",
+      "offer": [
+        "The Circle's Lens is not for decoration. I need someone to listen in the deep.",
+        "Open three gates of the Old Workings in one trip, and tell me what hums."
+      ],
+      "accept": "I will listen.",
+      "accepted": [
+        "Do not answer it if it speaks."
+      ],
+      "waiting": [
+        "Three gates, one trip."
+      ],
+      "thanks": [
+        "Three chambers. Thank you. The hum has a rhythm. It is a bell stroke."
+      ],
+      "reward": {
+        "coins": 100,
+        "items": {
+          "mana": 3,
+          "crystal": 2
+        }
+      },
+      "requires": [
+        "circle>=3"
+      ]
     }
   ]
 }
