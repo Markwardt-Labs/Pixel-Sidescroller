@@ -4852,7 +4852,16 @@
             "We were the bell's keepers. We rang the hours, kept the cairns and shut the gates at dusk.",
             "Every post on the valley road is ours, and every post is short a Warden."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Why is every post short?",
+              "goto": "about_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "vesper": {
           "lines": [
@@ -5009,6 +5018,13 @@
           "lines": [
             "The garrison has nothing to say to you. The door is where you left it."
           ]
+        },
+        "about_more": {
+          "lines": [
+            "Some left when the bell cracked. Some were never replaced. Some I sent out and did not hear from again.",
+            "I write their names on the garrison wall. The wall is not as long as I would like, or as short."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
@@ -5179,7 +5195,16 @@
           "lines": [
             "We began as three carters with one lamp. Now it is forty carters, six lamps and a ledger Thatch will not let me read."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Who was the third carter?",
+              "goto": "about_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "vesper": {
           "lines": [
@@ -5336,6 +5361,13 @@
           "lines": [
             "The League keeps no account in your name. Good day."
           ]
+        },
+        "about_more": {
+          "lines": [
+            "A woman named Corrin, who drove the first cart and lit the first lamp. She retired to a hill and does not answer letters.",
+            "Thatch says she took the profits with her. I say she took the good lamp."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
@@ -5506,7 +5538,16 @@
           "lines": [
             "The Covenant is the oldest fire in the valley. We lit the kiln before the bell was cast, and we will light it after."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Who lit the first fire?",
+              "goto": "about_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "vesper": {
           "lines": [
@@ -5662,6 +5703,13 @@
           "lines": [
             "The fire does not warm those who spit in it. Go."
           ]
+        },
+        "about_more": {
+          "lines": [
+            "Nobody knows. The Covenant keeps the story that it lit itself, and I keep the habit of not arguing.",
+            "What matters is that it burned, and that it did not go out."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
@@ -5832,7 +5880,16 @@
           "lines": [
             "The Circle began as three people who kept asking why. We have asked for two hundred years, and the answer is getting closer."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "What is the answer getting closer to?",
+              "goto": "about_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "vesper": {
           "lines": [
@@ -6051,6 +6108,13 @@
           "lines": [
             "The Circle has stopped listening. Do mind the step."
           ]
+        },
+        "about_more": {
+          "lines": [
+            "We do not say, in case saying it makes it shy.",
+            "It has a shape. It is large, and it listens, and it has been listening for longer than we have asked."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
@@ -6234,7 +6298,16 @@
             "Porridge. Porridge on feast days, porridge with a spoon of honey on the Captain's name day.",
             "Nobody complains. Nobody wants to be the second to."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Does anyone cook it well?",
+              "goto": "mess_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "marr": {
           "lines": [
@@ -6344,6 +6417,13 @@
         "dobb:kit_got": {
           "lines": [
             "Use it well. It was not easy to spare."
+          ],
+          "goto": "menu"
+        },
+        "mess_more": {
+          "lines": [
+            "Dobb cooks it. Dobb, that is, me. I add a pinch of salt and nobody notices.",
+            "Marr noticed once. She said nothing. She had two bowls."
           ],
           "goto": "menu"
         }
@@ -6467,7 +6547,16 @@
             "That the valley owes the League more than it knows, and the League owes the valley more than it admits.",
             "Both columns are very long."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Which column is longer?",
+              "goto": "books_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "pip": {
           "lines": [
@@ -6575,6 +6664,13 @@
         "thatch:stock_got": {
           "lines": [
             "Use it well. It was not easy to spare."
+          ],
+          "goto": "menu"
+        },
+        "books_more": {
+          "lines": [
+            "The valley column. It always is. That is why the League exists.",
+            "If the columns ever matched, we would have no reason to keep the lamps lit."
           ],
           "goto": "menu"
         }
@@ -6698,7 +6794,16 @@
             "Coal in, heat up, and then you wait until the colour is right. The Covenant says it is a prayer.",
             "It is also a very large oven."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Is it really a prayer?",
+              "goto": "kiln_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "vael": {
           "lines": [
@@ -6805,6 +6910,13 @@
         "ash:ember_got": {
           "lines": [
             "Use it well. It was not easy to spare."
+          ],
+          "goto": "menu"
+        },
+        "kiln_more": {
+          "lines": [
+            "If you wait long enough by anything hot, it turns into one.",
+            "I say mine in the soot. The soot does not argue."
           ],
           "goto": "menu"
         }
@@ -6928,7 +7040,16 @@
             "I was the last ringer. I rang the Vesper each dusk for nineteen years.",
             "The night it cracked I came down here. I have not climbed since."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Why did you ring it every dusk?",
+              "goto": "who_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "crack": {
           "lines": [
@@ -7167,6 +7288,13 @@
               "goto": "bye"
             }
           ]
+        },
+        "who_more": {
+          "lines": [
+            "Because it was dusk. The valley needed to know the day was over. Nobody else was going to tell it.",
+            "I miss the rope in my hands. I do not miss the silence it left behind."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
