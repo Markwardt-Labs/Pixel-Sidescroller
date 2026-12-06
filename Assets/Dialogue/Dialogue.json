@@ -80,7 +80,16 @@
             "Hinges, mostly. But the anvil's yours if you bring iron and timber.",
             "Bones and bandit leather have their uses too. A brute's tusk, better still."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "What do you make of bandit leather?",
+              "goto": "work_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "road": {
           "lines": [
@@ -94,7 +103,16 @@
             "That's Tobb. My brother. He claims to be the handsome one.",
             "We have the same face, so I don't see how."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Why does he have your hammer?",
+              "goto": "twin_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "bye": {
           "lines": [
@@ -195,6 +213,20 @@
           "sets": [
             "heard:smith:moot"
           ]
+        },
+        "twin_more": {
+          "lines": [
+            "I lent it to him to straighten a plough. That was nine years ago.",
+            "He says it has sentimental value now. It is a hammer. Its value is hitting things."
+          ],
+          "goto": "menu"
+        },
+        "work_more": {
+          "lines": [
+            "Cheap, tough, and smells of the road. Boot soles, mostly. Armour if you are patient.",
+            "The bandits get through a great deal of it. I suspect they are better at buying than keeping."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
@@ -970,7 +1002,16 @@
             "Plenty, out in the Wilds to the far east. Here, a cat stared at me for an hour.",
             "I've filed a report."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "What did the cat do?",
+              "goto": "trouble_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "bye": {
           "lines": [
@@ -1039,6 +1080,13 @@
           "sets": [
             "heard:forest_guard:end_hush"
           ]
+        },
+        "trouble_more": {
+          "lines": [
+            "Sat on the wall and stared. I told it to move along. It did not move along.",
+            "I have since been informed that the wall is its wall."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
@@ -1185,7 +1233,16 @@
             "Studying the river. It has run the same way for three hundred years.",
             "I intend to be here the day it changes its mind."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Why that river?",
+              "goto": "camp_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "cave": {
           "lines": [
@@ -1214,7 +1271,16 @@
             "A place where people are very busy being important.",
             "I left. The soup was poor."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "What was wrong with the soup?",
+              "goto": "castle_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "bye": {
           "lines": [
@@ -1283,6 +1349,20 @@
           "sets": [
             "heard:wizard:moot"
           ]
+        },
+        "camp_more": {
+          "lines": [
+            "It was here before the village, before the castle, before the argument about the castle.",
+            "I find that restful. Most things I study are in a hurry."
+          ],
+          "goto": "menu"
+        },
+        "castle_more": {
+          "lines": [
+            "Everything. It was grey and it was proud of itself.",
+            "I have seen what a grey soup does to a committee. I took my pot and left."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
@@ -1416,14 +1496,32 @@
           "lines": [
             "The whole river. On clear days I can almost see Corporal Hale not waving back."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Does Hale never wave?",
+              "goto": "view_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "guarding": {
           "lines": [
             "The road to the Wilds. It starts just past me, by the signpost.",
             "Skeletons, bandits, and something big in the ruins. I guard it from over here."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "What is in the ruins?",
+              "goto": "guarding_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "bye": {
           "lines": [
@@ -1533,6 +1631,20 @@
           "sets": [
             "heard:hill_guard:moot"
           ]
+        },
+        "view_more": {
+          "lines": [
+            "He salutes. Once a week, at noon. I think that is his wave.",
+            "I have saluted back every time. Nobody tells me whether it counts."
+          ],
+          "goto": "menu"
+        },
+        "guarding_more": {
+          "lines": [
+            "Something big. It does not come out. I do not go in. We have an arrangement.",
+            "I have not told anyone about the arrangement. It seems rude to the arrangement."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
@@ -2013,13 +2125,31 @@
           "lines": [
             "I work the bellows mornings. Evenings I work this floorboard."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Does Bram mind?",
+              "goto": "forge_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "drink": {
           "lines": [
             "Whatever Dunmore poured. It's brown. I don't pry."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Is it any good?",
+              "goto": "drink_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "bye": {
           "lines": [
@@ -2082,6 +2212,20 @@
           "sets": [
             "heard:smith_brother:end_hush"
           ]
+        },
+        "forge_more": {
+          "lines": [
+            "He minds the bellows more than he minds me. The bellows have never borrowed anything.",
+            "We are fine. We shout. It is how brothers say good morning."
+          ],
+          "goto": "menu"
+        },
+        "drink_more": {
+          "lines": [
+            "It is warm and it is brown. At my age I have lowered my demands to two.",
+            "Dunmore says there is a secret ingredient. I am afraid to find out which."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
@@ -2976,14 +3120,32 @@
             "Iron, officially. Crystals when they let me. Unofficially, a bit of peace.",
             "Help yourself. The veins fill back in if you give them time."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "What peace?",
+              "goto": "digging_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "treasure": {
           "lines": [
             "A chest, up on the high planks west of here, next to the purple crystals.",
             "Lid's stuck fast. I've stopped taking it personally."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Who put it up there?",
+              "goto": "treasure_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "out": {
           "lines": [
@@ -3060,6 +3222,20 @@
           "sets": [
             "heard:miner:end_hush"
           ]
+        },
+        "digging_more": {
+          "lines": [
+            "The kind where nobody wants anything from you. Pick, vein, dust, a lamp. Fifty years ago I wanted more.",
+            "Now I would take less."
+          ],
+          "goto": "menu"
+        },
+        "treasure_more": {
+          "lines": [
+            "Somebody before me. Somebody who did not want it found by anybody short of determined.",
+            "I respect that. I just cannot lift the lid."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
@@ -3194,7 +3370,16 @@
             "Frostfell. Wolves, snow imps, and ice that puts you on your back.",
             "The pale ledges are rotten. They hold for a breath, so don't stop on one."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Did you lose people up there?",
+              "goto": "pass_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "warm": {
           "lines": [
@@ -3277,6 +3462,13 @@
           "sets": [
             "heard:guide:moot"
           ]
+        },
+        "pass_more": {
+          "lines": [
+            "A few. Never the ones I was paid to guide. The ones who went alone, or went after dark.",
+            "I keep their names. It is the only freight I carry now."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
@@ -3928,7 +4120,16 @@
             "Built to hold the great bell where the whole valley could hear it.",
             "Five floors of stair, until the stair fell down. Now you ride the wind or the lift."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "What cracked the bell?",
+              "goto": "tower_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "works": {
           "lines": [
@@ -3987,6 +4188,13 @@
         "brass_left": {
           "lines": [
             "Standing, then. It will rust in peace. I will oil it on feast days."
+          ],
+          "goto": "menu"
+        },
+        "tower_more": {
+          "lines": [
+            "Nobody saw it. The ringers say the strike felt wrong, the way a step feels wrong in the dark.",
+            "I was on the stair. It rang, and there was a note under it that I have not heard since."
           ],
           "goto": "menu"
         }
@@ -4081,7 +4289,16 @@
             "This was beech wood. Then the mountain coughed, three springs running.",
             "What's left still burns underneath. It comes up through the cracks when it pleases."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Did you leave when it started?",
+              "goto": "land_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "beasts": {
           "lines": [
@@ -4145,6 +4362,13 @@
         "alone": {
           "lines": [
             "Sensible. Sensible is how you get through here without a singed beard."
+          ],
+          "goto": "menu"
+        },
+        "land_more": {
+          "lines": [
+            "I stayed. A charburner who leaves a burning mountain is a poor sort of charburner.",
+            "Besides, the soil is rich. Nothing grows in it, but it is rich."
           ],
           "goto": "menu"
         }
