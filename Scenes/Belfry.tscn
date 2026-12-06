@@ -4,13 +4,17 @@
 [ext_resource type="Texture2D" path="res://Assets/Props/Door.png" id="r2"]
 [ext_resource type="Script" path="res://Source/Story/Staged.cs" id="r3"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Vesper.png" id="r4"]
-[ext_resource type="Script" path="res://Source/World/Npc.cs" id="r5"]
-[ext_resource type="Texture2D" path="res://Assets/Characters/Tamsin.png" id="r6"]
-[ext_resource type="Texture2D" path="res://Assets/Characters/Hollow.png" id="r7"]
-[ext_resource type="Script" path="res://Source/Enemies/Enemy.cs" id="r8"]
-[ext_resource type="Texture2D" path="res://Assets/Enemies/BarrowKing.png" id="r9"]
-[ext_resource type="Script" path="res://Source/World/Door.cs" id="r10"]
-[ext_resource type="Script" path="res://Source/World/Level.cs" id="r11"]
+[ext_resource type="Texture2D" path="res://Assets/Props/BannerWardens.png" id="r5"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Chest.png" id="r6"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Brazier.png" id="r7"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Tome.png" id="r8"]
+[ext_resource type="Script" path="res://Source/World/Npc.cs" id="r9"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Tamsin.png" id="r10"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Hollow.png" id="r11"]
+[ext_resource type="Script" path="res://Source/Enemies/Enemy.cs" id="r12"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/BarrowKing.png" id="r13"]
+[ext_resource type="Script" path="res://Source/World/Door.cs" id="r14"]
+[ext_resource type="Script" path="res://Source/World/Level.cs" id="r15"]
 
 [sub_resource type="RectangleShape2D" id="floor"]
 size = Vector2(1024, 44)
@@ -19,7 +23,7 @@ size = Vector2(1024, 44)
 size = Vector2(16, 720)
 
 [node name="Belfry" type="Node2D"]
-script = ExtResource("r11")
+script = ExtResource("r15")
 Size = Vector2i(960, 360)
 Hostile = true
 
@@ -47,33 +51,73 @@ offset = Vector2(-22, -66)
 [node name="Bell" type="Node2D" parent="Staged"]
 position = Vector2(480, 316)
 script = ExtResource("r3")
-Appears = "!echo:fight"
+Appears = "!echo:fight;!ending:league;!ending:covenant"
 
 [node name="Sprite" type="Sprite2D" parent="Staged/Bell"]
 texture = ExtResource("r4")
 centered = false
 offset = Vector2(-36, -96)
 
+[node name="End_wardens" type="Node2D" parent="Staged"]
+position = Vector2(390, 316)
+script = ExtResource("r3")
+Appears = "ending:wardens"
+
+[node name="Sprite" type="Sprite2D" parent="Staged/End_wardens"]
+texture = ExtResource("r5")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="End_league" type="Node2D" parent="Staged"]
+position = Vector2(480, 316)
+script = ExtResource("r3")
+Appears = "ending:league"
+
+[node name="Sprite" type="Sprite2D" parent="Staged/End_league"]
+texture = ExtResource("r6")
+centered = false
+offset = Vector2(-20, -31)
+
+[node name="End_covenant" type="Node2D" parent="Staged"]
+position = Vector2(480, 316)
+script = ExtResource("r3")
+Appears = "ending:covenant"
+
+[node name="Sprite" type="Sprite2D" parent="Staged/End_covenant"]
+texture = ExtResource("r7")
+centered = false
+offset = Vector2(-81, -53)
+
+[node name="End_circle" type="Node2D" parent="Staged"]
+position = Vector2(480, 316)
+script = ExtResource("r3")
+Appears = "ending:circle"
+
+[node name="Sprite" type="Sprite2D" parent="Staged/End_circle"]
+texture = ExtResource("r8")
+centered = false
+offset = Vector2(-11, -21)
+
 [node name="Tamsin" type="Node2D" parent="Npcs"]
 position = Vector2(300, 314)
-script = ExtResource("r5")
+script = ExtResource("r9")
 Character = "tamsin_belfry"
 Appears = "!echo:fight"
 
 [node name="Sprite" type="Sprite2D" parent="Npcs/Tamsin"]
-texture = ExtResource("r6")
+texture = ExtResource("r10")
 centered = false
 offset = Vector2(-32, -64)
 hframes = 5
 
 [node name="Voice" type="Node2D" parent="Npcs"]
 position = Vector2(640, 314)
-script = ExtResource("r5")
+script = ExtResource("r9")
 Character = "hollow"
 Appears = "echo:fallen;!ending:done"
 
 [node name="Sprite" type="Sprite2D" parent="Npcs/Voice"]
-texture = ExtResource("r7")
+texture = ExtResource("r11")
 centered = false
 offset = Vector2(-32, -64)
 flip_h = true
@@ -81,7 +125,7 @@ hframes = 5
 
 [node name="Echo" type="Node2D" parent="Enemies"]
 position = Vector2(700, 316)
-script = ExtResource("r8")
+script = ExtResource("r12")
 Kind = 5
 PatrolRange = 60.0
 Dormant = true
@@ -91,7 +135,7 @@ Called = "The Hollow's Echo"
 FacesLeft = true
 
 [node name="Sprite" type="Sprite2D" parent="Enemies/Echo"]
-texture = ExtResource("r9")
+texture = ExtResource("r13")
 centered = false
 offset = Vector2(-72, -96)
 flip_h = true
@@ -100,7 +144,7 @@ vframes = 4
 
 [node name="Exit" type="Marker2D" parent="Doors"]
 position = Vector2(40, 316)
-script = ExtResource("r10")
+script = ExtResource("r14")
 Destination = 9
 DestinationDoor = "Belfry"
 Prompt = "Leave the belfry"

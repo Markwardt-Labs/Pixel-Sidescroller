@@ -46,4 +46,25 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
         belfry.Hostile.ShouldBeTrue();
         belfry.Free();
     }
+
+    /// <summary>What hangs in the belfry changes with how the bell was ended, and nothing of it shows before then.</summary>
+    [Test]
+    public void ShowsHowTheBellWasEnded()
+    {
+        Level belfry = GD.Load<PackedScene>("res://Scenes/Belfry.tscn").Instantiate<Level>();
+        Story story = new(new Satchel());
+        Staged Find(string name) => belfry.Staged.Single(staged => staged.Name == name);
+
+        belfry.Staged.Where(staged => staged.Name != "Bell").ShouldAllBe(staged => !story.Holds(staged.Conditions));
+        story.Holds(Find("Bell").Conditions).ShouldBeTrue();
+
+        story.Set("echo:fight");
+        story.Holds(Find("Bell").Conditions).ShouldBeFalse();
+        story.Clear("echo:fight");
+        story.Set("ending:league");
+
+        (story.Holds(Find("Bell").Conditions), story.Holds(Find("End_league").Conditions), story.Holds(Find("End_covenant").Conditions)).ShouldBe((false, true, false));
+        belfry.Free();
+    }
 }
+

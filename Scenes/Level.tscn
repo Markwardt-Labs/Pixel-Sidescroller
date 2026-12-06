@@ -1283,7 +1283,7 @@ script = ExtResource("x3")
 Appears = "moot:won;moot:for:wardens"
 
 [node name="Banner" type="Sprite2D" parent="Staged/Rule_wardens"]
-position = Vector2(2370, 359)
+position = Vector2(2356, 359)
 texture = ExtResource("x4")
 centered = false
 offset = Vector2(-17, -75)
@@ -1294,7 +1294,7 @@ script = ExtResource("x3")
 Appears = "moot:won;moot:for:league"
 
 [node name="Banner" type="Sprite2D" parent="Staged/Rule_league"]
-position = Vector2(2370, 359)
+position = Vector2(2356, 359)
 texture = ExtResource("x2")
 centered = false
 offset = Vector2(-17, -75)
@@ -1305,7 +1305,7 @@ script = ExtResource("x3")
 Appears = "moot:won;moot:for:covenant"
 
 [node name="Banner" type="Sprite2D" parent="Staged/Rule_covenant"]
-position = Vector2(2370, 359)
+position = Vector2(2356, 359)
 texture = ExtResource("x5")
 centered = false
 offset = Vector2(-17, -75)
@@ -1316,7 +1316,7 @@ script = ExtResource("x3")
 Appears = "moot:won;moot:for:circle"
 
 [node name="Banner" type="Sprite2D" parent="Staged/Rule_circle"]
-position = Vector2(2370, 359)
+position = Vector2(2356, 359)
 texture = ExtResource("x6")
 centered = false
 offset = Vector2(-17, -75)
@@ -1346,3 +1346,47 @@ texture = ExtResource("x7")
 centered = false
 offset = Vector2(-32, -64)
 hframes = 5
+
+[node name="Ending_wardens" type="Node2D" parent="Staged"]
+position = Vector2(0, 0)
+script = ExtResource("x3")
+Appears = "ending:wardens"
+
+[node name="Banner" type="Sprite2D" parent="Staged/Ending_wardens"]
+position = Vector2(2640, 359)
+texture = ExtResource("x4")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Ending_league" type="Node2D" parent="Staged"]
+position = Vector2(0, 0)
+script = ExtResource("x3")
+Appears = "ending:league"
+
+[node name="Banner" type="Sprite2D" parent="Staged/Ending_league"]
+position = Vector2(2640, 359)
+texture = ExtResource("x2")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Ending_covenant" type="Node2D" parent="Staged"]
+position = Vector2(0, 0)
+script = ExtResource("x3")
+Appears = "ending:covenant"
+
+[node name="Banner" type="Sprite2D" parent="Staged/Ending_covenant"]
+position = Vector2(2640, 359)
+texture = ExtResource("x5")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Ending_circle" type="Node2D" parent="Staged"]
+position = Vector2(0, 0)
+script = ExtResource("x3")
+Appears = "ending:circle"
+
+[node name="Banner" type="Sprite2D" parent="Staged/Ending_circle"]
+position = Vector2(2640, 359)
+texture = ExtResource("x6")
+centered = false
+offset = Vector2(-17, -75)

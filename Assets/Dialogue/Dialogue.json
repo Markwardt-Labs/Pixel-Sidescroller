@@ -279,9 +279,104 @@
           "sets": [
             "heard:farmer:moot"
           ]
+        },
+        "levy": {
+          "lines": [
+            "The Wardens want a levy on my turnips. Twenty coins, or they take it in turnips. I have not got twenty coins."
+          ],
+          "choices": [
+            {
+              "text": "I will cover it.",
+              "goto": "levy_paid",
+              "if": [
+                "!farm:levy",
+                "coins>=20"
+              ],
+              "sets": [
+                "farm:levy",
+                "farm:paid"
+              ],
+              "shift": {
+                "wardens": 1
+              },
+              "pays": 20
+            },
+            {
+              "text": "Tell them the League will buy the crop.",
+              "goto": "levy_league",
+              "if": [
+                "!farm:levy",
+                "met:league"
+              ],
+              "sets": [
+                "farm:levy",
+                "farm:sold"
+              ],
+              "shift": {
+                "league": 1,
+                "wardens": -1
+              }
+            },
+            {
+              "text": "That is between you and them.",
+              "goto": "levy_none",
+              "if": [
+                "!farm:levy"
+              ],
+              "sets": [
+                "farm:levy"
+              ]
+            }
+          ]
+        },
+        "levy_paid": {
+          "lines": [
+            "Twenty coins. For turnips. You are a good one. I will bring you the first of the spring ones."
+          ]
+        },
+        "levy_league": {
+          "lines": [
+            "Sell it to the League? Hm. They pay late, but they pay. I will say it was your idea."
+          ]
+        },
+        "levy_none": {
+          "lines": [
+            "Aye. Aye, you are right. It is mine to settle. I will think of something."
+          ]
+        },
+        "levy_after_p": {
+          "lines": [
+            "The turnips are staying home this year. Bless you."
+          ],
+          "goto": "menu"
+        },
+        "levy_after_l": {
+          "lines": [
+            "The League cart came for the turnips. The Wardens are not speaking to me, and I find I do not mind."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
+        {
+          "if": [
+            "met:wardens",
+            "!farm:levy"
+          ],
+          "goto": "levy"
+        },
+        {
+          "if": [
+            "farm:paid"
+          ],
+          "goto": "levy_after_p"
+        },
+        {
+          "if": [
+            "farm:sold"
+          ],
+          "goto": "levy_after_l"
+        },
         {
           "if": [
             "moot:won",
@@ -3846,9 +3941,20 @@
             "No bell, no Wardens' hour. We keep the posts regardless. It is what we are for."
           ],
           "goto": "menu"
+        },
+        "cold": {
+          "lines": [
+            "The garrison has nothing to say to you. The door is where you left it."
+          ]
         }
       },
       "openings": [
+        {
+          "if": [
+            "wardens<=-3"
+          ],
+          "goto": "cold"
+        },
         {
           "if": [
             "ending:wardens"
@@ -4162,9 +4268,20 @@
             "Silent bell, open road. I will take that, and the tolls."
           ],
           "goto": "menu"
+        },
+        "cold": {
+          "lines": [
+            "The League keeps no account in your name. Good day."
+          ]
         }
       },
       "openings": [
+        {
+          "if": [
+            "league<=-3"
+          ],
+          "goto": "cold"
+        },
         {
           "if": [
             "ending:wardens"
@@ -4477,9 +4594,20 @@
             "Silence. Fire does not need a bell. It keeps its own time."
           ],
           "goto": "menu"
+        },
+        "cold": {
+          "lines": [
+            "The fire does not warm those who spit in it. Go."
+          ]
         }
       },
       "openings": [
+        {
+          "if": [
+            "covenant<=-3"
+          ],
+          "goto": "cold"
+        },
         {
           "if": [
             "ending:wardens"
@@ -4792,9 +4920,83 @@
             "Silence. A closed question. I have never been so frustrated."
           ],
           "goto": "menu"
+        },
+        "vials_ask": {
+          "lines": [
+            "You have listened well. I keep a few vials from the long watches. They are yours, if you want them."
+          ],
+          "choices": [
+            {
+              "text": "Take the vials.",
+              "goto": "vials_got",
+              "if": [
+                "!neris:vials",
+                "circle>=1"
+              ],
+              "sets": [
+                "neris:vials"
+              ],
+              "gives": {
+                "mana": 3
+              }
+            },
+            {
+              "text": "Not now.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "vials_got": {
+          "lines": [
+            "Drink slowly. The first sip is the loud one."
+          ],
+          "goto": "menu"
+        },
+        "lens_ask": {
+          "lines": [
+            "The Circle trusts you with its better vials. These have been steeped in the deep."
+          ],
+          "choices": [
+            {
+              "text": "Take them.",
+              "goto": "lens_got",
+              "if": [
+                "!neris:steeped",
+                "circle>=3"
+              ],
+              "sets": [
+                "neris:steeped"
+              ],
+              "gives": {
+                "mana": 3,
+                "crystal": 2
+              }
+            },
+            {
+              "text": "Not now.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "lens_got": {
+          "lines": [
+            "Use them where the walls are loud."
+          ],
+          "goto": "menu"
+        },
+        "cold": {
+          "lines": [
+            "The Circle has stopped listening. Do mind the step."
+          ]
         }
       },
       "openings": [
+        {
+          "if": [
+            "circle<=-3"
+          ],
+          "goto": "cold"
+        },
         {
           "if": [
             "ending:wardens"
@@ -4847,6 +5049,21 @@
             "!sworn"
           ],
           "goto": "pledge"
+        },
+        {
+          "if": [
+            "circle>=3",
+            "neris:vials",
+            "!neris:steeped"
+          ],
+          "goto": "lens_ask"
+        },
+        {
+          "if": [
+            "circle>=1",
+            "!neris:vials"
+          ],
+          "goto": "vials_ask"
         },
         {
           "if": [
@@ -5001,9 +5218,89 @@
           "sets": [
             "heard:dobb:end"
           ]
+        },
+        "dobb:rations_ask": {
+          "lines": [
+            "The Captain says the Wardens look after those who look after the road.",
+            "There is a ration chest with your name on a slip of paper. I wrote it myself."
+          ],
+          "choices": [
+            {
+              "text": "Draw rations.",
+              "goto": "dobb:rations_got",
+              "if": [
+                "!dobb:rations",
+                "wardens>=1"
+              ],
+              "sets": [
+                "dobb:rations"
+              ],
+              "gives": {
+                "healing": 3
+              }
+            },
+            {
+              "text": "Not now.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "dobb:rations_got": {
+          "lines": [
+            "There. Do not make a habit of looking pleased about it."
+          ],
+          "goto": "menu"
+        },
+        "dobb:kit_ask": {
+          "lines": [
+            "You are a friend of the garrison, so I have put by something I should not.",
+            "Do not mention the locked shelf."
+          ],
+          "choices": [
+            {
+              "text": "Take the kit.",
+              "goto": "dobb:kit_got",
+              "if": [
+                "!dobb:kit",
+                "wardens>=3"
+              ],
+              "sets": [
+                "dobb:kit"
+              ],
+              "gives": {
+                "strength": 2,
+                "healing": 2
+              }
+            },
+            {
+              "text": "Not now.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "dobb:kit_got": {
+          "lines": [
+            "Use it well. It was not easy to spare."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
+        {
+          "if": [
+            "wardens>=3",
+            "dobb:rations",
+            "!dobb:kit"
+          ],
+          "goto": "dobb:kit_ask"
+        },
+        {
+          "if": [
+            "wardens>=1",
+            "!dobb:rations"
+          ],
+          "goto": "dobb:rations_ask"
+        },
         {
           "if": [
             "rusk:reported",
@@ -5153,9 +5450,88 @@
           "sets": [
             "heard:thatch:end"
           ]
+        },
+        "thatch:advance_ask": {
+          "lines": [
+            "Pip tells me you are good for it. I keep an advance in goods, not coin. Coin talks."
+          ],
+          "choices": [
+            {
+              "text": "Take the advance.",
+              "goto": "thatch:advance_got",
+              "if": [
+                "!thatch:advance",
+                "league>=1"
+              ],
+              "sets": [
+                "thatch:advance"
+              ],
+              "gives": {
+                "iron": 3,
+                "timber": 2
+              }
+            },
+            {
+              "text": "Not now.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "thatch:advance_got": {
+          "lines": [
+            "There. Do not make a habit of looking pleased about it."
+          ],
+          "goto": "menu"
+        },
+        "thatch:stock_ask": {
+          "lines": [
+            "The League sets stock aside for those it trusts. Sign nothing. Take it."
+          ],
+          "choices": [
+            {
+              "text": "Take the stock.",
+              "goto": "thatch:stock_got",
+              "if": [
+                "!thatch:stock",
+                "league>=3"
+              ],
+              "sets": [
+                "thatch:stock"
+              ],
+              "gives": {
+                "crystal": 3,
+                "heartstone": 1
+              }
+            },
+            {
+              "text": "Not now.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "thatch:stock_got": {
+          "lines": [
+            "Use it well. It was not easy to spare."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
+        {
+          "if": [
+            "league>=3",
+            "thatch:advance",
+            "!thatch:stock"
+          ],
+          "goto": "thatch:stock_ask"
+        },
+        {
+          "if": [
+            "league>=1",
+            "!thatch:advance"
+          ],
+          "goto": "thatch:advance_ask"
+        },
         {
           "if": [
             "inn:sold",
@@ -5305,9 +5681,87 @@
           "sets": [
             "heard:ash:end"
           ]
+        },
+        "ash:coals_ask": {
+          "lines": [
+            "Vael says you can have a few banked coals. They are in pots, so they do not bite."
+          ],
+          "choices": [
+            {
+              "text": "Take the coals.",
+              "goto": "ash:coals_got",
+              "if": [
+                "!ash:coals",
+                "covenant>=1"
+              ],
+              "sets": [
+                "ash:coals"
+              ],
+              "gives": {
+                "firepot": 2
+              }
+            },
+            {
+              "text": "Not now.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "ash:coals_got": {
+          "lines": [
+            "There. Do not make a habit of looking pleased about it."
+          ],
+          "goto": "menu"
+        },
+        "ash:ember_ask": {
+          "lines": [
+            "I made these for the Covenant, but Vael says you should have them. Do not drop them."
+          ],
+          "choices": [
+            {
+              "text": "Take the ember-ware.",
+              "goto": "ash:ember_got",
+              "if": [
+                "!ash:ember",
+                "covenant>=3"
+              ],
+              "sets": [
+                "ash:ember"
+              ],
+              "gives": {
+                "fireward": 2,
+                "strength": 1
+              }
+            },
+            {
+              "text": "Not now.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "ash:ember_got": {
+          "lines": [
+            "Use it well. It was not easy to spare."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
+        {
+          "if": [
+            "covenant>=3",
+            "ash:coals",
+            "!ash:ember"
+          ],
+          "goto": "ash:ember_ask"
+        },
+        {
+          "if": [
+            "covenant>=1",
+            "!ash:coals"
+          ],
+          "goto": "ash:coals_ask"
+        },
         {
           "if": [
             "fen:burned",

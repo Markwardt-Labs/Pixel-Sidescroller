@@ -65,7 +65,7 @@ Brass Warden, the Slag Colossus, the Slime Queen, the deepest gate of the Old Wo
 | Let it speak | Circle Trusted | The bell rings when the Hollow speaks, and the Circle writes it down |
 | Let it rest | Always | The clapper is stilled and no bell calls again |
 
-After an ending the people of the valley speak of it, and Tamsin stays in the belfry.
+After an ending the people of the valley speak of it, and Tamsin stays in the belfry. The belfry shows how the bell was ended: the Vesper hangs unless the League recast it or the Covenant burned it, and each ending leaves its hall's banner, brazier or chest in its place. The village square flies the ending's banner as well.
 
 ## Smaller choices
 
@@ -83,5 +83,7 @@ Smaller choices change a line, a prize or a point of standing, and none blocks t
 - Sentry Ivo hands over a report for Marr: carry it, or keep it back.
 - Old Garrick, Biscuit and the cats remark on Osk, the cairns and the ending, without anything changing.
 - Tamsin asks about the Workings, and may be told the truth about Osk or not.
+- The farmer's levy may be paid in coin, paid through the League, or refused.
+- A hall's second-rank members (Dobb, Thatch, Ash, Neris) ask a favour of a player it holds Friendly or better, and turn cold to one it holds Hostile.
 
 Talking to the rest of the village after the Moot, after a pledge or after an ending brings a reaction once.
