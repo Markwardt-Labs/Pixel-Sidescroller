@@ -86,4 +86,4 @@ Smaller choices change a line, a prize or a point of standing, and none blocks t
 - The farmer's levy may be paid in coin, paid through the League, or refused.
 - A hall's second-rank members (Dobb, Thatch, Ash, Neris) ask a favour of a player it holds Friendly or better, and turn cold to one it holds Hostile.
 
-Talking to the rest of the village after the Moot, after a pledge or after an ending brings a reaction once.
+Talking to the rest of the village after the Moot, after a pledge or after an ending brings a reaction once. Aldous, Hale, Torvald, Bram, Tobb, Garrick and Ivo each have their own line for every ending, once, and most for the Moot as well.

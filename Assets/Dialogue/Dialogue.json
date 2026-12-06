@@ -141,6 +141,60 @@
             "Hm. That sounds like him. Fine. Let him keep the hammer. I will have a better one by spring."
           ],
           "goto": "menu"
+        },
+        "end_wardens": {
+          "lines": [
+            "The Wardens ordered a hundred bell hammers and a rack to hang them on. A bell with a roster is a bell with a smith."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:smith:end_wardens"
+          ]
+        },
+        "end_league": {
+          "lines": [
+            "They melted the old bronze at my forge, and I cast the first coin from it. A coin I could sell the valley twice over."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:smith:end_league"
+          ]
+        },
+        "end_covenant": {
+          "lines": [
+            "The Brand will not stop talking about the kiln. I have lit my forge from it, and it burns white. I cannot say I mind."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:smith:end_covenant"
+          ]
+        },
+        "end_circle": {
+          "lines": [
+            "The Circle had me forge a tuning fork as long as my arm. It hums at night. I let it."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:smith:end_circle"
+          ]
+        },
+        "end_hush": {
+          "lines": [
+            "Nobody rings the bell, so nobody breaks a clapper. I am turning to ploughshares."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:smith:end_hush"
+          ]
+        },
+        "moot": {
+          "lines": [
+            "I made half the blades at that Moot. Not one came back for mending. Either they are good or everyone is dead."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:smith:moot"
+          ]
         }
       },
       "openings": [
@@ -151,6 +205,48 @@
             "!smith:feud"
           ],
           "goto": "kin"
+        },
+        {
+          "if": [
+            "ending:wardens",
+            "!heard:smith:end_wardens"
+          ],
+          "goto": "end_wardens"
+        },
+        {
+          "if": [
+            "ending:league",
+            "!heard:smith:end_league"
+          ],
+          "goto": "end_league"
+        },
+        {
+          "if": [
+            "ending:covenant",
+            "!heard:smith:end_covenant"
+          ],
+          "goto": "end_covenant"
+        },
+        {
+          "if": [
+            "ending:circle",
+            "!heard:smith:end_circle"
+          ],
+          "goto": "end_circle"
+        },
+        {
+          "if": [
+            "ending:hush",
+            "!heard:smith:end_hush"
+          ],
+          "goto": "end_hush"
+        },
+        {
+          "if": [
+            "moot:won",
+            "!heard:smith:moot"
+          ],
+          "goto": "moot"
         }
       ]
     },
@@ -889,6 +985,60 @@
           "sets": [
             "heard:hale:marr"
           ]
+        },
+        "moot": {
+          "lines": [
+            "The Moot. I had coin on the result and I will not say which way. Rules."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:forest_guard:moot"
+          ]
+        },
+        "end_wardens": {
+          "lines": [
+            "The east post keeps the bell watch now. I stand a double shift and I have not complained. Twice."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:forest_guard:end_wardens"
+          ]
+        },
+        "end_league": {
+          "lines": [
+            "League wagons come through my post daily. They stamp my sheet. Nobody has stamped my sheet before."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:forest_guard:end_league"
+          ]
+        },
+        "end_covenant": {
+          "lines": [
+            "The frost has gone off the paddock. The horses are cheerful and I find that suspicious."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:forest_guard:end_covenant"
+          ]
+        },
+        "end_circle": {
+          "lines": [
+            "Circle folk walk past at night and write things down. I have asked them to halt. They do. Then they keep writing."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:forest_guard:end_circle"
+          ]
+        },
+        "end_hush": {
+          "lines": [
+            "No bell to mark the watch. I count my own hours now, and I count them loudly."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:forest_guard:end_hush"
+          ]
         }
       },
       "openings": [
@@ -898,6 +1048,48 @@
             "!heard:hale:marr"
           ],
           "goto": "hale_marr"
+        },
+        {
+          "if": [
+            "moot:won",
+            "!heard:forest_guard:moot"
+          ],
+          "goto": "moot"
+        },
+        {
+          "if": [
+            "ending:wardens",
+            "!heard:forest_guard:end_wardens"
+          ],
+          "goto": "end_wardens"
+        },
+        {
+          "if": [
+            "ending:league",
+            "!heard:forest_guard:end_league"
+          ],
+          "goto": "end_league"
+        },
+        {
+          "if": [
+            "ending:covenant",
+            "!heard:forest_guard:end_covenant"
+          ],
+          "goto": "end_covenant"
+        },
+        {
+          "if": [
+            "ending:circle",
+            "!heard:forest_guard:end_circle"
+          ],
+          "goto": "end_circle"
+        },
+        {
+          "if": [
+            "ending:hush",
+            "!heard:forest_guard:end_hush"
+          ],
+          "goto": "end_hush"
         }
       ]
     },
@@ -1037,6 +1229,60 @@
           "sets": [
             "heard:aldous:neris"
           ]
+        },
+        "end_wardens": {
+          "lines": [
+            "They ring the bell by roster now. I have set my fire by it. It is the first clock I have ever trusted."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:wizard:end_wardens"
+          ]
+        },
+        "end_league": {
+          "lines": [
+            "The new bell has a cleaner note. I miss the old crack in it. One misses the strangest things."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:wizard:end_league"
+          ]
+        },
+        "end_covenant": {
+          "lines": [
+            "They burned it and the cold went out of the air. I foresaw that. I foresaw it with some regret."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:wizard:end_covenant"
+          ]
+        },
+        "end_circle": {
+          "lines": [
+            "It speaks, and the Circle writes down what it says. I have asked to read the pages. They have asked what I would trade."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:wizard:end_circle"
+          ]
+        },
+        "end_hush": {
+          "lines": [
+            "A valley with no bell. I foresaw the quiet. I did not foresee that the river would sound louder."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:wizard:end_hush"
+          ]
+        },
+        "moot": {
+          "lines": [
+            "I hear there was a Moot. I foresaw the winner, naturally. I said so to the fire, which did not object."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:wizard:moot"
+          ]
         }
       },
       "openings": [
@@ -1046,6 +1292,48 @@
             "!heard:aldous:neris"
           ],
           "goto": "neris_in"
+        },
+        {
+          "if": [
+            "ending:wardens",
+            "!heard:wizard:end_wardens"
+          ],
+          "goto": "end_wardens"
+        },
+        {
+          "if": [
+            "ending:league",
+            "!heard:wizard:end_league"
+          ],
+          "goto": "end_league"
+        },
+        {
+          "if": [
+            "ending:covenant",
+            "!heard:wizard:end_covenant"
+          ],
+          "goto": "end_covenant"
+        },
+        {
+          "if": [
+            "ending:circle",
+            "!heard:wizard:end_circle"
+          ],
+          "goto": "end_circle"
+        },
+        {
+          "if": [
+            "ending:hush",
+            "!heard:wizard:end_hush"
+          ],
+          "goto": "end_hush"
+        },
+        {
+          "if": [
+            "moot:won",
+            "!heard:wizard:moot"
+          ],
+          "goto": "moot"
         }
       ]
     },
@@ -1191,6 +1479,60 @@
             "Marr read it and did not shout. I did not know she could do that."
           ],
           "goto": "menu"
+        },
+        "end_wardens": {
+          "lines": [
+            "The bell rings from the Spire at dawn. I snapped to attention. Nobody was there to see it, and I did it anyway."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:hill_guard:end_wardens"
+          ]
+        },
+        "end_league": {
+          "lines": [
+            "A League clerk counted my arrows, then my boots. I do not know what for. I got a receipt."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:hill_guard:end_league"
+          ]
+        },
+        "end_covenant": {
+          "lines": [
+            "The Covenant lit the beacon on the hill. I am to guard it. It is warm. I have never had a warm post."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:hill_guard:end_covenant"
+          ]
+        },
+        "end_circle": {
+          "lines": [
+            "A Circle scribe asks me what the hill sounds like at night. I said, wind. She wrote down wind."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:hill_guard:end_circle"
+          ]
+        },
+        "end_hush": {
+          "lines": [
+            "No bell, no beacon, no orders. I walk the hill for my own sake and I am surprised how well I know it."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:hill_guard:end_hush"
+          ]
+        },
+        "moot": {
+          "lines": [
+            "They held a Moot and nobody told the hill. Marr says the wine was good and the swords were duller than advertised."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:hill_guard:moot"
+          ]
         }
       },
       "openings": [
@@ -1208,6 +1550,48 @@
             "done:muster"
           ],
           "goto": "report_after_y"
+        },
+        {
+          "if": [
+            "ending:wardens",
+            "!heard:hill_guard:end_wardens"
+          ],
+          "goto": "end_wardens"
+        },
+        {
+          "if": [
+            "ending:league",
+            "!heard:hill_guard:end_league"
+          ],
+          "goto": "end_league"
+        },
+        {
+          "if": [
+            "ending:covenant",
+            "!heard:hill_guard:end_covenant"
+          ],
+          "goto": "end_covenant"
+        },
+        {
+          "if": [
+            "ending:circle",
+            "!heard:hill_guard:end_circle"
+          ],
+          "goto": "end_circle"
+        },
+        {
+          "if": [
+            "ending:hush",
+            "!heard:hill_guard:end_hush"
+          ],
+          "goto": "end_hush"
+        },
+        {
+          "if": [
+            "moot:won",
+            "!heard:hill_guard:moot"
+          ],
+          "goto": "moot"
         }
       ]
     },
@@ -1653,6 +2037,51 @@
             "Bram says I said what? Ha. I did say that, once. I did not think anyone would carry it so far."
           ],
           "goto": "menu"
+        },
+        "end_wardens": {
+          "lines": [
+            "They ring the bell and Bram does not look up from the anvil. He is pleased. He is hiding it."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:smith_brother:end_wardens"
+          ]
+        },
+        "end_league": {
+          "lines": [
+            "Coin has come back to the valley. Bram bought me a whetstone with it. I wept a little. Do not tell him."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:smith_brother:end_league"
+          ]
+        },
+        "end_covenant": {
+          "lines": [
+            "The kiln burns blue over the hill. Bram says it is vulgar. He has been staring at it for an hour."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:smith_brother:end_covenant"
+          ]
+        },
+        "end_circle": {
+          "lines": [
+            "The bell hums at night and Bram bangs the anvil to answer. They are in tune. He will not admit it."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:smith_brother:end_circle"
+          ]
+        },
+        "end_hush": {
+          "lines": [
+            "A valley with no bell. Bram sleeps better. I see it in the way he lifts the hammer."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:smith_brother:end_hush"
+          ]
         }
       },
       "openings": [
@@ -1667,6 +2096,41 @@
             "smith:feud"
           ],
           "goto": "kin_f"
+        },
+        {
+          "if": [
+            "ending:wardens",
+            "!heard:smith_brother:end_wardens"
+          ],
+          "goto": "end_wardens"
+        },
+        {
+          "if": [
+            "ending:league",
+            "!heard:smith_brother:end_league"
+          ],
+          "goto": "end_league"
+        },
+        {
+          "if": [
+            "ending:covenant",
+            "!heard:smith_brother:end_covenant"
+          ],
+          "goto": "end_covenant"
+        },
+        {
+          "if": [
+            "ending:circle",
+            "!heard:smith_brother:end_circle"
+          ],
+          "goto": "end_circle"
+        },
+        {
+          "if": [
+            "ending:hush",
+            "!heard:smith_brother:end_hush"
+          ],
+          "goto": "end_hush"
         }
       ]
     },
@@ -2551,6 +3015,51 @@
           "sets": [
             "heard:garrick:ward"
           ]
+        },
+        "end_wardens": {
+          "lines": [
+            "Marr came down to the Workings with a roster. I told her what I told the dust. She wrote it down and nodded."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:miner:end_wardens"
+          ]
+        },
+        "end_league": {
+          "lines": [
+            "The League want to lease the Workings. I told them the dust has a prior claim."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:miner:end_league"
+          ]
+        },
+        "end_covenant": {
+          "lines": [
+            "The Covenant keeps a brazier at the mouth now. It is the first warm hour I have had underground in years."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:miner:end_covenant"
+          ]
+        },
+        "end_circle": {
+          "lines": [
+            "A young woman from the Circle sat with me an hour and asked what the Workings sound like. I said, like waiting."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:miner:end_circle"
+          ]
+        },
+        "end_hush": {
+          "lines": [
+            "I was the only one who did not mind the quiet. I have had forty years of it."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:miner:end_hush"
+          ]
         }
       },
       "openings": [
@@ -2567,6 +3076,41 @@
             "!heard:garrick:ward"
           ],
           "goto": "ward_in"
+        },
+        {
+          "if": [
+            "ending:wardens",
+            "!heard:miner:end_wardens"
+          ],
+          "goto": "end_wardens"
+        },
+        {
+          "if": [
+            "ending:league",
+            "!heard:miner:end_league"
+          ],
+          "goto": "end_league"
+        },
+        {
+          "if": [
+            "ending:covenant",
+            "!heard:miner:end_covenant"
+          ],
+          "goto": "end_covenant"
+        },
+        {
+          "if": [
+            "ending:circle",
+            "!heard:miner:end_circle"
+          ],
+          "goto": "end_circle"
+        },
+        {
+          "if": [
+            "ending:hush",
+            "!heard:miner:end_hush"
+          ],
+          "goto": "end_hush"
         }
       ]
     },
@@ -2679,6 +3223,60 @@
           "sets": [
             "heard:torvald:ward"
           ]
+        },
+        "end_wardens": {
+          "lines": [
+            "They ring it down the pass at dawn. The wolves lift their heads and put them down again. Better than silence."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:guide:end_wardens"
+          ]
+        },
+        "end_league": {
+          "lines": [
+            "A League lamp hangs at the foot of the pass now. Folk come up again. I have started to guide them up, too."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:guide:end_league"
+          ]
+        },
+        "end_covenant": {
+          "lines": [
+            "The ledges are bare stone. The ice ran off them in a morning. I am a guide with nothing to warn anyone about."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:guide:end_covenant"
+          ]
+        },
+        "end_circle": {
+          "lines": [
+            "Something answers the bell from up the pass, now and then. The Circle pays me to stand here and not answer back."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:guide:end_circle"
+          ]
+        },
+        "end_hush": {
+          "lines": [
+            "The pass is only cold now, not wicked. I am not sure I like the change."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:guide:end_hush"
+          ]
+        },
+        "moot": {
+          "lines": [
+            "Word reached the pass of a Moot below. A trader told it badly, and three times. I enjoyed all three."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:guide:moot"
+          ]
         }
       },
       "openings": [
@@ -2688,6 +3286,48 @@
             "!heard:torvald:ward"
           ],
           "goto": "ward_seen"
+        },
+        {
+          "if": [
+            "ending:wardens",
+            "!heard:guide:end_wardens"
+          ],
+          "goto": "end_wardens"
+        },
+        {
+          "if": [
+            "ending:league",
+            "!heard:guide:end_league"
+          ],
+          "goto": "end_league"
+        },
+        {
+          "if": [
+            "ending:covenant",
+            "!heard:guide:end_covenant"
+          ],
+          "goto": "end_covenant"
+        },
+        {
+          "if": [
+            "ending:circle",
+            "!heard:guide:end_circle"
+          ],
+          "goto": "end_circle"
+        },
+        {
+          "if": [
+            "ending:hush",
+            "!heard:guide:end_hush"
+          ],
+          "goto": "end_hush"
+        },
+        {
+          "if": [
+            "moot:won",
+            "!heard:guide:moot"
+          ],
+          "goto": "moot"
         }
       ]
     },
