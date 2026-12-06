@@ -462,6 +462,7 @@ Greatweapons.Make();
 Shields.Make();
 Ash.Make();
 Workings.Make();
+Factions.Make();
 Arms.Mark(columns);
 RightHand.Make(columns);
 
@@ -11845,6 +11846,297 @@ internal static class Workings
                     if (colors.TryGetValue(icons[i][y][x], out uint color))
                     {
                         sheet.Set(((89 + i) * 18) + x, y, color);
+                    }
+                }
+            }
+        }
+
+        Png.Write(path, sheet);
+    }
+}
+
+/// <summary>The four factions' people, banners and charms, and the great bell's silent shape.</summary>
+internal static class Factions
+{
+    private static readonly uint Line = 0xFF0F0B0C;
+
+    private static readonly uint[] Stone = [0xFF0F0B0C, 0xFF22222A, 0xFF363843, 0xFF4C505C, 0xFF676C78, 0xFF868C96, 0xFFAEB2B8];
+
+    private static readonly uint[] Brass = [0xFF170D06, 0xFF3C260C, 0xFF654212, 0xFF92621A, 0xFFBE8A24, 0xFFE4B438, 0xFFFFE27A];
+
+    private static readonly uint[] Timber = [0xFF0F0B0C, 0xFF241710, 0xFF3A2619, 0xFF533823, 0xFF704C2E, 0xFF8E643D, 0xFFAC8050];
+
+    public static void Make()
+    {
+        // Who wears what: the source sheet, the hue of the cloth, how strongly it is colored and how bright.
+        Garb("Guard", "Marr", 0.60, 0.50, 1.15);
+        Garb("PitMaster", "Dobb", 0.60, 0.45, 1.0);
+        Garb("Bard", "Pip", 0.115, 0.80, 1.0);
+        Garb("Grandmother", "Thatch", 0.105, 0.70, 1.05);
+        Garb("Orla", "Vael", 0.995, 0.65, 0.85);
+        Garb("Baker", "Ash", 0.02, 0.55, 0.95);
+        Garb("Wizard", "Neris", 0.77, 0.50, 1.1);
+        Garb("Ansel", "Osk", 0.0, 0.05, 1.1);
+        Garb("Guide", "Tamsin", 0.44, 0.50, 0.9);
+        Garb("Wizard", "Hollow", 0.80, 0.45, 0.45);
+        foreach ((string name, double hue, double saturation) in new[] { ("Wardens", 0.60, 0.62), ("League", 0.115, 0.78), ("Covenant", 0.0, 0.85), ("Circle", 0.77, 0.55) })
+        {
+            Banner(name, hue, saturation);
+        }
+
+        Cairn();
+        Vesper();
+        Icons("Assets/Items/Icons.png");
+    }
+
+    private static uint FromHsv(double hue, double saturation, double value)
+    {
+        double chroma = value * saturation;
+        double sector = (hue % 1 + 1) % 1 * 6;
+        double second = chroma * (1 - Math.Abs((sector % 2) - 1));
+        (double red, double green, double blue) = (int)sector switch
+        {
+            0 => (chroma, second, 0.0),
+            1 => (second, chroma, 0.0),
+            2 => (0.0, chroma, second),
+            3 => (0.0, second, chroma),
+            4 => (second, 0.0, chroma),
+            _ => (chroma, 0.0, second),
+        };
+        double floor = value - chroma;
+        return 0xFF000000 | ((uint)Math.Round((red + floor) * 255) << 16) | ((uint)Math.Round((green + floor) * 255) << 8) | (uint)Math.Round((blue + floor) * 255);
+    }
+
+    // Everything that is cloth, as against skin, hair, leather and the dark outline, takes the faction's hue.
+    private static void Garb(string source, string name, double hue, double saturation, double gain)
+    {
+        Image sheet = Png.Read($"Assets/Characters/{source}.png");
+        Image result = Frost.Repaint(sheet, (_, _, pixel) =>
+        {
+            (double h, double s, double v) = Frost.Shade(pixel);
+            bool skin = h is > 0.02 and < 0.13 && s is > 0.18 and < 0.7 && v > 0.5;
+            bool leather = h is > 0.02 and < 0.13 && s > 0.3 && v < 0.5;
+            if (v < 0.16 || skin || leather)
+            {
+                return pixel;
+            }
+
+            if (s < 0.18 && v < 0.3)
+            {
+                return pixel;
+            }
+
+            return FromHsv(hue, Math.Clamp(Math.Max(s, 0.3) * saturation / 0.5, 0.04, 0.9), Math.Clamp(v * gain, 0, 1));
+        });
+        Png.Write($"Assets/Characters/{name}.png", result);
+    }
+
+    private static void Banner(string name, double hue, double saturation)
+    {
+        Image source = Png.Read("Assets/Props/Banner.png");
+        Image result = Frost.Repaint(source, (_, _, pixel) =>
+        {
+            (double h, double s, double v) = Frost.Shade(pixel);
+            return s > 0.45 && (h < 0.06 || h > 0.9) ? FromHsv(hue, saturation, v) : pixel;
+        });
+        Png.Write($"Assets/Props/Banner{name}.png", result);
+    }
+
+    // A heap of stones, laid where something was put to rest.
+    private static void Cairn()
+    {
+        Image picture = new(26, 22);
+        foreach ((int cx, int cy, int radius, int tone) in new[] { (7, 17, 6, 3), (18, 17, 7, 4), (12, 11, 6, 4), (13, 5, 4, 5) })
+        {
+            for (int y = cy - radius; y <= cy + radius; y++)
+            {
+                for (int x = cx - radius - 2; x <= cx + radius + 2; x++)
+                {
+                    double dx = (x - cx) / (radius + 2.0);
+                    double dy = (y - cy) / (double)radius;
+                    double d = (dx * dx) + (dy * dy);
+                    if (d > 1 || x < 0 || y < 0 || x >= 26 || y >= 22)
+                    {
+                        continue;
+                    }
+
+                    int shade = d > 0.72 ? 0 : Math.Clamp(tone + (dx < -0.2 && dy < 0 ? 1 : dx > 0.3 ? -1 : 0), 1, 6);
+                    picture.Set(x, y, shade == 0 ? Line : Stone[shade]);
+                }
+            }
+        }
+
+        Png.Write("Assets/Props/Cairn.png", picture);
+    }
+
+    // Vesper hangs from its yoke with nothing in it: the tongue is gone.
+    private static void Vesper()
+    {
+        Image picture = new(72, 96);
+        for (int x = 8; x < 64; x++)
+        {
+            for (int y = 0; y < 8; y++)
+            {
+                picture.Set(x, y, y == 0 || y == 7 || x == 8 || x == 63 ? Line : Timber[y < 3 ? 5 : y < 5 ? 4 : 3]);
+            }
+        }
+
+        picture.Set(34, 8, Line);
+        picture.Set(37, 8, Line);
+        for (int y = 8; y < 14; y++)
+        {
+            for (int x = 34; x < 38; x++)
+            {
+                picture.Set(x, y, x is 34 or 37 ? Line : Stone[y % 2 == 0 ? 4 : 3]);
+            }
+        }
+
+        for (int y = 12; y < 84; y++)
+        {
+            double t = (y - 12) / 71.0;
+            double half = 9 + (26 * Math.Pow(t, 1.5));
+            for (int x = 0; x < 72; x++)
+            {
+                double across = (x - 35.5) / half;
+                if (Math.Abs(across) > 1)
+                {
+                    continue;
+                }
+
+                bool edge = Math.Abs(across) > 0.9 || y == 83;
+                int tone = across < -0.55 ? 6 : across < -0.1 ? 5 : across < 0.4 ? 4 : across < 0.75 ? 3 : 2;
+                if (y is 40 or 41 or 66 or 67)
+                {
+                    tone = Math.Max(tone - 2, 1);
+                }
+
+                picture.Set(x, y, edge ? Line : Brass[tone]);
+            }
+        }
+
+        for (int x = 7; x < 65; x++)
+        {
+            double across = (x - 35.5) / 29.0;
+            if (Math.Abs(across) < 1)
+            {
+                int dip = (int)(4 * (1 - (across * across)));
+                picture.Set(x, 84, Line);
+                picture.Set(x, 85, Line);
+                if (x > 10 && x < 62)
+                {
+                    picture.Set(x, 85 + dip, Line);
+                }
+            }
+        }
+
+        Png.Write("Assets/Props/Vesper.png", picture);
+    }
+
+    // The four charms go after the icons already there.
+    private static void Icons(string path)
+    {
+        Image old = Png.Read(path);
+        Image sheet = new(95 * 18, 18);
+        sheet.Paste(old.Crop(0, 0, 91 * 18, 18), 0, 0);
+        Dictionary<char, uint> colors = new()
+        {
+            ['#'] = Line, ['d'] = 0xFF1C2848, ['b'] = 0xFF4561A6, ['B'] = 0xFF94AEE2, ['w'] = 0xFFEAF4FF,
+            ['r'] = Brass[2], ['o'] = Brass[4], ['O'] = Brass[5], ['y'] = 0xFFFFC44A, ['Y'] = 0xFFFFF2B0,
+            ['e'] = 0xFF6A1010, ['E'] = 0xFFC8321C, ['f'] = 0xFFFF7A28, ['F'] = 0xFFFFD060,
+            ['p'] = 0xFF42296C, ['P'] = 0xFF7E58B8, ['q'] = 0xFFD0B4F0, ['g'] = 0xFF9CA0B2,
+        };
+        string[][] icons =
+        [
+            [
+                "..................",
+                "....##########....",
+                "...#bbbbbbbbbb#...",
+                "..#bBBBBwwBBBBb#..",
+                "..#bBdbbwwbbdBb#..",
+                "..#bBdbbwwbbdBb#..",
+                "..#bBdwwwwwwdBb#..",
+                "..#bBdwwwwwwdBb#..",
+                "..#bBdbbwwbbdBb#..",
+                "..#bBdbbwwbbdBb#..",
+                "...#bBdbwwbdBb#...",
+                "...#bbBdwwdBbb#...",
+                "....#bbBddBbb#....",
+                ".....#bbbBbb#.....",
+                "......#bbbb#......",
+                ".......####.......",
+                "..................",
+                "..................",
+            ],
+            [
+                ".......####.......",
+                "......#OooO#......",
+                ".......####.......",
+                "......#r##r#......",
+                ".....#r#yy#r#.....",
+                ".....#r#YY#r#.....",
+                ".....#r#yy#r#.....",
+                ".....#r#YY#r#.....",
+                ".....#r#yy#r#.....",
+                "......#r##r#......",
+                ".....#OOOOOOo#....",
+                ".....#orrrrro#....",
+                "......######......",
+                "..................",
+                "..................",
+                "..................",
+                "..................",
+                "..................",
+            ],
+            [
+                "..................",
+                "........F.........",
+                ".......fF.........",
+                "......fFF#........",
+                "......fFfF#.......",
+                ".....#EfFfE#......",
+                "....#EEfFffE#.....",
+                "....#EEEffEEe#....",
+                "...#eEEEEEEEee#...",
+                "...#eEEEEEEEee#...",
+                "....#eEEEEEee#....",
+                ".....##eeeee##....",
+                ".......#####......",
+                "..................",
+                "..................",
+                "..................",
+                "..................",
+                "..................",
+            ],
+            [
+                "..................",
+                "..................",
+                "......######......",
+                "....##PPPPPP##....",
+                "...#PqqqPPPPpP#...",
+                "..#PqwwqPPPPPpP#..",
+                "..#PqwwqPppPPpP#..",
+                "..#PPqqPPppPPpP#..",
+                "..#pPPPPPPPPPpp#..",
+                "...#pPPPPPPPpp#...",
+                "....##pppppp##....",
+                "......######......",
+                "..................",
+                "..................",
+                "..................",
+                "..................",
+                "..................",
+                "..................",
+            ],
+        ];
+        for (int i = 0; i < icons.Length; i++)
+        {
+            for (int y = 0; y < 18; y++)
+            {
+                for (int x = 0; x < 18; x++)
+                {
+                    if (colors.TryGetValue(icons[i][y][x], out uint color))
+                    {
+                        sheet.Set(((91 + i) * 18) + x, y, color);
                     }
                 }
             }

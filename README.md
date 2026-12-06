@@ -17,7 +17,7 @@ as the troll at its head. Southwest lies the Mirefen, a marsh of black water and
 big as a hut. On the eastern heights stands the Windspire, a bell tower of levers, bells and rising winds, with a
 brass guardian at the top. Under the tavern is a fighting pit, where trials come in waves. Gain levels, discover and train traits, gather materials, forge better gear and brew
 potions, grow herbs, wear charms, fish the streams and the cave lake, trade at the village stall, hunt for treasure, take
-bounties and run errands for the people you meet, by day or night, in sun or rain, alone or with up to three
+bounties and take the side of one of four halls in the story of a silent bell, by day or night, in sun or rain, alone or with up to three
 friends joining over the network. Built with Godot 4.7 and C#; dependency licenses are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). Most of the art was made with an AI image generator and then
 reduced to a true pixel grid, Frostfell's, the Mirefen's, the Windspire's, the Ashlands' and the pit's were drawn or recolored from it by script, the world map's tiles and landmarks are from
@@ -105,7 +105,7 @@ Tab opens the character screens, one tab each:
 | Inventory | Items, materials, charms and forged upgrades; choose one to keep at hand, or a charm to wear |
 | Gear | The weapons, outfits and hats you own; choose one to equip it or take it off |
 | Traits | The traits you have discovered, where points are spent and taken back |
-| Journal | The quests you have taken on |
+| Journal | The quests you have taken on, and the halls you have met |
 | Recipes | The potions you know and what the forging you know of costs |
 | Map | The world map: the areas you have discovered, the roads between them and where you are |
 | Bestiary | What you have felled, what you know of it and what that is worth |
@@ -210,7 +210,7 @@ wilderness, to the area you set out from), and any place without enemies restore
 
 In a conversation, E, Enter or Space finish the line and then continue, W / S or Up / Down pick a reply, and
 Esc or C walk away (gamepad: Y or A, D-pad or left stick, B). The mouse can click through lines and pick
-replies. Who you have already met is remembered in your saved game.
+replies. Who you have already met, and the choices you have made, are remembered in your saved game.
 
 In the wardrobe, S or Down (or E) steps into the choices, W / S or Up / Down pick a line, A / D or Left / Right
 change it, and E or Enter select. W or Up past the first line steps back out, where A / D turn tabs again. C opens
@@ -502,6 +502,10 @@ wear one at first and two from level 5.
 | Skylark Feather | Hold jump in the air to glide down | The Brass Warden |
 | Salamander Scale | Flame vents and thrown coals cannot burn you | The Slag Colossus |
 | Foreman's Lamp | Hauls from the Old Workings hold a quarter more coins, and each trip down opens with a boon | Clearing the deepest chamber of the Old Workings |
+| Warden's Seal | Whatever strikes you does a tenth less harm | Swearing to the Bellwardens |
+| League Lantern | Fallen enemies leave a fifth more coins, and coins fly to you from twice as far | Swearing to the Lantern League |
+| Covenant Brand | Blades and arrows are set alight, unless something else already coats them | Swearing to the Ember Covenant |
+| Circle's Lens | The Art meter fills a third faster, and spells cost a tenth less mana | Swearing to the Pale Circle |
 
 ## Bounties
 
@@ -542,8 +546,9 @@ game it goes on while anyone is still in the pit.
 | Initiate's | 3 | 60 coins, 120 XP, 3 healing draughts |
 | Veteran's | 4 | 130 coins, 260 XP, 4 iron ore, 2 crystal shards |
 | Champion's | 4 | 220 coins, 450 XP, 2 heartstones, Victor's Laurel |
+| The Moot's | 4 | 150 coins, 400 XP |
 
-Each is opened by winning the one before, and the gong offers only those opened. Winning again pays a quarter of the coins and experience, and your
+Each is opened by winning the one before, and the gong offers only those opened. The Moot's is opened by naming a banner to Brannoch for the Moot instead. Winning again pays a quarter of the coins and experience, and your
 quickest time is kept. What falls in the pit counts like anything felled elsewhere. In a shared game, everyone in
 the pit fights the same trial and each is paid for their own record.
 
@@ -656,10 +661,17 @@ Like other enemies, the king is back each time you return. The first fall leaves
 
 A gold `!` over a head always means a quest: either that one has an errand for you (talk to them and take it on, or
 not yet), or one of your quests is after them, as the person to carry word to or an enemy still to be brought down.
-Errands ask you to gather materials, defeat enemies or carry word. A gold `?` marks who to report to once it
-is done, and a grey one an errand of theirs still under way. Rewards are coins, potions, materials, free
-upgrades and a recipe. Your bounty and the first quests are tracked at the top right, three lines in all, and the
-Journal tab (J) lists those you have taken on, telling what a finished one paid. Quests are saved with your game.
+Errands are mostly the story's and the errands of people you have come to know: hearing the halls out, settling the
+cairns, choosing a champion, climbing the tower. A few ask you to defeat an enemy or carry word. A gold `?` marks who
+to report to once it is done, and a grey one an errand of theirs still under way. Rewards are coins, potions,
+materials, free upgrades, recipes and charms. Your bounty and the first quests are tracked at the top right, three
+lines in all, and the Journal tab (J) lists those you have taken on, telling what a finished one paid. Quests are saved
+with your game.
+
+A quest may also wait on what you have done: it is offered only once a hall has been met or sworn to, a cairn settled
+or the Moot won, and a choice made in talk can end one (such as what is done with a guard who missed his watch).
+
+The people with errands of their own, outside the story's halls:
 
 | Quest giver | Where |
 |-------------|-------|
@@ -673,17 +685,28 @@ Journal tab (J) lists those you have taken on, telling what a finished one paid.
 | Baker | Outdoors: wants to know why the great bell is silent |
 | Ansel the Watchwarden | The foot of the Windspire (the baker sends you) |
 | Orla the Charburner | The camp in the Ashlands (the forest guard sends you) |
-| Village cat, Lark the bard | The village and the tavern: both are after fish |
 
-The forest guard has further errands once their first one is done, and so has the miner: slimes in the cave, then
-the spiders there and then the Slime Queen, and the bats of the Barrow. The wizard, once helped, has a use for
-grave relics, and the smith, once his word is carried, for a heartstone. Gran Elsbeth wants ember jelly for her stove
-once she has her pot, and the farmer, once the fence is mended, has a friend for you. Torvald wants the wolves
-thinned, then three frost pelts (for which they line your coat) and the troll gone. Brannoch wants shieldbearers
-beaten, then old bones, and also a champion's crest and after it three more. Sedge wants toads thinned, then two mud eels and Old Gulper gone, and has a use for
-mirebloom. Ansel wants brass cogs back, and the sappers cleared out before the Brass Warden is silenced. Orla wants
-emberbloom, then the cinder hounds thinned and the Slag Colossus put out. Wenna wants two chambers cleared in one trip,
-then star iron brought up (for which your edge is tempered) and every gate opened in one trip.
+## The story and the four halls
+
+The great bell of the Windspire, the Vesper, has hung silent since spring, and the cold is rising from the Old
+Workings. Four halls disagree about why and what to do, and you are asked by each:
+
+| Hall | Where | Aim | Sworn to, you get |
+|------|-------|-----|-------------------|
+| The Bellwardens | The garrison in the village | Keep the bell tolling, whatever it costs | Warden's Seal |
+| The Lantern League | The exchange in the village | Let the valley stand on its own feet | League Lantern, and kinder prices at the stall |
+| The Ember Covenant | The kiln in the Ashlands | Burn away what is rotten and begin again | Covenant Brand |
+| The Pale Circle | The orrery in the Wilds | Learn what lies beneath before deciding | Circle's Lens |
+
+Talk to a hall's head to meet it. Each has a first errand; once it is done an oath is offered, which gives its charm
+and counts for the hall and against its rival (the Wardens against the Covenant, the League against the Circle). The
+Journal tab lists the halls you have met, how they regard you and who you are sworn to.
+
+The story runs from Gran's request to hear two halls out, through the four cairns (each mended by hand or handed to a
+hall), a Moot fought in the pit under a hall's banner, and the climb to the belfry, to the bell itself, where
+what you have done decides which ways of ending the story the Hollow offers. Along the way smaller choices (what to
+do with a guard who missed his watch, a tavern's debt, a stranger in the Old Workings) change what people say and who
+likes you.
 
 ## Biscuit and buried caches
 
@@ -850,5 +873,6 @@ inside. To run from source, run `dotnet run --file Scripts/Run.cs` and press F5 
 | [Docs/Api.md](Docs/Api.md) | The design and flow of the game's code |
 | [Docs/Usage.md](Docs/Usage.md) | How to extend the game: levels, characters, tuning |
 | [Docs/Architecture.md](Docs/Architecture.md) | The high-level design decisions |
+| [Docs/Story.md](Docs/Story.md) | The story: the halls, the acts, the choices and the endings |
 | [Docs/Components/](Docs/Components/) | Detail for individual components, one file each |
 | [Docs/Project.md](Docs/Project.md) | This repository's tooling and workflow: `Scripts/`, publishing, CI |

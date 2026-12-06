@@ -9,6 +9,16 @@ A quest is locked until the one it follows is done, then offered, under way, rea
 Only two things are saved, in the satchel: a count for each quest under way and the list of those finished.
 The state is worked out from them, so a reworded or newly added quest needs no change to saved games.
 
+## Story quests
+
+A quest can wait on the story (`Requires`) as well as the quest it follows, and be completed by it: a `Flag` objective
+is met when the named flags hold (as many as its count), and an `Arrive` objective once the named place has been
+visited. Handing a quest in can set flags, shift a hall's standing and give a charm (`Sets`, `Shift`, `Charm`), and
+its thanks can lead into a node of the reporter's script (`Scene`), which is where a choice follows the telling.
+
+A quest for a choice the player makes in talk (a guard reported or let go, a deed sold or kept) is a `Flag` objective on
+the flags either choice sets, with the choice itself written as openings in the speaker's own script.
+
 ## Progress
 
 Gathering is judged by what is carried, so brewing or forging with the materials takes progress away again,

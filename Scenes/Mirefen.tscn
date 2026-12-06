@@ -46,6 +46,7 @@
 [ext_resource type="TileSet" path="res://Assets/Terrain/Mire.tres" id="mire_tiles"]
 [ext_resource type="Script" path="res://Source/World/Tome.cs" id="tome_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Tome.png" id="tome_art"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Cairn.png" id="x1"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_cou5c"]
 atlas = ExtResource("16_wgyor")
@@ -1186,3 +1187,13 @@ centered = false
 offset = Vector2(-12, -11)
 hframes = 2
 visible = false
+
+[node name="WardCairn" type="Node2D" parent="Npcs"]
+position = Vector2(2700, 358)
+script = ExtResource("npc")
+Character = "cairn_fen"
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/WardCairn"]
+texture = ExtResource("x1")
+centered = false
+offset = Vector2(-13, -22)

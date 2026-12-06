@@ -49,14 +49,16 @@ internal sealed class WorldMapTests(Node testScene) : TestClass(testScene)
     public void ShowsOnlyMajorAreas()
     {
         geography.Sites.Select(site => site.Place).ShouldBe([Location.Frostfell, Location.Mirefen, Location.Village, Location.Wilds, Location.Ashlands]);
-        geography.SiteOf(Location.Village).Zones.Select(zone => zone.Place).ShouldBe([Location.Cottage, Location.Tavern, Location.Pit, Location.Cave, Location.Workings, Location.Spire]);
-        geography.SiteOf(Location.Wilds).Zones.Select(zone => zone.Place).ShouldBe([Location.Barrow]);
+        geography.SiteOf(Location.Village).Zones.Select(zone => zone.Place).ShouldBe([Location.Cottage, Location.Tavern, Location.Garrison, Location.Exchange, Location.Pit, Location.Cave, Location.Workings, Location.Spire, Location.Belfry]);
+        geography.SiteOf(Location.Wilds).Zones.Select(zone => zone.Place).ShouldBe([Location.Barrow, Location.Orrery]);
+        geography.SiteOf(Location.Ashlands).Zones.Select(zone => zone.Place).ShouldBe([Location.Kiln]);
         foreach (Location place in Enum.GetValues<Location>().Where(place => new AreaNetwork().RoadAt(place) is null))
         {
             Location area = place switch
             {
-                Location.Cottage or Location.Tavern or Location.Pit or Location.Cave or Location.Workings or Location.Spire => Location.Village,
-                Location.Barrow => Location.Wilds,
+                Location.Cottage or Location.Tavern or Location.Garrison or Location.Exchange or Location.Pit or Location.Cave or Location.Workings or Location.Spire or Location.Belfry => Location.Village,
+                Location.Barrow or Location.Orrery => Location.Wilds,
+                Location.Kiln => Location.Ashlands,
                 _ => place,
             };
             geography.SiteOf(place).Place.ShouldBe(area);

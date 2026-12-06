@@ -15,6 +15,7 @@
 [ext_resource type="Texture2D" path="res://Assets/Characters/Cat.png" id="11_sa7l6"]
 [ext_resource type="Texture2D" path="res://Assets/Characters/Grandmother.png" id="12_bno5d"]
 [ext_resource type="Script" path="res://Source/World/Door.cs" id="13_0kxa3"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Osk.png" id="x1"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_3qt1j"]
 atlas = ExtResource("4_tj6rb")
@@ -189,3 +190,15 @@ offset = Vector2(-22, -48)
 position = Vector2(338, 316)
 script = ExtResource("station_script")
 Kind = 1
+
+[node name="Osk" type="Node2D" parent="Npcs"]
+position = Vector2(420, 314)
+script = ExtResource("10_wiwq0")
+Character = "osk"
+Appears = "osk:hidden"
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Osk"]
+texture = ExtResource("x1")
+centered = false
+offset = Vector2(-32, -64)
+hframes = 5

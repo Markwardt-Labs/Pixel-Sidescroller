@@ -24,6 +24,17 @@ mouse acts on release, because its press is also the attack input.
 A reply may name a quest to take on or traits to teach. The panel only reports the reply given and `Game` acts on
 it, so the panel knows nothing of quests or traits. What was taught is announced as the talk closes.
 
+## Story in talk
+
+A speaker's script can open on a different node by the story (`Openings`: the first whose conditions hold wins, ahead
+of the usual greeting, so such a node must lead on to the ordinary hub if the talk is to carry on), and a node can send
+the talk on by the story (`Branches`, ahead of its `Goto`). A reply can be hidden by it (`If`) and can change it (`Sets`,
+`Shift`, and also `Pays`, `Gives` and `Grants`, which `Game` acts on like a quest's reward). When a quest is offered or
+handed in as the talk begins, its own nodes replace the openings for that talk.
+
+A node reached only through an opening, a branch or a quest's `Scene` is still reached, so the script's tests follow
+those links too. Anything written there that names a hall or a place says no more than the speaker knows.
+
 ## Lessons
 
 A trainer's entry has a `lesson`: the reply that asks for it, the lines it is given in and the traits it teaches.

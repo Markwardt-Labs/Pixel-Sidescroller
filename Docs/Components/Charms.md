@@ -9,6 +9,12 @@ whether poison takes hold or feet slide), `IVitals.Haste` or what `Game` does as
 it off counts at once and there is nothing to undo. In a shared game each player's own charms therefore reach
 the fight the same way their gear does, with nothing more to send.
 
+## Halls' charms
+
+Each hall's oath hands over its own charm (Seal, Coin, Brand, Lens) through the same `Grant` that rewards use, so they
+are worn, saved and swapped like any other. The League's also lifts the coins fallen enemies leave (`Fortune`), applied
+where `Game` scatters them.
+
 ## Saving
 
 Ownership is a level in the satchel's upgrades and what is worn a list in its saved state, longest worn first.

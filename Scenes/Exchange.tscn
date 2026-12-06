@@ -1,0 +1,149 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/TavernRoom.png" id="r1"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Door.png" id="r2"]
+[ext_resource type="Texture2D" path="res://Assets/Props/BannerLeague.png" id="r3"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Crate.png" id="r4"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Chest.png" id="r5"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Barrels.png" id="r6"]
+[ext_resource type="Texture2D" path="res://Assets/Props/BarCounter.png" id="r7"]
+[ext_resource type="Script" path="res://Source/World/Npc.cs" id="r8"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Pip.png" id="r9"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Thatch.png" id="r10"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Osk.png" id="r11"]
+[ext_resource type="Script" path="res://Source/World/Door.cs" id="r12"]
+[ext_resource type="Script" path="res://Source/World/Level.cs" id="r13"]
+
+[sub_resource type="RectangleShape2D" id="floor"]
+size = Vector2(1024, 44)
+
+[sub_resource type="RectangleShape2D" id="wall"]
+size = Vector2(16, 720)
+
+[node name="Exchange" type="Node2D"]
+script = ExtResource("r13")
+Size = Vector2i(960, 360)
+
+[node name="Backdrop" type="Sprite2D" parent="."]
+modulate = Color(1, 0.95, 0.8, 1)
+texture = ExtResource("r1")
+centered = false
+
+[node name="Furniture" type="Node2D" parent="."]
+
+[node name="Staged" type="Node2D" parent="."]
+
+[node name="Npcs" type="Node2D" parent="."]
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="Door" type="Sprite2D" parent="Furniture"]
+position = Vector2(40, 301)
+texture = ExtResource("r2")
+centered = false
+offset = Vector2(-22, -66)
+
+[node name="Banner0" type="Sprite2D" parent="Furniture"]
+position = Vector2(200, 316)
+texture = ExtResource("r3")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Banner1" type="Sprite2D" parent="Furniture"]
+position = Vector2(500, 316)
+texture = ExtResource("r3")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Banner2" type="Sprite2D" parent="Furniture"]
+position = Vector2(790, 316)
+texture = ExtResource("r3")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Crate" type="Sprite2D" parent="Furniture"]
+position = Vector2(120, 316)
+texture = ExtResource("r4")
+centered = false
+offset = Vector2(-14, -27)
+
+[node name="Chest" type="Sprite2D" parent="Furniture"]
+position = Vector2(880, 316)
+texture = ExtResource("r5")
+centered = false
+offset = Vector2(-20, -31)
+
+[node name="Barrels" type="Sprite2D" parent="Furniture"]
+position = Vector2(920, 316)
+texture = ExtResource("r6")
+centered = false
+offset = Vector2(-26, -55)
+
+[node name="Counter" type="Sprite2D" parent="Furniture"]
+position = Vector2(400, 314)
+texture = ExtResource("r7")
+centered = false
+offset = Vector2(-45, -45)
+
+[node name="Counter2" type="Sprite2D" parent="Furniture"]
+position = Vector2(488, 314)
+texture = ExtResource("r7")
+centered = false
+offset = Vector2(-45, -45)
+
+[node name="Pip" type="Node2D" parent="Npcs"]
+position = Vector2(300, 314)
+script = ExtResource("r8")
+Character = "pip"
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Pip"]
+texture = ExtResource("r9")
+centered = false
+offset = Vector2(-32, -64)
+hframes = 5
+
+[node name="Thatch" type="Node2D" parent="Npcs"]
+position = Vector2(610, 314)
+script = ExtResource("r8")
+Character = "thatch"
+FramesPerSecond = 3.0
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Thatch"]
+texture = ExtResource("r10")
+centered = false
+offset = Vector2(-32, -64)
+flip_h = true
+hframes = 5
+
+[node name="Osk" type="Node2D" parent="Npcs"]
+position = Vector2(780, 314)
+script = ExtResource("r8")
+Character = "osk"
+Appears = "osk:league"
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Osk"]
+texture = ExtResource("r11")
+centered = false
+offset = Vector2(-32, -64)
+flip_h = true
+hframes = 5
+
+[node name="Exit" type="Marker2D" parent="Doors"]
+position = Vector2(40, 316)
+script = ExtResource("r12")
+DestinationDoor = "Exchange"
+Prompt = "Leave the exchange"
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="Floor" type="CollisionShape2D" parent="Walls"]
+position = Vector2(480, 338)
+shape = SubResource("floor")
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-8, 180)
+shape = SubResource("wall")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(968, 180)
+shape = SubResource("wall")

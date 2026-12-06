@@ -16,7 +16,7 @@ internal sealed class ShopMenu(IWorkshop workshop, ISatchel satchel, ICharms cha
     public override IReadOnlyList<MenuRow> Rows
         =>
         [
-            .. workshop.Book.Market.Stock.Select(pair => Purchase(pair.Key, pair.Value)),
+            .. workshop.Book.Market.Stock.Select(pair => Purchase(pair.Key, workshop.Cost(pair.Key))),
             .. Enum.GetValues<Charm>().Where(charm => charms.Info(charm).Price > 0 && !charms.Owned(charm)).Select(Relic),
             .. equipment.Pieces.Where(piece => equipment.Info(piece).Price > 0 && !equipment.Owned(piece)).Select(Ware),
             .. workshop.Book.Market.Wanted.Where(pair => satchel.Count(pair.Key) > 0).Select(pair => Sale(pair.Key, pair.Value)),

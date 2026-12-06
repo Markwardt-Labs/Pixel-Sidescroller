@@ -72,12 +72,33 @@ internal sealed class TrialTests(Node testScene) : TestClass(testScene)
     [Test]
     public void OpensTrialsInOrder()
     {
-        trials.All.Select(trial => trial.Tier).ShouldBe([1, 2, 3]);
+        trials.All.Select(trial => trial.Tier).ShouldBe([1, 2, 3, 4]);
         new[] { 1, 2, 3, 4 }.Select(trials.Unlocked).ShouldBe([true, false, false, false]);
 
         trials.Win(1, 40);
 
-        new[] { 1, 2, 3 }.Select(trials.Unlocked).ShouldBe([true, true, false]);
+        new[] { 1, 2, 3, 4 }.Select(trials.Unlocked).ShouldBe([true, true, false, false]);
+    }
+
+    /// <summary>The Moot opens when a banner has been chosen, not by winning what came before, and winning it is remembered.</summary>
+    [Test]
+    public void OpensTheMootByTheStory()
+    {
+        Story story = new(satchel);
+        Trials told = new(satchel, charms, story);
+        trials.Win(1, 40);
+        trials.Win(2, 40);
+        trials.Win(3, 40);
+
+        trials.Unlocked(4).ShouldBeFalse();
+        told.Unlocked(4).ShouldBeFalse();
+
+        story.Set("moot:champion");
+        told.Unlocked(4).ShouldBeTrue();
+        story.Has("moot:won").ShouldBeFalse();
+
+        told.Win(4, 90).ShouldNotBeNull();
+        story.Has("moot:won").ShouldBeTrue();
     }
 
     /// <summary>The first win pays in full, later ones a quarter, and only the quickest time is kept.</summary>

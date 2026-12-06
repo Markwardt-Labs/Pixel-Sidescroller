@@ -15,6 +15,9 @@ internal interface ICharms
     /// <summary>Gets the health that comes back each second.</summary>
     float Mending { get; }
 
+    /// <summary>Gets how many more coins fallen enemies leave.</summary>
+    float Fortune { get; }
+
     /// <summary>Gets what is said and shown of a charm.</summary>
     /// <param name="charm">The charm.</param>
     /// <returns>Its description.</returns>
@@ -64,6 +67,11 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
     private readonly float ember = 1.25f;
     private readonly float laurel = 0.85f;
     private readonly float pull = 3;
+    private readonly float seal = 0.9f;
+    private readonly float fortune = 1.2f;
+    private readonly float coinPull = 2;
+    private readonly float focus = 1.33f;
+    private readonly float thrift = 0.9f;
     private readonly Dictionary<Charm, CharmInfo> infos = new()
     {
         [Charm.Toadstone] = new() { Name = "Toadstone", Description = "Poison cannot take hold of you.", Icon = 18, Price = 45 },
@@ -77,6 +85,10 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
         [Charm.Heron] = new() { Name = "Heron Plume", Description = "Bog water does not slow you, and no tongue can drag you.", Icon = 56 },
         [Charm.Skylark] = new() { Name = "Skylark Feather", Description = "Hold jump in the air to glide gently down.", Icon = 58 },
         [Charm.Salamander] = new() { Name = "Salamander Scale", Description = "Flame vents and thrown coals cannot burn you.", Icon = 88 },
+        [Charm.Seal] = new() { Name = "Warden's Seal", Description = "Whatever strikes you does a tenth less harm.", Icon = 91 },
+        [Charm.Coin] = new() { Name = "League Lantern", Description = "Fallen enemies leave a fifth more coins, and coins fly to you from twice as far.", Icon = 92 },
+        [Charm.Brand] = new() { Name = "Covenant Brand", Description = "Blades and arrows are set alight.", Icon = 93 },
+        [Charm.Lens] = new() { Name = "Circle's Lens", Description = "The Art meter fills a third faster, and spells cost a tenth less mana.", Icon = 94 },
         [Charm.Lamp] = new() { Name = "Foreman's Lamp", Description = "Hauls from the Old Workings hold a quarter more coins, and each trip down opens with a boon.", Icon = 90 },
     };
 
@@ -91,6 +103,9 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
 
     /// <inheritdoc />
     public float Mending => Worn(Charm.Jelly) ? mending : 0;
+
+    /// <inheritdoc />
+    public float Fortune => Worn(Charm.Coin) ? fortune : 1;
 
     /// <inheritdoc />
     public CharmInfo Info(Charm charm) => infos[charm];
@@ -150,14 +165,17 @@ internal sealed class Charms(ISatchel satchel, IProgression progression) : IChar
             Melee = boons.Melee * fury,
             Arrows = boons.Arrows * fury,
             Spells = boons.Spells * fury,
-            CoinPull = Worn(Charm.Lodestone) ? pull : 1,
+            CoinPull = Worn(Charm.Lodestone) ? pull : Worn(Charm.Coin) ? coinPull : 1,
+            Coating = boons.Coating == Coating.None && Worn(Charm.Brand) ? Coating.Cinder : boons.Coating,
+            Valor = boons.Valor * (Worn(Charm.Lens) ? focus : 1),
+            SpellCost = boons.SpellCost * (Worn(Charm.Lens) ? thrift : 1),
             PoisonProof = Worn(Charm.Toadstone),
             SureFooted = Worn(Charm.Winter),
             Wading = boons.Wading || Worn(Charm.Heron),
             Fireproof = boons.Fireproof || Worn(Charm.Salamander),
             Anchored = Worn(Charm.Heron),
             Gliding = Worn(Charm.Skylark),
-            Taken = boons.Taken * (Worn(Charm.Laurel) ? laurel : 1),
+            Taken = boons.Taken * (Worn(Charm.Laurel) ? laurel : 1) * (Worn(Charm.Seal) ? seal : 1),
         };
     }
 

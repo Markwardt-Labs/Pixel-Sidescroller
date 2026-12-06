@@ -191,6 +191,10 @@ internal sealed partial class Battlefield : Node2D
     [Inject]
     public IPerception? Perception { get; set; }
 
+    /// <summary>Gets or sets the story that decides when the dormant wake.</summary>
+    [Inject]
+    public IStory? Story { get; set; }
+
     /// <summary>Gets or sets what picks a number below the one given, which decides the company each chamber holds.</summary>
     public Func<int, int> Company { get; set; } = Random.Shared.Next;
 
@@ -585,6 +589,7 @@ internal sealed partial class Battlefield : Node2D
         }
 
         Unpack();
+        Awaken();
         Crown();
 
         if (Mirrored)
@@ -1419,6 +1424,20 @@ internal sealed partial class Battlefield : Node2D
         }
 
         settled = 0;
+    }
+
+    // What the story says is to wake wakes, and hunts.
+    private void Awaken()
+    {
+        if (Mirrored || Story is null)
+        {
+            return;
+        }
+
+        foreach (Enemy sleeper in level!.Enemies.Where(enemy => enemy.Awakens.Length > 0 && enemy.Sleeping && enemy.Started && Story.Holds(enemy.Conditions)).ToList())
+        {
+            sleeper.Wake(player!.Position.X);
+        }
     }
 
     // A volatile champion swells where it fell, and then goes off.
@@ -3107,7 +3126,7 @@ internal sealed partial class Battlefield : Node2D
         Jolt(2, 0.4);
         string cry = caller.Kind switch { EnemyKind.SlimeQueen => "COME, MY DARLINGS!", EnemyKind.Troll => "TO ME, WHITE ONES!", EnemyKind.Gulper => "BRRRUP! BRRRUP!", EnemyKind.Warden => "WIND THE WORKS!", EnemyKind.Colossus => "WAKE, EMBERS!", _ => "RISE, MY BROOD!" };
         Tell(Over(caller, 28), cry, new Color(0.5f, 1, 0.9f));
-        foreach (Enemy sleeper in level!.Enemies.Where(enemy => enemy.Sleeping && enemy.Dormant && !enemy.Ambush && enemy.Trial == 0 && enemy.Chamber == 0).ToList())
+        foreach (Enemy sleeper in level!.Enemies.Where(enemy => enemy.Sleeping && enemy.Dormant && !enemy.Ambush && enemy.Trial == 0 && enemy.Chamber == 0 && enemy.Awakens.Length == 0).ToList())
         {
             sleeper.Wake(target.Position.X);
             howled.Add(sleeper);

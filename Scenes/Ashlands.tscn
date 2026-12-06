@@ -40,6 +40,8 @@
 [ext_resource type="Texture2D" path="res://Assets/Enemies/EmberSlime.png" id="ember"]
 [ext_resource type="Texture2D" path="res://Assets/Enemies/Skeleton.png" id="skeleton"]
 [ext_resource type="TileSet" path="res://Assets/Terrain/Ash.tres" id="ash_tiles"]
+[ext_resource type="Texture2D" path="res://Assets/Props/BannerCovenant.png" id="x1"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Cairn.png" id="x2"]
 
 [sub_resource type="AtlasTexture" id="fire_frames_0"]
 atlas = ExtResource("campfire")
@@ -1180,3 +1182,32 @@ position = Vector2(2700, 358)
 
 [node name="Spawn" type="Marker2D" parent="."]
 position = Vector2(72, 358)
+
+[node name="KilnTent" type="Sprite2D" parent="Scenery"]
+position = Vector2(520, 359)
+texture = ExtResource("tent")
+centered = false
+offset = Vector2(-48, -73)
+
+[node name="KilnBanner" type="Sprite2D" parent="Scenery"]
+position = Vector2(470, 359)
+texture = ExtResource("x1")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Kiln" type="Marker2D" parent="Doors"]
+position = Vector2(520, 358)
+script = ExtResource("door")
+Destination = 18
+DestinationDoor = "Exit"
+Prompt = "Enter the kiln"
+
+[node name="WardCairn" type="Node2D" parent="Npcs"]
+position = Vector2(650, 358)
+script = ExtResource("npc")
+Character = "cairn_ash"
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/WardCairn"]
+texture = ExtResource("x2")
+centered = false
+offset = Vector2(-13, -22)

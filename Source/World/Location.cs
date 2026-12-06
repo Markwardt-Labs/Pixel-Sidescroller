@@ -50,4 +50,19 @@ internal enum Location
 
     /// <summary>The mine workings abandoned below the cave, sealed chamber by chamber.</summary>
     Workings,
+
+    /// <summary>The garrison of the Bellwardens, in the village.</summary>
+    Garrison,
+
+    /// <summary>The Lantern League's exchange, in the village.</summary>
+    Exchange,
+
+    /// <summary>The Ember Covenant's kiln, in the Ashlands.</summary>
+    Kiln,
+
+    /// <summary>The Pale Circle's orrery, in the Wilds.</summary>
+    Orrery,
+
+    /// <summary>The belfry above the Windspire, where the Vesper hangs.</summary>
+    Belfry,
 }

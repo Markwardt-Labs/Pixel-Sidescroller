@@ -5,9 +5,9 @@
 
 ## Areas and zones
 
-Only the major areas, cut off from each other, are places on the map: the village, the Wilds, Frostfell and the
+Only the major areas, cut off from each other, are places on the map: the village, the Wilds, Frostfell, the Ashlands and the
 Mirefen. A building, cave or the like within one is a zone of it, listed under the area's name rather than being a
-destination: the cottage, tavern, pit, cave, Old Workings and Windspire of the village, and the Barrow of the Wilds. A zone with a
+destination: the cottage, tavern, garrison, exchange, pit, cave, Old Workings, Windspire and belfry of the village, the Barrow and orrery of the Wilds, and the kiln of the Ashlands. A zone with a
 landmark stands near its area's own, joined by a path, and is picked, outlined and clicked as part of the area. The
 map only shows: every place is reached on foot.
 

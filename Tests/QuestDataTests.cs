@@ -3,7 +3,7 @@ namespace Markwardt.PixelSidescroller.Tests;
 /// <summary>Checks the game's real quest file against the rest of the game.</summary>
 internal sealed class QuestDataTests(Node testScene) : TestClass(testScene)
 {
-    private readonly string[] scenes = ["Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen", "Pit", "Spire", "Ashlands", "Workings"];
+    private readonly string[] scenes = ["Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen", "Pit", "Spire", "Ashlands", "Workings", "Garrison", "Exchange", "Kiln", "Orrery", "Belfry"];
     private readonly List<string> characters = [];
     private readonly HashSet<string> gatherable = [];
     private int chambers;
@@ -70,6 +70,12 @@ internal sealed class QuestDataTests(Node testScene) : TestClass(testScene)
                     break;
                 case ObjectiveKind.Delve:
                     quest.Objective.Count.ShouldBeLessThanOrEqualTo(chambers, quest.Id);
+                    break;
+                case ObjectiveKind.Flag:
+                    quest.Objective.Target.Split(',').Length.ShouldBeGreaterThanOrEqualTo(quest.Objective.Count, quest.Id);
+                    break;
+                case ObjectiveKind.Arrive:
+                    Enum.TryParse(quest.Objective.Target, out Location _).ShouldBeTrue(quest.Id);
                     break;
                 default:
                     quest.Receiver.ShouldNotBeNull(quest.Id);

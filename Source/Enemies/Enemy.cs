@@ -60,6 +60,21 @@ internal sealed partial class Enemy : Node2D
     [Export]
     public int Pack { get; set; }
 
+    /// <summary>Gets or sets the story conditions, separated by semicolons, under which a dormant one wakes and hunts.</summary>
+    [Export]
+    public string Awakens { get; set; } = string.Empty;
+
+    /// <summary>Gets the conditions of <see cref="Awakens" />.</summary>
+    public IReadOnlyList<string> Conditions => Awakens.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    /// <summary>Gets or sets the story flag its fall sets.</summary>
+    [Export]
+    public string Marks { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets what a boss is called, where it is not what its kind is usually called.</summary>
+    [Export]
+    public string Called { get; set; } = string.Empty;
+
     /// <summary>Gets or sets whether it is only about after dark.</summary>
     [Export]
     public bool Nocturnal { get; set; }
@@ -122,7 +137,7 @@ internal sealed partial class Enemy : Node2D
 
     /// <summary>Gets what a boss is called; empty for the rest.</summary>
     public string Title
-        => Kind switch
+        => Called.Length > 0 ? Called : Kind switch
         {
             EnemyKind.BarrowKing => "The Barrow King",
             EnemyKind.SlimeQueen => "The Slime Queen",

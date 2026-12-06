@@ -39,6 +39,21 @@ internal static class SceneKeys
     /// <summary>The mine workings below the cave.</summary>
     internal const string Workings = nameof(Workings);
 
+    /// <summary>The Garrison scene.</summary>
+    internal const string Garrison = nameof(Garrison);
+
+    /// <summary>The Exchange scene.</summary>
+    internal const string Exchange = nameof(Exchange);
+
+    /// <summary>The Kiln scene.</summary>
+    internal const string Kiln = nameof(Kiln);
+
+    /// <summary>The Orrery scene.</summary>
+    internal const string Orrery = nameof(Orrery);
+
+    /// <summary>The Belfry scene.</summary>
+    internal const string Belfry = nameof(Belfry);
+
     /// <summary>The Windspire scene.</summary>
     internal const string Spire = nameof(Spire);
 

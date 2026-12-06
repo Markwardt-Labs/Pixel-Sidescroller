@@ -66,6 +66,13 @@
 [ext_resource type="Texture2D" path="res://Assets/Props/Cache.png" id="cache_art"]
 [ext_resource type="Script" path="res://Source/World/Tome.cs" id="tome_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Tome.png" id="tome_art"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Tent.png" id="x1"]
+[ext_resource type="Texture2D" path="res://Assets/Props/BannerLeague.png" id="x2"]
+[ext_resource type="Script" path="res://Source/Story/Staged.cs" id="x3"]
+[ext_resource type="Texture2D" path="res://Assets/Props/BannerWardens.png" id="x4"]
+[ext_resource type="Texture2D" path="res://Assets/Props/BannerCovenant.png" id="x5"]
+[ext_resource type="Texture2D" path="res://Assets/Props/BannerCircle.png" id="x6"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Tamsin.png" id="x7"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_aufyu"]
 atlas = ExtResource("24_dbgx2")
@@ -1088,7 +1095,7 @@ centered = false
 offset = Vector2(-19, -30)
 
 [node name="Redleaf3" type="Node2D" parent="Gather"]
-position = Vector2(1266, 358)
+position = Vector2(1228, 358)
 script = ExtResource("gather_script")
 Item = "redleaf"
 Amount = 2
@@ -1249,3 +1256,93 @@ texture = ExtResource("cache_art")
 centered = false
 offset = Vector2(-12, -11)
 hframes = 2
+
+[node name="GarrisonTent" type="Sprite2D" parent="Scenery"]
+position = Vector2(1265, 359)
+texture = ExtResource("x1")
+centered = false
+offset = Vector2(-48, -73)
+
+[node name="ExchangeTent" type="Sprite2D" parent="Scenery"]
+position = Vector2(2540, 359)
+texture = ExtResource("x1")
+centered = false
+offset = Vector2(-48, -73)
+
+[node name="ExchangeBanner" type="Sprite2D" parent="Scenery"]
+position = Vector2(2476, 359)
+texture = ExtResource("x2")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Staged" type="Node2D" parent="."]
+
+[node name="Rule_wardens" type="Node2D" parent="Staged"]
+position = Vector2(0, 0)
+script = ExtResource("x3")
+Appears = "moot:won;moot:for:wardens"
+
+[node name="Banner" type="Sprite2D" parent="Staged/Rule_wardens"]
+position = Vector2(2370, 359)
+texture = ExtResource("x4")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Rule_league" type="Node2D" parent="Staged"]
+position = Vector2(0, 0)
+script = ExtResource("x3")
+Appears = "moot:won;moot:for:league"
+
+[node name="Banner" type="Sprite2D" parent="Staged/Rule_league"]
+position = Vector2(2370, 359)
+texture = ExtResource("x2")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Rule_covenant" type="Node2D" parent="Staged"]
+position = Vector2(0, 0)
+script = ExtResource("x3")
+Appears = "moot:won;moot:for:covenant"
+
+[node name="Banner" type="Sprite2D" parent="Staged/Rule_covenant"]
+position = Vector2(2370, 359)
+texture = ExtResource("x5")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Rule_circle" type="Node2D" parent="Staged"]
+position = Vector2(0, 0)
+script = ExtResource("x3")
+Appears = "moot:won;moot:for:circle"
+
+[node name="Banner" type="Sprite2D" parent="Staged/Rule_circle"]
+position = Vector2(2370, 359)
+texture = ExtResource("x6")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Garrison" type="Marker2D" parent="Doors"]
+position = Vector2(1262, 358)
+script = ExtResource("door_script")
+Destination = 16
+DestinationDoor = "Exit"
+Prompt = "Enter the garrison"
+
+[node name="Exchange" type="Marker2D" parent="Doors"]
+position = Vector2(2540, 358)
+script = ExtResource("door_script")
+Destination = 17
+DestinationDoor = "Exit"
+Prompt = "Enter the exchange"
+
+[node name="Tamsin" type="Node2D" parent="Npcs"]
+position = Vector2(1708, 358)
+script = ExtResource("26_jka3g")
+Character = "tamsin"
+Appears = "done:quiet;!ending:done"
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Tamsin"]
+texture = ExtResource("x7")
+centered = false
+offset = Vector2(-32, -64)
+hframes = 5

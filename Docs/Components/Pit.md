@@ -15,6 +15,11 @@ The `Gauntlet` only knows stages and time: a breath, a wave, and so on until the
 whether the wave out has fallen and wakes the next, since it alone moves enemies. Re-entering a level calls the
 trial off.
 
+## The Moot
+
+The fourth trial is not opened by the one before: it asks for the story (`TrialInfo.Needs`) instead, and sets a flag
+once won (`Marks`). Brannoch registers a banner first, which is what makes the cellar's gong offer it.
+
 ## Paying
 
 `Game` watches the trial's state each frame, whether this machine runs it or is told of it, and pays when one it saw

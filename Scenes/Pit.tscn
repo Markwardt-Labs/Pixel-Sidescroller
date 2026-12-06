@@ -27,6 +27,9 @@
 [ext_resource type="Texture2D" path="res://Assets/Enemies/Skeleton.png" id="e_Skeleton"]
 [ext_resource type="Texture2D" path="res://Assets/Enemies/Slime.png" id="e_Slime"]
 [ext_resource type="Texture2D" path="res://Assets/Enemies/Wisp.png" id="e_Wisp"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/CinderHound.png" id="x1"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/PyreImp.png" id="x2"]
+[ext_resource type="Texture2D" path="res://Assets/Enemies/Sapper.png" id="x3"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_mxx6t"]
 atlas = ExtResource("torch")
@@ -714,3 +717,207 @@ shape = SubResource("side")
 [node name="Right" type="CollisionShape2D" parent="Walls"]
 position = Vector2(968, 180)
 shape = SubResource("side")
+
+[node name="T4W1Shieldbearer1" type="Node2D" parent="Enemies"]
+position = Vector2(520, 316)
+script = ExtResource("enemy")
+Kind = 18
+Dormant = true
+Trial = 4
+Wave = 1
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T4W1Shieldbearer1"]
+texture = ExtResource("e_Shieldbearer")
+centered = false
+offset = Vector2(-48, -80)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="T4W1Bandit2" type="Node2D" parent="Enemies"]
+position = Vector2(700, 316)
+script = ExtResource("enemy")
+Kind = 1
+Dormant = true
+Trial = 4
+Wave = 1
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T4W1Bandit2"]
+texture = ExtResource("e_Bandit")
+centered = false
+offset = Vector2(-48, -80)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="T4W1Shieldbearer3" type="Node2D" parent="Enemies"]
+position = Vector2(860, 316)
+script = ExtResource("enemy")
+Kind = 18
+Dormant = true
+Trial = 4
+Wave = 1
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T4W1Shieldbearer3"]
+texture = ExtResource("e_Shieldbearer")
+centered = false
+offset = Vector2(-48, -80)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="T4W2CinderHound1" type="Node2D" parent="Enemies"]
+position = Vector2(500, 316)
+script = ExtResource("enemy")
+Kind = 24
+Dormant = true
+Trial = 4
+Wave = 2
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T4W2CinderHound1"]
+texture = ExtResource("x1")
+centered = false
+offset = Vector2(-64, -96)
+hframes = 6
+vframes = 5
+flip_h = true
+
+[node name="T4W2PyreImp2" type="Node2D" parent="Enemies"]
+position = Vector2(700, 316)
+script = ExtResource("enemy")
+Kind = 25
+Dormant = true
+Trial = 4
+Wave = 2
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T4W2PyreImp2"]
+texture = ExtResource("x2")
+centered = false
+offset = Vector2(-24, -48)
+hframes = 6
+vframes = 4
+flip_h = true
+
+[node name="T4W2CinderHound3" type="Node2D" parent="Enemies"]
+position = Vector2(860, 316)
+script = ExtResource("enemy")
+Kind = 24
+Dormant = true
+Trial = 4
+Wave = 2
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T4W2CinderHound3"]
+texture = ExtResource("x1")
+centered = false
+offset = Vector2(-64, -96)
+hframes = 6
+vframes = 5
+flip_h = true
+
+[node name="T4W3Golem1" type="Node2D" parent="Enemies"]
+position = Vector2(560, 316)
+script = ExtResource("enemy")
+Kind = 13
+Dormant = true
+Trial = 4
+Wave = 3
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T4W3Golem1"]
+texture = ExtResource("e_Golem")
+centered = false
+offset = Vector2(-48, -96)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="T4W3Sapper2" type="Node2D" parent="Enemies"]
+position = Vector2(760, 316)
+script = ExtResource("enemy")
+Kind = 22
+Dormant = true
+Trial = 4
+Wave = 3
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T4W3Sapper2"]
+texture = ExtResource("x3")
+centered = false
+offset = Vector2(-24, -48)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="T4W3Sapper3" type="Node2D" parent="Enemies"]
+position = Vector2(880, 316)
+script = ExtResource("enemy")
+Kind = 22
+Dormant = true
+Trial = 4
+Wave = 3
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T4W3Sapper3"]
+texture = ExtResource("x3")
+centered = false
+offset = Vector2(-24, -48)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="T4W4Brute1" type="Node2D" parent="Enemies"]
+position = Vector2(700, 316)
+script = ExtResource("enemy")
+Kind = 2
+Dormant = true
+Trial = 4
+Wave = 4
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T4W4Brute1"]
+texture = ExtResource("e_Brute")
+centered = false
+offset = Vector2(-64, -96)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="T4W4Shieldbearer2" type="Node2D" parent="Enemies"]
+position = Vector2(520, 316)
+script = ExtResource("enemy")
+Kind = 18
+Dormant = true
+Trial = 4
+Wave = 4
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T4W4Shieldbearer2"]
+texture = ExtResource("e_Shieldbearer")
+centered = false
+offset = Vector2(-48, -80)
+flip_h = true
+hframes = 6
+vframes = 4
+
+[node name="T4W4PyreImp3" type="Node2D" parent="Enemies"]
+position = Vector2(880, 316)
+script = ExtResource("enemy")
+Kind = 25
+Dormant = true
+Trial = 4
+Wave = 4
+FacesLeft = true
+
+[node name="Sprite" type="Sprite2D" parent="Enemies/T4W4PyreImp3"]
+texture = ExtResource("x2")
+centered = false
+offset = Vector2(-24, -48)
+hframes = 6
+vframes = 4
+flip_h = true

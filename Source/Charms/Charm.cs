@@ -38,4 +38,16 @@ internal enum Charm
 
     /// <summary>Richer hauls from the Old Workings, and a boon from the start.</summary>
     Lamp,
+
+    /// <summary>The Bellwardens' seal, worn by those who swear to them.</summary>
+    Seal,
+
+    /// <summary>The League's lantern, worn by those who swear to it.</summary>
+    Coin,
+
+    /// <summary>The Covenant's brand, worn by those who swear to it.</summary>
+    Brand,
+
+    /// <summary>The Circle's lens, worn by those who swear to it.</summary>
+    Lens,
 }

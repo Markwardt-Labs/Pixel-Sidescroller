@@ -47,6 +47,7 @@
 [ext_resource type="TileSet" path="res://Assets/Terrain/Brick.tres" id="brick_tiles"]
 [ext_resource type="Script" path="res://Source/World/Tome.cs" id="tome_script"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Tome.png" id="tome_art"]
+[ext_resource type="Script" path="res://Source/Story/Staged.cs" id="x1"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_b8qnf"]
 atlas = ExtResource("17_sh1qf")
@@ -1098,3 +1099,24 @@ position = Vector2(200, 512)
 
 [node name="Summit" type="Marker2D" parent="Checkpoints"]
 position = Vector2(790, 320)
+
+[node name="Staged" type="Node2D" parent="."]
+
+[node name="BelfryDoor" type="Node2D" parent="Staged"]
+position = Vector2(0, 0)
+script = ExtResource("x1")
+Appears = "slain:Warden"
+
+[node name="Sprite" type="Sprite2D" parent="Staged/BelfryDoor"]
+position = Vector2(850, 321)
+texture = ExtResource("door_art")
+centered = false
+offset = Vector2(-18, -50)
+
+[node name="Belfry" type="Marker2D" parent="Doors"]
+position = Vector2(850, 320)
+script = ExtResource("door")
+Destination = 20
+DestinationDoor = "Exit"
+Prompt = "Climb to the belfry"
+Appears = "slain:Warden"

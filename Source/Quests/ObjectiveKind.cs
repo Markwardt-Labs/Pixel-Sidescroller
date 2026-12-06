@@ -14,4 +14,10 @@ internal enum ObjectiveKind
 
     /// <summary>Clear so many chambers of the Old Workings in one trip, while the quest is under way.</summary>
     Delve,
+
+    /// <summary>Done once the flags named in the target, a comma-separated list, are set: as many as the count.</summary>
+    Flag,
+
+    /// <summary>Done once the place named in the target has been reached.</summary>
+    Arrive,
 }

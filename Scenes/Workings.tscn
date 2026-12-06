@@ -44,6 +44,7 @@
 [ext_resource type="Script" path="res://Source/World/Door.cs" id="r41"]
 [ext_resource type="Texture2D" path="res://Assets/Props/Torch.png" id="r42"]
 [ext_resource type="Texture2D" path="res://Assets/Terrain/Water.png" id="r43"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Osk.png" id="x1"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_8kunl"]
 atlas = ExtResource("r42")
@@ -1842,3 +1843,15 @@ position = Vector2(5232, 354)
 
 [node name="Spawn" type="Marker2D" parent="."]
 position = Vector2(64, 354)
+
+[node name="Osk" type="Node2D" parent="Npcs"]
+position = Vector2(1250, 354)
+script = ExtResource("r15")
+Character = "osk"
+Appears = "done:quiet;!osk:decided"
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Osk"]
+texture = ExtResource("x1")
+centered = false
+offset = Vector2(-32, -64)
+hframes = 5

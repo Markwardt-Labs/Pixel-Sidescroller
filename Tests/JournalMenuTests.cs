@@ -50,4 +50,26 @@ internal sealed class JournalMenuTests(Node testScene) : TestClass(testScene)
         menu.Rows[0].Value.ShouldBe("report");
         menu.Rows[0].Detail.ShouldContain("Return the herbs.");
     }
+
+    /// <summary>The halls met are listed after the quests with how they regard you, and nothing of the rest.</summary>
+    [Test]
+    public async Task ListsTheHallsMet()
+    {
+        Story story = new(satchel);
+        Workshop workshop = new(satchel, new Buffs()) { Book = await Books.Load() };
+        JournalMenu told = new(log, workshop, story);
+        told.Open();
+        told.Rows.ShouldBeEmpty();
+
+        story.Set("met:circle");
+        story.Set("met:league");
+        story.Shift(Faction.Circle, 3);
+        told.Open();
+        told.Rows.Select(row => (row.Label, row.Value)).ShouldBe([("The Lantern League", "Neutral"), ("The Pale Circle", "Trusted")]);
+
+        story.Set("sworn:circle");
+        told.Open();
+        told.Rows[1].Value.ShouldBe("Trusted, sworn");
+        told.Rows[1].Detail.ShouldBe(story.Info(Faction.Circle).Aim);
+    }
 }

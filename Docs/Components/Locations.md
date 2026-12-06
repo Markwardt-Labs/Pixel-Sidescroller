@@ -8,6 +8,12 @@ A door is used only while the player stands on the floor within its reach. Its d
 and the name of a door there, so a two-way passage is a pair of doors naming each other. Until a
 destination has finished loading, its doors offer nothing.
 
+## Halls and the belfry
+
+The four halls' rooms (garrison, exchange, kiln, orrery) and the belfry are ordinary interiors, each with its own scene
+and `Location`. The belfry is hostile so that its enemy can wake, and a fall there returns to the Windspire's belfry
+door rather than to a checkpoint of its own.
+
 ## Transitions
 
 The player is frozen for the whole fade, and the swap happens on the one step where the screen is fully

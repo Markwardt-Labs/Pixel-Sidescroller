@@ -100,4 +100,75 @@ internal sealed class ConversationTests(Node testScene) : TestClass(testScene)
         conversation.Begin("other", speaker);
         conversation.Line.ShouldBe("Back.");
     }
+
+    /// <summary>A reply is offered only while the story holds what it asks, and choosing one changes the story.</summary>
+    [Test]
+    public void OffersAndAppliesRepliesByTheStory()
+    {
+        Satchel satchel = new();
+        Story story = new(satchel);
+        DialogueSpeaker told = speaker with
+        {
+            Nodes = new Dictionary<string, DialogueNode>
+            {
+                ["hello"] = new()
+                {
+                    Lines = ["Choose."],
+                    Choices =
+                    [
+                        new() { Text = "Hidden", Goto = "last", If = ["secret"] },
+                        new() { Text = "Pledge", Goto = "last", If = ["!sworn:league"], Sets = ["sworn:league", "+oaths"], Shift = new Dictionary<string, int> { ["league"] = 2 } },
+                    ],
+                },
+                ["last"] = new() { Lines = ["Done."] },
+                ["again"] = new() { Lines = ["Back."] },
+            },
+        };
+        Conversation conversation = new(story);
+        conversation.Begin("test", told);
+        conversation.Choices.Select(choice => choice.Text).ShouldBe(["Pledge"]);
+
+        story.Set("secret");
+        conversation.Choices.Select(choice => choice.Text).ShouldBe(["Hidden", "Pledge"]);
+
+        conversation.Select(1);
+        conversation.Advance();
+
+        (story.Has("sworn:league"), story.Standing(Faction.League), satchel.Level("count:oaths")).ShouldBe((true, 2, 1));
+        conversation.Line.ShouldBe("Done.");
+    }
+
+    /// <summary>Talk opens where the story says it should, ahead of the usual greeting, and a node can send it on by the story.</summary>
+    [Test]
+    public void OpensAndBranchesByTheStory()
+    {
+        Satchel satchel = new();
+        Story story = new(satchel);
+        DialogueSpeaker told = speaker with
+        {
+            Openings = [new() { If = ["news"], Goto = "news" }],
+            Nodes = new Dictionary<string, DialogueNode>(speaker.Nodes)
+            {
+                ["news"] = new() { Lines = ["News."], Sets = ["heard"], Branches = [new() { If = ["heard", "good"], Goto = "good" }], Goto = "last" },
+                ["good"] = new() { Lines = ["Good."] },
+            },
+        };
+        Conversation conversation = new(story);
+        conversation.Begin("test", told);
+        conversation.Line.ShouldBe("One.");
+        conversation.Leave();
+
+        story.Set("news");
+        conversation.Begin("test", told);
+        conversation.Line.ShouldBe("News.");
+        story.Has("heard").ShouldBeTrue();
+        conversation.Advance();
+        conversation.Line.ShouldBe("Four.");
+        conversation.Leave();
+
+        story.Set("good");
+        conversation.Begin("test", told);
+        conversation.Advance();
+        conversation.Line.ShouldBe("Good.");
+    }
 }

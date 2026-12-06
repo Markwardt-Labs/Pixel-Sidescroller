@@ -61,7 +61,7 @@ internal interface IQuestLog
 }
 
 /// <inheritdoc cref="IQuestLog" />
-internal sealed class QuestLog(ISatchel satchel, IWorkshop workshop) : IQuestLog
+internal sealed class QuestLog(ISatchel satchel, IWorkshop workshop, IStory? story = null, ICharms? charms = null) : IQuestLog
 {
     /// <inheritdoc />
     public QuestList List { get; set; } = new() { Quests = [] };
@@ -79,7 +79,7 @@ internal sealed class QuestLog(ISatchel satchel, IWorkshop workshop) : IQuestLog
             return Progress(quest) >= quest.Objective.Count ? QuestState.Ready : QuestState.Active;
         }
 
-        return quest.After is null || satchel.Completed(quest.After) ? QuestState.Offered : QuestState.Locked;
+        return (quest.After is null || satchel.Completed(quest.After)) && (story?.Holds(quest.Requires) ?? quest.Requires.Count == 0) ? QuestState.Offered : QuestState.Locked;
     }
 
     /// <inheritdoc />
@@ -99,6 +99,8 @@ internal sealed class QuestLog(ISatchel satchel, IWorkshop workshop) : IQuestLog
         {
             ObjectiveKind.Collect => satchel.Count(quest.Objective.Target),
             ObjectiveKind.Defeat or ObjectiveKind.Delve => counted,
+            ObjectiveKind.Flag => quest.Objective.Target.Split(',').Count(flag => story?.Has(flag.Trim()) == true),
+            ObjectiveKind.Arrive => satchel.Visited(quest.Objective.Target) ? quest.Objective.Count : 0,
             _ => quest.Objective.Count,
         };
         return Math.Clamp(done, 0, quest.Objective.Count);
@@ -185,7 +187,7 @@ internal sealed class QuestLog(ISatchel satchel, IWorkshop workshop) : IQuestLog
         string? start = offered is not null ? "quest_offer" : null;
         if (completed is not null)
         {
-            nodes["quest_thanks"] = new DialogueNode { Lines = completed.Thanks, Goto = start };
+            nodes["quest_thanks"] = new DialogueNode { Lines = completed.Thanks, Goto = completed.Scene is not null && nodes.ContainsKey(completed.Scene) ? completed.Scene : start };
             start = "quest_thanks";
         }
         else if (start is null && Awaited(character) is Quest waiting)
@@ -196,7 +198,7 @@ internal sealed class QuestLog(ISatchel satchel, IWorkshop workshop) : IQuestLog
 
         return new QuestGreeting
         {
-            Speaker = start is null ? speaker : speaker with { Start = start, Again = start, Nodes = nodes },
+            Speaker = start is null ? speaker : speaker with { Start = start, Again = start, Nodes = nodes, Openings = [] },
             Completed = completed,
         };
     }
@@ -220,6 +222,11 @@ internal sealed class QuestLog(ISatchel satchel, IWorkshop workshop) : IQuestLog
         if (quest.Reward.Hound)
         {
             parts.Add("Biscuit at your heels");
+        }
+
+        if (quest.Reward.Charm is Charm charm && charms is not null)
+        {
+            parts.Add($"charm: {charms.Info(charm).Name}");
         }
 
         return string.Join(", ", parts);
@@ -267,6 +274,12 @@ internal sealed class QuestLog(ISatchel satchel, IWorkshop workshop) : IQuestLog
             satchel.Raise(Hounds.Befriended);
         }
 
+        if (quest.Reward.Charm is Charm charm)
+        {
+            charms?.Grant(charm);
+        }
+
+        story?.Apply(quest.Reward.Sets, quest.Reward.Shift);
         satchel.Complete(quest.Id);
     }
 }

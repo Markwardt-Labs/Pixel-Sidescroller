@@ -17,4 +17,13 @@ internal sealed record QuestReward
 
     /// <summary>Gets whether the village dog comes along from then on.</summary>
     public bool Hound { get; init; }
+
+    /// <summary>Gets the story flags a report sets.</summary>
+    public IReadOnlyList<string> Sets { get; init; } = [];
+
+    /// <summary>Gets how a report moves each faction's standing, by faction key.</summary>
+    public IReadOnlyDictionary<string, int> Shift { get; init; } = new Dictionary<string, int>();
+
+    /// <summary>Gets the charm a report gives, or none.</summary>
+    public Charm? Charm { get; init; }
 }

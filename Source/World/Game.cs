@@ -60,6 +60,8 @@ internal sealed partial class Game : Node2D
     private Vector2 respawnPoint;
     private float previousX;
     private readonly HashSet<string> reportable = [];
+    private readonly Dictionary<Faction, string> stances = [];
+    private Faction? sworn;
     private readonly HashSet<int> manned = [];
     private IReadOnlyList<QuestLine> trackedQuests = [];
     private bool questsSeen;
@@ -134,9 +136,33 @@ internal sealed partial class Game : Node2D
     [Inject(SceneKeys.Workings)]
     public IAsset<PackedScene>? WorkingsScene { get; set; }
 
+    /// <summary>Gets or sets the scene of the garrison.</summary>
+    [Inject(SceneKeys.Garrison)]
+    public IAsset<PackedScene>? GarrisonScene { get; set; }
+
+    /// <summary>Gets or sets the scene of the exchange.</summary>
+    [Inject(SceneKeys.Exchange)]
+    public IAsset<PackedScene>? ExchangeScene { get; set; }
+
+    /// <summary>Gets or sets the scene of the kiln.</summary>
+    [Inject(SceneKeys.Kiln)]
+    public IAsset<PackedScene>? KilnScene { get; set; }
+
+    /// <summary>Gets or sets the scene of the orrery.</summary>
+    [Inject(SceneKeys.Orrery)]
+    public IAsset<PackedScene>? OrreryScene { get; set; }
+
+    /// <summary>Gets or sets the scene of the belfry.</summary>
+    [Inject(SceneKeys.Belfry)]
+    public IAsset<PackedScene>? BelfryScene { get; set; }
+
     /// <summary>Gets or sets the rules of the Old Workings.</summary>
     [Inject]
     public IDelve? Delve { get; set; }
+
+    /// <summary>Gets or sets the choices made and the factions' regard.</summary>
+    [Inject]
+    public IStory? Story { get; set; }
 
     /// <summary>Gets or sets what a boon stone offers.</summary>
     [Inject]
@@ -488,6 +514,8 @@ internal sealed partial class Game : Node2D
         if (campaign is not null)
         {
             Satchel?.Restore(campaign.Satchel);
+            stances.Clear();
+            sworn = Story?.Sworn;
             Clothe(campaign);
             seenLevel = null;
             levelWord = null;
@@ -515,6 +543,11 @@ internal sealed partial class Game : Node2D
         await Load(Location.Spire, SpireScene);
         await Load(Location.Ashlands, AshlandsScene);
         await Load(Location.Workings, WorkingsScene);
+        await Load(Location.Garrison, GarrisonScene);
+        await Load(Location.Exchange, ExchangeScene);
+        await Load(Location.Kiln, KilnScene);
+        await Load(Location.Orrery, OrreryScene);
+        await Load(Location.Belfry, BelfryScene);
         await Generate();
         if (campaign is null || !IsInstanceValid(this) || !IsInsideTree())
         {
@@ -595,6 +628,7 @@ internal sealed partial class Game : Node2D
         ShowGarden();
         ShowCold(screened);
         ShowQuests();
+        ShowStory();
         AutoSave(delta);
         if (screened)
         {
@@ -832,6 +866,7 @@ internal sealed partial class Game : Node2D
                 Location.Spire => MusicTrack.Spire,
                 Location.Ashlands => MusicTrack.Ash,
                 Location.Workings => MusicTrack.Workings,
+                Location.Belfry => MusicTrack.Spire,
                 _ => MusicTrack.Indoors,
             };
         }
@@ -1350,6 +1385,65 @@ internal sealed partial class Game : Node2D
         }
     }
 
+    // Who is about and what stands in the scene follow the story, and a faction's changed regard is said as it changes.
+    private void ShowStory()
+    {
+        if (Story is null)
+        {
+            foreach (Npc npc in level.Npcs.Where(npc => npc.Conditions.Count > 0))
+            {
+                npc.Away = true;
+            }
+
+            foreach (Staged scenery in level.Staged)
+            {
+                scenery.Visible = false;
+            }
+
+            foreach (Door door in level.Doors.Where(door => door.Conditions.Count > 0))
+            {
+                door.Shut = true;
+            }
+
+            return;
+        }
+
+        foreach (Npc npc in level.Npcs)
+        {
+            npc.Away = !Story.Holds(npc.Conditions);
+        }
+
+        foreach (Staged scenery in level.Staged)
+        {
+            scenery.Visible = Story.Holds(scenery.Conditions);
+        }
+
+        foreach (Door door in level.Doors.Where(door => door.Conditions.Count > 0))
+        {
+            door.Shut = !Story.Holds(door.Conditions);
+        }
+
+        if (Story.Sworn != sworn)
+        {
+            sworn = Story.Sworn;
+            if (sworn is Faction pledged)
+            {
+                Notice($"Sworn to {Story.Info(pledged).Name}");
+            }
+        }
+
+        foreach (Faction faction in Story.Known)
+        {
+            string stance = Story.Stance(faction);
+            if (stances.TryGetValue(faction, out string? before) && before != stance)
+            {
+                Notice($"{Story.Info(faction).Name}: {stance}");
+            }
+
+            stances[faction] = stance;
+        }
+    }
+
     // Marks over heads, the tracker, and a word the moment something can be reported.
     private void ShowQuests()
     {
@@ -1413,6 +1507,24 @@ internal sealed partial class Game : Node2D
 
     private void OnReply(DialogueChoice choice)
     {
+        if (choice.Grants is Charm gift && Charms?.Grant(gift) == true)
+        {
+            Notice($"You were given a charm: {Charms.Info(gift).Name}");
+        }
+
+        if (Satchel is not null)
+        {
+            if (choice.Pays > 0)
+            {
+                Satchel.Pay(choice.Pays);
+            }
+
+            foreach ((string item, int amount) in choice.Gives)
+            {
+                Satchel.Add(item, amount);
+            }
+        }
+
         if (choice.Accepts is string id && Quests?.Accept(id) is Quest quest)
         {
             Sounds?.Play(Sound.QuestAccept);
@@ -1802,6 +1914,12 @@ internal sealed partial class Game : Node2D
     private void OnEnemyDefeated(Enemy enemy)
     {
         Quests?.Record(enemy.Kind);
+        Story?.Defeated(enemy.Kind);
+        if (enemy.Marks.Length > 0)
+        {
+            Story?.Set(enemy.Marks);
+        }
+
         if (Bounties?.Record(enemy.Kind) == true)
         {
             OnFilled();
@@ -1898,7 +2016,7 @@ internal sealed partial class Game : Node2D
             battlefield.Announce(enemy.Position + new Vector2(0, -26 - (12 * line++)), $"+1 {crest.Name}", new Color(1, 0.82f, 0.32f));
         }
 
-        battlefield.Scatter(enemy.Position + new Vector2(0, -20), Traits?.Fortunate(bounty) ?? bounty);
+        battlefield.Scatter(enemy.Position + new Vector2(0, -20), (int)MathF.Round((Traits?.Fortunate(bounty) ?? bounty) * (Charms?.Fortune ?? 1)));
         foreach ((string item, int amount) in Workshop.Loot(enemy.Kind))
         {
             battlefield.Announce(enemy.Position + new Vector2(0, -26 - (12 * line++)), $"+{amount} {Workshop.Book.Items[item].Name}", new Color(0.75f, 0.9f, 1));
@@ -2680,6 +2798,11 @@ internal sealed partial class Game : Node2D
         if (location == Location.Workings)
         {
             return levels.TryGetValue(Location.Cave, out Level? cave) && cave.GetNodeOrNull<Door>("Doors/Workings") is Door winch ? (Location.Cave, winch.Position) : null;
+        }
+
+        if (location == Location.Belfry)
+        {
+            return levels.TryGetValue(Location.Spire, out Level? tower) && tower.GetNodeOrNull<Door>("Doors/Belfry") is Door landing ? (Location.Spire, landing.Position) : null;
         }
 
         if (Network.RoadAt(location) is not Road road)

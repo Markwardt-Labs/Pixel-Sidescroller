@@ -257,4 +257,69 @@ internal sealed class QuestLogTests(Node testScene) : TestClass(testScene)
         first.Lines.ShouldBe(["Thank you."]);
         thanks.Nodes[first.Goto!].Choices[0].Accepts.ShouldBe("more");
     }
+
+    /// <summary>A quest asked for by the story stays locked until the story holds what it wants.</summary>
+    [Test]
+    public void WaitsOnTheStory()
+    {
+        Story story = new(satchel);
+        QuestLog told = new(satchel, workshop, story) { List = new QuestList { Quests = [SampleQuests.Herbs with { Requires = ["met:league", "!sworn"] }] } };
+
+        told.State(told.List.Quests[0]).ShouldBe(QuestState.Locked);
+        story.Set("met:league");
+        told.State(told.List.Quests[0]).ShouldBe(QuestState.Offered);
+        story.Set("sworn:circle");
+        told.State(told.List.Quests[0]).ShouldBe(QuestState.Locked);
+    }
+
+    /// <summary>A quest can ask for flags to hold, or for a place to be reached, and is ready once they do.</summary>
+    [Test]
+    public void FollowsFlagsAndArrivals()
+    {
+        Story story = new(satchel);
+        Quest decide = SampleQuests.Herbs with { Id = "decide", Objective = new QuestObjective { Kind = ObjectiveKind.Flag, Target = "a, b, c", Count = 2 } };
+        Quest arrive = SampleQuests.Herbs with { Id = "arrive", Objective = new QuestObjective { Kind = ObjectiveKind.Arrive, Target = "Belfry", Count = 1 } };
+        QuestLog told = new(satchel, workshop, story) { List = new QuestList { Quests = [decide, arrive] } };
+        told.Accept("decide");
+        told.Accept("arrive");
+
+        told.Progress(decide).ShouldBe(0);
+        story.Set("a");
+        told.Progress(decide).ShouldBe(1);
+        told.State(decide).ShouldBe(QuestState.Active);
+        story.Set("c");
+        told.State(decide).ShouldBe(QuestState.Ready);
+
+        told.State(arrive).ShouldBe(QuestState.Active);
+        satchel.Visit("Belfry");
+        told.State(arrive).ShouldBe(QuestState.Ready);
+    }
+
+    /// <summary>Handing a quest in can set flags, shift standing and give a charm, and thanks may lead on into a scene.</summary>
+    [Test]
+    public void ChangesTheStoryWhenHandedIn()
+    {
+        Story story = new(satchel);
+        Charms charms = new(satchel, new Progression(satchel));
+        Quest swear = SampleQuests.Herbs with
+        {
+            Id = "swear",
+            Objective = new QuestObjective { Kind = ObjectiveKind.Flag, Target = "ready", Count = 1 },
+            Scene = "after",
+            Reward = new QuestReward { Sets = ["done:thing", "+oaths"], Shift = new Dictionary<string, int> { ["wardens"] = 2 }, Charm = Charm.Seal },
+        };
+        DialogueSpeaker scened = speaker with { Nodes = new Dictionary<string, DialogueNode>(speaker.Nodes) { ["after"] = new() { Lines = ["And now."] } } };
+        QuestLog told = new(satchel, workshop, story, charms) { List = new QuestList { Quests = [swear] } };
+        told.Accept("swear");
+        story.Set("ready");
+
+        QuestGreeting greeting = told.Greet(swear.Giver, scened);
+
+        greeting.Completed.ShouldBe(swear);
+        greeting.Speaker.Nodes["quest_thanks"].Goto.ShouldBe("after");
+        (story.Has("done:thing"), satchel.Level("count:oaths"), story.Standing(Faction.Wardens), charms.Owned(Charm.Seal)).ShouldBe((true, 1, 2, true));
+        told.Describe(swear).ShouldContain("charm: Warden's Seal");
+        told.State(swear).ShouldBe(QuestState.Done);
+    }
 }
+

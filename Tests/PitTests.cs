@@ -49,9 +49,9 @@ internal sealed class PitTests(Node testScene) : TestClass(testScene)
     [Test]
     public void KeepsItsChallengersWaiting()
     {
-        new[] { 1, 2, 3, 4 }.Select(level.Waves).ShouldBe([3, 4, 4, 0]);
+        new[] { 1, 2, 3, 4 }.Select(level.Waves).ShouldBe([3, 4, 4, 4]);
         level.Enemies.ShouldAllBe(enemy => enemy.Dormant && enemy.Sleeping && !enemy.Visible && enemy.Trial > 0 && enemy.Wave > 0);
-        foreach (int tier in new[] { 1, 2, 3 })
+        foreach (int tier in new[] { 1, 2, 3, 4 })
         {
             Enumerable.Range(1, level.Waves(tier)).ShouldAllBe(wave => level.Enemies.Any(enemy => enemy.Trial == tier && enemy.Wave == wave));
         }

@@ -144,7 +144,7 @@ the village, its door and rope, the goblin sapper from the snow imp, the Brass W
 from the miner), everything of the Ashlands (its sky, clouds and landscape, ground and growth, lava, flame vents, the
 wayside shrine, the cinder hound, pyre imp, Slag Colossus, Orla and their materials), the Old Workings' winch, boon
 stone, timbering, lamp and rail, Wenna and the icons of star iron and the Foreman's Lamp,
-the hound that follows (from the village dog), the mound and hole of a buried cache, the book on its stand and the art of each weapon put away (from its weapon sheet, with the slants of one on the back, or drawn as a
+the halls' people (Marr, Dobb, Pip, Thatch, Vael, Ash, Neris, Osk, Tamsin and the Hollow, each recolored from a villager), their banners, the cairn, the silent Vesper bell and the four halls' charm icons, the hound that follows (from the village dog), the mound and hole of a buried cache, the book on its stand and the art of each weapon put away (from its weapon sheet, with the slants of one on the back, or drawn as a
 scabbard).
 It also tidies enemy, mount and villager sheets (stray tints, bumps on outlines, the flying bat's eye, the guard's
 spear and the wizard's staff held still, loose hairs and a stray bead cleared), the firebolt and the top of the hero staff's smear. It also keeps the
@@ -357,6 +357,30 @@ choice:
 "lesson": { "ask": "Teach me to row.", "lines": ["Watch the blade."], "traits": ["LongWind"] }
 ```
 
+## Writing story
+
+Flags and standing are set and read as plain strings in the dialogue, quest, scene and trial data, and nothing needs
+registering: any name works, so a flag read must be set somewhere, which `StoryDataTests` checks. A choice may carry:
+
+```json
+{ "text": "I swear it.", "goto": "sworn", "if": ["!sworn", "met:wardens"], "sets": ["sworn:wardens", "+oaths"],
+  "shift": { "wardens": 2, "covenant": -1 }, "grants": "Seal" }
+```
+
+`if` lists conditions that must all hold (`flag`, `!flag`, `done:quest`, `active:quest`, `visited:Place`, `sworn`,
+`wardens>=2`, `coins>=20`, `item:iron>=2`, `count:name>=3`); `sets` sets a flag, `-flag` puts one away and `+name` adds
+to a count; `shift` moves a hall's standing (keys `wardens`, `league`, `covenant`, `circle`); `pays`, `gives` and
+`grants` (a charm) are acted on by `Game`. A reply that shifts standing must set a flag and carry the matching `!flag`
+in its `if`, so that it cannot be chosen twice.
+
+A character's `openings` is a list of `{ "if": [...], "goto": "node" }`: the first that holds starts the talk instead of
+`start` and `again`, and its node should carry on into the usual hub. A node may have `sets` and `branches` (the same
+shape, chosen ahead of its `goto`).
+
+On scenes, a character or door has `Appears`, a node under a level's `Staged` group (a `Staged` script) is shown while
+its `Appears` holds, and an enemy has `Awakens`, `Marks` (set when it falls) and `Called` (its boss title); each takes
+conditions separated by `;`.
+
 ## Writing quests
 
 Add an entry to `Assets/Quests/Quests.json`:
@@ -381,7 +405,7 @@ Add an entry to `Assets/Quests/Quests.json`:
 ```
 
 `kind` is `Collect` (an item), `Defeat` (an enemy kind's name), `Visit` (no target; set `receiver` to who
-is to be found) or `Delve` (target `Workings`; `count` chambers cleared in one trip). `after` and `receiver` are optional. `goal` is what the tracker counts under and `report`
+is to be found), `Delve` (target `Workings`; `count` chambers cleared in one trip), `Flag` (target a comma list of story flags, `count` of which must hold) or `Arrive` (target a location's name, once visited). `after`, `receiver`, `requires` (story conditions), `scene` (a node of the reporter's script the thanks lead into) are optional, and a reward may also have `sets`, `shift` (standing by hall key) and a `charm`. `goal` is what the tracker counts under and `report`
 what it says when done. A reward may give `coins`, `items`, `upgrades` (raised one level) and a `recipe`. `giver`
 and `receiver` are dialogue keys. The `id` is what saved games remember.
 

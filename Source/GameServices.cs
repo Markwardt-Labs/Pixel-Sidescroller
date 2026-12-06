@@ -40,6 +40,11 @@ internal sealed partial class GameServices : ServiceManager
         services.AddScene(SceneKeys.Mirefen, "res://Scenes/Mirefen.tscn");
         services.AddScene(SceneKeys.Ashlands, "res://Scenes/Ashlands.tscn");
         services.AddScene(SceneKeys.Workings, "res://Scenes/Workings.tscn");
+        services.AddScene(SceneKeys.Garrison, "res://Scenes/Garrison.tscn");
+        services.AddScene(SceneKeys.Exchange, "res://Scenes/Exchange.tscn");
+        services.AddScene(SceneKeys.Kiln, "res://Scenes/Kiln.tscn");
+        services.AddScene(SceneKeys.Orrery, "res://Scenes/Orrery.tscn");
+        services.AddScene(SceneKeys.Belfry, "res://Scenes/Belfry.tscn");
         services.AddScene(SceneKeys.Spire, "res://Scenes/Spire.tscn");
         services.AddScene(SceneKeys.Pit, "res://Scenes/Pit.tscn");
         services.AddInputAxis(ActionKeys.Move, "move_left", "move_right");

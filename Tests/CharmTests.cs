@@ -139,4 +139,31 @@ internal sealed class CharmTests(Node testScene) : TestClass(testScene)
             charms.Info(charm).Icon.ShouldBeLessThan(icons);
         }
     }
+
+    /// <summary>Each hall's charm does one thing while worn, and the Lantern also brings in more from the fallen.</summary>
+    [Test]
+    public void ServesTheHalls()
+    {
+        satchel.Train(1500);
+        foreach (Charm charm in new[] { Charm.Seal, Charm.Coin, Charm.Brand, Charm.Lens })
+        {
+            charms.Info(charm).Price.ShouldBe(0);
+        }
+
+        charms.Fortune.ShouldBe(1);
+        charms.Grant(Charm.Seal);
+        charms.Grant(Charm.Coin);
+        Boons struck = charms.Enhance(new Boons(), 1);
+        (struck.Taken, struck.CoinPull, charms.Fortune).ShouldBe((0.9f, 2, 1.2f));
+        charms.Toggle(Charm.Seal);
+        charms.Toggle(Charm.Coin);
+
+        charms.Grant(Charm.Brand);
+        charms.Grant(Charm.Lens);
+        Boons lit = charms.Enhance(new Boons(), 1);
+        Boons kept = charms.Enhance(new Boons { Coating = Coating.Rime }, 1);
+        (lit.Coating, kept.Coating).ShouldBe((Coating.Cinder, Coating.Rime));
+        lit.Valor.ShouldBeGreaterThan(1);
+        lit.SpellCost.ShouldBeLessThan(1);
+    }
 }

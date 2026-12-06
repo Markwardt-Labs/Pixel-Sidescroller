@@ -127,18 +127,29 @@ internal sealed class WorldGeography(IIsometricGrid grid, IMapNoise noise) : IWo
             [
                 new MapZone { Place = Location.Cottage, Name = "Cottage" },
                 new MapZone { Place = Location.Tavern, Name = "Tavern" },
+                new MapZone { Place = Location.Garrison, Name = "Garrison" },
+                new MapZone { Place = Location.Exchange, Name = "Exchange" },
                 new MapZone { Place = Location.Pit, Name = "Pit" },
                 new MapZone { Place = Location.Cave, Name = "Cave", Landmark = new MapLandmark(1, new(722, 408), new(686, 346, 75, 61)) },
                 new MapZone { Place = Location.Workings, Name = "Old Workings" },
                 new MapZone { Place = Location.Spire, Name = "Windspire", Landmark = new MapLandmark(6, new(712, 292), new(700, 215, 24, 75)) },
+                new MapZone { Place = Location.Belfry, Name = "Belfry" },
             ],
         },
         new MapSite
         {
             Place = Location.Wilds, Name = "The Wilds", Cell = 2, Foot = new(1060, 330), Bounds = new(1000, 202, 119, 125),
-            Zones = [new MapZone { Place = Location.Barrow, Name = "The Barrow", Landmark = new MapLandmark(3, new(1196, 440), new(1139, 343, 114, 96)) }],
+            Zones =
+            [
+                new MapZone { Place = Location.Barrow, Name = "The Barrow", Landmark = new MapLandmark(3, new(1196, 440), new(1139, 343, 114, 96)) },
+                new MapZone { Place = Location.Orrery, Name = "Orrery" },
+            ],
         },
-        new MapSite { Place = Location.Ashlands, Name = "The Ashlands", Cell = 7, Foot = new(1240, 648), Bounds = new(1189, 566, 103, 82) },
+        new MapSite
+        {
+            Place = Location.Ashlands, Name = "The Ashlands", Cell = 7, Foot = new(1240, 648), Bounds = new(1189, 566, 103, 82),
+            Zones = [new MapZone { Place = Location.Kiln, Name = "Kiln" }],
+        },
     ];
 
     /// <inheritdoc />

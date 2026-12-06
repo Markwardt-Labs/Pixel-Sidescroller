@@ -160,4 +160,26 @@ internal sealed class WorkshopTests(Node testScene) : TestClass(testScene)
         other.Restore(new SatchelState { Items = null!, Upgrades = null!, Discovered = null!, Selected = null! });
         other.Count("iron").ShouldBe(0);
     }
+
+    /// <summary>The stall's prices follow standing with the League, a twentieth for each point, within bounds.</summary>
+    [Test]
+    public void PricesByStandingWithTheLeague()
+    {
+        Story story = new(satchel);
+        Workshop priced = new(satchel, buffs, story) { Book = workshop.Book };
+        int full = workshop.Cost("healing");
+
+        priced.Cost("healing").ShouldBe(full);
+        story.Shift(Faction.League, 2);
+        priced.Cost("healing").ShouldBe((int)MathF.Round(full * 0.9f));
+        story.Shift(Faction.League, 5);
+        priced.Cost("healing").ShouldBe((int)MathF.Round(full * 0.85f));
+        story.Shift(Faction.League, -12);
+        priced.Cost("healing").ShouldBe((int)MathF.Round(full * 1.1f));
+        priced.Cost("nothing").ShouldBe(0);
+
+        satchel.Earn(100);
+        priced.Buy("healing").ShouldBeTrue();
+        satchel.Coins.ShouldBe(100 - priced.Cost("healing"));
+    }
 }

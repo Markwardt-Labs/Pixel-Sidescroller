@@ -107,6 +107,9 @@ internal sealed partial class Level : Node2D
     public int Waves(int tier)
         => Enemies.Where(enemy => tier > 0 && enemy.Trial == tier).Select(enemy => enemy.Wave).DefaultIfEmpty(0).Max();
 
+    /// <summary>Gets the scenery that comes and goes with the story.</summary>
+    public IEnumerable<Staged> Staged => GetNodeOrNull("Staged")?.GetChildren().OfType<Staged>() ?? [];
+
     /// <summary>Gets the villagers and animals here.</summary>
     public IEnumerable<Npc> Npcs => GetNodeOrNull("Npcs")?.GetChildren().OfType<Npc>() ?? [];
 

@@ -15,8 +15,18 @@ internal sealed partial class Door : Marker2D
     [Export]
     public string Prompt { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets the story conditions, separated by semicolons, under which the door can be used at all.</summary>
+    [Export]
+    public string Appears { get; set; } = string.Empty;
+
+    /// <summary>Gets the conditions of <see cref="Appears" />, none for a door that is always open.</summary>
+    public IReadOnlyList<string> Conditions => Appears.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    /// <summary>Gets or sets whether the story keeps it shut.</summary>
+    public bool Shut { get; set; }
+
     /// <summary>Gets whether the door can be used from a position.</summary>
     /// <param name="feet">The player's position.</param>
     /// <returns>Whether the player stands in the doorway.</returns>
-    public bool Reaches(Vector2 feet) => Mathf.Abs(feet.X - Position.X) <= 20 && Mathf.Abs(feet.Y - Position.Y) <= 12;
+    public bool Reaches(Vector2 feet) => !Shut && Mathf.Abs(feet.X - Position.X) <= 20 && Mathf.Abs(feet.Y - Position.Y) <= 12;
 }

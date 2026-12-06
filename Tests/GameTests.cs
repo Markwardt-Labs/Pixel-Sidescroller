@@ -220,6 +220,11 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         game.SpireScene = Scene("Spire");
         game.AshlandsScene = Scene("Ashlands");
         game.WorkingsScene = Scene("Workings");
+        game.GarrisonScene = Scene("Garrison");
+        game.ExchangeScene = Scene("Exchange");
+        game.KilnScene = Scene("Kiln");
+        game.OrreryScene = Scene("Orrery");
+        game.BelfryScene = Scene("Belfry");
         game.Wilderness = new WildernessBuilder(new WildernessPlanner(), new BlendedTiles());
         game.VillageScene = Scene("Level");
         game.PitScene = Scene("Pit");
@@ -608,7 +613,7 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
     {
         (string Door, string Inside, string Arrival)[] routes =
         [
-            ("Cottage", "Cottage", "Exit"), ("Tavern", "Tavern", "Exit"), ("CaveWest", "Cave", "West"), ("CaveEast", "Cave", "East"),
+            ("Cottage", "Cottage", "Exit"), ("Tavern", "Tavern", "Exit"), ("Garrison", "Garrison", "Exit"), ("Exchange", "Exchange", "Exit"), ("CaveWest", "Cave", "West"), ("CaveEast", "Cave", "East"),
         ];
         Level village = level;
 
@@ -2205,8 +2210,8 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
         tabbed.FindChild("MapTab", true, false).EmitSignal(BaseButton.SignalName.Pressed);
         await Frames(2);
         chart.FindChildren("*Plate", nameof(PanelContainer), true, false).Count.ShouldBe(5);
-        ((Label)chart.FindChild("VillageZones", true, false)).Text.ShouldBe("Cottage, Tavern, Pit, Cave, Old Workings, Windspire");
-        ((Label)chart.FindChild("WildsZones", true, false)).Text.ShouldBe("The Barrow");
+        ((Label)chart.FindChild("VillageZones", true, false)).Text.ShouldBe("Cottage, Tavern, Garrison, Exchange, Pit, Cave, Old Workings, Windspire, Belfry");
+        ((Label)chart.FindChild("WildsZones", true, false)).Text.ShouldBe("The Barrow, Orrery");
         chart.Roads.ShouldBe([(Location.Village, Location.Wilds), (Location.Village, Location.Frostfell), (Location.Village, Location.Mirefen), (Location.Wilds, Location.Ashlands)], true);
         chart.Selected.ShouldBe(Location.Village);
 
@@ -2770,4 +2775,45 @@ internal sealed class GameTests(Node testScene) : TestClass(testScene)
             await TestScene.ToSignal(TestScene.GetTree(), SceneTree.SignalName.PhysicsFrame);
         }
     }
+
+    /// <summary>People, doors and scenery come and go with the story, and are all hidden where there is none.</summary>
+    [Test]
+    public async Task StagesTheWorldByTheStory()
+    {
+        Npc tamsin = level.Npcs.Single(npc => npc.Character == "tamsin");
+        Staged banner = level.Staged.Single(staged => staged.Appears == "moot:won;moot:for:wardens");
+        await Frames(5);
+        (tamsin.Away, banner.Visible).ShouldBe((true, false));
+
+        Story story = new(satchel);
+        game.Story = story;
+        await Frames(5);
+        (tamsin.Away, banner.Visible).ShouldBe((true, false));
+
+        satchel.Complete("quiet");
+        story.Set("moot:won");
+        story.Set("moot:for:wardens");
+        await Frames(5);
+        (tamsin.Away, banner.Visible).ShouldBe((false, true));
+
+        story.Set("ending:done");
+        await Frames(5);
+        tamsin.Away.ShouldBeTrue();
+    }
+
+    /// <summary>A hall's standing is announced in words as it changes.</summary>
+    [Test]
+    public async Task AnnouncesAHallsStance()
+    {
+        Story story = new(satchel);
+        game.Story = story;
+        story.Set("met:league");
+        await Frames(5);
+
+        story.Shift(Faction.League, 3);
+        await Frames(5);
+
+        Offered().ShouldBe("The Lantern League: Trusted");
+    }
 }
+

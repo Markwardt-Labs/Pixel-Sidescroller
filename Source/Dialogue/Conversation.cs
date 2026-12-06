@@ -21,6 +21,9 @@ internal interface IConversation
     /// <summary>Gets the characters who have been talked to.</summary>
     IReadOnlyList<string> Met { get; }
 
+    /// <summary>Gets or sets the story that conditions are read from and choices are written to.</summary>
+    IStory? Story { get; set; }
+
     /// <summary>Ends any conversation and replaces who has been talked to.</summary>
     /// <param name="characters">The characters already met.</param>
     void Recall(IEnumerable<string> characters);
@@ -46,7 +49,7 @@ internal interface IConversation
 }
 
 /// <inheritdoc cref="IConversation" />
-internal sealed class Conversation : IConversation
+internal sealed class Conversation(IStory? story = null) : IConversation
 {
     private readonly HashSet<string> met = [];
     private DialogueSpeaker? speaker;
@@ -63,7 +66,10 @@ internal sealed class Conversation : IConversation
     public string Line => node?.Lines[line] ?? string.Empty;
 
     /// <inheritdoc />
-    public IReadOnlyList<DialogueChoice> Choices => node is not null && line == node.Lines.Count - 1 ? node.Choices : [];
+    public IReadOnlyList<DialogueChoice> Choices => node is not null && line == node.Lines.Count - 1 ? [.. node.Choices.Where(choice => Story?.Holds(choice.If) ?? choice.If.Count == 0)] : [];
+
+    /// <inheritdoc />
+    public IStory? Story { get; set; } = story;
 
     /// <inheritdoc />
     public int Selected { get; private set; }
@@ -84,7 +90,8 @@ internal sealed class Conversation : IConversation
     {
         this.speaker = speaker;
         bool known = !met.Add(id);
-        Enter(known && speaker.Again is not null ? speaker.Again : speaker.Start);
+        string opening = known && speaker.Again is not null ? speaker.Again : speaker.Start;
+        Enter(speaker.Openings.FirstOrDefault(branch => Story?.Holds(branch.If) == true)?.Goto ?? opening);
     }
 
     /// <inheritdoc />
@@ -115,7 +122,9 @@ internal sealed class Conversation : IConversation
 
         if (Choices.Count > 0)
         {
-            Enter(Choices[Selected].Goto);
+            DialogueChoice chosen = Choices[Selected];
+            Story?.Apply(chosen.Sets, chosen.Shift);
+            Enter(chosen.Goto);
         }
         else if (line < node.Lines.Count - 1)
         {
@@ -123,7 +132,7 @@ internal sealed class Conversation : IConversation
         }
         else
         {
-            Enter(node.Goto);
+            Enter(node.Branches.FirstOrDefault(branch => Story?.Holds(branch.If) == true)?.Goto ?? node.Goto);
         }
     }
 
@@ -147,5 +156,6 @@ internal sealed class Conversation : IConversation
         node = speaker.Nodes[name];
         line = 0;
         Selected = 0;
+        Story?.Apply(node.Sets, new Dictionary<string, int>());
     }
 }

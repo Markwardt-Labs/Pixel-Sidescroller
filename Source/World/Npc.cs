@@ -33,6 +33,13 @@ internal sealed partial class Npc : Node2D
     [Export]
     public string Character { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets the story conditions, separated by semicolons, under which this character is here at all.</summary>
+    [Export]
+    public string Appears { get; set; } = string.Empty;
+
+    /// <summary>Gets the conditions of <see cref="Appears" />, none for a character who is always here.</summary>
+    public IReadOnlyList<string> Conditions => Appears.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
     /// <summary>Gets or sets whether they have gone elsewhere, and so are neither seen nor spoken to.</summary>
     public bool Away
     {

@@ -20,10 +20,11 @@ internal sealed class DialogueScriptTests(Node testScene) : TestClass(testScene)
     {
         foreach ((string id, DialogueSpeaker speaker) in script.Characters)
         {
-            IEnumerable<string?> links = speaker.Nodes.Values.SelectMany(Next).Append(speaker.Start).Append(speaker.Again);
+            List<string> scenes = Scenes(id);
+            IEnumerable<string?> links = speaker.Nodes.Values.SelectMany(Next).Concat(speaker.Nodes.Values.SelectMany(node => node.Branches.Select(branch => (string?)branch.Goto))).Concat(speaker.Openings.Select(opening => (string?)opening.Goto)).Concat(scenes).Append(speaker.Start).Append(speaker.Again);
             links.Where(link => link is not null).ShouldAllBe(link => speaker.Nodes.ContainsKey(link!), id);
 
-            HashSet<string> reached = [speaker.Start];
+            HashSet<string> reached = [speaker.Start, .. speaker.Openings.Select(opening => opening.Goto), .. scenes];
             if (speaker.Again is not null)
             {
                 reached.Add(speaker.Again);
@@ -32,7 +33,7 @@ internal sealed class DialogueScriptTests(Node testScene) : TestClass(testScene)
             Queue<string> open = new(reached);
             while (open.TryDequeue(out string? name))
             {
-                foreach (string? link in Next(speaker.Nodes[name]))
+                foreach (string? link in Next(speaker.Nodes[name]).Concat(speaker.Nodes[name].Branches.Select(branch => (string?)branch.Goto)))
                 {
                     if (link is not null && reached.Add(link))
                     {
@@ -106,14 +107,14 @@ internal sealed class DialogueScriptTests(Node testScene) : TestClass(testScene)
     public void MatchesTheCharactersInTheScenes()
     {
         List<string> placed = [];
-        foreach (string name in new[] { "Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen", "Pit", "Spire", "Ashlands", "Workings" })
+        foreach (string name in new[] { "Level", "Cottage", "Tavern", "Cave", "Wilds", "Barrow", "Frostfell", "Mirefen", "Pit", "Spire", "Ashlands", "Workings", "Garrison", "Exchange", "Kiln", "Orrery", "Belfry" })
         {
             Level level = GD.Load<PackedScene>($"res://Scenes/{name}.tscn").Instantiate<Level>();
             placed.AddRange((level.GetNodeOrNull("Npcs")?.GetChildren() ?? []).Cast<Npc>().Select(npc => npc.Character).Where(character => character.Length > 0));
             level.Free();
         }
 
-        placed.Order().ShouldBe(script.Characters.Keys.Order());
+        placed.Distinct().Order().ShouldBe(script.Characters.Keys.Order());
     }
 
     /// <summary>A file missing something required is refused.</summary>
@@ -125,6 +126,15 @@ internal sealed class DialogueScriptTests(Node testScene) : TestClass(testScene)
         asset.Setup(a => a.Load()).Returns(Task.FromResult(broken));
 
         await Should.ThrowAsync<System.Text.Json.JsonException>(() => new DialogueLibrary(asset.Object).Load());
+    }
+
+    private List<string> Scenes(string character)
+    {
+        Json file = GD.Load<Json>("res://Assets/Quests/Quests.json");
+        Godot.Collections.Array quests = (Godot.Collections.Array)((Godot.Collections.Dictionary)file.Data)["quests"];
+        return [.. quests.Select(quest => (Godot.Collections.Dictionary)quest)
+            .Where(quest => quest.ContainsKey("scene") && (quest.ContainsKey("receiver") ? (string)quest["receiver"] : (string)quest["giver"]) == character)
+            .Select(quest => (string)quest["scene"])];
     }
 
     private IEnumerable<string?> Next(DialogueNode node)

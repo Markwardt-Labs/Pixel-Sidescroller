@@ -48,6 +48,12 @@ internal sealed record Quest
     /// <summary>Gets what it gives.</summary>
     public required QuestReward Reward { get; init; }
 
+    /// <summary>Gets the story conditions that must hold before the quest is offered, none for always.</summary>
+    public IReadOnlyList<string> Requires { get; init; } = [];
+
+    /// <summary>Gets the node of the reporting character's script that the thanks lead into, where a choice may wait.</summary>
+    public string? Scene { get; init; }
+
     /// <summary>Gets who it is reported to.</summary>
     public string ReportsTo => Receiver ?? Giver;
 }

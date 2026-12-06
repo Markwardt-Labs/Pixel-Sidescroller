@@ -62,6 +62,11 @@ internal interface IWorkshop
     /// <returns>The coins, 0 for none.</returns>
     int Bounty(EnemyKind kind);
 
+    /// <summary>Gets what the market asks for an item, which the League's regard moves.</summary>
+    /// <param name="item">The item.</param>
+    /// <returns>The price, or 0 when the market does not sell it.</returns>
+    int Cost(string item);
+
     /// <summary>Buys one of an item from the market, if it is sold there and can be paid for.</summary>
     /// <param name="item">The item.</param>
     /// <returns>Whether it was bought.</returns>
@@ -74,7 +79,7 @@ internal interface IWorkshop
 }
 
 /// <inheritdoc cref="IWorkshop" />
-internal sealed class Workshop(ISatchel satchel, IBuffs buffs) : IWorkshop
+internal sealed class Workshop(ISatchel satchel, IBuffs buffs, IStory? story = null) : IWorkshop
 {
     private readonly float strength = 1.35f;
     private readonly float stoneskin = 0.6f;
@@ -203,9 +208,15 @@ internal sealed class Workshop(ISatchel satchel, IBuffs buffs) : IWorkshop
     public int Bounty(EnemyKind kind) => Book.Bounties.GetValueOrDefault(kind.ToString());
 
     /// <inheritdoc />
+    public int Cost(string item)
+        => Book.Market.Stock.TryGetValue(item, out int price)
+            ? Math.Max((int)MathF.Round(price * (1 - (0.05f * Math.Clamp(story?.Standing(Faction.League) ?? 0, -2, 3)))), 1)
+            : 0;
+
+    /// <inheritdoc />
     public bool Buy(string item)
     {
-        if (!Book.Market.Stock.TryGetValue(item, out int price) || !satchel.Pay(price))
+        if (!Book.Market.Stock.ContainsKey(item) || !satchel.Pay(Cost(item)))
         {
             return false;
         }

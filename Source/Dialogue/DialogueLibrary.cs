@@ -13,7 +13,7 @@ internal interface IDialogueLibrary
 /// <inheritdoc cref="IDialogueLibrary" />
 internal sealed class DialogueLibrary([FromKeyedServices(DataKeys.Dialogue)] IAsset<Json> asset) : IDialogueLibrary
 {
-    private readonly JsonSerializerOptions options = new() { PropertyNameCaseInsensitive = true, Converters = { new JsonStringEnumConverter() } };
+    private readonly JsonSerializerOptions options = new() { PropertyNameCaseInsensitive = true, Converters = { new JsonStringEnumConverter(), new WholeNumberConverter() } };
 
     /// <inheritdoc />
     public async Task<DialogueScript> Load(CancellationToken cancellation = default)

@@ -29,7 +29,7 @@ internal interface ITrials
 }
 
 /// <inheritdoc cref="ITrials" />
-internal sealed class Trials(ISatchel satchel, ICharms charms) : ITrials
+internal sealed class Trials(ISatchel satchel, ICharms charms, IStory? story = null) : ITrials
 {
     private readonly int repeatShare = 4;
 
@@ -65,11 +65,21 @@ internal sealed class Trials(ISatchel satchel, ICharms charms) : ITrials
             Charm = Charm.Laurel,
             Trait = Trait.Paragon,
         },
+        new()
+        {
+            Tier = 4,
+            Name = "The Moot",
+            Description = "Four waves, fought for the banner you have chosen before all the others.",
+            Coins = 150,
+            Experience = 400,
+            Needs = ["moot:champion"],
+            Marks = "moot:won",
+        },
     ];
 
     /// <inheritdoc />
     public bool Unlocked(int tier)
-        => Find(tier) is not null && (tier == 1 || Wins(tier - 1) > 0);
+        => Find(tier) is TrialInfo trial && (trial.Needs.Count > 0 ? story?.Holds(trial.Needs) == true : tier == 1 || Wins(tier - 1) > 0);
 
     /// <inheritdoc />
     public int Wins(int tier)
@@ -89,6 +99,11 @@ internal sealed class Trials(ISatchel satchel, ICharms charms) : ITrials
 
         bool first = Wins(tier) == 0;
         satchel.Raise($"trial:{tier}");
+        if (trial.Marks is string mark)
+        {
+            story?.Set(mark);
+        }
+
         int took = Math.Max((int)Math.Ceiling(seconds), 1);
         bool fastest = Best(tier) is not int best || took < best;
         if (fastest)

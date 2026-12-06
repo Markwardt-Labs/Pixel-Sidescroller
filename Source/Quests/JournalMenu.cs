@@ -4,7 +4,7 @@ namespace Markwardt.PixelSidescroller;
 internal interface IJournalMenu : IMenu;
 
 /// <inheritdoc cref="IJournalMenu" />
-internal sealed class JournalMenu(IQuestLog log, IWorkshop workshop) : MenuBase, IJournalMenu
+internal sealed class JournalMenu(IQuestLog log, IWorkshop workshop, IStory? story = null) : MenuBase, IJournalMenu
 {
     /// <inheritdoc />
     public override string Title => "Journal";
@@ -15,7 +15,20 @@ internal sealed class JournalMenu(IQuestLog log, IWorkshop workshop) : MenuBase,
         [
             .. log.Current().Select(Line),
             .. log.List.Quests.Where(quest => log.State(quest) == QuestState.Done).Select(Line),
+            .. (story?.Known ?? []).Select(Regard),
         ];
+
+    private MenuRow Regard(Faction faction)
+    {
+        FactionInfo info = story!.Info(faction);
+        return new MenuRow
+        {
+            Label = info.Name,
+            Value = story.Sworn == faction ? $"{story.Stance(faction)}, sworn" : story.Stance(faction),
+            Detail = info.Aim,
+            Choose = () => string.Empty,
+        };
+    }
 
     private MenuRow Line(Quest quest)
     {

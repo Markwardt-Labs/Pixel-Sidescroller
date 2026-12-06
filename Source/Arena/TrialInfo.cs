@@ -26,4 +26,10 @@ internal sealed record TrialInfo
 
     /// <summary>Gets the trait winning it teaches, if any.</summary>
     public Trait? Trait { get; init; }
+
+    /// <summary>Gets the story conditions that open this trial instead of the one before it being won, none for the usual way.</summary>
+    public IReadOnlyList<string> Needs { get; init; } = [];
+
+    /// <summary>Gets the story flag a win sets, or none.</summary>
+    public string? Marks { get; init; }
 }

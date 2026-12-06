@@ -100,8 +100,59 @@
           "lines": [
             "Aye. Come back in one piece."
           ]
+        },
+        "kin": {
+          "lines": [
+            "Tobb, you say. What did he say? Exactly. Do not soften it."
+          ],
+          "choices": [
+            {
+              "text": "He said he will bring it back.",
+              "goto": "kin_true",
+              "if": [
+                "!smith:truth",
+                "!smith:feud"
+              ],
+              "sets": [
+                "smith:truth"
+              ]
+            },
+            {
+              "text": "He said you can keep rotting.",
+              "goto": "kin_feud",
+              "if": [
+                "!smith:truth",
+                "!smith:feud"
+              ],
+              "sets": [
+                "smith:feud"
+              ]
+            }
+          ]
+        },
+        "kin_true": {
+          "lines": [
+            "Did he. Well. About time. I will believe it when I see the hammer."
+          ],
+          "goto": "menu"
+        },
+        "kin_feud": {
+          "lines": [
+            "Hm. That sounds like him. Fine. Let him keep the hammer. I will have a better one by spring."
+          ],
+          "goto": "menu"
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "done:word",
+            "!smith:truth",
+            "!smith:feud"
+          ],
+          "goto": "kin"
+        }
+      ]
     },
     "farmer": {
       "name": "Osric the Farmer",
@@ -183,8 +234,95 @@
           "lines": [
             "And to you. One, two, three..."
           ]
+        },
+        "moot_wardens": {
+          "lines": [
+            "The Wardens won? Good. They will bring their lamps by my fence. Bless them."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:farmer:moot"
+          ]
+        },
+        "moot_league": {
+          "lines": [
+            "The League won? Good. They pay on delivery, which is more than the Wardens ever did."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:farmer:moot"
+          ]
+        },
+        "moot_covenant": {
+          "lines": [
+            "The Covenant won. Well. At least they do not mind burning stubble."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:farmer:moot"
+          ]
+        },
+        "moot_circle": {
+          "lines": [
+            "The Circle won. They came and asked what the soil said. I said wet."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:farmer:moot"
+          ]
+        },
+        "moot_none": {
+          "lines": [
+            "Nobody's banner won, they say. That is how I like my fields, too."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:farmer:moot"
+          ]
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "moot:won",
+            "moot:for:wardens",
+            "!heard:farmer:moot"
+          ],
+          "goto": "moot_wardens"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:league",
+            "!heard:farmer:moot"
+          ],
+          "goto": "moot_league"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:covenant",
+            "!heard:farmer:moot"
+          ],
+          "goto": "moot_covenant"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:circle",
+            "!heard:farmer:moot"
+          ],
+          "goto": "moot_circle"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:none",
+            "!heard:farmer:moot"
+          ],
+          "goto": "moot_none"
+        }
+      ]
     },
     "baker": {
       "name": "Marta the Baker",
@@ -281,8 +419,155 @@
           "lines": [
             "Look all you like. Looking's free."
           ]
+        },
+        "moot_wardens": {
+          "lines": [
+            "The Wardens took the pit. Marr bought six loaves and said nothing. I took it as a compliment."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:baker:moot"
+          ]
+        },
+        "moot_league": {
+          "lines": [
+            "The League took the pit. The Lantern men queue early now, and they argue the price."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:baker:moot"
+          ]
+        },
+        "moot_covenant": {
+          "lines": [
+            "The Covenant took the pit. Their folk buy the burnt loaves and say it is on purpose."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:baker:moot"
+          ]
+        },
+        "moot_circle": {
+          "lines": [
+            "The Circle took the pit. They ask what is in the bread, and I tell them. They write it down."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:baker:moot"
+          ]
+        },
+        "moot_none": {
+          "lines": [
+            "No banner won. Folk say a stranger took the pit by themselves. I say good bread helps."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:baker:moot"
+          ]
+        },
+        "end_wardens": {
+          "lines": [
+            "The bell is on time. The dough is on time. I am on time, and I hate it."
+          ],
+          "goto": "menu"
+        },
+        "end_league": {
+          "lines": [
+            "The bell rings market hours, and the market comes at dawn. I rise at three."
+          ],
+          "goto": "menu"
+        },
+        "end_covenant": {
+          "lines": [
+            "The oven is nearly warm without a fire. I have not decided if I am grateful."
+          ],
+          "goto": "menu"
+        },
+        "end_circle": {
+          "lines": [
+            "The bell speaks sometimes, and the dough rises when it does. I will not say a word."
+          ],
+          "goto": "menu"
+        },
+        "end_hush": {
+          "lines": [
+            "No bell. I set the dough by the sun, like my grandmother. It is slower, and it tastes better."
+          ],
+          "goto": "menu"
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "ending:wardens"
+          ],
+          "goto": "end_wardens"
+        },
+        {
+          "if": [
+            "ending:league"
+          ],
+          "goto": "end_league"
+        },
+        {
+          "if": [
+            "ending:covenant"
+          ],
+          "goto": "end_covenant"
+        },
+        {
+          "if": [
+            "ending:circle"
+          ],
+          "goto": "end_circle"
+        },
+        {
+          "if": [
+            "ending:hush"
+          ],
+          "goto": "end_hush"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:wardens",
+            "!heard:baker:moot"
+          ],
+          "goto": "moot_wardens"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:league",
+            "!heard:baker:moot"
+          ],
+          "goto": "moot_league"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:covenant",
+            "!heard:baker:moot"
+          ],
+          "goto": "moot_covenant"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:circle",
+            "!heard:baker:moot"
+          ],
+          "goto": "moot_circle"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:none",
+            "!heard:baker:moot"
+          ],
+          "goto": "moot_none"
+        }
+      ]
     },
     "dog": {
       "name": "Biscuit",
@@ -389,7 +674,11 @@
           "Watch drill, section four: the seat.",
           "Sit deep, spare your animal, and do not fall off. Falling off is against rules."
         ],
-        "traits": ["Horsemanship", "LongWind", "SureSeat"]
+        "traits": [
+          "Horsemanship",
+          "LongWind",
+          "SureSeat"
+        ]
       },
       "start": "hello",
       "again": "again",
@@ -470,8 +759,26 @@
           "lines": [
             "Watch your step at the water. I'm not fishing anyone out."
           ]
+        },
+        "hale_marr": {
+          "lines": [
+            "Marr's garrison. I swore my first oath at that table. Tell her the east post holds, and that I have not forgotten the wine."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:hale:marr"
+          ]
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "met:wardens",
+            "!heard:hale:marr"
+          ],
+          "goto": "hale_marr"
+        }
+      ]
     },
     "wizard": {
       "name": "Aldous the Wizard",
@@ -481,7 +788,11 @@
           "I foresaw you would ask. I even prepared.",
           "Feed the flame, watch how it spreads, and never shout a spell. It wastes them."
         ],
-        "traits": ["ArcaneStudy", "Wildfire", "ClearMind"]
+        "traits": [
+          "ArcaneStudy",
+          "Wildfire",
+          "ClearMind"
+        ]
       },
       "start": "hello",
       "again": "again",
@@ -596,8 +907,26 @@
           "lines": [
             "Go well. Try not to be foreseen by anyone less friendly."
           ]
+        },
+        "neris_in": {
+          "lines": [
+            "Neris? Brilliant, and she listens to walls. Be careful. The walls have started to listen back."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:aldous:neris"
+          ]
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "met:circle",
+            "!heard:aldous:neris"
+          ],
+          "goto": "neris_in"
+        }
+      ]
     },
     "hill_guard": {
       "name": "Sentry Ivo",
@@ -607,7 +936,11 @@
           "Me? Teach? Oh, yes. Yes! Stand here, by me.",
           "Breathe out, draw easy, and don't waste a single arrow. We only get twelve a month."
         ],
-        "traits": ["SteadyAim", "QuickDraw", "Fletcher"]
+        "traits": [
+          "SteadyAim",
+          "QuickDraw",
+          "Fletcher"
+        ]
       },
       "start": "hello",
       "again": "again",
@@ -698,7 +1031,11 @@
           "Oh, more than you have time for, dear.",
           "Eat properly, wrap up warm, and never leave a good coin lying on the floor."
         ],
-        "traits": ["Vigor", "Warding", "Fortune"]
+        "traits": [
+          "Vigor",
+          "Warding",
+          "Fortune"
+        ]
       },
       "start": "hello",
       "again": "again",
@@ -798,8 +1135,191 @@
           "lines": [
             "Mind how you go. And close the door."
           ]
+        },
+        "gran_quiet": {
+          "lines": [
+            "Two halls heard, and a head full of them. Mind how you answer. A hall remembers what it is told."
+          ],
+          "choices": [
+            {
+              "text": "I will answer plainly.",
+              "goto": "gran_plain",
+              "if": [
+                "!gran:plain",
+                "!gran:sly"
+              ],
+              "sets": [
+                "gran:plain"
+              ]
+            },
+            {
+              "text": "I will tell them what they want.",
+              "goto": "gran_sly",
+              "if": [
+                "!gran:plain",
+                "!gran:sly"
+              ],
+              "sets": [
+                "gran:sly"
+              ]
+            }
+          ]
+        },
+        "gran_plain": {
+          "lines": [
+            "Plainly. Good. It gets you into fewer rooms, and out of more."
+          ],
+          "goto": "menu"
+        },
+        "gran_sly": {
+          "lines": [
+            "Hm. Your grandfather did the same. It worked, and I never trusted a word he said."
+          ],
+          "goto": "menu"
+        },
+        "gran_osk": {
+          "lines": [
+            "There is a man in the back room who says he rang the great bell. I have told him he is welcome to the stove."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:gran:osk"
+          ]
+        },
+        "gran_wardens": {
+          "lines": [
+            "The Wardens. A good lamp, and a tidy mind. Do not let them tidy yours."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:gran:sworn"
+          ]
+        },
+        "gran_league": {
+          "lines": [
+            "The Lantern. Hm. Well, you will never starve. I would check the change."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:gran:sworn"
+          ]
+        },
+        "gran_covenant": {
+          "lines": [
+            "The Ember. Your grandfather had a brand like that. He lost a good eyebrow to it."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:gran:sworn"
+          ]
+        },
+        "gran_circle": {
+          "lines": [
+            "The Circle. I knew one once. He said the walls were whispering. They were. They said he was tiresome."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:gran:sworn"
+          ]
+        },
+        "gran_end_wardens": {
+          "lines": [
+            "They ring it again, and I hear it from the porch. I sit up and count each stroke. I always did."
+          ],
+          "goto": "menu"
+        },
+        "gran_end_league": {
+          "lines": [
+            "A recast bell, they say. It sounds younger. I resent it very slightly."
+          ],
+          "goto": "menu"
+        },
+        "gran_end_covenant": {
+          "lines": [
+            "The valley is warm all night. I put away the second blanket and I do not like it."
+          ],
+          "goto": "menu"
+        },
+        "gran_end_circle": {
+          "lines": [
+            "Some nights it speaks and I put the kettle on. It is only polite."
+          ],
+          "goto": "menu"
+        },
+        "gran_end_hush": {
+          "lines": [
+            "No bell at all. I thought I would mind. Mostly I sleep."
+          ],
+          "goto": "menu"
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "ending:wardens"
+          ],
+          "goto": "gran_end_wardens"
+        },
+        {
+          "if": [
+            "ending:league"
+          ],
+          "goto": "gran_end_league"
+        },
+        {
+          "if": [
+            "ending:covenant"
+          ],
+          "goto": "gran_end_covenant"
+        },
+        {
+          "if": [
+            "ending:circle"
+          ],
+          "goto": "gran_end_circle"
+        },
+        {
+          "if": [
+            "ending:hush"
+          ],
+          "goto": "gran_end_hush"
+        },
+        {
+          "if": [
+            "osk:hidden",
+            "!heard:gran:osk"
+          ],
+          "goto": "gran_osk"
+        },
+        {
+          "if": [
+            "sworn:wardens",
+            "!heard:gran:sworn"
+          ],
+          "goto": "gran_wardens"
+        },
+        {
+          "if": [
+            "sworn:league",
+            "!heard:gran:sworn"
+          ],
+          "goto": "gran_league"
+        },
+        {
+          "if": [
+            "sworn:covenant",
+            "!heard:gran:sworn"
+          ],
+          "goto": "gran_covenant"
+        },
+        {
+          "if": [
+            "sworn:circle",
+            "!heard:gran:sworn"
+          ],
+          "goto": "gran_circle"
+        }
+      ]
     },
     "cottage_cat": {
       "name": "Pumpkin",
@@ -920,8 +1440,34 @@
           "lines": [
             "I intend to."
           ]
+        },
+        "kin_t": {
+          "lines": [
+            "Bram says I said I would bring it back? Hm. I suppose I did, in the end. I will walk it round after supper."
+          ],
+          "goto": "menu"
+        },
+        "kin_f": {
+          "lines": [
+            "Bram says I said what? Ha. I did say that, once. I did not think anyone would carry it so far."
+          ],
+          "goto": "menu"
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "smith:truth"
+          ],
+          "goto": "kin_t"
+        },
+        {
+          "if": [
+            "smith:feud"
+          ],
+          "goto": "kin_f"
+        }
+      ]
     },
     "bard": {
       "name": "Lark the Bard",
@@ -931,7 +1477,11 @@
           "A professional secret. For you, an audition.",
           "Soft feet, good timing, and always know where the back of the room is."
         ],
-        "traits": ["LightFeet", "Ambusher", "Cutthroat"]
+        "traits": [
+          "LightFeet",
+          "Ambusher",
+          "Cutthroat"
+        ]
       },
       "start": "hello",
       "again": "again",
@@ -1033,8 +1583,170 @@
           "lines": [
             "I'll be here. Literally. See: tab."
           ]
+        },
+        "verse_wardens": {
+          "lines": [
+            "I have a new verse on the Bellwardens. Shall I put you in it, to the last chord?"
+          ],
+          "choices": [
+            {
+              "text": "Sing it.",
+              "goto": "verse_yes",
+              "if": [
+                "!lark:verse"
+              ],
+              "sets": [
+                "lark:verse"
+              ],
+              "shift": {
+                "wardens": 1
+              }
+            },
+            {
+              "text": "Leave me out.",
+              "goto": "verse_no",
+              "if": [
+                "!lark:verse"
+              ],
+              "sets": [
+                "lark:verse"
+              ]
+            }
+          ]
+        },
+        "verse_league": {
+          "lines": [
+            "I have a new verse on the Lantern League. Shall I put you in it, to the last chord?"
+          ],
+          "choices": [
+            {
+              "text": "Sing it.",
+              "goto": "verse_yes",
+              "if": [
+                "!lark:verse"
+              ],
+              "sets": [
+                "lark:verse"
+              ],
+              "shift": {
+                "league": 1
+              }
+            },
+            {
+              "text": "Leave me out.",
+              "goto": "verse_no",
+              "if": [
+                "!lark:verse"
+              ],
+              "sets": [
+                "lark:verse"
+              ]
+            }
+          ]
+        },
+        "verse_covenant": {
+          "lines": [
+            "I have a new verse on the Ember Covenant. Shall I put you in it, to the last chord?"
+          ],
+          "choices": [
+            {
+              "text": "Sing it.",
+              "goto": "verse_yes",
+              "if": [
+                "!lark:verse"
+              ],
+              "sets": [
+                "lark:verse"
+              ],
+              "shift": {
+                "covenant": 1
+              }
+            },
+            {
+              "text": "Leave me out.",
+              "goto": "verse_no",
+              "if": [
+                "!lark:verse"
+              ],
+              "sets": [
+                "lark:verse"
+              ]
+            }
+          ]
+        },
+        "verse_circle": {
+          "lines": [
+            "I have a new verse on the Pale Circle. Shall I put you in it, to the last chord?"
+          ],
+          "choices": [
+            {
+              "text": "Sing it.",
+              "goto": "verse_yes",
+              "if": [
+                "!lark:verse"
+              ],
+              "sets": [
+                "lark:verse"
+              ],
+              "shift": {
+                "circle": 1
+              }
+            },
+            {
+              "text": "Leave me out.",
+              "goto": "verse_no",
+              "if": [
+                "!lark:verse"
+              ],
+              "sets": [
+                "lark:verse"
+              ]
+            }
+          ]
+        },
+        "verse_yes": {
+          "lines": [
+            "Then it is sung. You will hear it on the road by Thursday. Lord, the rhymes I had to find."
+          ],
+          "goto": "menu"
+        },
+        "verse_no": {
+          "lines": [
+            "A modest one. Fine. The verse will keep. So will you."
+          ],
+          "goto": "menu"
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "sworn:wardens",
+            "!lark:verse"
+          ],
+          "goto": "verse_wardens"
+        },
+        {
+          "if": [
+            "sworn:league",
+            "!lark:verse"
+          ],
+          "goto": "verse_league"
+        },
+        {
+          "if": [
+            "sworn:covenant",
+            "!lark:verse"
+          ],
+          "goto": "verse_covenant"
+        },
+        {
+          "if": [
+            "sworn:circle",
+            "!lark:verse"
+          ],
+          "goto": "verse_circle"
+        }
+      ]
     },
     "offduty_guard": {
       "name": "Rusk",
@@ -1115,8 +1827,98 @@
           "lines": [
             "Doing my best."
           ]
+        },
+        "rusk_talk": {
+          "lines": [
+            "You are Marr's, aren't you. Or you are about to be. Fine. I am tired, that is all.",
+            "I stood the night watch eleven days running. My knees quit, and then the rest of me."
+          ],
+          "choices": [
+            {
+              "text": "I will report it.",
+              "goto": "rusk_r",
+              "if": [
+                "!rusk:reported",
+                "!rusk:freed"
+              ],
+              "sets": [
+                "rusk:reported"
+              ],
+              "shift": {
+                "wardens": 1
+              }
+            },
+            {
+              "text": "Go home. I saw nothing.",
+              "goto": "rusk_f",
+              "if": [
+                "!rusk:reported",
+                "!rusk:freed"
+              ],
+              "sets": [
+                "rusk:freed"
+              ],
+              "shift": {
+                "wardens": -1
+              }
+            },
+            {
+              "text": "Say it again, more slowly.",
+              "goto": "rusk_talk2"
+            }
+          ]
+        },
+        "rusk_talk2": {
+          "lines": [
+            "Eleven nights. Alone. Nobody relieved me. The Captain thinks everyone is as hard as she is."
+          ],
+          "goto": "rusk_talk"
+        },
+        "rusk_r": {
+          "lines": [
+            "Fine. Fair. I will walk in on my own, and I will say what you said I said."
+          ]
+        },
+        "rusk_f": {
+          "lines": [
+            "You will not regret it. I will leave at dawn, and the road will have one less patrol and one less drunk."
+          ]
+        },
+        "rusk_after_r": {
+          "lines": [
+            "The Captain gave me a rest and a bunk. She did not shout. I think I preferred shouting."
+          ],
+          "goto": "menu"
+        },
+        "rusk_after_f": {
+          "lines": [
+            "I am still here. I could not make myself leave, in the end. Do not tell Marr."
+          ],
+          "goto": "menu"
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "active:rusk",
+            "!rusk:reported",
+            "!rusk:freed"
+          ],
+          "goto": "rusk_talk"
+        },
+        {
+          "if": [
+            "rusk:reported"
+          ],
+          "goto": "rusk_after_r"
+        },
+        {
+          "if": [
+            "rusk:freed"
+          ],
+          "goto": "rusk_after_f"
+        }
+      ]
     },
     "innkeeper": {
       "name": "Dunmore the Innkeeper",
@@ -1197,8 +1999,237 @@
           "lines": [
             "Come back thirsty!"
           ]
+        },
+        "deed_talk": {
+          "lines": [
+            "A League offer. Of course. Pip is polite about it, which is how I know it is bad.",
+            "The deed for the tavern, and a pension. Or I keep the tavern and the debt."
+          ],
+          "choices": [
+            {
+              "text": "Take the offer.",
+              "goto": "deed_sold",
+              "if": [
+                "!inn:sold",
+                "!inn:kept"
+              ],
+              "sets": [
+                "inn:sold"
+              ],
+              "shift": {
+                "league": 1
+              }
+            },
+            {
+              "text": "Keep the tavern.",
+              "goto": "deed_kept",
+              "if": [
+                "!inn:sold",
+                "!inn:kept"
+              ],
+              "sets": [
+                "inn:kept"
+              ],
+              "shift": {
+                "league": -1
+              }
+            },
+            {
+              "text": "Say it again.",
+              "goto": "deed_talk"
+            }
+          ]
+        },
+        "deed_sold": {
+          "lines": [
+            "Then it is done. I will serve ale under a Lantern. I have served worse."
+          ]
+        },
+        "deed_kept": {
+          "lines": [
+            "Then I keep it, and the debt, and whatever Pip sends after me. Thank you for not pushing."
+          ]
+        },
+        "inn_after_s": {
+          "lines": [
+            "The sign has a Lantern on it now. The ale is the same. The ledger is thinner."
+          ],
+          "goto": "menu"
+        },
+        "inn_after_k": {
+          "lines": [
+            "Still mine. Still in debt. Still serving the same ale. I would not trade it."
+          ],
+          "goto": "menu"
+        },
+        "moot_wardens": {
+          "lines": [
+            "The Wardens won the pit. Half the room cheered and the other half pretended to."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:dunmore:moot"
+          ]
+        },
+        "moot_league": {
+          "lines": [
+            "The League took the pit. Orders for ale tripled and so did the arguments."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:dunmore:moot"
+          ]
+        },
+        "moot_covenant": {
+          "lines": [
+            "The Covenant won. The whole tavern smells of smoke and the barrels have been looked at twice."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:dunmore:moot"
+          ]
+        },
+        "moot_circle": {
+          "lines": [
+            "The Circle won. Half the regulars are discussing it, and the other half are still trying to follow."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:dunmore:moot"
+          ]
+        },
+        "moot_none": {
+          "lines": [
+            "Nobody's banner won. Folk say the champion fought for themselves. I have never seen the pit so quiet."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:dunmore:moot"
+          ]
+        },
+        "dunmore_end_wardens": {
+          "lines": [
+            "The Wardens drink early now. Dusk, and they are in, boots off, the bell still humming in the rafters."
+          ],
+          "goto": "menu"
+        },
+        "dunmore_end_league": {
+          "lines": [
+            "The bell is the League's, and so is half my cellar. I cannot complain. I have tried."
+          ],
+          "goto": "menu"
+        },
+        "dunmore_end_covenant": {
+          "lines": [
+            "It is warm in here every night. I have started using fewer logs. My regulars do not like it."
+          ],
+          "goto": "menu"
+        },
+        "dunmore_end_circle": {
+          "lines": [
+            "The bell rings when it wants. The regulars place bets on what it will say. I take a cut."
+          ],
+          "goto": "menu"
+        },
+        "dunmore_end_hush": {
+          "lines": [
+            "No bell. The regulars drink slower. I think that is a good thing."
+          ],
+          "goto": "menu"
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "ending:wardens"
+          ],
+          "goto": "dunmore_end_wardens"
+        },
+        {
+          "if": [
+            "ending:league"
+          ],
+          "goto": "dunmore_end_league"
+        },
+        {
+          "if": [
+            "ending:covenant"
+          ],
+          "goto": "dunmore_end_covenant"
+        },
+        {
+          "if": [
+            "ending:circle"
+          ],
+          "goto": "dunmore_end_circle"
+        },
+        {
+          "if": [
+            "ending:hush"
+          ],
+          "goto": "dunmore_end_hush"
+        },
+        {
+          "if": [
+            "active:deed",
+            "!inn:sold",
+            "!inn:kept"
+          ],
+          "goto": "deed_talk"
+        },
+        {
+          "if": [
+            "inn:sold"
+          ],
+          "goto": "inn_after_s"
+        },
+        {
+          "if": [
+            "inn:kept"
+          ],
+          "goto": "inn_after_k"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:wardens",
+            "!heard:dunmore:moot"
+          ],
+          "goto": "moot_wardens"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:league",
+            "!heard:dunmore:moot"
+          ],
+          "goto": "moot_league"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:covenant",
+            "!heard:dunmore:moot"
+          ],
+          "goto": "moot_covenant"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:circle",
+            "!heard:dunmore:moot"
+          ],
+          "goto": "moot_circle"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:none",
+            "!heard:dunmore:moot"
+          ],
+          "goto": "moot_none"
+        }
+      ]
     },
     "miner": {
       "name": "Old Garrick",
@@ -1403,8 +2434,26 @@
           "lines": [
             "Mind your footing."
           ]
+        },
+        "ward_seen": {
+          "lines": [
+            "The cairn up the pass. Someone has been at it. The wolves have gone quiet, and I do not like quiet."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:torvald:ward"
+          ]
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "ward:frost",
+            "!heard:torvald:ward"
+          ],
+          "goto": "ward_seen"
+        }
+      ]
     },
     "pit_master": {
       "name": "Brannoch the Pitmaster",
@@ -1414,7 +2463,11 @@
           "Teach you? Show me your hands. Hm. They'll do.",
           "Weight behind the blow, shield close, and when you swing big, mean it."
         ],
-        "traits": ["HeavyHands", "ShieldArm", "Sunder"]
+        "traits": [
+          "HeavyHands",
+          "ShieldArm",
+          "Sunder"
+        ]
       },
       "start": "hello",
       "again": "again",
@@ -1514,8 +2567,207 @@
           "lines": [
             "The gong will wait."
           ]
+        },
+        "register": {
+          "lines": [
+            "The Moot. Name your banner at the door, and I will chalk it on the board."
+          ],
+          "choices": [
+            {
+              "text": "The Bellwardens.",
+              "goto": "registered",
+              "if": [
+                "met:wardens",
+                "!moot:champion"
+              ],
+              "sets": [
+                "moot:champion",
+                "moot:for:wardens"
+              ],
+              "shift": {
+                "wardens": 2
+              }
+            },
+            {
+              "text": "The Lantern League.",
+              "goto": "registered",
+              "if": [
+                "met:league",
+                "!moot:champion"
+              ],
+              "sets": [
+                "moot:champion",
+                "moot:for:league"
+              ],
+              "shift": {
+                "league": 2
+              }
+            },
+            {
+              "text": "Another banner.",
+              "goto": "register2",
+              "if": [
+                "!moot:champion"
+              ]
+            },
+            {
+              "text": "No banner.",
+              "goto": "registered",
+              "if": [
+                "!moot:champion"
+              ],
+              "sets": [
+                "moot:champion",
+                "moot:for:none"
+              ]
+            }
+          ]
+        },
+        "register2": {
+          "lines": [
+            "Which one?"
+          ],
+          "choices": [
+            {
+              "text": "The Ember Covenant.",
+              "goto": "registered",
+              "if": [
+                "met:covenant",
+                "!moot:champion"
+              ],
+              "sets": [
+                "moot:champion",
+                "moot:for:covenant"
+              ],
+              "shift": {
+                "covenant": 2
+              }
+            },
+            {
+              "text": "The Pale Circle.",
+              "goto": "registered",
+              "if": [
+                "met:circle",
+                "!moot:champion"
+              ],
+              "sets": [
+                "moot:champion",
+                "moot:for:circle"
+              ],
+              "shift": {
+                "circle": 2
+              }
+            },
+            {
+              "text": "Back.",
+              "goto": "register"
+            }
+          ]
+        },
+        "registered": {
+          "lines": [
+            "Chalked. Four rounds. Go down to the cellar when you are ready. The crowd is already there."
+          ]
+        },
+        "ready": {
+          "lines": [
+            "Chalked and waiting. Four rounds, harder each time. The cellar is open."
+          ],
+          "goto": "menu"
+        },
+        "won": {
+          "lines": [
+            "Four rounds, and the pit still standing. I will be talking about that until I die."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:brannoch:won"
+          ]
+        },
+        "brannoch_end_wardens": {
+          "lines": [
+            "The pit is quiet. Fewer folk come now. The roster is on the wall, and nobody wants to be on it."
+          ],
+          "goto": "menu"
+        },
+        "brannoch_end_league": {
+          "lines": [
+            "The pit has a sponsor. The wine is better. The fights are not."
+          ],
+          "goto": "menu"
+        },
+        "brannoch_end_covenant": {
+          "lines": [
+            "Warm, tonight. Too warm. The crowd is restless, and I am not sure it is the fighting."
+          ],
+          "goto": "menu"
+        },
+        "brannoch_end_circle": {
+          "lines": [
+            "The crowd goes quiet at odd moments. Something is listening to the pit, and it likes the noise."
+          ],
+          "goto": "menu"
+        },
+        "brannoch_end_hush": {
+          "lines": [
+            "No bell, no hours. The pit runs all night. I will not complain. I will sleep in the day."
+          ],
+          "goto": "menu"
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "ending:wardens"
+          ],
+          "goto": "brannoch_end_wardens"
+        },
+        {
+          "if": [
+            "ending:league"
+          ],
+          "goto": "brannoch_end_league"
+        },
+        {
+          "if": [
+            "ending:covenant"
+          ],
+          "goto": "brannoch_end_covenant"
+        },
+        {
+          "if": [
+            "ending:circle"
+          ],
+          "goto": "brannoch_end_circle"
+        },
+        {
+          "if": [
+            "ending:hush"
+          ],
+          "goto": "brannoch_end_hush"
+        },
+        {
+          "if": [
+            "active:moot",
+            "!moot:champion"
+          ],
+          "goto": "register"
+        },
+        {
+          "if": [
+            "moot:champion",
+            "!moot:won"
+          ],
+          "goto": "ready"
+        },
+        {
+          "if": [
+            "moot:won",
+            "!heard:brannoch:won"
+          ],
+          "goto": "won"
+        }
+      ]
     },
     "sedge": {
       "name": "Sedge the Eel-catcher",
@@ -1617,8 +2869,108 @@
           "lines": [
             "Keep your feet dry. You won't, but keep them."
           ]
+        },
+        "reeds_talk": {
+          "lines": [
+            "Vael wants the reed beds fired? She says the fen gas feeds on them. She may be right. I do not like being asked.",
+            "My traps are in those reeds. My whole living is in them."
+          ],
+          "choices": [
+            {
+              "text": "Burn the reeds.",
+              "goto": "reeds_burn",
+              "if": [
+                "!fen:burned",
+                "!fen:spared"
+              ],
+              "sets": [
+                "fen:burned"
+              ],
+              "shift": {
+                "covenant": 1
+              }
+            },
+            {
+              "text": "Spare them.",
+              "goto": "reeds_spare",
+              "if": [
+                "!fen:burned",
+                "!fen:spared"
+              ],
+              "sets": [
+                "fen:spared"
+              ],
+              "shift": {
+                "covenant": -1
+              }
+            },
+            {
+              "text": "Say that again.",
+              "goto": "reeds_talk"
+            }
+          ]
+        },
+        "reeds_burn": {
+          "lines": [
+            "Then burn them. I will watch from the boardwalk. I will not help, and I will not stop you."
+          ]
+        },
+        "reeds_spare": {
+          "lines": [
+            "You will tell her it is done? Fine. I owe you more than eels for that."
+          ]
+        },
+        "reeds_after_b": {
+          "lines": [
+            "The black water takes weeks to clear. The gas is thinner, I will say that for it. The eels are gone."
+          ],
+          "goto": "menu"
+        },
+        "reeds_after_s": {
+          "lines": [
+            "The beds stand. The gas is the same. I never thought I would be glad of it."
+          ],
+          "goto": "menu"
+        },
+        "ward_seen": {
+          "lines": [
+            "The cairn out by the camp. Someone has been at it. The water sits different now."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:sedge:ward"
+          ]
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "active:reeds",
+            "!fen:burned",
+            "!fen:spared"
+          ],
+          "goto": "reeds_talk"
+        },
+        {
+          "if": [
+            "fen:burned"
+          ],
+          "goto": "reeds_after_b"
+        },
+        {
+          "if": [
+            "fen:spared"
+          ],
+          "goto": "reeds_after_s"
+        },
+        {
+          "if": [
+            "ward:fen",
+            "!heard:sedge:ward"
+          ],
+          "goto": "ward_seen"
+        }
+      ]
     },
     "ansel": {
       "name": "Ansel the Watchwarden",
@@ -1720,8 +3072,58 @@
           "lines": [
             "Mind how you go. Down is the easy way, and that's the trouble."
           ]
+        },
+        "brass": {
+          "lines": [
+            "The Warden lies in its pieces. Good brass, and a bell fund that needs it. Or it could stand and be a monument."
+          ],
+          "choices": [
+            {
+              "text": "Melt it for the fund.",
+              "goto": "brass_melt",
+              "if": [
+                "!ansel:brass"
+              ],
+              "sets": [
+                "ansel:brass",
+                "ansel:melted"
+              ]
+            },
+            {
+              "text": "Leave it standing.",
+              "goto": "brass_left",
+              "if": [
+                "!ansel:brass"
+              ],
+              "sets": [
+                "ansel:brass",
+                "ansel:left"
+              ]
+            }
+          ]
+        },
+        "brass_melt": {
+          "lines": [
+            "Melted, then. Practical. Poor old thing. The fund will be glad of it."
+          ],
+          "goto": "menu"
+        },
+        "brass_left": {
+          "lines": [
+            "Standing, then. It will rust in peace. I will oil it on feast days."
+          ],
+          "goto": "menu"
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "slain:Warden",
+            "!ansel:brass"
+          ],
+          "goto": "brass"
+        }
+      ]
     },
     "orla": {
       "name": "Orla the Charburner",
@@ -1823,8 +3225,63 @@
           "lines": [
             "Watch the ground. It watches you."
           ]
+        },
+        "vael_in": {
+          "lines": [
+            "Vael wants my coal pits fired for show. I told her the ground is no pyre. She said everything is."
+          ],
+          "choices": [
+            {
+              "text": "I will vouch for you.",
+              "goto": "vouch",
+              "if": [
+                "!orla:vouched",
+                "!orla:alone"
+              ],
+              "sets": [
+                "orla:vouched",
+                "heard:orla:vael"
+              ],
+              "shift": {
+                "covenant": 1
+              }
+            },
+            {
+              "text": "I will stay out of it.",
+              "goto": "alone",
+              "if": [
+                "!orla:vouched",
+                "!orla:alone"
+              ],
+              "sets": [
+                "orla:alone",
+                "heard:orla:vael"
+              ]
+            }
+          ]
+        },
+        "vouch": {
+          "lines": [
+            "Then I will keep my pits. If she asks, say I am the best coal in the valley."
+          ],
+          "goto": "menu"
+        },
+        "alone": {
+          "lines": [
+            "Sensible. Sensible is how you get through here without a singed beard."
+          ],
+          "goto": "menu"
         }
-      }
+      },
+      "openings": [
+        {
+          "if": [
+            "met:covenant",
+            "!heard:orla:vael"
+          ],
+          "goto": "vael_in"
+        }
+      ]
     },
     "winchwright": {
       "name": "Wenna the Winchwright",
@@ -1926,8 +3383,3685 @@
           "lines": [
             "Watch the rope on your way."
           ]
+        },
+        "listen_talk": {
+          "lines": [
+            "The vault wall. Yes, there is writing, and no, I have not read it. I have not wanted to.",
+            "Neris wants it copied. I would sooner scrape it off. You decide. You are the one standing there."
+          ],
+          "choices": [
+            {
+              "text": "Copy the writing.",
+              "goto": "listen_copy",
+              "if": [
+                "!circle:copied",
+                "!circle:smudged"
+              ],
+              "sets": [
+                "circle:copied"
+              ],
+              "shift": {
+                "circle": 1
+              }
+            },
+            {
+              "text": "Smudge it out.",
+              "goto": "listen_smudge",
+              "if": [
+                "!circle:copied",
+                "!circle:smudged"
+              ],
+              "sets": [
+                "circle:smudged"
+              ],
+              "shift": {
+                "circle": -1
+              }
+            },
+            {
+              "text": "Say it again.",
+              "goto": "listen_talk"
+            }
+          ]
+        },
+        "listen_copy": {
+          "lines": [
+            "Then copy it, and carry it up, and do not read it to me."
+          ]
+        },
+        "listen_smudge": {
+          "lines": [
+            "Gone. Good. I will sleep a little easier. Do not tell Neris I said that."
+          ]
+        },
+        "listen_after_c": {
+          "lines": [
+            "You carried the writing up. I hope it was worth what it cost to see."
+          ],
+          "goto": "menu"
+        },
+        "listen_after_s": {
+          "lines": [
+            "The wall is blank. I find I am sorry, and glad, and I cannot say which more."
+          ],
+          "goto": "menu"
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "active:listen",
+            "!circle:copied",
+            "!circle:smudged"
+          ],
+          "goto": "listen_talk"
+        },
+        {
+          "if": [
+            "circle:copied"
+          ],
+          "goto": "listen_after_c"
+        },
+        {
+          "if": [
+            "circle:smudged"
+          ],
+          "goto": "listen_after_s"
+        }
+      ]
+    },
+    "marr": {
+      "name": "Captain Marr",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Captain Marr, Bellwardens. State your business or step out of the lamplight.",
+            "The great bell hangs silent, so the Wardens hold the valley until it rings again."
+          ],
+          "choices": [
+            {
+              "text": "What are you?",
+              "goto": "about"
+            },
+            {
+              "text": "What is the Vesper?",
+              "goto": "vesper"
+            },
+            {
+              "text": "What do you offer?",
+              "goto": "terms"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ],
+          "sets": [
+            "met:wardens"
+          ]
+        },
+        "again": {
+          "lines": [
+            "Back. Report, or ask."
+          ],
+          "choices": [
+            {
+              "text": "What are you?",
+              "goto": "about"
+            },
+            {
+              "text": "What is the Vesper?",
+              "goto": "vesper"
+            },
+            {
+              "text": "What do you offer?",
+              "goto": "terms"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Anything else?"
+          ],
+          "choices": [
+            {
+              "text": "What are you?",
+              "goto": "about"
+            },
+            {
+              "text": "What is the Vesper?",
+              "goto": "vesper"
+            },
+            {
+              "text": "What do you offer?",
+              "goto": "terms"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "about": {
+          "lines": [
+            "We were the bell's keepers. We rang the hours, kept the cairns and shut the gates at dusk.",
+            "Every post on the valley road is ours, and every post is short a Warden."
+          ],
+          "goto": "menu"
+        },
+        "vesper": {
+          "lines": [
+            "The Vesper is the great bell. It sang to four cairns, and where the song reached, the Hollow stayed down.",
+            "It cracked in spring. Since then the cold comes up through the Old Workings."
+          ],
+          "goto": "menu"
+        },
+        "terms": {
+          "lines": [
+            "A Warden gets a bunk, a seal and a watch. In return the garrison commands you in time of need.",
+            "We do not pay in coin. We pay in being right."
+          ],
+          "goto": "menu"
+        },
+        "pledge": {
+          "lines": [
+            "You held the road. The garrison will have your oath, and the Seal goes with it."
+          ],
+          "choices": [
+            {
+              "text": "I swear it.",
+              "goto": "pledged",
+              "if": [
+                "!sworn"
+              ],
+              "sets": [
+                "sworn:wardens"
+              ],
+              "shift": {
+                "wardens": 2,
+                "covenant": -1
+              },
+              "grants": "Seal"
+            },
+            {
+              "text": "What does the oath ask?",
+              "goto": "cost"
+            },
+            {
+              "text": "Not yet.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "cost": {
+          "lines": [
+            "You answer the bell when it is rung, and the Captain when it is not.",
+            "You make no bargains with the Hollow, the Ember's fire or the Lantern's ledgers."
+          ],
+          "goto": "pledge"
+        },
+        "pledged": {
+          "lines": [
+            "Then you are a Warden. Wear the Seal where the road can see it."
+          ],
+          "goto": "menu"
+        },
+        "sworn": {
+          "lines": [
+            "Warden. The watch is yours. What do you need?"
+          ],
+          "choices": [
+            {
+              "text": "What of the cairns?",
+              "goto": "wards"
+            },
+            {
+              "text": "What of the Moot?",
+              "goto": "moot"
+            },
+            {
+              "text": "Another matter.",
+              "goto": "menu"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "wards": {
+          "lines": [
+            "Cairns should be watched, not argued over. Restore them by the rite and I will post Wardens."
+          ],
+          "goto": "menu"
+        },
+        "moot": {
+          "lines": [
+            "The Moot is a spectacle. Win it for us and nobody argues about the road again."
+          ],
+          "goto": "menu"
+        },
+        "rival": {
+          "lines": [
+            "You wear another banner. The garrison is open to you, but not to your orders."
+          ],
+          "goto": "menu"
+        },
+        "moot_own": {
+          "lines": [
+            "Our banner on the village green. Nobody argued with it at the muster."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:marr:moot"
+          ]
+        },
+        "moot_other": {
+          "lines": [
+            "Another banner won the pit. I dislike it, and I will not say it was unfair."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:marr:moot"
+          ]
+        },
+        "bye": {
+          "lines": [
+            "Go carefully."
+          ]
+        },
+        "end_wardens": {
+          "lines": [
+            "The bell rings by roster now. We are tired and the valley sleeps. I call that a good bargain."
+          ],
+          "goto": "menu"
+        },
+        "end_league": {
+          "lines": [
+            "They unhung the bell and called it progress. I salute the roads. I do not forgive the bell."
+          ],
+          "goto": "menu"
+        },
+        "end_covenant": {
+          "lines": [
+            "The Vesper is slag. I stood at the kiln and said nothing, and I will answer for it."
+          ],
+          "goto": "menu"
+        },
+        "end_circle": {
+          "lines": [
+            "The bell rings when it wishes. A Warden cannot guard what decides for itself."
+          ],
+          "goto": "menu"
+        },
+        "end_hush": {
+          "lines": [
+            "No bell, no Wardens' hour. We keep the posts regardless. It is what we are for."
+          ],
+          "goto": "menu"
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "ending:wardens"
+          ],
+          "goto": "end_wardens"
+        },
+        {
+          "if": [
+            "ending:league"
+          ],
+          "goto": "end_league"
+        },
+        {
+          "if": [
+            "ending:covenant"
+          ],
+          "goto": "end_covenant"
+        },
+        {
+          "if": [
+            "ending:circle"
+          ],
+          "goto": "end_circle"
+        },
+        {
+          "if": [
+            "ending:hush"
+          ],
+          "goto": "end_hush"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:wardens",
+            "!heard:marr:moot"
+          ],
+          "goto": "moot_own"
+        },
+        {
+          "if": [
+            "moot:won",
+            "!moot:for:wardens",
+            "!heard:marr:moot"
+          ],
+          "goto": "moot_other"
+        },
+        {
+          "if": [
+            "done:muster",
+            "!sworn"
+          ],
+          "goto": "pledge"
+        },
+        {
+          "if": [
+            "sworn:wardens"
+          ],
+          "goto": "sworn"
+        },
+        {
+          "if": [
+            "sworn:league"
+          ],
+          "goto": "rival"
+        },
+        {
+          "if": [
+            "sworn:covenant"
+          ],
+          "goto": "rival"
+        },
+        {
+          "if": [
+            "sworn:circle"
+          ],
+          "goto": "rival"
+        }
+      ]
+    },
+    "pip": {
+      "name": "Pip of the Lantern League",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Pip, Lantern League, at your service and at a fair price.",
+            "Every road in the valley needs a lantern, and every lantern needs somebody to pay for the oil."
+          ],
+          "choices": [
+            {
+              "text": "What are you?",
+              "goto": "about"
+            },
+            {
+              "text": "What is the Vesper?",
+              "goto": "vesper"
+            },
+            {
+              "text": "What do you offer?",
+              "goto": "terms"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ],
+          "sets": [
+            "met:league"
+          ]
+        },
+        "again": {
+          "lines": [
+            "Ah, a customer. Or a friend. Sometimes there is a difference."
+          ],
+          "choices": [
+            {
+              "text": "What are you?",
+              "goto": "about"
+            },
+            {
+              "text": "What is the Vesper?",
+              "goto": "vesper"
+            },
+            {
+              "text": "What do you offer?",
+              "goto": "terms"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Anything else?"
+          ],
+          "choices": [
+            {
+              "text": "What are you?",
+              "goto": "about"
+            },
+            {
+              "text": "What is the Vesper?",
+              "goto": "vesper"
+            },
+            {
+              "text": "What do you offer?",
+              "goto": "terms"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "about": {
+          "lines": [
+            "We began as three carters with one lamp. Now it is forty carters, six lamps and a ledger Thatch will not let me read."
+          ],
+          "goto": "menu"
+        },
+        "vesper": {
+          "lines": [
+            "The bell was good for the valley and bad for business. Nobody travels at night under a tolling bell.",
+            "I am not saying it cracked on purpose. I am saying I did not weep."
+          ],
+          "goto": "menu"
+        },
+        "terms": {
+          "lines": [
+            "Swear to the League and the market prices soften. The Lantern is yours, and coin finds you where it would not.",
+            "We do not ask you to fight. We ask you to be honest, which is harder."
+          ],
+          "goto": "menu"
+        },
+        "pledge": {
+          "lines": [
+            "You walked the pass and told the truth. The League pays well for that. Take the Lantern."
+          ],
+          "choices": [
+            {
+              "text": "I swear it.",
+              "goto": "pledged",
+              "if": [
+                "!sworn"
+              ],
+              "sets": [
+                "sworn:league"
+              ],
+              "shift": {
+                "league": 2,
+                "circle": -1
+              },
+              "grants": "Coin"
+            },
+            {
+              "text": "What does the oath ask?",
+              "goto": "cost"
+            },
+            {
+              "text": "Not yet.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "cost": {
+          "lines": [
+            "You do not hoard what the valley needs, and you pay your debts. That is all.",
+            "No lantern is lit for free, but nobody who carries one is left in the dark."
+          ],
+          "goto": "pledge"
+        },
+        "pledged": {
+          "lines": [
+            "Now you are on the books. The market will be kinder, and so will we."
+          ],
+          "goto": "menu"
+        },
+        "sworn": {
+          "lines": [
+            "Friend of the Lantern. What can the League do for you?"
+          ],
+          "choices": [
+            {
+              "text": "What of the cairns?",
+              "goto": "wards"
+            },
+            {
+              "text": "What of the Moot?",
+              "goto": "moot"
+            },
+            {
+              "text": "Another matter.",
+              "goto": "menu"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "wards": {
+          "lines": [
+            "A ward without a lease is a ward without a keeper. Lease two cairns and the League lights them."
+          ],
+          "goto": "menu"
+        },
+        "moot": {
+          "lines": [
+            "Back the right champion and the odds are very good. I have already placed a few bets."
+          ],
+          "goto": "menu"
+        },
+        "rival": {
+          "lines": [
+            "A banner not ours? Fine. I do business with anybody. The Lantern is for those who carry it."
+          ],
+          "goto": "menu"
+        },
+        "moot_own": {
+          "lines": [
+            "The Lantern on the green. I shall frame the receipt."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:pip:moot"
+          ]
+        },
+        "moot_other": {
+          "lines": [
+            "Another banner won. I lost a little, and I will make it up by dusk."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:pip:moot"
+          ]
+        },
+        "bye": {
+          "lines": [
+            "Go carefully."
+          ]
+        },
+        "end_wardens": {
+          "lines": [
+            "The bell rings by roster, and the roster takes our carters. We will manage. We always do."
+          ],
+          "goto": "menu"
+        },
+        "end_league": {
+          "lines": [
+            "The bell is recast to ring the market hours. I have never been so rich or so tired."
+          ],
+          "goto": "menu"
+        },
+        "end_covenant": {
+          "lines": [
+            "Slag. Good slag, at least. The League bought what the Kiln did not burn."
+          ],
+          "goto": "menu"
+        },
+        "end_circle": {
+          "lines": [
+            "A bell that rings itself is bad for scheduling. Good for the Circle, I suppose."
+          ],
+          "goto": "menu"
+        },
+        "end_hush": {
+          "lines": [
+            "Silent bell, open road. I will take that, and the tolls."
+          ],
+          "goto": "menu"
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "ending:wardens"
+          ],
+          "goto": "end_wardens"
+        },
+        {
+          "if": [
+            "ending:league"
+          ],
+          "goto": "end_league"
+        },
+        {
+          "if": [
+            "ending:covenant"
+          ],
+          "goto": "end_covenant"
+        },
+        {
+          "if": [
+            "ending:circle"
+          ],
+          "goto": "end_circle"
+        },
+        {
+          "if": [
+            "ending:hush"
+          ],
+          "goto": "end_hush"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:league",
+            "!heard:pip:moot"
+          ],
+          "goto": "moot_own"
+        },
+        {
+          "if": [
+            "moot:won",
+            "!moot:for:league",
+            "!heard:pip:moot"
+          ],
+          "goto": "moot_other"
+        },
+        {
+          "if": [
+            "done:tolls",
+            "!sworn"
+          ],
+          "goto": "pledge"
+        },
+        {
+          "if": [
+            "sworn:league"
+          ],
+          "goto": "sworn"
+        },
+        {
+          "if": [
+            "sworn:wardens"
+          ],
+          "goto": "rival"
+        },
+        {
+          "if": [
+            "sworn:covenant"
+          ],
+          "goto": "rival"
+        },
+        {
+          "if": [
+            "sworn:circle"
+          ],
+          "goto": "rival"
+        }
+      ]
+    },
+    "vael": {
+      "name": "Vael of the Ember Covenant",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Vael, of the Ember Covenant. Stand where the heat can see you.",
+            "The valley is rotten at the root. We burn what is rotten and begin again."
+          ],
+          "choices": [
+            {
+              "text": "What are you?",
+              "goto": "about"
+            },
+            {
+              "text": "What is the Vesper?",
+              "goto": "vesper"
+            },
+            {
+              "text": "What do you offer?",
+              "goto": "terms"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ],
+          "sets": [
+            "met:covenant"
+          ]
+        },
+        "again": {
+          "lines": [
+            "The fire is awake. So are you. Good."
+          ],
+          "choices": [
+            {
+              "text": "What are you?",
+              "goto": "about"
+            },
+            {
+              "text": "What is the Vesper?",
+              "goto": "vesper"
+            },
+            {
+              "text": "What do you offer?",
+              "goto": "terms"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Anything else?"
+          ],
+          "choices": [
+            {
+              "text": "What are you?",
+              "goto": "about"
+            },
+            {
+              "text": "What is the Vesper?",
+              "goto": "vesper"
+            },
+            {
+              "text": "What do you offer?",
+              "goto": "terms"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "about": {
+          "lines": [
+            "The Covenant is the oldest fire in the valley. We lit the kiln before the bell was cast, and we will light it after."
+          ],
+          "goto": "menu"
+        },
+        "vesper": {
+          "lines": [
+            "The Vesper was a lid on a pot. It cracked because what it held was boiling.",
+            "Burn the Hollow out and nobody needs a lid."
+          ],
+          "goto": "menu"
+        },
+        "terms": {
+          "lines": [
+            "Swear to the Ember and you carry the Brand. Fire will not take you in anger, and your blade will remember it."
+          ],
+          "goto": "menu"
+        },
+        "pledge": {
+          "lines": [
+            "You put out the imps without sparing them. The Covenant has use for that. Take the Brand."
+          ],
+          "choices": [
+            {
+              "text": "I swear it.",
+              "goto": "pledged",
+              "if": [
+                "!sworn"
+              ],
+              "sets": [
+                "sworn:covenant"
+              ],
+              "shift": {
+                "covenant": 2,
+                "wardens": -1
+              },
+              "grants": "Brand"
+            },
+            {
+              "text": "What does the oath ask?",
+              "goto": "cost"
+            },
+            {
+              "text": "Not yet.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "cost": {
+          "lines": [
+            "You do not hide from what needs burning, and you do not lie to the fire.",
+            "You will be asked to do harm. The Covenant will say why."
+          ],
+          "goto": "pledge"
+        },
+        "pledged": {
+          "lines": [
+            "The Brand is lit. Carry it, and do not let the Wardens call it a curse."
+          ],
+          "goto": "menu"
+        },
+        "sworn": {
+          "lines": [
+            "Brand-bearer. The fire is awake. What does it need?"
+          ],
+          "choices": [
+            {
+              "text": "What of the cairns?",
+              "goto": "wards"
+            },
+            {
+              "text": "What of the Moot?",
+              "goto": "moot"
+            },
+            {
+              "text": "Another matter.",
+              "goto": "menu"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "wards": {
+          "lines": [
+            "A cairn is a stone that keeps a wound open. Burn two, and the Covenant does the rest."
+          ],
+          "goto": "menu"
+        },
+        "moot": {
+          "lines": [
+            "The pit is a small fire. I will watch it for the sparks."
+          ],
+          "goto": "menu"
+        },
+        "rival": {
+          "lines": [
+            "You walk under another banner. The kiln is warm either way, and I will not turn you out."
+          ],
+          "goto": "menu"
+        },
+        "moot_own": {
+          "lines": [
+            "The Ember on the green. It looks right there. It looks like morning."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:vael:moot"
+          ]
+        },
+        "moot_other": {
+          "lines": [
+            "Another banner took the pit. Fine. Let it burn out on its own."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:vael:moot"
+          ]
+        },
+        "bye": {
+          "lines": [
+            "Go carefully."
+          ]
+        },
+        "end_wardens": {
+          "lines": [
+            "They rang the bell again. It will crack again. I will be here with the matches."
+          ],
+          "goto": "menu"
+        },
+        "end_league": {
+          "lines": [
+            "They sold the bell. I can burn a ledger as easily as a cairn."
+          ],
+          "goto": "menu"
+        },
+        "end_covenant": {
+          "lines": [
+            "The bell is in the kiln and the Hollow is a draught up the chimney. It is warm. It is finally warm."
+          ],
+          "goto": "menu"
+        },
+        "end_circle": {
+          "lines": [
+            "Listening is fine until the voice says something. We shall see."
+          ],
+          "goto": "menu"
+        },
+        "end_hush": {
+          "lines": [
+            "Silence. Fire does not need a bell. It keeps its own time."
+          ],
+          "goto": "menu"
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "ending:wardens"
+          ],
+          "goto": "end_wardens"
+        },
+        {
+          "if": [
+            "ending:league"
+          ],
+          "goto": "end_league"
+        },
+        {
+          "if": [
+            "ending:covenant"
+          ],
+          "goto": "end_covenant"
+        },
+        {
+          "if": [
+            "ending:circle"
+          ],
+          "goto": "end_circle"
+        },
+        {
+          "if": [
+            "ending:hush"
+          ],
+          "goto": "end_hush"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:covenant",
+            "!heard:vael:moot"
+          ],
+          "goto": "moot_own"
+        },
+        {
+          "if": [
+            "moot:won",
+            "!moot:for:covenant",
+            "!heard:vael:moot"
+          ],
+          "goto": "moot_other"
+        },
+        {
+          "if": [
+            "done:kindling",
+            "!sworn"
+          ],
+          "goto": "pledge"
+        },
+        {
+          "if": [
+            "sworn:covenant"
+          ],
+          "goto": "sworn"
+        },
+        {
+          "if": [
+            "sworn:wardens"
+          ],
+          "goto": "rival"
+        },
+        {
+          "if": [
+            "sworn:league"
+          ],
+          "goto": "rival"
+        },
+        {
+          "if": [
+            "sworn:circle"
+          ],
+          "goto": "rival"
+        }
+      ]
+    },
+    "neris": {
+      "name": "Neris of the Pale Circle",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Neris, of the Pale Circle. Do be quiet. There is a draught that is talking.",
+            "We study what the valley is afraid of. Mostly it is afraid of itself."
+          ],
+          "choices": [
+            {
+              "text": "What are you?",
+              "goto": "about"
+            },
+            {
+              "text": "What is the Vesper?",
+              "goto": "vesper"
+            },
+            {
+              "text": "What do you offer?",
+              "goto": "terms"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ],
+          "sets": [
+            "met:circle"
+          ]
+        },
+        "again": {
+          "lines": [
+            "Ah. Did you hear it too? No. Never mind."
+          ],
+          "choices": [
+            {
+              "text": "What are you?",
+              "goto": "about"
+            },
+            {
+              "text": "What is the Vesper?",
+              "goto": "vesper"
+            },
+            {
+              "text": "What do you offer?",
+              "goto": "terms"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Anything else?"
+          ],
+          "choices": [
+            {
+              "text": "What are you?",
+              "goto": "about"
+            },
+            {
+              "text": "What is the Vesper?",
+              "goto": "vesper"
+            },
+            {
+              "text": "What do you offer?",
+              "goto": "terms"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "about": {
+          "lines": [
+            "The Circle began as three people who kept asking why. We have asked for two hundred years, and the answer is getting closer."
+          ],
+          "goto": "menu"
+        },
+        "vesper": {
+          "lines": [
+            "The Vesper was never a bell. It was a question the founders answered in bronze.",
+            "I think the Hollow is what answered."
+          ],
+          "goto": "menu"
+        },
+        "terms": {
+          "lines": [
+            "Swear to the Circle and the Lens is yours. It sharpens the mind and cheapens the casting."
+          ],
+          "goto": "menu"
+        },
+        "pledge": {
+          "lines": [
+            "You counted the steps and did not flinch at the walls. Take the Lens."
+          ],
+          "choices": [
+            {
+              "text": "I swear it.",
+              "goto": "pledged",
+              "if": [
+                "!sworn"
+              ],
+              "sets": [
+                "sworn:circle"
+              ],
+              "shift": {
+                "circle": 2,
+                "league": -1
+              },
+              "grants": "Lens"
+            },
+            {
+              "text": "What does the oath ask?",
+              "goto": "cost"
+            },
+            {
+              "text": "Not yet.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "cost": {
+          "lines": [
+            "You do not destroy what you do not understand, and you tell us what you learn.",
+            "That is all. It is rarer than it sounds."
+          ],
+          "goto": "pledge"
+        },
+        "pledged": {
+          "lines": [
+            "The Circle is glad. Read slowly, and do not repeat what the walls say."
+          ],
+          "goto": "menu"
+        },
+        "sworn": {
+          "lines": [
+            "Circle-bound. What have you heard?"
+          ],
+          "choices": [
+            {
+              "text": "What of the cairns?",
+              "goto": "wards"
+            },
+            {
+              "text": "What of the Moot?",
+              "goto": "moot"
+            },
+            {
+              "text": "Another matter.",
+              "goto": "menu"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "wards": {
+          "lines": [
+            "A cairn is a lock with the key still in it. Open two and we listen at the gap."
+          ],
+          "goto": "menu"
+        },
+        "moot": {
+          "lines": [
+            "A violent way to settle a philosophical question. I admire it, and I will not watch."
+          ],
+          "goto": "menu"
+        },
+        "rival": {
+          "lines": [
+            "Another banner. Interesting. I would still like to hear what you have seen."
+          ],
+          "goto": "menu"
+        },
+        "moot_own": {
+          "lines": [
+            "The Circle's banner in the open air. I expected it to feel like exposure. It feels like a window."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:neris:moot"
+          ]
+        },
+        "moot_other": {
+          "lines": [
+            "Another banner. How loud. It will pass, and the question will not."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:neris:moot"
+          ]
+        },
+        "bye": {
+          "lines": [
+            "Go carefully."
+          ]
+        },
+        "end_wardens": {
+          "lines": [
+            "They hang the bell and call it settled. It is not settled. It is only rung."
+          ],
+          "goto": "menu"
+        },
+        "end_league": {
+          "lines": [
+            "The bell is a coin now. The question did not go away."
+          ],
+          "goto": "menu"
+        },
+        "end_covenant": {
+          "lines": [
+            "Ash. Interesting ash. I will sift it for a decade."
+          ],
+          "goto": "menu"
+        },
+        "end_circle": {
+          "lines": [
+            "The bell speaks when the Hollow speaks. I have never been so afraid, or so happy."
+          ],
+          "goto": "menu"
+        },
+        "end_hush": {
+          "lines": [
+            "Silence. A closed question. I have never been so frustrated."
+          ],
+          "goto": "menu"
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "ending:wardens"
+          ],
+          "goto": "end_wardens"
+        },
+        {
+          "if": [
+            "ending:league"
+          ],
+          "goto": "end_league"
+        },
+        {
+          "if": [
+            "ending:covenant"
+          ],
+          "goto": "end_covenant"
+        },
+        {
+          "if": [
+            "ending:circle"
+          ],
+          "goto": "end_circle"
+        },
+        {
+          "if": [
+            "ending:hush"
+          ],
+          "goto": "end_hush"
+        },
+        {
+          "if": [
+            "moot:won",
+            "moot:for:circle",
+            "!heard:neris:moot"
+          ],
+          "goto": "moot_own"
+        },
+        {
+          "if": [
+            "moot:won",
+            "!moot:for:circle",
+            "!heard:neris:moot"
+          ],
+          "goto": "moot_other"
+        },
+        {
+          "if": [
+            "done:survey",
+            "!sworn"
+          ],
+          "goto": "pledge"
+        },
+        {
+          "if": [
+            "sworn:circle"
+          ],
+          "goto": "sworn"
+        },
+        {
+          "if": [
+            "sworn:wardens"
+          ],
+          "goto": "rival"
+        },
+        {
+          "if": [
+            "sworn:league"
+          ],
+          "goto": "rival"
+        },
+        {
+          "if": [
+            "sworn:covenant"
+          ],
+          "goto": "rival"
+        }
+      ]
+    },
+    "dobb": {
+      "name": "Dobb the Quartermaster",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Dobb. Quartermaster. If it is not nailed down I have counted it, and if it is I have counted the nails.",
+            "The Captain is through there, being right."
+          ],
+          "choices": [
+            {
+              "text": "What do the Wardens eat?",
+              "goto": "mess"
+            },
+            {
+              "text": "Is Marr always like that?",
+              "goto": "marr"
+            },
+            {
+              "text": "How is the garrison?",
+              "goto": "garrison"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Back? Sign for nothing, touch nothing, and we will get along."
+          ],
+          "choices": [
+            {
+              "text": "What do the Wardens eat?",
+              "goto": "mess"
+            },
+            {
+              "text": "Is Marr always like that?",
+              "goto": "marr"
+            },
+            {
+              "text": "How is the garrison?",
+              "goto": "garrison"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Anything else?"
+          ],
+          "choices": [
+            {
+              "text": "What do the Wardens eat?",
+              "goto": "mess"
+            },
+            {
+              "text": "Is Marr always like that?",
+              "goto": "marr"
+            },
+            {
+              "text": "How is the garrison?",
+              "goto": "garrison"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "mess": {
+          "lines": [
+            "Porridge. Porridge on feast days, porridge with a spoon of honey on the Captain's name day.",
+            "Nobody complains. Nobody wants to be the second to."
+          ],
+          "goto": "menu"
+        },
+        "marr": {
+          "lines": [
+            "Like what? Oh. Yes. Since the bell cracked she has not slept more than three hours.",
+            "Do not tell her I said. She counts my rations."
+          ],
+          "goto": "menu"
+        },
+        "garrison": {
+          "lines": [
+            "Twenty bunks, nine Wardens. The rest are on the roads, or in the tavern, or both.",
+            "We make do. We always have."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Mind yourself."
+          ]
+        },
+        "rusk_in": {
+          "lines": [
+            "Rusk was brought in this week. He did not argue. I gave him a double ration and a talking to."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:dobb:rusk"
+          ]
+        },
+        "rusk_out": {
+          "lines": [
+            "Rusk is gone from the rolls, and the Captain pretends she has not noticed. I counted his boots in the rack anyway."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:dobb:rusk"
+          ]
+        },
+        "end": {
+          "lines": [
+            "Whatever happened up at the bell, the porridge is still porridge. Take comfort in that."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:dobb:end"
+          ]
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "rusk:reported",
+            "!heard:dobb:rusk"
+          ],
+          "goto": "rusk_in"
+        },
+        {
+          "if": [
+            "rusk:freed",
+            "!heard:dobb:rusk"
+          ],
+          "goto": "rusk_out"
+        },
+        {
+          "if": [
+            "ending:done",
+            "!heard:dobb:end"
+          ],
+          "goto": "end"
+        }
+      ]
+    },
+    "thatch": {
+      "name": "Thatch the Ledger-keeper",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Thatch. I keep the books. Do not sit on them.",
+            "Everything in this room has a price. Most of it is posted."
+          ],
+          "choices": [
+            {
+              "text": "What do the books say?",
+              "goto": "books"
+            },
+            {
+              "text": "Is Pip honest?",
+              "goto": "pip"
+            },
+            {
+              "text": "Who owes you?",
+              "goto": "debt"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Ah. Your account is in order. For now."
+          ],
+          "choices": [
+            {
+              "text": "What do the books say?",
+              "goto": "books"
+            },
+            {
+              "text": "Is Pip honest?",
+              "goto": "pip"
+            },
+            {
+              "text": "Who owes you?",
+              "goto": "debt"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Anything else?"
+          ],
+          "choices": [
+            {
+              "text": "What do the books say?",
+              "goto": "books"
+            },
+            {
+              "text": "Is Pip honest?",
+              "goto": "pip"
+            },
+            {
+              "text": "Who owes you?",
+              "goto": "debt"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "books": {
+          "lines": [
+            "That the valley owes the League more than it knows, and the League owes the valley more than it admits.",
+            "Both columns are very long."
+          ],
+          "goto": "menu"
+        },
+        "pip": {
+          "lines": [
+            "Pip is generous, which is better than honest and worse than careful.",
+            "I check his sums. He lets me. That is the arrangement."
+          ],
+          "goto": "menu"
+        },
+        "debt": {
+          "lines": [
+            "A great many. Most of them do not know. The ones who do are the ones I like."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Mind yourself."
+          ]
+        },
+        "inn_sold": {
+          "lines": [
+            "Dunmore signed. A deed is a handsome thing. I will frame it and hang it over the ledger."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:thatch:inn"
+          ]
+        },
+        "inn_kept": {
+          "lines": [
+            "Dunmore kept his deed. I wrote it down as a loss, and underneath, in pencil, that I rather admire him."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:thatch:inn"
+          ]
+        },
+        "end": {
+          "lines": [
+            "A ledger outlives a bell. I shall write that down, and nobody will read it."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:thatch:end"
+          ]
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "inn:sold",
+            "!heard:thatch:inn"
+          ],
+          "goto": "inn_sold"
+        },
+        {
+          "if": [
+            "inn:kept",
+            "!heard:thatch:inn"
+          ],
+          "goto": "inn_kept"
+        },
+        {
+          "if": [
+            "ending:done",
+            "!heard:thatch:end"
+          ],
+          "goto": "end"
+        }
+      ]
+    },
+    "ash": {
+      "name": "Ash the Kiln-hand",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Ash. I feed the kiln. Do not lean on it, it has opinions.",
+            "Vael says the fire is awake. It is. It is also hungry."
+          ],
+          "choices": [
+            {
+              "text": "How does the kiln work?",
+              "goto": "kiln"
+            },
+            {
+              "text": "Is Vael always so sure?",
+              "goto": "vael"
+            },
+            {
+              "text": "Is Ash your real name?",
+              "goto": "ash"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "You are back. Good. I do not talk to the fire. It does not talk back. Mostly."
+          ],
+          "choices": [
+            {
+              "text": "How does the kiln work?",
+              "goto": "kiln"
+            },
+            {
+              "text": "Is Vael always so sure?",
+              "goto": "vael"
+            },
+            {
+              "text": "Is Ash your real name?",
+              "goto": "ash"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Anything else?"
+          ],
+          "choices": [
+            {
+              "text": "How does the kiln work?",
+              "goto": "kiln"
+            },
+            {
+              "text": "Is Vael always so sure?",
+              "goto": "vael"
+            },
+            {
+              "text": "Is Ash your real name?",
+              "goto": "ash"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "kiln": {
+          "lines": [
+            "Coal in, heat up, and then you wait until the colour is right. The Covenant says it is a prayer.",
+            "It is also a very large oven."
+          ],
+          "goto": "menu"
+        },
+        "vael": {
+          "lines": [
+            "Always. I asked her once if she ever doubted. She said fire does not, so neither does she.",
+            "I did not ask again."
+          ],
+          "goto": "menu"
+        },
+        "ash": {
+          "lines": [
+            "It is the name the kiln gave me. I was someone else before. I do not miss her."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Mind yourself."
+          ]
+        },
+        "burned": {
+          "lines": [
+            "The fen smoke came up the road. Vael came back smiling. I will not say what I thought."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:ash:fen"
+          ]
+        },
+        "spared": {
+          "lines": [
+            "Vael says the reeds still stand. She has not stopped being quiet since."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:ash:fen"
+          ]
+        },
+        "end": {
+          "lines": [
+            "Whatever you did up there, the kiln is steady tonight. I will take that."
+          ],
+          "goto": "menu",
+          "sets": [
+            "heard:ash:end"
+          ]
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "fen:burned",
+            "!heard:ash:fen"
+          ],
+          "goto": "burned"
+        },
+        {
+          "if": [
+            "fen:spared",
+            "!heard:ash:fen"
+          ],
+          "goto": "spared"
+        },
+        {
+          "if": [
+            "ending:done",
+            "!heard:ash:end"
+          ],
+          "goto": "end"
+        }
+      ]
+    },
+    "osk": {
+      "name": "Osk",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "You came down alone. Good. I would rather not be found twice.",
+            "They call me Osk. I rang the great bell until it cracked."
+          ],
+          "choices": [
+            {
+              "text": "Who are you?",
+              "goto": "who"
+            },
+            {
+              "text": "What cracked it?",
+              "goto": "crack"
+            },
+            {
+              "text": "People are looking for you.",
+              "goto": "hunted"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Still here. Still hidden. Say what you came to say."
+          ],
+          "choices": [
+            {
+              "text": "Who are you?",
+              "goto": "who"
+            },
+            {
+              "text": "What cracked it?",
+              "goto": "crack"
+            },
+            {
+              "text": "People are looking for you.",
+              "goto": "hunted"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "Anything else?"
+          ],
+          "choices": [
+            {
+              "text": "Who are you?",
+              "goto": "who"
+            },
+            {
+              "text": "What cracked it?",
+              "goto": "crack"
+            },
+            {
+              "text": "People are looking for you.",
+              "goto": "hunted"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "who": {
+          "lines": [
+            "I was the last ringer. I rang the Vesper each dusk for nineteen years.",
+            "The night it cracked I came down here. I have not climbed since."
+          ],
+          "goto": "menu"
+        },
+        "crack": {
+          "lines": [
+            "Something answered it. A stroke came back up the rope, and the bronze split like ice.",
+            "It was not an echo. It was a reply."
+          ],
+          "goto": "menu"
+        },
+        "hunted": {
+          "lines": [
+            "Halls and Wardens and a girl with a satchel of letters. I would rather none of them found me.",
+            "If you must tell, tell one. If you will not, I am grateful."
+          ],
+          "goto": "choose"
+        },
+        "choose": {
+          "lines": [
+            "Who do you tell?"
+          ],
+          "choices": [
+            {
+              "text": "No one.",
+              "goto": "told_hidden",
+              "if": [
+                "!osk:decided"
+              ],
+              "sets": [
+                "osk:decided",
+                "osk:hidden"
+              ]
+            },
+            {
+              "text": "The Bellwardens.",
+              "goto": "told_wardens",
+              "if": [
+                "met:wardens",
+                "!osk:decided"
+              ],
+              "sets": [
+                "osk:decided",
+                "osk:wardens"
+              ],
+              "shift": {
+                "wardens": 2
+              }
+            },
+            {
+              "text": "The Lantern League.",
+              "goto": "told_league",
+              "if": [
+                "met:league",
+                "!osk:decided"
+              ],
+              "sets": [
+                "osk:decided",
+                "osk:league"
+              ],
+              "shift": {
+                "league": 2
+              }
+            },
+            {
+              "text": "Someone else.",
+              "goto": "choose2",
+              "if": [
+                "!osk:decided"
+              ]
+            }
+          ]
+        },
+        "choose2": {
+          "lines": [
+            "Who?"
+          ],
+          "choices": [
+            {
+              "text": "The Ember Covenant.",
+              "goto": "told_covenant",
+              "if": [
+                "met:covenant",
+                "!osk:decided"
+              ],
+              "sets": [
+                "osk:decided",
+                "osk:covenant"
+              ],
+              "shift": {
+                "covenant": 2
+              }
+            },
+            {
+              "text": "The Pale Circle.",
+              "goto": "told_circle",
+              "if": [
+                "met:circle",
+                "!osk:decided"
+              ],
+              "sets": [
+                "osk:decided",
+                "osk:circle"
+              ],
+              "shift": {
+                "circle": 2
+              }
+            },
+            {
+              "text": "Let me think.",
+              "goto": "menu"
+            }
+          ]
+        },
+        "told_hidden": {
+          "lines": [
+            "Then I owe you. Say I went back down, if anyone asks. I will find another place."
+          ]
+        },
+        "told_wardens": {
+          "lines": [
+            "The Wardens. Fair. They will lock me up and call it a bed. I have slept worse."
+          ]
+        },
+        "told_league": {
+          "lines": [
+            "The League. They will want me to work. I have no objection. A man needs something to ring."
+          ]
+        },
+        "told_covenant": {
+          "lines": [
+            "The Covenant. They will ask me about the crack. I will tell them. They will not like it."
+          ]
+        },
+        "told_circle": {
+          "lines": [
+            "The Circle. They will want to ask me everything twice. I will tell them once, and see."
+          ]
+        },
+        "bye": {
+          "lines": [
+            "Mind the dark. It listens."
+          ]
+        },
+        "at_hidden": {
+          "lines": [
+            "Your grandmother is a better host than any hall. She asks nothing and feeds me twice."
+          ],
+          "choices": [
+            {
+              "text": "What was the bell for?",
+              "goto": "truth"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "at_wardens": {
+          "lines": [
+            "The Wardens keep me in a back room with a lamp. They are courteous. They do not ask me to speak."
+          ],
+          "choices": [
+            {
+              "text": "What was the bell for?",
+              "goto": "truth"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "at_league": {
+          "lines": [
+            "The League gave me a stool and a bell to polish. A small bell. I am grateful."
+          ],
+          "choices": [
+            {
+              "text": "What was the bell for?",
+              "goto": "truth"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "at_covenant": {
+          "lines": [
+            "The Covenant put me by the kiln, where it is warm. Vael visits and asks the same question daily."
+          ],
+          "choices": [
+            {
+              "text": "What was the bell for?",
+              "goto": "truth"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "at_circle": {
+          "lines": [
+            "The Circle takes notes while I breathe. It is not unkind. It is relentless."
+          ],
+          "choices": [
+            {
+              "text": "What was the bell for?",
+              "goto": "truth"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "truth": {
+          "lines": [
+            "To hold something down, and to keep it company. The Hollow is not wicked. It is hungry, and it is alone.",
+            "The bell was never meant to silence it. It was meant to answer."
+          ],
+          "choices": [
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "end": {
+          "lines": [
+            "It rang, or it did not. I could not tell from here. I think that is the best I could hope for."
+          ],
+          "choices": [
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "ending:done"
+          ],
+          "goto": "end"
+        },
+        {
+          "if": [
+            "osk:hidden"
+          ],
+          "goto": "at_hidden"
+        },
+        {
+          "if": [
+            "osk:wardens"
+          ],
+          "goto": "at_wardens"
+        },
+        {
+          "if": [
+            "osk:league"
+          ],
+          "goto": "at_league"
+        },
+        {
+          "if": [
+            "osk:covenant"
+          ],
+          "goto": "at_covenant"
+        },
+        {
+          "if": [
+            "osk:circle"
+          ],
+          "goto": "at_circle"
+        }
+      ]
+    },
+    "tamsin": {
+      "name": "Tamsin",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "You are the one the halls keep talking about. I am Tamsin. My father rang the Vesper, and then he vanished.",
+            "I carry his letters. Nobody will say what they mean."
+          ],
+          "choices": [
+            {
+              "text": "Who was your father?",
+              "goto": "father"
+            },
+            {
+              "text": "What is in the letters?",
+              "goto": "letters"
+            },
+            {
+              "text": "What are the cairns?",
+              "goto": "cairns"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Anything? No. It is all right. I did not expect it."
+          ],
+          "choices": [
+            {
+              "text": "Who was your father?",
+              "goto": "father"
+            },
+            {
+              "text": "What is in the letters?",
+              "goto": "letters"
+            },
+            {
+              "text": "What are the cairns?",
+              "goto": "cairns"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "menu": {
+          "lines": [
+            "What else?"
+          ],
+          "choices": [
+            {
+              "text": "Who was your father?",
+              "goto": "father"
+            },
+            {
+              "text": "What is in the letters?",
+              "goto": "letters"
+            },
+            {
+              "text": "What are the cairns?",
+              "goto": "cairns"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "father": {
+          "lines": [
+            "Osk. He rang the bell every dusk. The night it cracked he went down into the old mine and never came back.",
+            "Everyone says he is dead. I say he would not be so polite about it."
+          ],
+          "goto": "menu"
+        },
+        "letters": {
+          "lines": [
+            "Four sealed letters, one for each cairn. He wrote them the week before the crack.",
+            "The cairns will not take anyone else. I need someone with an honest face."
+          ],
+          "goto": "menu"
+        },
+        "cairns": {
+          "lines": [
+            "Four places where the bell held the Hollow down. If they fall, the cold comes up the valley.",
+            "One in the pass, one in the fen, one in the Wilds, one in the ash."
+          ],
+          "goto": "menu"
+        },
+        "bye": {
+          "lines": [
+            "Thank you for listening. Hardly anyone does."
+          ]
+        },
+        "news": {
+          "lines": [
+            "You have been in the Workings, I hear. Did you see anybody down there?"
+          ],
+          "choices": [
+            {
+              "text": "Tell her the truth.",
+              "goto": "truth",
+              "if": [
+                "!tamsin:knows",
+                "!tamsin:lied"
+              ],
+              "sets": [
+                "tamsin:knows"
+              ]
+            },
+            {
+              "text": "Say no.",
+              "goto": "lie",
+              "if": [
+                "!tamsin:knows",
+                "!tamsin:lied"
+              ],
+              "sets": [
+                "tamsin:lied"
+              ]
+            }
+          ],
+          "sets": [
+            "heard:tamsin:osk"
+          ]
+        },
+        "truth": {
+          "lines": [
+            "She goes very still."
+          ],
+          "branches": [
+            {
+              "if": [
+                "osk:hidden"
+              ],
+              "goto": "truth_hidden"
+            },
+            {
+              "if": [
+                "osk:wardens"
+              ],
+              "goto": "truth_wardens"
+            },
+            {
+              "if": [
+                "osk:league"
+              ],
+              "goto": "truth_league"
+            },
+            {
+              "if": [
+                "osk:covenant"
+              ],
+              "goto": "truth_covenant"
+            },
+            {
+              "if": [
+                "osk:circle"
+              ],
+              "goto": "truth_circle"
+            }
+          ]
+        },
+        "truth_hidden": {
+          "lines": [
+            "He is alive. He is in your grandmother's cottage? Do not say another word. I will go there tonight."
+          ],
+          "goto": "menu"
+        },
+        "truth_wardens": {
+          "lines": [
+            "In the garrison? Under Marr's lamp. Then he is safe, and a prisoner, and I am not sure which to be glad about."
+          ],
+          "goto": "menu"
+        },
+        "truth_league": {
+          "lines": [
+            "Polishing a small bell for Pip. Of course he is. He would do anything to be near a bell."
+          ],
+          "goto": "menu"
+        },
+        "truth_covenant": {
+          "lines": [
+            "At the kiln. Warm, at least. He always said the cold got into his hands."
+          ],
+          "goto": "menu"
+        },
+        "truth_circle": {
+          "lines": [
+            "At the orrery, being asked things. He will hate it, and answer all of it."
+          ],
+          "goto": "menu"
+        },
+        "lie": {
+          "lines": [
+            "Of course. It was a foolish question. Thank you for being kind about it."
+          ],
+          "goto": "menu"
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "osk:decided",
+            "!heard:tamsin:osk"
+          ],
+          "goto": "news"
+        }
+      ]
+    },
+    "tamsin_belfry": {
+      "name": "Tamsin",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "The Vesper. Look at it. I have not been up here since I was small.",
+            "The crack runs the whole height. It is thinner than I remembered."
+          ],
+          "choices": [
+            {
+              "text": "What happens when it rings?",
+              "goto": "rings"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "It still hangs. That is something."
+          ],
+          "choices": [
+            {
+              "text": "What happens when it rings?",
+              "goto": "rings"
+            },
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "rings": {
+          "lines": [
+            "Something answers. My father said so. He said it is old, and it is not all bad.",
+            "Whatever you decide, decide it after."
+          ],
+          "choices": [
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "not_ready": {
+          "lines": [
+            "Not yet. The cairns first, and the Moot. The bell will not answer until the valley has."
+          ],
+          "choices": [
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "strike": {
+          "lines": [
+            "Everything my father did led to this bell. I will not decide for you.",
+            "Strike it. Face what answers. Then choose."
+          ],
+          "choices": [
+            {
+              "text": "Strike the Vesper.",
+              "goto": "struck",
+              "if": [
+                "!echo:wakes"
+              ],
+              "sets": [
+                "echo:wakes",
+                "echo:fight"
+              ]
+            },
+            {
+              "text": "Not yet.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "struck": {
+          "lines": [
+            "The note is not a note. It is a door."
+          ]
+        },
+        "bye": {
+          "lines": [
+            "I will wait. I am good at it."
+          ]
+        },
+        "finale_end": {
+          "lines": [
+            "Whatever comes next, it was your choice and not mine. Thank you for that."
+          ],
+          "goto": "after"
+        },
+        "after": {
+          "lines": [
+            "The bell is yours to remember. I shall tell my father. He will want the whole of it."
+          ],
+          "choices": [
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "end_wardens": {
+          "lines": [
+            "Marr sends a Warden to ring it each dusk. They are on time. My father would have been on time and smiling."
+          ],
+          "choices": [
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "end_league": {
+          "lines": [
+            "The bell is a coin now, or soon will be. I think he would laugh. Then he would count it."
+          ],
+          "choices": [
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "end_covenant": {
+          "lines": [
+            "The kiln took the bronze. The valley is warm. I miss the weight of it overhead."
+          ],
+          "choices": [
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "end_circle": {
+          "lines": [
+            "It rings when the Hollow speaks. The Circle writes it all down. I listen and I do not write."
+          ],
+          "choices": [
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "end_hush": {
+          "lines": [
+            "No bell. Just the wind in the frame. My father says that is what it always wanted."
+          ],
+          "choices": [
+            {
+              "text": "Goodbye.",
+              "goto": "bye"
+            }
+          ]
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "ending:wardens"
+          ],
+          "goto": "end_wardens"
+        },
+        {
+          "if": [
+            "ending:league"
+          ],
+          "goto": "end_league"
+        },
+        {
+          "if": [
+            "ending:covenant"
+          ],
+          "goto": "end_covenant"
+        },
+        {
+          "if": [
+            "ending:circle"
+          ],
+          "goto": "end_circle"
+        },
+        {
+          "if": [
+            "ending:hush"
+          ],
+          "goto": "end_hush"
+        },
+        {
+          "if": [
+            "done:wards",
+            "done:moot",
+            "active:finale",
+            "!echo:wakes"
+          ],
+          "goto": "strike"
+        },
+        {
+          "if": [
+            "!done:wards"
+          ],
+          "goto": "not_ready"
+        },
+        {
+          "if": [
+            "!done:moot"
+          ],
+          "goto": "not_ready"
+        }
+      ]
+    },
+    "hollow": {
+      "name": "The Hollow",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "The bell is quiet, and I am not. You struck it, and I answered.",
+            "Now say what it is for."
+          ],
+          "choices": [
+            {
+              "text": "Ring it, and keep the watch.",
+              "goto": "fin_wardens",
+              "if": [
+                "wardens>=3",
+                "!ending:done"
+              ],
+              "sets": [
+                "ending:wardens",
+                "ending:done",
+                "-echo:fight"
+              ],
+              "shift": {
+                "wardens": 2
+              }
+            },
+            {
+              "text": "Recast it for the valley.",
+              "goto": "fin_league",
+              "if": [
+                "league>=3",
+                "!ending:done"
+              ],
+              "sets": [
+                "ending:league",
+                "ending:done",
+                "-echo:fight"
+              ],
+              "shift": {
+                "league": 2
+              }
+            },
+            {
+              "text": "Another answer.",
+              "goto": "other",
+              "if": [
+                "!ending:done"
+              ]
+            }
+          ]
+        },
+        "other": {
+          "lines": [
+            "Say it."
+          ],
+          "choices": [
+            {
+              "text": "Burn it clean.",
+              "goto": "fin_covenant",
+              "if": [
+                "covenant>=3",
+                "!ending:done"
+              ],
+              "sets": [
+                "ending:covenant",
+                "ending:done",
+                "-echo:fight"
+              ],
+              "shift": {
+                "covenant": 2
+              }
+            },
+            {
+              "text": "Let it speak.",
+              "goto": "fin_circle",
+              "if": [
+                "circle>=3",
+                "!ending:done"
+              ],
+              "sets": [
+                "ending:circle",
+                "ending:done",
+                "-echo:fight"
+              ],
+              "shift": {
+                "circle": 2
+              }
+            },
+            {
+              "text": "Let it rest.",
+              "goto": "fin_hush",
+              "if": [
+                "!ending:done"
+              ],
+              "sets": [
+                "ending:hush",
+                "ending:done",
+                "-echo:fight"
+              ]
+            }
+          ]
+        },
+        "fin_wardens": {
+          "lines": [
+            "The bell tolls, and it holds. The Wardens will ring it each dusk, and something below will listen, and stay below."
+          ]
+        },
+        "fin_league": {
+          "lines": [
+            "The bronze is lifted from its yoke to be coin and lanterns and roads. There is nothing left up here for me to answer."
+          ]
+        },
+        "fin_covenant": {
+          "lines": [
+            "The Vesper goes into the kiln. The cold goes up the chimney in one long breath. I do not answer."
+          ]
+        },
+        "fin_circle": {
+          "lines": [
+            "The bell is left unhung, free to ring when it wills. I speak, and for the first time someone is writing it down."
+          ]
+        },
+        "fin_hush": {
+          "lines": [
+            "You still the clapper. The Vesper will not ring again, and I sink under the stone like a coal."
+          ]
+        },
+        "again": {
+          "lines": [
+            "The bell is quiet, and I am not. You struck it, and I answered.",
+            "Now say what it is for."
+          ],
+          "choices": [
+            {
+              "text": "Ring it, and keep the watch.",
+              "goto": "fin_wardens",
+              "if": [
+                "wardens>=3",
+                "!ending:done"
+              ],
+              "sets": [
+                "ending:wardens",
+                "ending:done",
+                "-echo:fight"
+              ],
+              "shift": {
+                "wardens": 2
+              }
+            },
+            {
+              "text": "Recast it for the valley.",
+              "goto": "fin_league",
+              "if": [
+                "league>=3",
+                "!ending:done"
+              ],
+              "sets": [
+                "ending:league",
+                "ending:done",
+                "-echo:fight"
+              ],
+              "shift": {
+                "league": 2
+              }
+            },
+            {
+              "text": "Another answer.",
+              "goto": "other",
+              "if": [
+                "!ending:done"
+              ]
+            }
+          ]
         }
       }
+    },
+    "cairn_frost": {
+      "name": "The Frost Cairn",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "Rime crusts a cairn of grey stones. A hum comes up through them, low as a held breath."
+          ],
+          "choices": [
+            {
+              "text": "Set it right yourself.",
+              "goto": "self",
+              "if": [
+                "!ward:frost"
+              ],
+              "sets": [
+                "ward:frost",
+                "ward:frost:self",
+                "+wards"
+              ]
+            },
+            {
+              "text": "Give it to a hall.",
+              "goto": "side",
+              "if": [
+                "!ward:frost"
+              ]
+            },
+            {
+              "text": "Leave it be.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "Rime crusts a cairn of grey stones. A hum comes up through them, low as a held breath."
+          ],
+          "choices": [
+            {
+              "text": "Set it right yourself.",
+              "goto": "self",
+              "if": [
+                "!ward:frost"
+              ],
+              "sets": [
+                "ward:frost",
+                "ward:frost:self",
+                "+wards"
+              ]
+            },
+            {
+              "text": "Give it to a hall.",
+              "goto": "side",
+              "if": [
+                "!ward:frost"
+              ]
+            },
+            {
+              "text": "Leave it be.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "side": {
+          "lines": [
+            "Whose hands?"
+          ],
+          "choices": [
+            {
+              "text": "The Bellwardens.",
+              "goto": "f_wardens",
+              "if": [
+                "met:wardens",
+                "!ward:frost"
+              ],
+              "sets": [
+                "ward:frost",
+                "ward:frost:wardens",
+                "+wards"
+              ],
+              "shift": {
+                "wardens": 1
+              }
+            },
+            {
+              "text": "The Lantern League.",
+              "goto": "f_league",
+              "if": [
+                "met:league",
+                "!ward:frost"
+              ],
+              "sets": [
+                "ward:frost",
+                "ward:frost:league",
+                "+wards"
+              ],
+              "shift": {
+                "league": 1
+              }
+            },
+            {
+              "text": "The Ember Covenant.",
+              "goto": "f_covenant",
+              "if": [
+                "met:covenant",
+                "!ward:frost"
+              ],
+              "sets": [
+                "ward:frost",
+                "ward:frost:covenant",
+                "+wards"
+              ],
+              "shift": {
+                "covenant": 1
+              }
+            },
+            {
+              "text": "The Pale Circle.",
+              "goto": "f_circle",
+              "if": [
+                "met:circle",
+                "!ward:frost"
+              ],
+              "sets": [
+                "ward:frost",
+                "ward:frost:circle",
+                "+wards"
+              ],
+              "shift": {
+                "circle": 1
+              }
+            }
+          ]
+        },
+        "self": {
+          "lines": [
+            "You reset the stones by hand. The hum steadies, though it does not stop."
+          ]
+        },
+        "f_wardens": {
+          "lines": [
+            "The Wardens' rite is spoken. A lamp is hung, a watch is set, and the hum settles to a murmur."
+          ]
+        },
+        "f_league": {
+          "lines": [
+            "A lantern is hung and a keeper is named. The cairn is on the books, and the hum holds to a steady note."
+          ]
+        },
+        "f_covenant": {
+          "lines": [
+            "You set the stones alight. They spit, and the hum climbs, and then gives out."
+          ]
+        },
+        "f_circle": {
+          "lines": [
+            "You prise the stones apart by a hand's width. Something inside draws breath to speak."
+          ]
+        },
+        "bye": {
+          "lines": [
+            "You step back from the stones."
+          ]
+        },
+        "held_self": {
+          "lines": [
+            "The stones stand as you left them. The hum holds, but it is a thin thing."
+          ]
+        },
+        "held_wardens": {
+          "lines": [
+            "A Warden's lamp burns here. The hum is a murmur."
+          ]
+        },
+        "held_league": {
+          "lines": [
+            "The League's lantern hangs here, trimmed and filled. The hum holds to a note."
+          ]
+        },
+        "held_covenant": {
+          "lines": [
+            "The stones are black and cracked. The hum is gone, or gone quiet."
+          ]
+        },
+        "held_circle": {
+          "lines": [
+            "The stones stand a hand's width apart. Something breathes in the gap."
+          ]
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "ward:frost:self"
+          ],
+          "goto": "held_self"
+        },
+        {
+          "if": [
+            "ward:frost:wardens"
+          ],
+          "goto": "held_wardens"
+        },
+        {
+          "if": [
+            "ward:frost:league"
+          ],
+          "goto": "held_league"
+        },
+        {
+          "if": [
+            "ward:frost:covenant"
+          ],
+          "goto": "held_covenant"
+        },
+        {
+          "if": [
+            "ward:frost:circle"
+          ],
+          "goto": "held_circle"
+        }
+      ]
+    },
+    "cairn_fen": {
+      "name": "The Fen Cairn",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "A cairn of dark stones stands in the reeds. The water around it bubbles, and the hum is wet."
+          ],
+          "choices": [
+            {
+              "text": "Set it right yourself.",
+              "goto": "self",
+              "if": [
+                "!ward:fen"
+              ],
+              "sets": [
+                "ward:fen",
+                "ward:fen:self",
+                "+wards"
+              ]
+            },
+            {
+              "text": "Give it to a hall.",
+              "goto": "side",
+              "if": [
+                "!ward:fen"
+              ]
+            },
+            {
+              "text": "Leave it be.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "A cairn of dark stones stands in the reeds. The water around it bubbles, and the hum is wet."
+          ],
+          "choices": [
+            {
+              "text": "Set it right yourself.",
+              "goto": "self",
+              "if": [
+                "!ward:fen"
+              ],
+              "sets": [
+                "ward:fen",
+                "ward:fen:self",
+                "+wards"
+              ]
+            },
+            {
+              "text": "Give it to a hall.",
+              "goto": "side",
+              "if": [
+                "!ward:fen"
+              ]
+            },
+            {
+              "text": "Leave it be.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "side": {
+          "lines": [
+            "Whose hands?"
+          ],
+          "choices": [
+            {
+              "text": "The Bellwardens.",
+              "goto": "f_wardens",
+              "if": [
+                "met:wardens",
+                "!ward:fen"
+              ],
+              "sets": [
+                "ward:fen",
+                "ward:fen:wardens",
+                "+wards"
+              ],
+              "shift": {
+                "wardens": 1
+              }
+            },
+            {
+              "text": "The Lantern League.",
+              "goto": "f_league",
+              "if": [
+                "met:league",
+                "!ward:fen"
+              ],
+              "sets": [
+                "ward:fen",
+                "ward:fen:league",
+                "+wards"
+              ],
+              "shift": {
+                "league": 1
+              }
+            },
+            {
+              "text": "The Ember Covenant.",
+              "goto": "f_covenant",
+              "if": [
+                "met:covenant",
+                "!ward:fen"
+              ],
+              "sets": [
+                "ward:fen",
+                "ward:fen:covenant",
+                "+wards"
+              ],
+              "shift": {
+                "covenant": 1
+              }
+            },
+            {
+              "text": "The Pale Circle.",
+              "goto": "f_circle",
+              "if": [
+                "met:circle",
+                "!ward:fen"
+              ],
+              "sets": [
+                "ward:fen",
+                "ward:fen:circle",
+                "+wards"
+              ],
+              "shift": {
+                "circle": 1
+              }
+            }
+          ]
+        },
+        "self": {
+          "lines": [
+            "You reset the stones by hand. The hum steadies, though it does not stop."
+          ]
+        },
+        "f_wardens": {
+          "lines": [
+            "The Wardens' rite is spoken. A lamp is hung, a watch is set, and the hum settles to a murmur."
+          ]
+        },
+        "f_league": {
+          "lines": [
+            "A lantern is hung and a keeper is named. The cairn is on the books, and the hum holds to a steady note."
+          ]
+        },
+        "f_covenant": {
+          "lines": [
+            "You set the stones alight. They spit, and the hum climbs, and then gives out."
+          ]
+        },
+        "f_circle": {
+          "lines": [
+            "You prise the stones apart by a hand's width. Something inside draws breath to speak."
+          ]
+        },
+        "bye": {
+          "lines": [
+            "You step back from the stones."
+          ]
+        },
+        "held_self": {
+          "lines": [
+            "The stones stand as you left them. The hum holds, but it is a thin thing."
+          ]
+        },
+        "held_wardens": {
+          "lines": [
+            "A Warden's lamp burns here. The hum is a murmur."
+          ]
+        },
+        "held_league": {
+          "lines": [
+            "The League's lantern hangs here, trimmed and filled. The hum holds to a note."
+          ]
+        },
+        "held_covenant": {
+          "lines": [
+            "The stones are black and cracked. The hum is gone, or gone quiet."
+          ]
+        },
+        "held_circle": {
+          "lines": [
+            "The stones stand a hand's width apart. Something breathes in the gap."
+          ]
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "ward:fen:self"
+          ],
+          "goto": "held_self"
+        },
+        {
+          "if": [
+            "ward:fen:wardens"
+          ],
+          "goto": "held_wardens"
+        },
+        {
+          "if": [
+            "ward:fen:league"
+          ],
+          "goto": "held_league"
+        },
+        {
+          "if": [
+            "ward:fen:covenant"
+          ],
+          "goto": "held_covenant"
+        },
+        {
+          "if": [
+            "ward:fen:circle"
+          ],
+          "goto": "held_circle"
+        }
+      ]
+    },
+    "cairn_barrow": {
+      "name": "The Barrow Cairn",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "A cairn of broken pillar stones, furred with dust. The hum rattles in your teeth."
+          ],
+          "choices": [
+            {
+              "text": "Set it right yourself.",
+              "goto": "self",
+              "if": [
+                "!ward:barrow"
+              ],
+              "sets": [
+                "ward:barrow",
+                "ward:barrow:self",
+                "+wards"
+              ]
+            },
+            {
+              "text": "Give it to a hall.",
+              "goto": "side",
+              "if": [
+                "!ward:barrow"
+              ]
+            },
+            {
+              "text": "Leave it be.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "A cairn of broken pillar stones, furred with dust. The hum rattles in your teeth."
+          ],
+          "choices": [
+            {
+              "text": "Set it right yourself.",
+              "goto": "self",
+              "if": [
+                "!ward:barrow"
+              ],
+              "sets": [
+                "ward:barrow",
+                "ward:barrow:self",
+                "+wards"
+              ]
+            },
+            {
+              "text": "Give it to a hall.",
+              "goto": "side",
+              "if": [
+                "!ward:barrow"
+              ]
+            },
+            {
+              "text": "Leave it be.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "side": {
+          "lines": [
+            "Whose hands?"
+          ],
+          "choices": [
+            {
+              "text": "The Bellwardens.",
+              "goto": "f_wardens",
+              "if": [
+                "met:wardens",
+                "!ward:barrow"
+              ],
+              "sets": [
+                "ward:barrow",
+                "ward:barrow:wardens",
+                "+wards"
+              ],
+              "shift": {
+                "wardens": 1
+              }
+            },
+            {
+              "text": "The Lantern League.",
+              "goto": "f_league",
+              "if": [
+                "met:league",
+                "!ward:barrow"
+              ],
+              "sets": [
+                "ward:barrow",
+                "ward:barrow:league",
+                "+wards"
+              ],
+              "shift": {
+                "league": 1
+              }
+            },
+            {
+              "text": "The Ember Covenant.",
+              "goto": "f_covenant",
+              "if": [
+                "met:covenant",
+                "!ward:barrow"
+              ],
+              "sets": [
+                "ward:barrow",
+                "ward:barrow:covenant",
+                "+wards"
+              ],
+              "shift": {
+                "covenant": 1
+              }
+            },
+            {
+              "text": "The Pale Circle.",
+              "goto": "f_circle",
+              "if": [
+                "met:circle",
+                "!ward:barrow"
+              ],
+              "sets": [
+                "ward:barrow",
+                "ward:barrow:circle",
+                "+wards"
+              ],
+              "shift": {
+                "circle": 1
+              }
+            }
+          ]
+        },
+        "self": {
+          "lines": [
+            "You reset the stones by hand. The hum steadies, though it does not stop."
+          ]
+        },
+        "f_wardens": {
+          "lines": [
+            "The Wardens' rite is spoken. A lamp is hung, a watch is set, and the hum settles to a murmur."
+          ]
+        },
+        "f_league": {
+          "lines": [
+            "A lantern is hung and a keeper is named. The cairn is on the books, and the hum holds to a steady note."
+          ]
+        },
+        "f_covenant": {
+          "lines": [
+            "You set the stones alight. They spit, and the hum climbs, and then gives out."
+          ]
+        },
+        "f_circle": {
+          "lines": [
+            "You prise the stones apart by a hand's width. Something inside draws breath to speak."
+          ]
+        },
+        "bye": {
+          "lines": [
+            "You step back from the stones."
+          ]
+        },
+        "held_self": {
+          "lines": [
+            "The stones stand as you left them. The hum holds, but it is a thin thing."
+          ]
+        },
+        "held_wardens": {
+          "lines": [
+            "A Warden's lamp burns here. The hum is a murmur."
+          ]
+        },
+        "held_league": {
+          "lines": [
+            "The League's lantern hangs here, trimmed and filled. The hum holds to a note."
+          ]
+        },
+        "held_covenant": {
+          "lines": [
+            "The stones are black and cracked. The hum is gone, or gone quiet."
+          ]
+        },
+        "held_circle": {
+          "lines": [
+            "The stones stand a hand's width apart. Something breathes in the gap."
+          ]
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "ward:barrow:self"
+          ],
+          "goto": "held_self"
+        },
+        {
+          "if": [
+            "ward:barrow:wardens"
+          ],
+          "goto": "held_wardens"
+        },
+        {
+          "if": [
+            "ward:barrow:league"
+          ],
+          "goto": "held_league"
+        },
+        {
+          "if": [
+            "ward:barrow:covenant"
+          ],
+          "goto": "held_covenant"
+        },
+        {
+          "if": [
+            "ward:barrow:circle"
+          ],
+          "goto": "held_circle"
+        }
+      ]
+    },
+    "cairn_ash": {
+      "name": "The Ash Cairn",
+      "start": "hello",
+      "again": "again",
+      "nodes": {
+        "hello": {
+          "lines": [
+            "A cairn of scorched stones. The ground around it is warm, and the hum comes in pulses."
+          ],
+          "choices": [
+            {
+              "text": "Set it right yourself.",
+              "goto": "self",
+              "if": [
+                "!ward:ash"
+              ],
+              "sets": [
+                "ward:ash",
+                "ward:ash:self",
+                "+wards"
+              ]
+            },
+            {
+              "text": "Give it to a hall.",
+              "goto": "side",
+              "if": [
+                "!ward:ash"
+              ]
+            },
+            {
+              "text": "Leave it be.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "again": {
+          "lines": [
+            "A cairn of scorched stones. The ground around it is warm, and the hum comes in pulses."
+          ],
+          "choices": [
+            {
+              "text": "Set it right yourself.",
+              "goto": "self",
+              "if": [
+                "!ward:ash"
+              ],
+              "sets": [
+                "ward:ash",
+                "ward:ash:self",
+                "+wards"
+              ]
+            },
+            {
+              "text": "Give it to a hall.",
+              "goto": "side",
+              "if": [
+                "!ward:ash"
+              ]
+            },
+            {
+              "text": "Leave it be.",
+              "goto": "bye"
+            }
+          ]
+        },
+        "side": {
+          "lines": [
+            "Whose hands?"
+          ],
+          "choices": [
+            {
+              "text": "The Bellwardens.",
+              "goto": "f_wardens",
+              "if": [
+                "met:wardens",
+                "!ward:ash"
+              ],
+              "sets": [
+                "ward:ash",
+                "ward:ash:wardens",
+                "+wards"
+              ],
+              "shift": {
+                "wardens": 1
+              }
+            },
+            {
+              "text": "The Lantern League.",
+              "goto": "f_league",
+              "if": [
+                "met:league",
+                "!ward:ash"
+              ],
+              "sets": [
+                "ward:ash",
+                "ward:ash:league",
+                "+wards"
+              ],
+              "shift": {
+                "league": 1
+              }
+            },
+            {
+              "text": "The Ember Covenant.",
+              "goto": "f_covenant",
+              "if": [
+                "met:covenant",
+                "!ward:ash"
+              ],
+              "sets": [
+                "ward:ash",
+                "ward:ash:covenant",
+                "+wards"
+              ],
+              "shift": {
+                "covenant": 1
+              }
+            },
+            {
+              "text": "The Pale Circle.",
+              "goto": "f_circle",
+              "if": [
+                "met:circle",
+                "!ward:ash"
+              ],
+              "sets": [
+                "ward:ash",
+                "ward:ash:circle",
+                "+wards"
+              ],
+              "shift": {
+                "circle": 1
+              }
+            }
+          ]
+        },
+        "self": {
+          "lines": [
+            "You reset the stones by hand. The hum steadies, though it does not stop."
+          ]
+        },
+        "f_wardens": {
+          "lines": [
+            "The Wardens' rite is spoken. A lamp is hung, a watch is set, and the hum settles to a murmur."
+          ]
+        },
+        "f_league": {
+          "lines": [
+            "A lantern is hung and a keeper is named. The cairn is on the books, and the hum holds to a steady note."
+          ]
+        },
+        "f_covenant": {
+          "lines": [
+            "You set the stones alight. They spit, and the hum climbs, and then gives out."
+          ]
+        },
+        "f_circle": {
+          "lines": [
+            "You prise the stones apart by a hand's width. Something inside draws breath to speak."
+          ]
+        },
+        "bye": {
+          "lines": [
+            "You step back from the stones."
+          ]
+        },
+        "held_self": {
+          "lines": [
+            "The stones stand as you left them. The hum holds, but it is a thin thing."
+          ]
+        },
+        "held_wardens": {
+          "lines": [
+            "A Warden's lamp burns here. The hum is a murmur."
+          ]
+        },
+        "held_league": {
+          "lines": [
+            "The League's lantern hangs here, trimmed and filled. The hum holds to a note."
+          ]
+        },
+        "held_covenant": {
+          "lines": [
+            "The stones are black and cracked. The hum is gone, or gone quiet."
+          ]
+        },
+        "held_circle": {
+          "lines": [
+            "The stones stand a hand's width apart. Something breathes in the gap."
+          ]
+        }
+      },
+      "openings": [
+        {
+          "if": [
+            "ward:ash:self"
+          ],
+          "goto": "held_self"
+        },
+        {
+          "if": [
+            "ward:ash:wardens"
+          ],
+          "goto": "held_wardens"
+        },
+        {
+          "if": [
+            "ward:ash:league"
+          ],
+          "goto": "held_league"
+        },
+        {
+          "if": [
+            "ward:ash:covenant"
+          ],
+          "goto": "held_covenant"
+        },
+        {
+          "if": [
+            "ward:ash:circle"
+          ],
+          "goto": "held_circle"
+        }
+      ]
     }
   }
 }

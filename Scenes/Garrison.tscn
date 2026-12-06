@@ -1,0 +1,144 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://Assets/Backgrounds/TavernRoom.png" id="r1"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Door.png" id="r2"]
+[ext_resource type="Texture2D" path="res://Assets/Props/BannerWardens.png" id="r3"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Barrels.png" id="r4"]
+[ext_resource type="Texture2D" path="res://Assets/Props/Crate.png" id="r5"]
+[ext_resource type="Texture2D" path="res://Assets/Props/BountyBoard.png" id="r6"]
+[ext_resource type="Texture2D" path="res://Assets/Props/RoundTable.png" id="r7"]
+[ext_resource type="Script" path="res://Source/World/Npc.cs" id="r8"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Marr.png" id="r9"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Dobb.png" id="r10"]
+[ext_resource type="Texture2D" path="res://Assets/Characters/Osk.png" id="r11"]
+[ext_resource type="Script" path="res://Source/World/Door.cs" id="r12"]
+[ext_resource type="Script" path="res://Source/World/Level.cs" id="r13"]
+
+[sub_resource type="RectangleShape2D" id="floor"]
+size = Vector2(1024, 44)
+
+[sub_resource type="RectangleShape2D" id="wall"]
+size = Vector2(16, 720)
+
+[node name="Garrison" type="Node2D"]
+script = ExtResource("r13")
+Size = Vector2i(960, 360)
+
+[node name="Backdrop" type="Sprite2D" parent="."]
+modulate = Color(0.82, 0.86, 1, 1)
+texture = ExtResource("r1")
+centered = false
+
+[node name="Furniture" type="Node2D" parent="."]
+
+[node name="Staged" type="Node2D" parent="."]
+
+[node name="Npcs" type="Node2D" parent="."]
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="Door" type="Sprite2D" parent="Furniture"]
+position = Vector2(40, 301)
+texture = ExtResource("r2")
+centered = false
+offset = Vector2(-22, -66)
+
+[node name="Banner0" type="Sprite2D" parent="Furniture"]
+position = Vector2(180, 316)
+texture = ExtResource("r3")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Banner1" type="Sprite2D" parent="Furniture"]
+position = Vector2(480, 316)
+texture = ExtResource("r3")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Banner2" type="Sprite2D" parent="Furniture"]
+position = Vector2(760, 316)
+texture = ExtResource("r3")
+centered = false
+offset = Vector2(-17, -75)
+
+[node name="Barrels" type="Sprite2D" parent="Furniture"]
+position = Vector2(906, 316)
+texture = ExtResource("r4")
+centered = false
+offset = Vector2(-26, -55)
+
+[node name="Crate" type="Sprite2D" parent="Furniture"]
+position = Vector2(860, 316)
+texture = ExtResource("r5")
+centered = false
+offset = Vector2(-14, -27)
+
+[node name="Board" type="Sprite2D" parent="Furniture"]
+position = Vector2(370, 316)
+texture = ExtResource("r6")
+centered = false
+offset = Vector2(-24, -50)
+
+[node name="Table" type="Sprite2D" parent="Furniture"]
+position = Vector2(600, 316)
+texture = ExtResource("r7")
+centered = false
+offset = Vector2(-23, -45)
+
+[node name="Marr" type="Node2D" parent="Npcs"]
+position = Vector2(250, 314)
+script = ExtResource("r8")
+Character = "marr"
+FramesPerSecond = 3.0
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Marr"]
+texture = ExtResource("r9")
+centered = false
+offset = Vector2(-32, -64)
+hframes = 5
+
+[node name="Dobb" type="Node2D" parent="Npcs"]
+position = Vector2(660, 314)
+script = ExtResource("r8")
+Character = "dobb"
+FramesPerSecond = 3.0
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Dobb"]
+texture = ExtResource("r10")
+centered = false
+offset = Vector2(-32, -64)
+flip_h = true
+hframes = 5
+
+[node name="Osk" type="Node2D" parent="Npcs"]
+position = Vector2(780, 314)
+script = ExtResource("r8")
+Character = "osk"
+Appears = "osk:wardens"
+
+[node name="Sprite" type="Sprite2D" parent="Npcs/Osk"]
+texture = ExtResource("r11")
+centered = false
+offset = Vector2(-32, -64)
+flip_h = true
+hframes = 5
+
+[node name="Exit" type="Marker2D" parent="Doors"]
+position = Vector2(40, 316)
+script = ExtResource("r12")
+DestinationDoor = "Garrison"
+Prompt = "Leave the garrison"
+
+[node name="Walls" type="StaticBody2D" parent="."]
+
+[node name="Floor" type="CollisionShape2D" parent="Walls"]
+position = Vector2(480, 338)
+shape = SubResource("floor")
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-8, 180)
+shape = SubResource("wall")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(968, 180)
+shape = SubResource("wall")

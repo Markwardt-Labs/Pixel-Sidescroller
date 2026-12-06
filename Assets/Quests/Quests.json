@@ -1,72 +1,14 @@
 {
   "quests": [
     {
-      "id": "pot",
-      "name": "Something for the pot",
-      "giver": "grandmother",
-      "objective": { "kind": "Collect", "target": "redleaf", "count": 3 },
-      "summary": "Bring Gran Elsbeth three redleaf from the fields.",
-      "goal": "Redleaf",
-      "report": "Take them to Gran",
-      "offer": [
-        "Before you rush off, dear: my knees won't take me to the fields today.",
-        "Three redleaf is all I need. They grow out among the grass."
-      ],
-      "accept": "I'll fetch them.",
-      "accepted": ["Bless you. Mind the water on your way."],
-      "waiting": ["Three redleaf, dear. Red as a robin, you can't miss them."],
-      "thanks": [
-        "Oh, lovely ones. There, I'd already boiled these up for you."
-      ],
-      "reward": { "coins": 10, "items": { "healing": 3 } }
-    },
-    {
-      "id": "stove",
-      "name": "A stove that stays warm",
-      "giver": "grandmother",
-      "after": "pot",
-      "objective": { "kind": "Collect", "target": "emberjelly", "count": 2 },
-      "summary": "Gran wants two lumps of ember jelly for her stove. Ember slimes creep about the cave and the Barrow.",
-      "goal": "Ember jelly",
-      "report": "Take it to Gran",
-      "offer": [
-        "My mother kept her stove in all winter on one lump of ember jelly.",
-        "The slimes that carry it glow like coals. Fire only feeds them: douse them first, or freeze them."
-      ],
-      "accept": "I'll fetch you two.",
-      "accepted": ["The stall sells water in skins. Throw it, don't drink it."],
-      "waiting": ["Two lumps, dear. Cool the creature before you quarrel with it."],
-      "thanks": [
-        "Warm as a cat. Here, I was saving these for someone sensible."
-      ],
-      "reward": { "coins": 30, "items": { "waterskin": 3, "mana": 2 } }
-    },
-    {
-      "id": "fence",
-      "name": "Mending fences",
-      "giver": "farmer",
-      "objective": { "kind": "Collect", "target": "timber", "count": 3 },
-      "summary": "Osric needs three loads of timber to mend his fences.",
-      "goal": "Timber",
-      "report": "Take it to Osric",
-      "offer": [
-        "The fence is down again. Something big leaned on it. I'd rather not know what.",
-        "If you came across three loads of timber, I'd make it worth your while."
-      ],
-      "accept": "I'll bring you timber.",
-      "accepted": ["Good of you. The log piles are the place to look."],
-      "waiting": ["Three loads of timber. I've counted: it can't be two."],
-      "thanks": [
-        "Three! Exactly three. Here, I dug these up with the turnips."
-      ],
-      "reward": { "coins": 15, "items": { "iron": 2, "redleaf": 2 } }
-    },
-    {
       "id": "biscuit",
       "name": "A friend for the road",
       "giver": "farmer",
-      "after": "fence",
-      "objective": { "kind": "Collect", "target": "bone", "count": 3 },
+      "objective": {
+        "kind": "Collect",
+        "target": "bone",
+        "count": 3
+      },
       "summary": "Biscuit is bored of the lane. Bring Osric three good bones for him; the skeletons of the Wilds have plenty.",
       "goal": "Bone",
       "report": "Take them to Osric",
@@ -75,20 +17,29 @@
         "He'd go with you if you made it worth his while. Three good bones ought to do it."
       ],
       "accept": "I'll find him some bones.",
-      "accepted": ["Not chicken ones. He's particular. The walking dead are well supplied, I hear."],
-      "waiting": ["Three bones. He's counting. He can only count to two, but he's counting."],
+      "accepted": [
+        "Not chicken ones. He's particular. The walking dead are well supplied, I hear."
+      ],
+      "waiting": [
+        "Three bones. He's counting. He can only count to two, but he's counting."
+      ],
       "thanks": [
         "Look at that tail. He's yours on the road, then. Bring him home muddy.",
         "He'll smell out what folk have buried, and he growls at things that aren't what they seem."
       ],
-      "reward": { "coins": 10, "hound": true }
+      "reward": {
+        "coins": 10,
+        "hound": true
+      }
     },
     {
       "id": "word",
       "name": "Brotherly word",
       "giver": "smith",
       "receiver": "smith_brother",
-      "objective": { "kind": "Visit" },
+      "objective": {
+        "kind": "Visit"
+      },
       "summary": "Tell Tobb, in the tavern, that Bram has not forgotten the hammer.",
       "goal": "Find Tobb",
       "report": "Tobb is in the tavern",
@@ -97,20 +48,34 @@
         "Tell my brother I haven't forgotten he still has my good hammer."
       ],
       "accept": "I'll tell him.",
-      "accepted": ["Say it exactly like that. With the eyebrows, if you can."],
-      "waiting": ["He's in the tavern. Looks like me, only less so."],
+      "accepted": [
+        "Say it exactly like that. With the eyebrows, if you can."
+      ],
+      "waiting": [
+        "He's in the tavern. Looks like me, only less so."
+      ],
       "thanks": [
         "The good hammer? He said that? With the eyebrows?",
         "Fine. Take him this iron and let him think I paid him in it."
       ],
-      "reward": { "coins": 10, "items": { "iron": 2, "timber": 1 } }
+      "reward": {
+        "coins": 10,
+        "items": {
+          "iron": 2,
+          "timber": 1
+        }
+      }
     },
     {
       "id": "heart",
       "name": "A warm stone",
       "giver": "smith",
       "after": "word",
-      "objective": { "kind": "Collect", "target": "heartstone", "count": 1 },
+      "objective": {
+        "kind": "Collect",
+        "target": "heartstone",
+        "count": 1
+      },
       "summary": "Bram wants the stone a golem walks by, to bank the forge with. Golems stand in the Wilds and the Barrow.",
       "goal": "Heartstone",
       "report": "Take it to Bram",
@@ -129,34 +94,23 @@
         "Still warm! That'll see the forge through winter.",
         "Here's something for the next one: my mother's cold oil. Freezes what it cuts."
       ],
-      "reward": { "coins": 50, "items": { "rimeoil": 2 }, "recipe": "rimeoil" }
-    },
-    {
-      "id": "lamp",
-      "name": "Light in the dark",
-      "giver": "miner",
-      "objective": { "kind": "Collect", "target": "glowcap", "count": 2 },
-      "summary": "Old Garrick's lamp is low. Find him two glowcaps down in the cave.",
-      "goal": "Glowcap",
-      "report": "Take them to Garrick",
-      "offer": [
-        "Lamp oil's gone. I've been mining by memory since breakfast.",
-        "Pluck me two glowcaps and you can have what shines out of this wall."
-      ],
-      "accept": "I'll find two.",
-      "accepted": ["Look low, in the damp places. They won't hide: they glow."],
-      "waiting": ["Two glowcaps. I'd go myself, but I'd only fall down something."],
-      "thanks": [
-        "Ahh, now I can see. Is that what my hands look like? Here, take these."
-      ],
-      "reward": { "coins": 15, "items": { "crystal": 2 } }
+      "reward": {
+        "coins": 50,
+        "items": {
+          "rimeoil": 2
+        },
+        "recipe": "rimeoil"
+      }
     },
     {
       "id": "slimes",
       "name": "Something in the drip",
       "giver": "miner",
-      "after": "lamp",
-      "objective": { "kind": "Defeat", "target": "Slime", "count": 3 },
+      "objective": {
+        "kind": "Defeat",
+        "target": "Slime",
+        "count": 3
+      },
       "summary": "Slimes are creeping about Old Garrick's workings. Clear out three.",
       "goal": "Cave slimes",
       "report": "Report to Old Garrick",
@@ -165,19 +119,33 @@
         "Squash three for me. Mind they don't land on you, they're not wholesome."
       ],
       "accept": "I'll squash three.",
-      "accepted": ["Block or hop clear. If one gets you, you'll want an antidote."],
-      "waiting": ["Three slimes. You'll find them down here: follow the squelching."],
+      "accepted": [
+        "Block or hop clear. If one gets you, you'll want an antidote."
+      ],
+      "waiting": [
+        "Three slimes. You'll find them down here: follow the squelching."
+      ],
       "thanks": [
         "Peace at last, and not a boot in sight. Here, I brew these for myself."
       ],
-      "reward": { "coins": 25, "items": { "antidote": 3, "crystal": 1 } }
+      "reward": {
+        "coins": 25,
+        "items": {
+          "antidote": 3,
+          "crystal": 1
+        }
+      }
     },
     {
       "id": "webs",
       "name": "Something on a thread",
       "giver": "miner",
       "after": "slimes",
-      "objective": { "kind": "Defeat", "target": "Spider", "count": 2 },
+      "objective": {
+        "kind": "Defeat",
+        "target": "Spider",
+        "count": 2
+      },
       "summary": "Spiders hang over Old Garrick's workings. Bring down two.",
       "goal": "Cave spiders",
       "report": "Report to Old Garrick",
@@ -186,19 +154,33 @@
         "Two of them, hanging on threads. Creep and they'll let you pass. Don't creep for long."
       ],
       "accept": "I'll bring them down.",
-      "accepted": ["Dodge if one webs you. Wriggling like that tears it."],
-      "waiting": ["Two spiders. Look up. I do, now, all the time. My neck hurts."],
+      "accepted": [
+        "Dodge if one webs you. Wriggling like that tears it."
+      ],
+      "waiting": [
+        "Two spiders. Look up. I do, now, all the time. My neck hurts."
+      ],
       "thanks": [
         "My hat thanks you. Here's a trick my gran had with their silk."
       ],
-      "reward": { "coins": 30, "items": { "snare": 2 }, "recipe": "snare" }
+      "reward": {
+        "coins": 30,
+        "items": {
+          "snare": 2
+        },
+        "recipe": "snare"
+      }
     },
     {
       "id": "queen",
       "name": "Her dripping majesty",
       "giver": "miner",
       "after": "webs",
-      "objective": { "kind": "Defeat", "target": "SlimeQueen", "count": 1 },
+      "objective": {
+        "kind": "Defeat",
+        "target": "SlimeQueen",
+        "count": 1
+      },
       "summary": "Fill the stone bowl near the cave's village mouth with slime gel, and face whatever answers.",
       "goal": "Slime Queen",
       "report": "Report to Old Garrick",
@@ -207,39 +189,32 @@
         "Thing is, the slimes come from somewhere. Pour three gels in, and end it at the source."
       ],
       "accept": "I'll fill the bowl.",
-      "accepted": ["Jump her waves, cut her gobs out of the air, and take an antidote."],
-      "waiting": ["Three gels in the bowl. Slimes carry the stuff, so go and squash some."],
+      "accepted": [
+        "Jump her waves, cut her gobs out of the air, and take an antidote."
+      ],
+      "waiting": [
+        "Three gels in the bowl. Slimes carry the stuff, so go and squash some."
+      ],
       "thanks": [
         "You dethroned her! First quiet shift in forty years. Gran would've fainted."
       ],
-      "reward": { "coins": 90, "items": { "healing": 2, "iron": 2 } }
-    },
-    {
-      "id": "bats",
-      "name": "Wings in the dark",
-      "giver": "miner",
-      "after": "lamp",
-      "objective": { "kind": "Defeat", "target": "Bat", "count": 3 },
-      "summary": "Cull three of the great bats roosting in the barrow, beyond the Wilds.",
-      "goal": "Barrow bats",
-      "report": "Report to Old Garrick",
-      "offer": [
-        "My bats here are friends. Them in the barrow out east are another matter.",
-        "Big as dogs, and they dive. Thin out three, and I'll share my best find."
-      ],
-      "accept": "I'll thin them out.",
-      "accepted": ["Strike as they swoop. Up high, an arrow or a spell will reach."],
-      "waiting": ["Three of the big ones. Not these little ones, mind. That's Gerald."],
-      "thanks": [
-        "Gerald and I thank you. Here: it hums if you hold it to your ear."
-      ],
-      "reward": { "coins": 30, "items": { "crystal": 3, "mana": 2 } }
+      "reward": {
+        "coins": 90,
+        "items": {
+          "healing": 2,
+          "iron": 2
+        }
+      }
     },
     {
       "id": "bones",
       "name": "Restless bones",
       "giver": "forest_guard",
-      "objective": { "kind": "Defeat", "target": "Skeleton", "count": 3 },
+      "objective": {
+        "kind": "Defeat",
+        "target": "Skeleton",
+        "count": 3
+      },
       "summary": "Put down three of the skeletons that walk the Wilds, east of the village.",
       "goal": "Skeletons",
       "report": "Report to Corporal Hale",
@@ -248,19 +223,33 @@
         "Put three of them back down, and the watch will see you provisioned."
       ],
       "accept": "Consider them rested.",
-      "accepted": ["Take the road east. And don't let them surround you."],
-      "waiting": ["Three skeletons. Bring me no bones, I've nowhere to put them."],
+      "accepted": [
+        "Take the road east. And don't let them surround you."
+      ],
+      "waiting": [
+        "Three skeletons. Bring me no bones, I've nowhere to put them."
+      ],
       "thanks": [
         "Three fewer. I'll write it down in the good ink. Your provisions."
       ],
-      "reward": { "coins": 25, "items": { "healing": 2, "firepot": 2 } }
+      "reward": {
+        "coins": 25,
+        "items": {
+          "healing": 2,
+          "firepot": 2
+        }
+      }
     },
     {
       "id": "brute",
       "name": "The big one",
       "giver": "forest_guard",
       "after": "bones",
-      "objective": { "kind": "Defeat", "target": "Brute", "count": 1 },
+      "objective": {
+        "kind": "Defeat",
+        "target": "Brute",
+        "count": 1
+      },
       "summary": "A brute holds the far end of the Wilds. Bring it down.",
       "goal": "Brute",
       "report": "Report to Corporal Hale",
@@ -269,19 +258,34 @@
         "The watch would deal with it, but the watch is me, and I'm guarding this."
       ],
       "accept": "I'll deal with it.",
-      "accepted": ["Brave. Guard against its swing, or better, don't be there."],
-      "waiting": ["Still breathing, is it? The brute, I mean. I see that you are."],
+      "accepted": [
+        "Brave. Guard against its swing, or better, don't be there."
+      ],
+      "waiting": [
+        "Still breathing, is it? The brute, I mean. I see that you are."
+      ],
       "thanks": [
         "You felled it! The armoury owes you. I've had your gear seen to."
       ],
-      "reward": { "coins": 50, "upgrades": ["blade", "bow", "focus"] }
+      "reward": {
+        "coins": 50,
+        "upgrades": [
+          "blade",
+          "bow",
+          "focus"
+        ]
+      }
     },
     {
       "id": "king",
       "name": "The Barrow King",
       "giver": "forest_guard",
       "after": "brute",
-      "objective": { "kind": "Defeat", "target": "BarrowKing", "count": 1 },
+      "objective": {
+        "kind": "Defeat",
+        "target": "BarrowKing",
+        "count": 1
+      },
       "summary": "A dead king sits beneath the barrow, among the ruins of the Wilds. Unseat him.",
       "goal": "Barrow King",
       "report": "Report to Corporal Hale",
@@ -290,18 +294,36 @@
         "He's what wakes the others. When he strikes the floor, jump. Trust the watch."
       ],
       "accept": "Long live nobody.",
-      "accepted": ["Far east, past the arch. Take draughts. Take all your draughts."],
-      "waiting": ["Is he still on his throne? Jump the green fire, and mind his bats."],
+      "accepted": [
+        "Far east, past the arch. Take draughts. Take all your draughts."
+      ],
+      "waiting": [
+        "Is he still on his throne? Jump the green fire, and mind his bats."
+      ],
       "thanks": [
         "Dethroned! I'll need a new page. Take these, and the armoury's best work."
       ],
-      "reward": { "coins": 100, "items": { "healing": 3, "strength": 1 }, "upgrades": ["armor", "blade"] }
+      "reward": {
+        "coins": 100,
+        "items": {
+          "healing": 3,
+          "strength": 1
+        },
+        "upgrades": [
+          "armor",
+          "blade"
+        ]
+      }
     },
     {
       "id": "road",
       "name": "Clearing the road",
       "giver": "hill_guard",
-      "objective": { "kind": "Defeat", "target": "Bandit", "count": 2 },
+      "objective": {
+        "kind": "Defeat",
+        "target": "Bandit",
+        "count": 2
+      },
       "summary": "Drive off two of the bandit archers in the Wilds.",
       "goal": "Bandits",
       "report": "Report to Sentry Ivo",
@@ -310,59 +332,31 @@
         "See off two of them and I'll lend you the spare plates. Keep them."
       ],
       "accept": "I'll clear them out.",
-      "accepted": ["Thank you! Come at them from below the arrows."],
-      "waiting": ["Two bandits. I'd help, but someone has to be up here."],
+      "accepted": [
+        "Thank you! Come at them from below the arrows."
+      ],
+      "waiting": [
+        "Two bandits. I'd help, but someone has to be up here."
+      ],
       "thanks": [
         "Not one arrow all morning. The plates are yours, as promised."
       ],
-      "reward": { "coins": 30, "upgrades": ["armor"] }
-    },
-    {
-      "id": "hides",
-      "name": "Seats for the house",
-      "giver": "innkeeper",
-      "objective": { "kind": "Collect", "target": "leather", "count": 2 },
-      "summary": "Dunmore wants two lots of leather for his stools. Bandits carry it.",
-      "goal": "Leather",
-      "report": "Take it to Dunmore",
-      "offer": [
-        "My stools are more splinter than seat, and the regulars have noticed.",
-        "Two lots of good leather. I hear the bandits out east are wearing some."
-      ],
-      "accept": "I'll get your leather.",
-      "accepted": ["Splendid. No need to tell the stools where it came from."],
-      "waiting": ["Two lots of leather. The regulars are standing in protest."],
-      "thanks": [
-        "Soft as butter. Something from behind the bar, for your trouble."
-      ],
-      "reward": { "coins": 30, "items": { "stamina": 2, "strength": 2 } }
-    },
-    {
-      "id": "focus",
-      "name": "A matter of resonance",
-      "giver": "wizard",
-      "objective": { "kind": "Collect", "target": "crystal", "count": 2 },
-      "summary": "Aldous needs two crystal shards. The cave has them.",
-      "goal": "Crystal shards",
-      "report": "Take them to Aldous",
-      "offer": [
-        "I foresaw you would fetch me two crystal shards.",
-        "I did not foresee what you would say, so do say yes."
-      ],
-      "accept": "Yes, then.",
-      "accepted": ["Just as foreseen. The cave under the river hums with them."],
-      "waiting": ["Two shards. I have foreseen you not having them yet."],
-      "thanks": [
-        "Hear that hum? In return: how to brew a veil, and one I made earlier."
-      ],
-      "reward": { "coins": 20, "items": { "veil": 1 }, "recipe": "veil" }
+      "reward": {
+        "coins": 30,
+        "upgrades": [
+          "armor"
+        ]
+      }
     },
     {
       "id": "relics",
       "name": "Grave goods",
       "giver": "wizard",
-      "after": "focus",
-      "objective": { "kind": "Collect", "target": "relic", "count": 3 },
+      "objective": {
+        "kind": "Collect",
+        "target": "relic",
+        "count": 3
+      },
       "summary": "Aldous wants three grave relics. The barrow folk kept theirs in pots.",
       "goal": "Grave relics",
       "report": "Take them to Aldous",
@@ -371,59 +365,34 @@
         "Bring me three. Break whatever you must. They are past minding."
       ],
       "accept": "I'll break some pots.",
-      "accepted": ["Splendid. And mind the ceiling: it is not as attached as it was."],
-      "waiting": ["Three medallions. The pots in the barrow, if you recall."],
+      "accepted": [
+        "Splendid. And mind the ceiling: it is not as attached as it was."
+      ],
+      "waiting": [
+        "Three medallions. The pots in the barrow, if you recall."
+      ],
       "thanks": [
         "Look at that. Still ticking, in a manner of speaking. Here, for your crystal work."
       ],
-      "reward": { "coins": 45, "upgrades": ["focus"], "items": { "mana": 2 } }
-    },
-    {
-      "id": "supper",
-      "name": "The cat's supper",
-      "giver": "village_cat",
-      "objective": { "kind": "Collect", "target": "minnow", "count": 3 },
-      "summary": "The village cat wants three silver minnows from the stream.",
-      "goal": "Silver minnows",
-      "report": "Take them to the cat",
-      "offer": [
-        "Mrrow. The cat stares at the stream to the east, then at you, then at the stream.",
-        "It licks its lips three times, very slowly. Three, apparently."
-      ],
-      "accept": "Three minnows. Fine.",
-      "accepted": ["The cat closes its eyes. The matter is settled."],
-      "waiting": ["The cat counts your minnows, finds fewer than three, and sighs."],
-      "thanks": [
-        "The cat drags something shiny out from under the barrel. A fair trade."
-      ],
-      "reward": { "coins": 15, "items": { "crystal": 1 } }
-    },
-    {
-      "id": "ballad",
-      "name": "Light from below",
-      "giver": "bard",
-      "objective": { "kind": "Collect", "target": "glowfin", "count": 2 },
-      "summary": "Bring Lark two glowfin from the lake in the cave.",
-      "goal": "Glowfin",
-      "report": "Take them to Lark",
-      "offer": [
-        "I'm writing about a fish that shines in the dark. I've never seen one.",
-        "Bring me two from the cave lake and I can finally rhyme from life."
-      ],
-      "accept": "I'll catch you two.",
-      "accepted": ["Marvellous. Fish from the bank west of the water, they say."],
-      "waiting": ["Two glowfin. Until then the second verse is just humming."],
-      "thanks": [
-        "Look at them glow! Here: a recipe a ferryman paid me with, and my tips."
-      ],
-      "reward": { "coins": 25, "items": { "chowder": 2 }, "recipe": "tonic" }
+      "reward": {
+        "coins": 45,
+        "upgrades": [
+          "focus"
+        ],
+        "items": {
+          "mana": 2
+        },
+        "recipe": "veil"
+      }
     },
     {
       "id": "pass",
       "name": "Word from the pass",
       "giver": "hill_guard",
       "receiver": "guide",
-      "objective": { "kind": "Visit" },
+      "objective": {
+        "kind": "Visit"
+      },
       "summary": "Sentry Ivo has had no word from Torvald, who camps in Frostfell, west of the village.",
       "goal": "Find Torvald",
       "report": "Torvald camps in Frostfell",
@@ -432,19 +401,32 @@
         "Would you look in on the old goat? The road starts past the paddock fence, westward."
       ],
       "accept": "I'll look in on Torvald.",
-      "accepted": ["Wrap up. Whatever you're wearing, it isn't enough."],
-      "waiting": ["West of the village. Follow the cold until there's a fire in it."],
+      "accepted": [
+        "Wrap up. Whatever you're wearing, it isn't enough."
+      ],
+      "waiting": [
+        "West of the village. Follow the cold until there's a fire in it."
+      ],
       "thanks": [
         "Ivo sent you? Tell the worrier I'm alive. The wet wood smokes poorly, is all.",
         "Here, drink this. You've gone the colour of a plum."
       ],
-      "reward": { "coins": 15, "items": { "cider": 2 } }
+      "reward": {
+        "coins": 15,
+        "items": {
+          "cider": 2
+        }
+      }
     },
     {
       "id": "wolves",
       "name": "White wolves",
       "giver": "guide",
-      "objective": { "kind": "Defeat", "target": "FrostWolf", "count": 3 },
+      "objective": {
+        "kind": "Defeat",
+        "target": "FrostWolf",
+        "count": 3
+      },
       "summary": "Torvald cannot leave the camp while the wolves are about. Bring down three.",
       "goal": "Frost wolves",
       "report": "Report to Torvald",
@@ -453,40 +435,33 @@
         "Put down three. Strike fast: the first one to see you howls up the rest."
       ],
       "accept": "I'll see to them.",
-      "accepted": ["They crouch before they spring. Jump them, or hold your guard."],
-      "waiting": ["Three wolves. Fire suits them very badly, if you have any."],
+      "accepted": [
+        "They crouch before they spring. Jump them, or hold your guard."
+      ],
+      "waiting": [
+        "Three wolves. Fire suits them very badly, if you have any."
+      ],
       "thanks": [
         "That's the dogs sleeping easy. Coins, and something hot for the road."
       ],
-      "reward": { "coins": 40, "items": { "cider": 2, "healing": 1 } }
-    },
-    {
-      "id": "furs",
-      "name": "A warmer coat",
-      "giver": "guide",
-      "after": "wolves",
-      "objective": { "kind": "Collect", "target": "pelt", "count": 3 },
-      "summary": "Bring Torvald three frost pelts and they will line your coat.",
-      "goal": "Frost pelts",
-      "report": "Take them to Torvald",
-      "offer": [
-        "You're shivering through your armor. I can't stand to watch it.",
-        "Bring me three good pelts and I'll sew you a lining that means something."
-      ],
-      "accept": "I'll bring the pelts.",
-      "accepted": ["White ones. If it's grey, it's the wrong wolf and the wrong mountain."],
-      "waiting": ["Three pelts. My needle's threaded and my patience isn't."],
-      "thanks": [
-        "Hold still. There. Now you only look cold."
-      ],
-      "reward": { "coins": 10, "upgrades": ["lining"] }
+      "reward": {
+        "coins": 40,
+        "items": {
+          "cider": 2,
+          "healing": 1
+        }
+      }
     },
     {
       "id": "troll",
       "name": "The Rime Troll",
       "giver": "guide",
       "after": "wolves",
-      "objective": { "kind": "Defeat", "target": "Troll", "count": 1 },
+      "objective": {
+        "kind": "Defeat",
+        "target": "Troll",
+        "count": 1
+      },
       "summary": "A troll in a coat of ice holds the head of the pass.",
       "goal": "Rime Troll",
       "report": "Report to Torvald",
@@ -495,19 +470,36 @@
         "Burn the ice off before you swing. Jump what it drives along the ground."
       ],
       "accept": "I'll open the pass.",
-      "accepted": ["Take fire. Flasks, oil, a spell: I'm not particular. The troll is."],
-      "waiting": ["Still up there. I can hear it grumbling when the wind drops."],
+      "accepted": [
+        "Take fire. Flasks, oil, a spell: I'm not particular. The troll is."
+      ],
+      "waiting": [
+        "Still up there. I can hear it grumbling when the wind drops."
+      ],
       "thanks": [
         "It's down? Forty years of that grumbling. The quiet will keep me up.",
         "Take this. It's what the guild owed whoever opened the road."
       ],
-      "reward": { "coins": 120, "items": { "healing": 2, "strength": 1 } }
+      "reward": {
+        "coins": 120,
+        "items": {
+          "healing": 2,
+          "strength": 1
+        },
+        "upgrades": [
+          "lining"
+        ]
+      }
     },
     {
       "id": "shields",
       "name": "Round the shield",
       "giver": "pit_master",
-      "objective": { "kind": "Defeat", "target": "Shieldbearer", "count": 2 },
+      "objective": {
+        "kind": "Defeat",
+        "target": "Shieldbearer",
+        "count": 2
+      },
       "summary": "Brannoch wants to see two shieldbearers beaten. The old guard stands in the Wilds and the Barrow, and in the pit's harder trials.",
       "goal": "Shieldbearers",
       "report": "Report to Brannoch",
@@ -516,40 +508,31 @@
         "Two of the old guard. There's one in the Wilds and one in the Barrow, or so the screaming tells me."
       ],
       "accept": "Two shields. Done.",
-      "accepted": ["Behind them, through them, or after they swing. Your choice."],
-      "waiting": ["Two shieldbearers. If you're only hearing 'tink', you're doing it wrong."],
+      "accepted": [
+        "Behind them, through them, or after they swing. Your choice."
+      ],
+      "waiting": [
+        "Two shieldbearers. If you're only hearing 'tink', you're doing it wrong."
+      ],
       "thanks": [
         "Round them, were you? Good. Here: something for the bruises and something for the pocket."
       ],
-      "reward": { "coins": 50, "items": { "healing": 2, "strength": 1 } }
-    },
-    {
-      "id": "stock",
-      "name": "Fresh stock",
-      "giver": "pit_master",
-      "after": "shields",
-      "objective": { "kind": "Collect", "target": "bone", "count": 6 },
-      "summary": "Brannoch needs six old bones to mend the pit's rattling opponents.",
-      "goal": "Old bones",
-      "report": "Take them to Brannoch",
-      "offer": [
-        "My skeletons don't grow on trees. They come apart nightly and I lose bits.",
-        "Six good bones and I'll see you right. Don't ask which bones."
-      ],
-      "accept": "I won't ask.",
-      "accepted": ["Long ones, if you can get them."],
-      "waiting": ["Six bones. I've a lad out there with one leg and a bad attitude."],
-      "thanks": [
-        "Lovely. He'll be hopping mad, only on two feet this time."
-      ],
-      "reward": { "coins": 35, "items": { "iron": 3 } }
+      "reward": {
+        "coins": 50,
+        "items": {
+          "healing": 2,
+          "strength": 1
+        }
+      }
     },
     {
       "id": "eeler",
       "name": "Where are my eels?",
       "giver": "innkeeper",
       "receiver": "sedge",
-      "objective": { "kind": "Visit" },
+      "objective": {
+        "kind": "Visit"
+      },
       "summary": "Marta has had no eels from Sedge, who traps them out in the Mirefen, off the boardwalk by the village.",
       "goal": "Find Sedge",
       "report": "Sedge works the Mirefen",
@@ -558,19 +541,32 @@
         "Take the boardwalk out to the Mirefen and see what's keeping my supper, will you?"
       ],
       "accept": "I'll go and look.",
-      "accepted": ["Stay on firm ground where there is any. There isn't much."],
-      "waiting": ["Out past the boardwalk. Follow the frogs: they're the loud part."],
+      "accepted": [
+        "Stay on firm ground where there is any. There isn't much."
+      ],
+      "waiting": [
+        "Out past the boardwalk. Follow the frogs: they're the loud part."
+      ],
       "thanks": [
         "Marta sent you? Eels. Always eels. I'd bring them, if there were any left in my traps.",
         "Here, take this before you go in any deeper. It keeps the mud from having you."
       ],
-      "reward": { "coins": 15, "items": { "wader": 2 } }
+      "reward": {
+        "coins": 15,
+        "items": {
+          "wader": 2
+        }
+      }
     },
     {
       "id": "traps",
       "name": "Empty traps",
       "giver": "sedge",
-      "objective": { "kind": "Defeat", "target": "Toad", "count": 3 },
+      "objective": {
+        "kind": "Defeat",
+        "target": "Toad",
+        "count": 3
+      },
       "summary": "Toads the size of hounds are emptying the eel traps in the Mirefen. Put down three.",
       "goal": "Mire toads",
       "report": "Report to Sedge",
@@ -579,62 +575,33 @@
         "Toads. Grown fat as hounds. Thin them out: three would do for a start."
       ],
       "accept": "I'll see to your toads.",
-      "accepted": ["Watch the throat. When it swells, the tongue is coming, and it pulls."],
-      "waiting": ["Three toads. You'll know them. They'll certainly know you."],
+      "accepted": [
+        "Watch the throat. When it swells, the tongue is coming, and it pulls."
+      ],
+      "waiting": [
+        "Three toads. You'll know them. They'll certainly know you."
+      ],
       "thanks": [
         "Quieter already. I can hear myself think, which I'd forgotten I disliked.",
         "Your coin, and something for your boots."
       ],
-      "reward": { "coins": 40, "items": { "wader": 2 } }
-    },
-    {
-      "id": "catch",
-      "name": "Something for the smokehouse",
-      "giver": "sedge",
-      "after": "traps",
-      "objective": { "kind": "Collect", "target": "mudeel", "count": 2 },
-      "summary": "Sedge wants two mud eels. They rise in the channel by the hut.",
-      "goal": "Mud eels",
-      "report": "Take them to Sedge",
-      "offer": [
-        "My hands aren't what they were, and the line slips right through them.",
-        "Cast into the channel by the hut and fetch me two mud eels."
-      ],
-      "accept": "Two eels, then.",
-      "accepted": ["Strike when the float goes under. Not before. Eels notice."],
-      "waiting": ["Two mud eels. The channel's just there."],
-      "thanks": [
-        "Look at the temper on these. Perfect.",
-        "Take this. It was meant for a rainy day, and here they're all rainy."
-      ],
-      "reward": { "coins": 30, "items": { "antidote": 2, "stamina": 1 } }
-    },
-    {
-      "id": "lights",
-      "name": "Lights over the water",
-      "giver": "sedge",
-      "objective": { "kind": "Collect", "target": "mirebloom", "count": 3 },
-      "summary": "Sedge needs three mirebloom, the yellow flowers that glow over the bog.",
-      "goal": "Mirebloom",
-      "report": "Take them to Sedge",
-      "offer": [
-        "See those little yellow lights? Flowers. Mostly.",
-        "Pick me three. With a toad hide they make a draught that walks you over the worst of the mud."
-      ],
-      "accept": "I'll pick them.",
-      "accepted": ["Don't dawdle by the vents. Breathe that long enough and you'll be sorry."],
-      "waiting": ["Three mirebloom. The yellow ones that glow."],
-      "thanks": [
-        "Lovely and foul. Here, some I made earlier."
-      ],
-      "reward": { "coins": 20, "items": { "wader": 3 } }
+      "reward": {
+        "coins": 40,
+        "items": {
+          "wader": 2
+        }
+      }
     },
     {
       "id": "gulper",
       "name": "Old Gulper",
       "giver": "sedge",
       "after": "traps",
-      "objective": { "kind": "Defeat", "target": "Gulper", "count": 1 },
+      "objective": {
+        "kind": "Defeat",
+        "target": "Gulper",
+        "count": 1
+      },
       "summary": "The oldest toad in the Mirefen squats at its far west end. Sedge wants it gone.",
       "goal": "Old Gulper",
       "report": "Report to Sedge",
@@ -643,20 +610,32 @@
         "It swallowed my grandmother's heron feather, and nobody has crossed the mire easily since."
       ],
       "accept": "I'll deal with Old Gulper.",
-      "accepted": ["Jump the waves. And the gas pools out there burn very nicely, if you take my meaning."],
-      "waiting": ["West, past the last of the dead trees. Listen for something that sounds like a barrel being sick."],
+      "accepted": [
+        "Jump the waves. And the gas pools out there burn very nicely, if you take my meaning."
+      ],
+      "waiting": [
+        "West, past the last of the dead trees. Listen for something that sounds like a barrel being sick."
+      ],
       "thanks": [
         "Gone? Truly? I'll sleep with the shutters open tonight.",
         "The feather's yours, you earned it. And this besides."
       ],
-      "reward": { "coins": 130, "items": { "healing": 2, "strength": 1 } }
+      "reward": {
+        "coins": 130,
+        "items": {
+          "healing": 2,
+          "strength": 1
+        }
+      }
     },
     {
       "id": "bell",
       "name": "The silent bell",
       "giver": "baker",
       "receiver": "ansel",
-      "objective": { "kind": "Visit" },
+      "objective": {
+        "kind": "Visit"
+      },
       "summary": "The great bell of the Windspire has stopped, and the baker keeps time by it. Ask the watchwarden, up the tower on the eastern heights.",
       "goal": "Find Ansel",
       "report": "Ansel waits in the Windspire",
@@ -675,38 +654,22 @@
         "Sent about the bell, were you? Goblins is what's the matter. Goblins, and my knees.",
         "Here's something for the climb. You're climbing, I take it?"
       ],
-      "reward": { "coins": 15, "items": { "healing": 1 } }
-    },
-    {
-      "id": "cogs",
-      "name": "Teeth for the works",
-      "giver": "ansel",
-      "objective": { "kind": "Collect", "target": "cog", "count": 3 },
-      "summary": "The goblins have been prising wheels out of the works. Ansel wants three brass cogs back.",
-      "goal": "Brass cogs",
-      "report": "Take them to Ansel",
-      "offer": [
-        "Half the wheels in this tower are lying about the floor, thanks to them.",
-        "Gather me three brass cogs. The heaps will do, or shake them out of a goblin."
-      ],
-      "accept": "I'll find them.",
-      "accepted": [
-        "Brass ones. The iron ones I can spare."
-      ],
-      "waiting": [
-        "Three cogs. Follow the sound of things falling off."
-      ],
-      "thanks": [
-        "Lovely teeth on these. Not a one chipped.",
-        "Take your pay, and some iron. A smith can make good use of both."
-      ],
-      "reward": { "coins": 35, "items": { "iron": 3 } }
+      "reward": {
+        "coins": 15,
+        "items": {
+          "healing": 1
+        }
+      }
     },
     {
       "id": "powder",
       "name": "Powder on the stairs",
       "giver": "ansel",
-      "objective": { "kind": "Defeat", "target": "Sapper", "count": 3 },
+      "objective": {
+        "kind": "Defeat",
+        "target": "Sapper",
+        "count": 3
+      },
       "summary": "Goblin sappers are lobbing bombs about the Windspire. Put a stop to three of them.",
       "goal": "Goblin sappers",
       "report": "Report to Ansel",
@@ -725,14 +688,23 @@
         "Quiet. You hear that? No, nor do I.",
         "Your coin, and a flask of what they were so fond of."
       ],
-      "reward": { "coins": 55, "items": { "firepot": 2 } }
+      "reward": {
+        "coins": 55,
+        "items": {
+          "firepot": 2
+        }
+      }
     },
     {
       "id": "warden",
       "name": "The Brass Warden",
       "giver": "ansel",
       "after": "powder",
-      "objective": { "kind": "Defeat", "target": "Warden", "count": 1 },
+      "objective": {
+        "kind": "Defeat",
+        "target": "Warden",
+        "count": 1
+      },
       "summary": "The Brass Warden at the top of the Windspire will let nobody near the great bell.",
       "goal": "The Brass Warden",
       "report": "Report to Ansel",
@@ -751,14 +723,24 @@
         "Stopped, is it? I helped wind it, you know. Poor thing.",
         "That feather off its crest suits you. And take this, from the bell fund."
       ],
-      "reward": { "coins": 140, "items": { "healing": 2, "crystal": 2 } }
+      "reward": {
+        "coins": 140,
+        "items": {
+          "healing": 2,
+          "crystal": 2
+        }
+      }
     },
     {
       "id": "mettle",
       "name": "Mettle",
       "giver": "pit_master",
       "after": "shields",
-      "objective": { "kind": "Collect", "target": "crest", "count": 1 },
+      "objective": {
+        "kind": "Collect",
+        "target": "crest",
+        "count": 1
+      },
       "summary": "Champions walk the wild places now. Brannoch wants proof you can bring one down: its crest.",
       "goal": "Champion's crest",
       "report": "Show Brannoch",
@@ -777,33 +759,12 @@
         "Ha! That's a real one. Smell the sweat on it.",
         "Keep your fire up with this. I had the smith make it to my own pattern."
       ],
-      "reward": { "coins": 60, "upgrades": ["warbanner"] }
-    },
-    {
-      "id": "paragons",
-      "name": "Three colors",
-      "giver": "pit_master",
-      "after": "mettle",
-      "objective": { "kind": "Collect", "target": "crest", "count": 3 },
-      "summary": "Brannoch wants three champions' crests to hang over the pit.",
-      "goal": "Champion's crests",
-      "report": "Take them to Brannoch",
-      "offer": [
-        "One could be luck. Three is a habit.",
-        "Bring me three crests and I'll hang them over the pit where the new blood can see."
-      ],
-      "accept": "Three it is.",
-      "accepted": [
-        "Night brings more of them out, if you have the stomach."
-      ],
-      "waiting": [
-        "Three crests. The dark is generous with champions."
-      ],
-      "thanks": [
-        "Look at those. I'll be telling lies about how I got them for years.",
-        "The house pays well for a good lie."
-      ],
-      "reward": { "coins": 180, "items": { "healing": 2, "crystal": 2 } }
+      "reward": {
+        "coins": 60,
+        "upgrades": [
+          "warbanner"
+        ]
+      }
     },
     {
       "id": "smoke",
@@ -811,7 +772,9 @@
       "giver": "forest_guard",
       "receiver": "orla",
       "after": "bones",
-      "objective": { "kind": "Visit" },
+      "objective": {
+        "kind": "Visit"
+      },
       "summary": "Corporal Hale has seen smoke past the Wilds, where a charburner called Orla keeps a camp.",
       "goal": "Find Orla",
       "report": "Orla camps in the Ashlands",
@@ -820,41 +783,32 @@
         "Orla burns charcoal out that way. Go and see whether there's still an Orla to burn it."
       ],
       "accept": "I'll look for Orla.",
-      "accepted": ["The road leaves the far end of the Wilds. Take water."],
-      "waiting": ["East past the Wilds. Head for the red in the sky."],
+      "accepted": [
+        "The road leaves the far end of the Wilds. Take water."
+      ],
+      "waiting": [
+        "East past the Wilds. Head for the red in the sky."
+      ],
       "thanks": [
         "Hale's counting my smoke now? Tell them most of it isn't mine.",
         "Here. You'll want this before the ground takes a dislike to you."
       ],
-      "reward": { "coins": 20, "items": { "fireward": 2 } }
-    },
-    {
-      "id": "embers",
-      "name": "Coals that grow",
-      "giver": "orla",
-      "objective": { "kind": "Collect", "target": "emberbloom", "count": 3 },
-      "summary": "Orla wants three emberblooms to relight the camp's fires.",
-      "goal": "Emberblooms",
-      "report": "Take them to Orla",
-      "offer": [
-        "Only thing that grows out here is emberbloom, and it grows lit.",
-        "Three would keep my pits going a month."
-      ],
-      "accept": "I'll pick three.",
-      "accepted": ["Pick by the stalk."],
-      "waiting": ["Three emberblooms. The orange ones. They're all orange."],
-      "thanks": [
-        "Lovely. Still hot.",
-        "Brew one with a bit of black glass and the fire will leave you be for a spell."
-      ],
-      "reward": { "coins": 35, "items": { "fireward": 1, "obsidian": 2 } }
+      "reward": {
+        "coins": 20,
+        "items": {
+          "fireward": 2
+        }
+      }
     },
     {
       "id": "hounds",
       "name": "Hounds in the ash",
       "giver": "orla",
-      "after": "embers",
-      "objective": { "kind": "Defeat", "target": "CinderHound", "count": 3 },
+      "objective": {
+        "kind": "Defeat",
+        "target": "CinderHound",
+        "count": 3
+      },
       "summary": "Cinder hounds have been at Orla's charcoal. Put down three.",
       "goal": "Cinder hounds",
       "report": "Report to Orla",
@@ -863,19 +817,33 @@
         "Three fewer and the rest might take the hint."
       ],
       "accept": "Three hounds.",
-      "accepted": ["Water takes the heart out of them."],
-      "waiting": ["Three hounds. They bay, so you'll not be short of them."],
+      "accepted": [
+        "Water takes the heart out of them."
+      ],
+      "waiting": [
+        "Three hounds. They bay, so you'll not be short of them."
+      ],
       "thanks": [
         "Quiet at last. I'd forgotten what the mountain sounds like on its own."
       ],
-      "reward": { "coins": 55, "items": { "healing": 2, "waterskin": 3 } }
+      "reward": {
+        "coins": 55,
+        "items": {
+          "healing": 2,
+          "waterskin": 3
+        }
+      }
     },
     {
       "id": "slag",
       "name": "What the mountain left",
       "giver": "orla",
       "after": "hounds",
-      "objective": { "kind": "Defeat", "target": "Colossus", "count": 1 },
+      "objective": {
+        "kind": "Defeat",
+        "target": "Colossus",
+        "count": 1
+      },
       "summary": "A thing of slag walks the far end of the Ashlands. Orla wants it still.",
       "goal": "The Slag Colossus",
       "report": "Report to Orla",
@@ -884,21 +852,32 @@
         "Steel slides off it while it glows. Quench it and it cracks like a pot."
       ],
       "accept": "I'll put it out.",
-      "accepted": ["It keeps to the far end, past the last of the fire."],
-      "waiting": ["It's still walking. I can feel it in my teeth."],
+      "accepted": [
+        "It keeps to the far end, past the last of the fire."
+      ],
+      "waiting": [
+        "It's still walking. I can feel it in my teeth."
+      ],
       "thanks": [
         "It's stopped. First still morning since the spring.",
         "Take what I put by. I was saving it to leave with."
       ],
-      "reward": { "coins": 160, "items": { "strength": 2, "crystal": 3 } }
+      "reward": {
+        "coins": 160,
+        "items": {
+          "strength": 2,
+          "crystal": 3
+        }
+      }
     },
     {
       "id": "winch",
       "name": "Below the cave",
       "giver": "miner",
       "receiver": "winchwright",
-      "after": "lamp",
-      "objective": { "kind": "Visit" },
+      "objective": {
+        "kind": "Visit"
+      },
       "summary": "Garrick's old shift boss, Wenna, still minds the workings under the cave.",
       "goal": "Find Wenna",
       "report": "Wenna waits below the winch",
@@ -907,19 +886,32 @@
         "Wenna, that'll be. Go down and see they're eating."
       ],
       "accept": "I'll look in on Wenna.",
-      "accepted": ["The winch is just west of me. Mind your head."],
-      "waiting": ["Down the winch. Wenna won't come up."],
+      "accepted": [
+        "The winch is just west of me. Mind your head."
+      ],
+      "waiting": [
+        "Down the winch. Wenna won't come up."
+      ],
       "thanks": [
         "Garrick sent you to count my dinners? Tell the old goat I'm fed.",
         "Here, for your legs. You'll want them down here."
       ],
-      "reward": { "coins": 15, "items": { "stamina": 2 } }
+      "reward": {
+        "coins": 15,
+        "items": {
+          "stamina": 2
+        }
+      }
     },
     {
       "id": "shift",
       "name": "First shift",
       "giver": "winchwright",
-      "objective": { "kind": "Delve", "target": "Workings", "count": 2 },
+      "objective": {
+        "kind": "Delve",
+        "target": "Workings",
+        "count": 2
+      },
       "summary": "Wenna wants two chambers of the Old Workings cleared in one trip.",
       "goal": "Chambers in one trip",
       "report": "Report to Wenna",
@@ -928,36 +920,32 @@
         "Clear me two chambers in one go and I'll believe you're worth the rope."
       ],
       "accept": "Two chambers.",
-      "accepted": ["Gates lift when nothing's left stirring behind them."],
-      "waiting": ["Two in one go. Coming up for air starts the count again."],
-      "thanks": ["Well. You've still got all your fingers. That's a good shift."],
-      "reward": { "coins": 40, "items": { "healing": 2 } }
-    },
-    {
-      "id": "starore",
-      "name": "What we dug for",
-      "giver": "winchwright",
-      "after": "shift",
-      "objective": { "kind": "Collect", "target": "starmetal", "count": 4 },
-      "summary": "Wenna wants to hold star iron again, brought up from below.",
-      "goal": "Star iron",
-      "report": "Take it to Wenna",
-      "offer": [
-        "We didn't sink a shaft this deep for iron. We came for the kind that glints.",
-        "Bring me four lumps and I'll fold some into that edge of yours."
+      "accepted": [
+        "Gates lift when nothing's left stirring behind them."
       ],
-      "accept": "Four lumps of star iron.",
-      "accepted": ["The deeper galleries had the best of it."],
-      "waiting": ["Four lumps, brought all the way up."],
-      "thanks": ["Look at that shine. Hold still, this is the good part."],
-      "reward": { "coins": 30, "upgrades": ["temper"] }
+      "waiting": [
+        "Two in one go. Coming up for air starts the count again."
+      ],
+      "thanks": [
+        "Well. You've still got all your fingers. That's a good shift."
+      ],
+      "reward": {
+        "coins": 40,
+        "items": {
+          "healing": 2
+        }
+      }
     },
     {
       "id": "bottom",
       "name": "The last gate",
       "giver": "winchwright",
       "after": "shift",
-      "objective": { "kind": "Delve", "target": "Workings", "count": 5 },
+      "objective": {
+        "kind": "Delve",
+        "target": "Workings",
+        "count": 5
+      },
       "summary": "Wenna wants the deepest gallery quieted: every gate opened in one trip.",
       "goal": "Chambers in one trip",
       "report": "Report to Wenna",
@@ -966,13 +954,664 @@
         "Open every gate in one go. I'd like to stop hearing it down there."
       ],
       "accept": "Every gate.",
-      "accepted": ["Take your time between gates. Not too much of it."],
-      "waiting": ["Every gate, one trip."],
+      "accepted": [
+        "Take your time between gates. Not too much of it."
+      ],
+      "waiting": [
+        "Every gate, one trip."
+      ],
       "thanks": [
         "Quiet. All the way down. I'd forgotten the sound of it.",
         "This was put by for whoever managed it."
       ],
-      "reward": { "coins": 150, "items": { "heartstone": 1, "strength": 2 } }
+      "reward": {
+        "coins": 150,
+        "items": {
+          "heartstone": 1,
+          "strength": 2
+        },
+        "upgrades": [
+          "temper"
+        ]
+      }
+    },
+    {
+      "id": "quiet",
+      "name": "A bell gone quiet",
+      "giver": "grandmother",
+      "objective": {
+        "kind": "Flag",
+        "target": "met:wardens,met:league,met:covenant,met:circle",
+        "count": 2
+      },
+      "summary": "Gran wants to know what the halls make of the silent bell. Hear out two of them.",
+      "goal": "Halls heard",
+      "report": "Tell Gran",
+      "offer": [
+        "The great bell has not rung since spring, dear, and nobody will say why.",
+        "Go and ask at the halls. Two of them will do. Then come and tell me what they said."
+      ],
+      "accept": "I will ask around.",
+      "accepted": [
+        "Be polite, and keep your coin purse closed."
+      ],
+      "waiting": [
+        "Two of the halls, dear. Four, if you are brave."
+      ],
+      "thanks": [
+        "So they are all certain, and none of them agree. That is how you know it is serious.",
+        "Take this. A girl came by with letters for you, and she is waiting in the village."
+      ],
+      "reward": {
+        "coins": 25,
+        "items": {
+          "healing": 2
+        }
+      },
+      "scene": "gran_quiet"
+    },
+    {
+      "id": "muster",
+      "name": "The road for the Wardens",
+      "giver": "marr",
+      "objective": {
+        "kind": "Defeat",
+        "target": "Bandit",
+        "count": 3
+      },
+      "summary": "Captain Marr wants three bandits driven off the Wilds road.",
+      "goal": "Bandits",
+      "report": "Report to Captain Marr",
+      "offer": [
+        "The Wardens do not take oaths from strangers. We take them from people who held a road.",
+        "Three bandits are bleeding the Wilds road. Clear them, and we will talk."
+      ],
+      "accept": "I will hold the road.",
+      "accepted": [
+        "The ruins east of the village. They shoot from above."
+      ],
+      "waiting": [
+        "Three bandits. The road is not clear yet."
+      ],
+      "thanks": [
+        "The couriers got through unshot for the first time since spring. That is worth more than coin."
+      ],
+      "reward": {
+        "coins": 60,
+        "shift": {
+          "wardens": 1
+        }
+      },
+      "requires": [
+        "met:wardens"
+      ]
+    },
+    {
+      "id": "rusk",
+      "name": "A missed watch",
+      "giver": "marr",
+      "after": "muster",
+      "objective": {
+        "kind": "Flag",
+        "target": "rusk:reported,rusk:freed",
+        "count": 1
+      },
+      "summary": "Rusk has missed three watches. Marr wants to know why, and what is done about it.",
+      "goal": "Rusk decided",
+      "report": "Tell Captain Marr",
+      "offer": [
+        "Rusk has missed three watches. He drinks in the tavern when he should be on the wall.",
+        "Find out why. What you tell me decides what happens to him."
+      ],
+      "accept": "I will talk to him.",
+      "accepted": [
+        "He will say he is tired. See if he means it."
+      ],
+      "waiting": [
+        "Rusk. Tavern. I want to hear what he told you."
+      ],
+      "thanks": [
+        "Then it is settled, and I will not ask twice."
+      ],
+      "reward": {
+        "coins": 40
+      },
+      "requires": [
+        "sworn:wardens"
+      ]
+    },
+    {
+      "id": "tolls",
+      "name": "Wagons on the pass",
+      "giver": "pip",
+      "objective": {
+        "kind": "Arrive",
+        "target": "Frostfell"
+      },
+      "summary": "Pip wants to know whether wagons could ever cross the Frostfell pass.",
+      "goal": "Walk the pass",
+      "report": "Tell Pip",
+      "offer": [
+        "A road that no wagon can use is a rumour. I would like to know if the western pass is a road.",
+        "Walk it and tell me. I will pay for an honest answer."
+      ],
+      "accept": "I will walk it.",
+      "accepted": [
+        "Take a coat. The pass takes it out of you."
+      ],
+      "waiting": [
+        "The pass, friend. Walk it and come back."
+      ],
+      "thanks": [
+        "No wagons, then. Cold, narrow and full of wolves. An honest answer is the best kind."
+      ],
+      "reward": {
+        "coins": 60,
+        "shift": {
+          "league": 1
+        }
+      },
+      "requires": [
+        "met:league"
+      ]
+    },
+    {
+      "id": "deed",
+      "name": "The tavern deed",
+      "giver": "pip",
+      "after": "tolls",
+      "objective": {
+        "kind": "Flag",
+        "target": "inn:sold,inn:kept",
+        "count": 1
+      },
+      "summary": "Pip wants the tavern deed from Dunmore. Carry the offer, or warn him off.",
+      "goal": "Dunmore decided",
+      "report": "Tell Pip",
+      "offer": [
+        "Dunmore owes the League a fair sum, and a deed would square it. I would rather he sold than be sold up.",
+        "Take him the offer, or do not. I will not ask what you said."
+      ],
+      "accept": "I will see Dunmore.",
+      "accepted": [
+        "He is behind the bar. He is always behind the bar."
+      ],
+      "waiting": [
+        "Dunmore, the offer, and an honest answer."
+      ],
+      "thanks": [
+        "Well. That is a fair way to do business, whichever way it went."
+      ],
+      "reward": {
+        "coins": 40
+      },
+      "requires": [
+        "sworn:league"
+      ]
+    },
+    {
+      "id": "kindling",
+      "name": "Kindling",
+      "giver": "vael",
+      "objective": {
+        "kind": "Defeat",
+        "target": "PyreImp",
+        "count": 3
+      },
+      "summary": "Vael wants three pyre imps put out before they set the roads alight.",
+      "goal": "Pyre imps",
+      "report": "Report to Vael",
+      "offer": [
+        "The Covenant does not fear fire. We fear fire that has no purpose.",
+        "Three pyre imps are throwing coals at travellers. Put them out."
+      ],
+      "accept": "I will put them out.",
+      "accepted": [
+        "They hide in the smoke on the ash road."
+      ],
+      "waiting": [
+        "Three imps. Fire without a purpose."
+      ],
+      "thanks": [
+        "Good. A fire should serve. Those only played."
+      ],
+      "reward": {
+        "coins": 60,
+        "shift": {
+          "covenant": 1
+        }
+      },
+      "requires": [
+        "met:covenant"
+      ]
+    },
+    {
+      "id": "reeds",
+      "name": "The reed beds",
+      "giver": "vael",
+      "after": "kindling",
+      "objective": {
+        "kind": "Flag",
+        "target": "fen:burned,fen:spared",
+        "count": 1
+      },
+      "summary": "Vael wants the Mirefen reed beds burned. Sedge lives among them.",
+      "goal": "Reed beds decided",
+      "report": "Tell Vael",
+      "offer": [
+        "The fen gas feeds on the reed beds. Burn them and the air clears.",
+        "Sedge will object. Burn them anyway, or tell me why I should not."
+      ],
+      "accept": "I will see to the reeds.",
+      "accepted": [
+        "A flame in the dry reeds will do it."
+      ],
+      "waiting": [
+        "The reed beds. One way or the other."
+      ],
+      "thanks": [
+        "It is done, and I will not ask which of us was right."
+      ],
+      "reward": {
+        "coins": 40
+      },
+      "requires": [
+        "sworn:covenant"
+      ]
+    },
+    {
+      "id": "survey",
+      "name": "Counting steps",
+      "giver": "neris",
+      "objective": {
+        "kind": "Arrive",
+        "target": "Barrow"
+      },
+      "summary": "Neris wants the Barrow reached and its stair counted.",
+      "goal": "Reach the Barrow",
+      "report": "Report to Neris",
+      "offer": [
+        "Everyone argues about what lies under the Wilds. I would prefer to know.",
+        "Go down to the Barrow, and count the steps for me."
+      ],
+      "accept": "I will count them.",
+      "accepted": [
+        "Do not stop to read the walls. I will do that later."
+      ],
+      "waiting": [
+        "The Barrow, and the number of steps."
+      ],
+      "thanks": [
+        "More than anyone said, and fewer than the old maps. That is useful."
+      ],
+      "reward": {
+        "coins": 60,
+        "shift": {
+          "circle": 1
+        }
+      },
+      "requires": [
+        "met:circle"
+      ]
+    },
+    {
+      "id": "listen",
+      "name": "The vault inscription",
+      "giver": "neris",
+      "after": "survey",
+      "objective": {
+        "kind": "Flag",
+        "target": "circle:copied,circle:smudged",
+        "count": 1
+      },
+      "summary": "The vault under the Old Workings is marked with writing. Neris wants it copied. Wenna wants it gone.",
+      "goal": "Inscription decided",
+      "report": "Tell Neris",
+      "offer": [
+        "There is writing on the vault wall in the Old Workings. Wenna will not let me see it.",
+        "Copy it for me, if you can stomach her. Or leave it. I will not press."
+      ],
+      "accept": "I will look at it.",
+      "accepted": [
+        "Do not read it aloud. People say that is unwise."
+      ],
+      "waiting": [
+        "The vault wall. Copy it, or do not."
+      ],
+      "thanks": [
+        "It is not what I expected. Nothing ever is."
+      ],
+      "reward": {
+        "coins": 40
+      },
+      "requires": [
+        "sworn:circle"
+      ]
+    },
+    {
+      "id": "wards",
+      "name": "The four cairns",
+      "giver": "tamsin",
+      "objective": {
+        "kind": "Flag",
+        "target": "ward:frost,ward:fen,ward:barrow,ward:ash",
+        "count": 4
+      },
+      "summary": "Four cairns hold the Hollow under the valley. Decide what becomes of each.",
+      "goal": "Cairns decided",
+      "report": "Tell Tamsin",
+      "offer": [
+        "My father rang the Vesper to keep four cairns warm. One in the pass, one in the fen, one in the Wilds, one in the ash.",
+        "They are failing. Someone has to decide what becomes of them, and I am not allowed to."
+      ],
+      "accept": "I will see the cairns.",
+      "accepted": [
+        "Each of them wants something different. So do the halls."
+      ],
+      "waiting": [
+        "The four cairns, and your answer for each."
+      ],
+      "thanks": [
+        "Four answers. They will not all hold. They never do.",
+        "Brannoch is asking after you at the pit. The halls want a Moot."
+      ],
+      "reward": {
+        "coins": 100,
+        "items": {
+          "healing": 2
+        }
+      },
+      "requires": [
+        "done:quiet"
+      ]
+    },
+    {
+      "id": "rite",
+      "name": "The Wardens rite",
+      "giver": "marr",
+      "objective": {
+        "kind": "Flag",
+        "target": "ward:frost:wardens,ward:fen:wardens,ward:barrow:wardens,ward:ash:wardens",
+        "count": 2
+      },
+      "summary": "Marr wants two cairns restored by the Bellwardens rite.",
+      "goal": "Cairns restored",
+      "report": "Report to Captain Marr",
+      "offer": [
+        "The rite is old and simple. A Warden stands the watch, and the cairn holds.",
+        "Restore two cairns by it, and the garrison is yours to command."
+      ],
+      "accept": "I will restore two.",
+      "accepted": [
+        "The rite needs no more than your word at the cairn."
+      ],
+      "waiting": [
+        "Two cairns by the rite."
+      ],
+      "thanks": [
+        "Two cairns watched. I will post Wardens before the week is out."
+      ],
+      "reward": {
+        "coins": 100,
+        "shift": {
+          "wardens": 1
+        }
+      },
+      "requires": [
+        "sworn:wardens"
+      ]
+    },
+    {
+      "id": "lease",
+      "name": "The League lease",
+      "giver": "pip",
+      "objective": {
+        "kind": "Flag",
+        "target": "ward:frost:league,ward:fen:league,ward:barrow:league,ward:ash:league",
+        "count": 2
+      },
+      "summary": "Pip wants two cairns leased to the Lantern League.",
+      "goal": "Cairns leased",
+      "report": "Tell Pip",
+      "offer": [
+        "A ward nobody pays for is a ward nobody keeps. The League will pay for two.",
+        "Lease two cairns to us. We hang a lantern, we pay a keeper, we keep the books."
+      ],
+      "accept": "I will arrange it.",
+      "accepted": [
+        "A lantern at each. Keepers paid on the first of the month."
+      ],
+      "waiting": [
+        "Two cairns, leased."
+      ],
+      "thanks": [
+        "Two lanterns lit. Good. A lit ward is a paid ward."
+      ],
+      "reward": {
+        "coins": 100,
+        "shift": {
+          "league": 1
+        }
+      },
+      "requires": [
+        "sworn:league"
+      ]
+    },
+    {
+      "id": "pyre",
+      "name": "The Covenant pyre",
+      "giver": "vael",
+      "objective": {
+        "kind": "Flag",
+        "target": "ward:frost:covenant,ward:fen:covenant,ward:barrow:covenant,ward:ash:covenant",
+        "count": 2
+      },
+      "summary": "Vael wants two cairns burned clean by the Ember Covenant.",
+      "goal": "Cairns burned",
+      "report": "Report to Vael",
+      "offer": [
+        "The cairns are only stones the Hollow has learned to lean on. Burn what leans.",
+        "Two of them. The Covenant will see to the rest."
+      ],
+      "accept": "I will light them.",
+      "accepted": [
+        "The fire should be a clean one. Do not scorch the road."
+      ],
+      "waiting": [
+        "Two cairns, burned clean."
+      ],
+      "thanks": [
+        "Two pyres. The Hollow will feel those."
+      ],
+      "reward": {
+        "coins": 100,
+        "shift": {
+          "covenant": 1
+        }
+      },
+      "requires": [
+        "sworn:covenant"
+      ]
+    },
+    {
+      "id": "study",
+      "name": "The Circle study",
+      "giver": "neris",
+      "objective": {
+        "kind": "Flag",
+        "target": "ward:frost:circle,ward:fen:circle,ward:barrow:circle,ward:ash:circle",
+        "count": 2
+      },
+      "summary": "Neris wants two cairns opened for the Pale Circle to study.",
+      "goal": "Cairns opened",
+      "report": "Tell Neris",
+      "offer": [
+        "A ward is a question somebody once answered. I would like to read the answer.",
+        "Open two cairns for us. Carefully. The Circle will listen at the gap."
+      ],
+      "accept": "I will open two.",
+      "accepted": [
+        "Stand back from the gap. Do not answer it if it speaks."
+      ],
+      "waiting": [
+        "Two cairns, opened."
+      ],
+      "thanks": [
+        "Two voices heard. Quieter than I feared, and clearer."
+      ],
+      "reward": {
+        "coins": 100,
+        "shift": {
+          "circle": 1
+        }
+      },
+      "requires": [
+        "sworn:circle"
+      ]
+    },
+    {
+      "id": "moot",
+      "name": "The Moot",
+      "giver": "pit_master",
+      "objective": {
+        "kind": "Flag",
+        "target": "moot:won",
+        "count": 1
+      },
+      "summary": "The halls have called a Moot in the pit. A champion must win it.",
+      "goal": "Win the Moot",
+      "report": "Tell Brannoch",
+      "offer": [
+        "The halls will not settle this with words, so they have asked me to settle it with fists.",
+        "A Moot, in my pit. Name your banner, win four rounds, and the valley hears you."
+      ],
+      "accept": "I will fight in the Moot.",
+      "accepted": [
+        "Choose your banner at the pit door. Then choose the cellar."
+      ],
+      "waiting": [
+        "The Moot is waiting."
+      ],
+      "thanks": [
+        "Four rounds, and the pit still standing. You carried that banner well."
+      ],
+      "reward": {
+        "coins": 150,
+        "items": {
+          "healing": 2,
+          "strength": 1
+        }
+      },
+      "requires": [
+        "done:wards"
+      ]
+    },
+    {
+      "id": "climb",
+      "name": "The belfry",
+      "giver": "ansel",
+      "objective": {
+        "kind": "Arrive",
+        "target": "Belfry"
+      },
+      "summary": "The Warden is down, and a stair leads up to the belfry. Ansel wants to know what hangs there.",
+      "goal": "Reach the belfry",
+      "report": "Tell Ansel",
+      "offer": [
+        "The Warden was the lock. Now there is a door behind where it stood.",
+        "I will not climb it. Tell me what hangs up there, if anything."
+      ],
+      "accept": "I will look.",
+      "accepted": [
+        "Mind the step. It is the last of them."
+      ],
+      "waiting": [
+        "The belfry door. Go on up."
+      ],
+      "thanks": [
+        "The bell. Still hanging. I could weep. I might, later."
+      ],
+      "reward": {
+        "coins": 100,
+        "items": {
+          "healing": 2
+        }
+      },
+      "requires": [
+        "slain:Warden"
+      ]
+    },
+    {
+      "id": "bellrope",
+      "name": "The last ringer",
+      "giver": "osk",
+      "objective": {
+        "kind": "Arrive",
+        "target": "Belfry"
+      },
+      "summary": "Osk wants to know the bell is still there, and whether it is whole.",
+      "goal": "Reach the belfry",
+      "report": "Tell Osk",
+      "offer": [
+        "I rang it the night it cracked. I have not been able to look at it since.",
+        "Go up, and tell me whether it hangs."
+      ],
+      "accept": "I will tell you.",
+      "accepted": [
+        "Say nothing to the girl until you know what to say."
+      ],
+      "waiting": [
+        "The belfry. Is it whole?"
+      ],
+      "thanks": [
+        "Still hanging. That is more than I deserved."
+      ],
+      "reward": {
+        "coins": 80
+      },
+      "requires": [
+        "osk:decided",
+        "slain:Warden"
+      ]
+    },
+    {
+      "id": "finale",
+      "name": "What the bell is for",
+      "giver": "tamsin_belfry",
+      "objective": {
+        "kind": "Flag",
+        "target": "ending:done",
+        "count": 1
+      },
+      "summary": "The wards are settled and the Moot is won. Strike the Vesper, and answer what wakes.",
+      "goal": "Decide the bell",
+      "report": "Speak with Tamsin",
+      "offer": [
+        "Everything my father did led to the bell. Everything the halls want ends at it.",
+        "I will not decide for you. Strike it, face what answers, and choose."
+      ],
+      "accept": "I will strike it.",
+      "accepted": [
+        "The belfry. Take everything you have."
+      ],
+      "waiting": [
+        "The bell, and whatever answers it."
+      ],
+      "thanks": [
+        "Whatever comes next, it was your choice and not mine. Thank you for that."
+      ],
+      "reward": {
+        "coins": 300,
+        "items": {
+          "healing": 3,
+          "strength": 2
+        }
+      },
+      "requires": [
+        "done:wards",
+        "done:moot"
+      ],
+      "scene": "finale_end"
     }
   ]
 }

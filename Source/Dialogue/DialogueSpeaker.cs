@@ -18,6 +18,9 @@ internal sealed record DialogueSpeaker
     /// <summary>Gets what they teach, or null when they train nobody.</summary>
     public DialogueLesson? Lesson { get; init; }
 
+    /// <summary>Gets the nodes to open on instead of the first or the later one when their conditions hold, the first that does.</summary>
+    public IReadOnlyList<DialogueBranch> Openings { get; init; } = [];
+
     /// <summary>
     /// Gets the speaker as they are to someone still to be taught: where talk is opened or returned to, the lesson can
     /// be asked for, just before the reply that takes leave.
