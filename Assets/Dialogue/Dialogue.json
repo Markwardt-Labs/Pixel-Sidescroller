@@ -356,7 +356,16 @@
             "Resting. Same as I should be.",
             "The hay's in, mind. That's the main thing."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Is the hay the main thing?",
+              "goto": "fields_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "bye": {
           "lines": [
@@ -481,6 +490,13 @@
         "levy_after_l": {
           "lines": [
             "The League cart came for the turnips. The Wardens are not speaking to me, and I find I do not mind."
+          ],
+          "goto": "menu"
+        },
+        "fields_more": {
+          "lines": [
+            "It is. A farmer with no hay is a man with a lane and an opinion.",
+            "Mine is a good lane. I have a good opinion of it too."
           ],
           "goto": "menu"
         }
@@ -636,7 +652,16 @@
             "Lark has a new song at the tavern. It rhymes 'river' with 'river' twice.",
             "And old Garrick hasn't come up from the cave in days. He says he's busy."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Why is Garrick hiding?",
+              "goto": "news_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "bye": {
           "lines": [
@@ -715,6 +740,13 @@
         "end_hush": {
           "lines": [
             "No bell. I set the dough by the sun, like my grandmother. It is slower, and it tastes better."
+          ],
+          "goto": "menu"
+        },
+        "news_more": {
+          "lines": [
+            "He is not hiding. He is avoiding my bread, which has been called a weapon.",
+            "I send him a loaf every month. He sends back the empty cloth. It is a good arrangement."
           ],
           "goto": "menu"
         }
@@ -1813,7 +1845,16 @@
             "Pumpkin. Not orange, I know. My eyes were better at the naming than you'd think.",
             "She sleeps by the chest and pretends to guard it."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Does she guard the chest?",
+              "goto": "cat_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "bye": {
           "lines": [
@@ -1933,6 +1974,13 @@
         "gran_end_hush": {
           "lines": [
             "No bell at all. I thought I would mind. Mostly I sleep."
+          ],
+          "goto": "menu"
+        },
+        "cat_more": {
+          "lines": [
+            "She sits beside it and watches the door. A guard does the same, I am told.",
+            "She has never once let anyone take it, because nobody has tried. I take that as a success."
           ],
           "goto": "menu"
         }
@@ -2386,7 +2434,16 @@
             "Garrick swears there's a chest on a high ledge in the cave, by the purple crystals.",
             "He's never got it open. I've got four verses out of that already."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Have you tried the lid?",
+              "goto": "story_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "bye": {
           "lines": [
@@ -2522,6 +2579,13 @@
         "verse_no": {
           "lines": [
             "A modest one. Fine. The verse will keep. So will you."
+          ],
+          "goto": "menu"
+        },
+        "story_more": {
+          "lines": [
+            "Four times, and one with a verse. It did not open for the verse either.",
+            "I am saving the fifth attempt for the third act."
           ],
           "goto": "menu"
         }
@@ -2802,7 +2866,16 @@
           "lines": [
             "Tobb, who is not Bram. Rusk, who is not working. Lark, who is not paying."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Who pays for what?",
+              "goto": "regulars_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "bye": {
           "lines": [
@@ -2943,6 +3016,13 @@
         "dunmore_end_hush": {
           "lines": [
             "No bell. The regulars drink slower. I think that is a good thing."
+          ],
+          "goto": "menu"
+        },
+        "regulars_more": {
+          "lines": [
+            "Tobb pays in stories. Rusk pays in promises. Lark pays in compliments to my stew.",
+            "The stew is brown. I have accepted the compliments."
           ],
           "goto": "menu"
         }
@@ -3629,7 +3709,16 @@
             "Half the village. The smith has money on you. The baker has money against.",
             "Don't take it to heart. Marta bets against everyone."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Why does Marta bet against everyone?",
+              "goto": "crowd_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "bye": {
           "lines": [
@@ -3781,6 +3870,13 @@
             "No bell, no hours. The pit runs all night. I will not complain. I will sleep in the day."
           ],
           "goto": "menu"
+        },
+        "crowd_more": {
+          "lines": [
+            "She says it keeps her honest. She has lost the bet three times and eaten the loaf every time.",
+            "She has never once lost her good opinion of herself."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
@@ -3917,14 +4013,32 @@
             "The Mirefen. Black water you wade, boards you don't, and things lying under both.",
             "If you see a skull sitting in the bog, don't assume its owner has finished with it."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "What lies under the boards?",
+              "goto": "mire_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "gas": {
           "lines": [
             "Rot-breath, up from the vents. It comes and goes. Linger in it and you'll turn green.",
             "Show it a flame and it goes up all at once. Very handy, from a distance."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Who first set it alight?",
+              "goto": "gas_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "toads": {
           "lines": [
@@ -4008,6 +4122,20 @@
           "sets": [
             "heard:sedge:ward"
           ]
+        },
+        "mire_more": {
+          "lines": [
+            "Old drowned men, mostly, and the things that were keeping them company.",
+            "I do not cross after dark. I do not cross before dark either, but I do it faster."
+          ],
+          "goto": "menu"
+        },
+        "gas_more": {
+          "lines": [
+            "A boy, with a candle, on a bet. It took his eyebrows and half of a dock.",
+            "The dock was rebuilt. The eyebrows grew back crooked. He is a very careful man now."
+          ],
+          "goto": "menu"
         }
       },
       "openings": [
@@ -4463,7 +4591,16 @@
             "Star iron workings. Gallery after gallery, a gate to each, in case of bad air.",
             "The air was fine. It was what came to breathe it."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "What came to breathe the air?",
+              "goto": "place_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "below": {
           "lines": [
@@ -4477,7 +4614,16 @@
             "Older than our digging. Open a gate and they warm up.",
             "What they lend you stays down here. So would you, if you took them for friends."
           ],
-          "goto": "menu"
+          "choices": [
+            {
+              "text": "Why did you take them for friends?",
+              "goto": "stones_more"
+            },
+            {
+              "text": "Enough of that.",
+              "goto": "menu"
+            }
+          ]
         },
         "bye": {
           "lines": [
@@ -4543,6 +4689,20 @@
         "listen_after_s": {
           "lines": [
             "The wall is blank. I find I am sorry, and glad, and I cannot say which more."
+          ],
+          "goto": "menu"
+        },
+        "place_more": {
+          "lines": [
+            "I did not stay to meet it properly. It was tall in the dark and it was patient.",
+            "The gates were made to keep it behind them. I use them for the same reason."
+          ],
+          "goto": "menu"
+        },
+        "stones_more": {
+          "lines": [
+            "They hum when you are tired. A hum is poor company, but I have had poorer.",
+            "Take what they lend and give it back. That is the whole of the manners."
           ],
           "goto": "menu"
         }
