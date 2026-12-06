@@ -83,6 +83,7 @@ Smaller choices change a line, a prize or a point of standing, and none blocks t
 - Sentry Ivo hands over a report for Marr: carry it, or keep it back.
 - Old Garrick, Biscuit and the cats remark on Osk, the cairns and the ending, without anything changing.
 - Tamsin asks about the Workings, and may be told the truth about Osk or not.
+- Aldous sends a letter to Neris, and Lark a verse to Pip, once the player has met the Circle and the League.
 - The farmer's levy may be paid in coin, paid through the League, or refused.
 - A hall's second-rank members (Dobb, Thatch, Ash, Neris) ask a favour of a player it holds Friendly or better, and turn cold to one it holds Hostile.
 

@@ -1759,6 +1759,75 @@
       "requires": [
         "circle>=3"
       ]
+    },
+    {
+      "id": "letter",
+      "name": "A letter for Neris",
+      "giver": "wizard",
+      "receiver": "neris",
+      "objective": {
+        "kind": "Visit"
+      },
+      "summary": "Aldous has a sealed letter for Neris of the Pale Circle, at the orrery.",
+      "goal": "Find Neris",
+      "report": "Neris keeps the orrery",
+      "offer": [
+        "Neris was my pupil, briefly. Then she became very good, and I became very proud and very bad at saying so.",
+        "Carry her this letter. Do not read it. It is mostly apology and partly a recipe."
+      ],
+      "accept": "I will take it.",
+      "accepted": [
+        "She will pretend to be busy. She is not."
+      ],
+      "waiting": [
+        "The orrery, past the Wilds. She will be listening to a wall."
+      ],
+      "thanks": [
+        "Aldous wrote this? By hand? He has not used a pen since the soup incident.",
+        "Tell him I read it twice. No, tell him once. Take this for the road."
+      ],
+      "reward": {
+        "coins": 30,
+        "items": {
+          "mana": 1
+        }
+      },
+      "requires": [
+        "met:circle"
+      ]
+    },
+    {
+      "id": "verse",
+      "name": "A verse for Pip",
+      "giver": "bard",
+      "receiver": "pip",
+      "objective": {
+        "kind": "Visit"
+      },
+      "summary": "Lark has a verse about the roads and wants Pip of the Lantern League to hear it first.",
+      "goal": "Find Pip",
+      "report": "Pip keeps the exchange",
+      "offer": [
+        "The League pays for ballads about roads. I have written one about a road that did not exist and nobody noticed.",
+        "Take it to Pip and tell them I am available for lanterns, wagons and weddings."
+      ],
+      "accept": "I will take it to Pip.",
+      "accepted": [
+        "Say it with feeling. Pip does not, so you must."
+      ],
+      "waiting": [
+        "The exchange, in the east of the village. Pip counts in rhymes when pleased."
+      ],
+      "thanks": [
+        "Eight verses and not one about interest rates. Remarkable. Tell Lark the League will hear the other eleven.",
+        "Here is coin for the carrying. Do not tell Lark I tapped my foot."
+      ],
+      "reward": {
+        "coins": 30
+      },
+      "requires": [
+        "met:league"
+      ]
     }
   ]
 }
